@@ -1,0 +1,432 @@
+import type { Attrs, ElementId, NodeRecord, TopoDocument } from '@topo/core';
+
+export interface DynamicLegendItem {
+  readonly key: string;
+  readonly group: 'node-encoding' | 'edge-type';
+  readonly attrPath: string;
+  readonly value: string;
+  readonly label: string;
+  readonly tokenOrColor: string;
+  readonly count: number;
+}
+
+function readAttrValue(attrs: Attrs, rawPath: string): unknown {
+  const clean = rawPath.startsWith('attrs.') ? rawPath.slice(6) : rawPath;
+  const segs = clean.split('.');
+  let cur: unknown = attrs;
+  for (const s of segs) {
+    if (cur === null || typeof cur !== 'object' || Array.isArray(cur)) return undefined;
+    cur = (cur as Record<string, unknown>)[s];
+  }
+  return cur;
+}
+
+function readAttrString(attrs: Attrs, rawPath: string): string | null {
+  const cur = readAttrValue(attrs, rawPath);
+  if (typeof cur === 'string' || typeof cur === 'number' || typeof cur === 'boolean') {
+    return String(cur);
+  }
+  return null;
+}
+
+/**
+ * 阶段 4 §1.1.1 / V-08：静态扫描正则 AST，拒绝超长与嵌套量词（如 (a+)+, ([a-z]*)*）以防止灾难性回溯
+ */
+export function assertSafeRegex(pattern: string, flags = ''): RegExp {
+  if (pattern.length > 256) {
+    throw new Error('E_SEMANTIC: regex exceeds 256 chars');
+  }
+  const groupHasInnerQuantifier: boolean[] = [];
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i];
+    if (ch === '\\') {
+      i++;
+      continue;
+    }
+    if (ch === '(') {
+      groupHasInnerQuantifier.push(false);
+    } else if (ch === ')') {
+      const innerQuant = groupHasInnerQuantifier.pop() ?? false;
+      const next = pattern[i + 1];
+      if (innerQuant && (next === '+' || next === '*' || next === '{')) {
+        throw new Error('E_SEMANTIC: nested quantifier rejected (ReDoS guard)');
+      }
+      if (innerQuant && groupHasInnerQuantifier.length > 0) {
+        groupHasInnerQuantifier[groupHasInnerQuantifier.length - 1] = true;
+      }
+    } else if ((ch === '+' || ch === '*' || ch === '{') && groupHasInnerQuantifier.length > 0) {
+      groupHasInnerQuantifier[groupHasInnerQuantifier.length - 1] = true;
+    }
+  }
+  return new RegExp(pattern, flags);
+}
+
+export type FilterClauseOp = 'eq' | 'neq' | 'contains' | 'startsWith' | 'gt' | 'lt' | 'in' | 'regex';
+
+export interface FilterClause {
+  readonly path: string;
+  readonly op: FilterClauseOp;
+  readonly value: string | number | boolean | readonly (string | number)[];
+  readonly flags?: string;
+}
+
+export type CompiledNodePredicate = (node: NodeRecord) => boolean;
+
+/**
+ * 阶段 4 §1.1.1：将过滤子句预编译为无反射开销闭包（仅编译非 regex 安全算子；regex 子句通过 FilterWorker 隔离执行）
+ */
+export function compileNodeFilterClauses(clauses: readonly FilterClause[]): {
+  syncPredicate: CompiledNodePredicate;
+  regexClauses: readonly FilterClause[];
+} {
+  const syncPreds: CompiledNodePredicate[] = [];
+  const regexClauses: FilterClause[] = [];
+
+  for (const clause of clauses) {
+    if (clause.op === 'regex') {
+      // 第一道防线：编译期静态初筛（拒绝超长和嵌套量词）
+      assertSafeRegex(String(clause.value), clause.flags ?? '');
+      regexClauses.push(clause);
+      continue;
+    }
+
+    const { path, op, value } = clause;
+    const readTarget = (n: NodeRecord): unknown => {
+      if (path === 'id') return n.id;
+      if (path === 'label') return n.label ?? '';
+      if (path === 'type') return n.type;
+      return readAttrValue(n.attrs, path);
+    };
+
+    if (op === 'eq') {
+      syncPreds.push(n => readTarget(n) === value);
+    } else if (op === 'neq') {
+      syncPreds.push(n => readTarget(n) !== value);
+    } else if (op === 'contains') {
+      const needle = String(value).toLowerCase();
+      syncPreds.push(n => String(readTarget(n) ?? '').toLowerCase().includes(needle));
+    } else if (op === 'startsWith') {
+      const prefix = String(value).toLowerCase();
+      syncPreds.push(n => String(readTarget(n) ?? '').toLowerCase().startsWith(prefix));
+    } else if (op === 'gt') {
+      const threshold = Number(value);
+      syncPreds.push(n => {
+        const num = Number(readTarget(n));
+        return Number.isFinite(num) && num > threshold;
+      });
+    } else if (op === 'lt') {
+      const threshold = Number(value);
+      syncPreds.push(n => {
+        const num = Number(readTarget(n));
+        return Number.isFinite(num) && num < threshold;
+      });
+    } else if (op === 'in') {
+      const set = new Set(Array.isArray(value) ? value : [value]);
+      syncPreds.push(n => set.has(readTarget(n) as string | number));
+    }
+  }
+
+  return {
+    syncPredicate: node => {
+      for (let i = 0; i < syncPreds.length; i++) {
+        if (!syncPreds[i]!(node)) return false;
+      }
+      return true;
+    },
+    regexClauses,
+  };
+}
+
+export interface RegexWorkerTaskInput {
+  readonly pattern: string;
+  readonly flags: string;
+  readonly candidates: ReadonlyArray<{ id: ElementId; text: string }>;
+}
+
+export interface RegexWorkerHandle {
+  execute(input: RegexWorkerTaskInput): Promise<readonly ElementId[]>;
+  terminate(): void;
+}
+
+/**
+ * 阶段 4 §1.1.1 / V-08：带 50 ms 硬超时与 terminate() 自动重建的 Regex FilterWorker 执行器
+ * - 任何 regex 子句若触发灾难性回溯（如 (a|a)*）超过 timeoutMs（默认 50 ms），立即终止 Worker、重建实例并上报 E_SEMANTIC。
+ */
+export class SafeRegexFilterExecutor {
+  private worker: RegexWorkerHandle | null = null;
+  private terminateCount = 0;
+
+  constructor(
+    private readonly createWorker: () => RegexWorkerHandle,
+    private readonly timeoutMs = 50
+  ) {}
+
+  get terminatedWorkers(): number {
+    return this.terminateCount;
+  }
+
+  async evaluateClause(
+    doc: TopoDocument,
+    clause: FilterClause,
+    candidateIds?: ReadonlySet<ElementId>
+  ): Promise<{ matchedIds: Set<ElementId>; timedOut: boolean; errorCode?: 'E_SEMANTIC' }> {
+    assertSafeRegex(String(clause.value), clause.flags ?? '');
+
+    const candidates: Array<{ id: ElementId; text: string }> = [];
+    for (const n of doc.graph.nodes) {
+      if (candidateIds && !candidateIds.has(n.id)) continue;
+      const raw =
+        clause.path === 'id'
+          ? n.id
+          : clause.path === 'label'
+            ? n.label ?? ''
+            : clause.path === 'type'
+              ? n.type
+              : readAttrString(n.attrs, clause.path) ?? '';
+      candidates.push({ id: n.id, text: raw });
+    }
+
+    if (!this.worker) {
+      this.worker = this.createWorker();
+    }
+    const currentWorker = this.worker;
+
+    type TimerHost = {
+      setTimeout?: (cb: () => void, ms: number) => unknown;
+      clearTimeout?: (id: unknown) => void;
+    };
+    const host = globalThis as unknown as TimerHost;
+    let timer: unknown = null;
+    try {
+      const matched = await Promise.race<readonly ElementId[] | '__TIMEOUT__'>([
+        currentWorker.execute({
+          pattern: String(clause.value),
+          flags: clause.flags ?? '',
+          candidates,
+        }),
+        new Promise<'__TIMEOUT__'>(resolve => {
+          if (typeof host.setTimeout === 'function') {
+            timer = host.setTimeout(() => resolve('__TIMEOUT__'), this.timeoutMs);
+          }
+        }),
+      ]);
+
+      if (matched === '__TIMEOUT__') {
+        currentWorker.terminate();
+        this.worker = null;
+        this.terminateCount += 1;
+        return { matchedIds: new Set(), timedOut: true, errorCode: 'E_SEMANTIC' };
+      }
+
+      return { matchedIds: new Set(matched), timedOut: false };
+    } finally {
+      if (timer !== null && typeof host.clearTimeout === 'function') {
+        host.clearTimeout(timer);
+      }
+    }
+  }
+
+  dispose(): void {
+    this.worker?.terminate();
+    this.worker = null;
+  }
+}
+
+/**
+ * 阶段 4 §1.1：从文档数据驱动编码规则与边类型自动生成带实时计数的动态图例项
+ */
+export function buildDynamicLegend(doc: TopoDocument): DynamicLegendItem[] {
+  const items: DynamicLegendItem[] = [];
+
+  for (const enc of doc.styles.encodings) {
+    if (enc.appliesTo !== 'node') continue;
+    for (const ch of Object.values(enc.channels)) {
+      if (!ch || ch.kind !== 'categorical') continue;
+      const counts = new Map<string, number>();
+      for (const n of doc.graph.nodes) {
+        const val = readAttrString(n.attrs, ch.path);
+        if (val !== null) counts.set(val, (counts.get(val) ?? 0) + 1);
+      }
+      for (const [val, styleVal] of Object.entries(ch.mapping)) {
+        const tokenOrColor = 'token' in styleVal ? styleVal.token : String(styleVal.literal);
+        items.push({
+          key: `node:${ch.path}:${val}`,
+          group: 'node-encoding',
+          attrPath: ch.path,
+          value: val,
+          label: `${val}`,
+          tokenOrColor,
+          count: counts.get(val) ?? 0,
+        });
+      }
+    }
+  }
+
+  const edgeTypeCounts = new Map<string, number>();
+  for (const e of doc.graph.edges) {
+    edgeTypeCounts.set(e.type, (edgeTypeCounts.get(e.type) ?? 0) + 1);
+  }
+  for (const [etype, cnt] of Array.from(edgeTypeCounts.entries()).sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    items.push({
+      key: `edge:type:${etype}`,
+      group: 'edge-type',
+      attrPath: 'type',
+      value: etype,
+      label: etype,
+      tokenOrColor: 'color.edge.default',
+      count: cnt,
+    });
+  }
+
+  return items;
+}
+
+export interface TopologyFilterCriteria {
+  /** 被关闭的图例项键集合（如 'node:attrs.status:down' 或 'edge:type:logical-link'） */
+  disabledLegendKeys?: ReadonlySet<string>;
+  /** 关键字过滤 */
+  keyword?: string;
+  /** 结构化过滤子句（由 compileNodeFilterClauses 编译执行） */
+  clauses?: readonly FilterClause[];
+  /** N 跳邻域保留（0..3），命中的节点沿无向邻接表多源 BFS 保留 k 跳邻居 */
+  keepNeighbors?: number;
+  /** 边可见性策略（默认 'hide-if-any-end-hidden'） */
+  edgePolicy?: 'hide-if-any-end-hidden' | 'hide-if-both-ends-hidden';
+  /** 不匹配元素的呈现策略：置灰 (dim) 或 隐藏 (hide) */
+  unmatchedBehavior?: 'dim' | 'hide';
+}
+
+export interface TopologyFilterEvaluation {
+  matchedNodes: Set<ElementId>;
+  dimmedNodes: Set<ElementId>;
+  hiddenNodes: Set<ElementId>;
+  matchedEdges: Set<ElementId>;
+  dimmedEdges: Set<ElementId>;
+  hiddenEdges: Set<ElementId>;
+}
+
+/**
+ * 阶段 4 §1.1.2：O(|V| + |E|) 图例、编译谓词、keepNeighbors 邻域传播与 edgePolicy 联合过滤求值器
+ */
+export function evaluateTopologyFilter(
+  doc: TopoDocument,
+  criteria: TopologyFilterCriteria
+): TopologyFilterEvaluation {
+  const disabled = criteria.disabledLegendKeys ?? new Set<string>();
+  const kw = (criteria.keyword ?? '').trim().toLowerCase();
+  const behavior = criteria.unmatchedBehavior ?? 'dim';
+  const keepNeighbors = Math.max(0, Math.min(3, Math.floor(criteria.keepNeighbors ?? 0)));
+  const edgePolicy = criteria.edgePolicy ?? 'hide-if-any-end-hidden';
+  const compiled = criteria.clauses?.length ? compileNodeFilterClauses(criteria.clauses) : null;
+
+  const disabledNodeRules: Array<{ path: string; val: string }> = [];
+  const disabledEdgeTypes = new Set<string>();
+  for (const key of disabled) {
+    if (key.startsWith('node:')) {
+      const rest = key.slice(5);
+      const sep = rest.lastIndexOf(':');
+      if (sep > 0) {
+        disabledNodeRules.push({ path: rest.slice(0, sep), val: rest.slice(sep + 1) });
+      }
+    } else if (key.startsWith('edge:type:')) {
+      disabledEdgeTypes.add(key.slice(10));
+    }
+  }
+
+  const baseMatched = new Set<ElementId>();
+  for (const n of doc.graph.nodes) {
+    let pass = true;
+    for (const rule of disabledNodeRules) {
+      if (readAttrString(n.attrs, rule.path) === rule.val) {
+        pass = false;
+        break;
+      }
+    }
+    if (pass && compiled && !compiled.syncPredicate(n)) {
+      pass = false;
+    }
+    if (pass && kw.length > 0) {
+      const matchId = n.id.toLowerCase().includes(kw);
+      const matchLabel = (n.label ?? '').toLowerCase().includes(kw);
+      const matchAttr = Object.values(n.attrs).some(
+        v => (typeof v === 'string' || typeof v === 'number') && String(v).toLowerCase().includes(kw)
+      );
+      if (!matchId && !matchLabel && !matchAttr) pass = false;
+    }
+    if (pass) baseMatched.add(n.id);
+  }
+
+  // N 跳邻域多源 BFS 保留（O(|V| + |E|)）
+  const visibleMatched = new Set<ElementId>(baseMatched);
+  if (keepNeighbors > 0 && baseMatched.size > 0) {
+    const adj = new Map<ElementId, ElementId[]>();
+    for (const e of doc.graph.edges) {
+      let lu = adj.get(e.source);
+      if (!lu) { lu = []; adj.set(e.source, lu); }
+      lu.push(e.target);
+      let lv = adj.get(e.target);
+      if (!lv) { lv = []; adj.set(e.target, lv); }
+      lv.push(e.source);
+    }
+
+    let frontier = Array.from(baseMatched);
+    for (let hop = 0; hop < keepNeighbors && frontier.length > 0; hop++) {
+      const nextFrontier: ElementId[] = [];
+      for (const u of frontier) {
+        const nbrs = adj.get(u);
+        if (!nbrs) continue;
+        for (const v of nbrs) {
+          if (!visibleMatched.has(v)) {
+            visibleMatched.add(v);
+            nextFrontier.push(v);
+          }
+        }
+      }
+      frontier = nextFrontier;
+    }
+  }
+
+  const matchedNodes = visibleMatched;
+  const dimmedNodes = new Set<ElementId>();
+  const hiddenNodes = new Set<ElementId>();
+
+  for (const n of doc.graph.nodes) {
+    if (!matchedNodes.has(n.id)) {
+      if (behavior === 'hide') hiddenNodes.add(n.id);
+      else dimmedNodes.add(n.id);
+    }
+  }
+
+  const matchedEdges = new Set<ElementId>();
+  const dimmedEdges = new Set<ElementId>();
+  const hiddenEdges = new Set<ElementId>();
+
+  for (const e of doc.graph.edges) {
+    const typeBlocked = disabledEdgeTypes.has(e.type);
+    const srcMatched = matchedNodes.has(e.source);
+    const dstMatched = matchedNodes.has(e.target);
+    const endpointsPass =
+      edgePolicy === 'hide-if-both-ends-hidden'
+        ? srcMatched || dstMatched
+        : srcMatched && dstMatched;
+
+    if (!endpointsPass && behavior === 'hide') {
+      hiddenEdges.add(e.id);
+    } else if (typeBlocked && behavior === 'hide') {
+      hiddenEdges.add(e.id);
+    } else if (!typeBlocked && endpointsPass) {
+      matchedEdges.add(e.id);
+    } else {
+      dimmedEdges.add(e.id);
+    }
+  }
+
+  return {
+    matchedNodes,
+    dimmedNodes,
+    hiddenNodes,
+    matchedEdges,
+    dimmedEdges,
+    hiddenEdges,
+  };
+}

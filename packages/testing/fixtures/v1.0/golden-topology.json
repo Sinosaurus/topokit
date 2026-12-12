@@ -1,0 +1,135 @@
+{
+  "protocolVersion": "1.0.0",
+  "id": "golden-v1-topology",
+  "meta": {
+    "title": "TopoKit v1.0 Golden Regression Fixture",
+    "createdAt": "2026-12-08T00:00:00Z",
+    "updatedAt": "2026-12-08T00:00:00Z",
+    "revision": 7
+  },
+  "graph": {
+    "attrsPolicy": "collab",
+    "nodes": [
+      { "id": "gw-01", "type": "card", "label": "Ingress Gateway", "groupId": "grp-outer", "attrs": { "region": "zone-a", "health": "ok" } },
+      { "id": "svc-01", "type": "card", "label": "Primary Service", "groupId": "grp-inner", "attrs": { "region": "zone-a", "health": "warn" } },
+      { "id": "svc-02", "type": "card", "label": "Standby Service", "groupId": "grp-inner", "attrs": { "region": "zone-b", "health": "ok" } },
+      { "id": "store-01", "type": "card", "label": "State Store", "groupId": null, "attrs": { "region": "zone-b", "health": "ok" } }
+    ],
+    "edges": [
+      { "id": "e-gw-svc1-a", "type": "primary", "source": "gw-01", "target": "svc-01", "directed": true, "label": "RPC-A", "attrs": {} },
+      { "id": "e-gw-svc1-b", "type": "backup", "source": "gw-01", "target": "svc-01", "directed": true, "label": "RPC-B", "attrs": {} },
+      { "id": "e-svc1-store", "type": "primary", "source": "svc-01", "target": "store-01", "directed": true, "label": "Sync", "attrs": {} },
+      { "id": "e-svc2-store", "type": "backup", "source": "svc-02", "target": "store-01", "directed": true, "label": "Async", "attrs": {} }
+    ]
+  },
+  "zoneDimensions": [
+    {
+      "id": "region",
+      "label": "Region Partition",
+      "resolver": { "resolver": "attr-value", "params": { "path": "attrs.region" } },
+      "unmatched": "other-zone",
+      "multiValue": "first",
+      "zoneOrder": ["zone-a", "zone-b"],
+      "arrangement": { "kind": "row" },
+      "innerLayout": { "algorithm": "dagre" },
+      "padding": 32,
+      "gap": 48,
+      "growAnchor": "top-left",
+      "emptyPolicy": "remove",
+      "compactOnShrink": false
+    }
+  ],
+  "activeView": "zone:region",
+  "groups": [
+    {
+      "id": "grp-outer",
+      "parentId": null,
+      "label": "Outer Service Mesh",
+      "type": "default-group",
+      "attrs": {},
+      "expandPolicy": { "mode": "auto", "expandPx": 460, "collapsePx": 260, "manualStickiness": "ancestor-collapse" },
+      "aggregateEdges": "merge-by-type",
+      "emptyPolicy": "keep"
+    },
+    {
+      "id": "grp-inner",
+      "parentId": "grp-outer",
+      "label": "Nested Worker Pair",
+      "type": "default-group",
+      "attrs": {},
+      "expandPolicy": { "mode": "auto", "expandPx": 400, "collapsePx": 220, "manualStickiness": "persistent" },
+      "aggregateEdges": "merge-by-type",
+      "emptyPolicy": "keep"
+    }
+  ],
+  "views": {
+    "zone:region": {
+      "viewKey": "zone:region",
+      "positions": {
+        "gw-01": [180, 140],
+        "svc-01": [180, 320],
+        "svc-02": [560, 220],
+        "store-01": [560, 400]
+      },
+      "pinned": {
+        "gw-01": {
+          "kind": "hard",
+          "source": "user",
+          "at": { "wall": 1700000000000, "logical": 1, "clientId": "golden" }
+        }
+      },
+      "edgeRoutes": {
+        "e-svc1-store": {
+          "mode": "orthogonal",
+          "orthoOffset": 24,
+          "cornerRadius": 6
+        },
+        "e-svc2-store": {
+          "mode": "manual-bends",
+          "bends": [{ "t": 0.5, "n": -28, "smooth": true }]
+        }
+      },
+      "layoutSpec": {
+        "root": { "algorithm": "dagre" },
+        "incremental": {
+          "neighborhoodHops": 1,
+          "maxDisplacement": 120,
+          "stability": 0.85,
+          "fullRelayoutRatio": 0.3,
+          "compactOnRemove": false
+        }
+      },
+      "layoutSeed": 42,
+      "settings": {
+        "crossZoneGroup": "fragment",
+        "zoneDropPolicy": "clamp",
+        "autoPinOnDrag": true,
+        "snapToGrid": true,
+        "gridSize": 10,
+        "maxParallelEdges": 8
+      }
+    }
+  },
+  "styles": {
+    "classes": [
+      {
+        "id": "cls-critical-path",
+        "name": "Critical Path Highlight",
+        "appliesTo": ["node"],
+        "props": { "strokeWidth": { "literal": 2.4 } }
+      }
+    ],
+    "encodings": [],
+    "classAssignments": {
+      "gw-01": ["cls-critical-path"]
+    },
+    "overrides": {
+      "store-01": { "opacity": { "literal": 0.95 } }
+    }
+  },
+  "theme": {
+    "themeId": "ops-dark",
+    "densityId": "comfortable",
+    "overridePolicy": "auto-contrast"
+  }
+}
