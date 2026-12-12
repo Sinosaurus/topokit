@@ -165,3 +165,22 @@ export function generateSyntheticTopology(opts: {
   doc.views[VIEW_KEY_NONE]!.positions = positions;
   return doc;
 }
+
+export {
+  DEFAULT_CI_GATE_BUDGETS,
+  evaluateCiGateReport,
+  type CiGateBudgets,
+  type CiGateEvaluation,
+  type HeadlessBrowserSlaBudget,
+  type HeadlessE2EReport,
+  type HeadlessFunctionalCheck,
+  type HeadlessStressSample,
+} from './ci-gate';
+export {
+  runHeadlessBrowserGate,
+  type HeadlessBrowserHandle,
+  type HeadlessChromiumLauncher,
+  type HeadlessPageHandle,
+  type RunHeadlessGateOptions,
+  type RunHeadlessGateResult,
+} from './headless-e2e-driver';

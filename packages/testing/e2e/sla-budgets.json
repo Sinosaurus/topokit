@@ -1,0 +1,23 @@
+{
+  "version": "1.0.0",
+  "nodeSla10k": {
+    "maxLoadMs": 1500,
+    "maxHitTestP95Ms": 1.0,
+    "maxTx100Ms": 120,
+    "maxTiledPngMs": 1000
+  },
+  "bundle": {
+    "maxPlaygroundGzipBytes": 153600
+  },
+  "headlessBrowser": {
+    "stressNodeCount": 2000,
+    "stressEdgeCount": 4000,
+    "panZoomFrames": 30,
+    "maxLoadMs": 3000,
+    "maxFrameP95MsSoftwareGl": 120,
+    "maxFrameP95MsHardwareGl": 33.4,
+    "maxTiledPngExportMs": 5000,
+    "minTiledPngBytes": 200,
+    "expectedTiledPngDpi": 144
+  }
+}
