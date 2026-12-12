@@ -1,0 +1,41 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2020"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": false,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@topo/core": ["packages/core/src/index.ts"],
+      "@topo/scene": ["packages/scene/src/index.ts"],
+      "@topo/layout": ["packages/layout/src/index.ts"],
+      "@topo/testing": ["packages/testing/src/index.ts"],
+      "@topo/adapter-kit": ["packages/adapter-kit/src/index.ts"],
+      "@topo/preset-itnet": ["packages/presets/itnet/src/index.ts"],
+      "@topo/export-svg": ["packages/export-svg/src/index.ts"],
+      "@topo/export-png": ["packages/export-png/src/index.ts"],
+      "@topo/plugin-pathfinder": ["packages/plugins/pathfinder/src/index.ts"],
+      "@topo/plugin-legend-filter": ["packages/plugins/legend-filter/src/index.ts"],
+      "@topo/plugin-minimap": ["packages/plugins/minimap/src/index.ts"],
+      "@topo/plugin-ai-layout": ["packages/plugins/ai-layout/src/index.ts"]
+    }
+  },
+  "include": [
+    "spec/topo-protocol.ts",
+    "packages/*/src/**/*.ts",
+    "packages/presets/*/src/**/*.ts",
+    "packages/plugins/*/src/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "packages/vue"
+  ]
+}

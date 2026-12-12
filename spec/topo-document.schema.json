@@ -1,0 +1,690 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://topokit.dev/schema/topo-document/1.0.0.json",
+  "title": "TopoKit TopoDocument v1",
+  "description": "大规模网络拓扑组件的持久化文档：全量图、分区维度、UI 分组、按视图的空间状态、样式、筛选、图例与主题引用。业务数据只允许出现在 attrs 中。",
+  "type": "object",
+  "required": ["protocolVersion", "id", "meta", "graph", "zoneDimensions", "activeView", "groups", "views", "styles", "theme"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "protocolVersion": { "type": "string", "pattern": "^1\\.\\d+\\.\\d+$" },
+    "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "meta": { "$ref": "#/$defs/DocumentMeta" },
+    "graph": { "$ref": "#/$defs/GraphData" },
+    "zoneDimensions": { "type": "array", "items": { "$ref": "#/$defs/ZoneDimensionDefinition" } },
+    "activeView": { "$ref": "#/$defs/ViewKey" },
+    "groups": { "type": "array", "items": { "$ref": "#/$defs/GroupRecord" } },
+    "views": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/ViewKey" },
+      "additionalProperties": { "$ref": "#/$defs/ViewState" }
+    },
+    "styles": { "$ref": "#/$defs/StyleSheetData" },
+    "filters": { "$ref": "#/$defs/FilterState" },
+    "legend": { "$ref": "#/$defs/LegendSpec" },
+    "theme": { "$ref": "#/$defs/ThemeReference" },
+    "extensions": { "type": "object", "additionalProperties": { "$ref": "#/$defs/AttrValue" } }
+  },
+  "$defs": {
+    "ElementId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$" },
+    "ViewKey": { "type": "string", "pattern": "^(__none__|zone:[A-Za-z0-9][A-Za-z0-9._\\-]{0,63})$" },
+    "TokenName": { "type": "string", "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9\\-]+)+$" },
+    "AttrPath": { "type": "string", "pattern": "^(id|type|label|attrs(\\.[A-Za-z0-9_\\-]+)+)$" },
+    "NamespacedName": { "type": "string", "pattern": "^[a-z0-9@][a-z0-9\\-_.]*/[a-z0-9][a-z0-9\\-_.]*$" },
+    "FiniteNumber": { "type": "number" },
+    "Vec2": { "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }], "minItems": 2, "maxItems": 2 },
+    "Point": {
+      "type": "object", "required": ["x", "y"], "additionalProperties": false,
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+    },
+    "Size": {
+      "type": "object", "required": ["width", "height"], "additionalProperties": false,
+      "properties": { "width": { "type": "number", "minimum": 0 }, "height": { "type": "number", "minimum": 0 } }
+    },
+    "Rect": {
+      "type": "object", "required": ["x", "y", "width", "height"], "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number" }, "y": { "type": "number" },
+        "width": { "type": "number", "minimum": 0 }, "height": { "type": "number", "minimum": 0 }
+      }
+    },
+    "AttrPrimitive": { "type": ["string", "number", "boolean", "null"] },
+    "AttrValue": {
+      "oneOf": [
+        { "$ref": "#/$defs/AttrPrimitive" },
+        { "type": "array", "items": { "$ref": "#/$defs/AttrValue" } },
+        { "type": "object", "additionalProperties": { "$ref": "#/$defs/AttrValue" } }
+      ]
+    },
+    "Attrs": { "type": "object", "additionalProperties": { "$ref": "#/$defs/AttrValue" } },
+    "HlcTimestamp": {
+      "type": "object", "required": ["wall", "logical", "clientId"], "additionalProperties": false,
+      "properties": {
+        "wall": { "type": "integer", "minimum": 0 },
+        "logical": { "type": "integer", "minimum": 0 },
+        "clientId": { "type": "string", "minLength": 1 }
+      }
+    },
+
+    "DocumentMeta": {
+      "type": "object", "required": ["createdAt", "updatedAt", "revision"], "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "generator": { "type": "string" },
+        "domainPacks": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["name", "version"], "additionalProperties": false,
+            "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+          }
+        },
+        "revision": { "type": "integer", "minimum": 0 }
+      }
+    },
+
+    "GraphData": {
+      "type": "object", "required": ["nodes", "edges", "attrsPolicy"], "additionalProperties": false,
+      "properties": {
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/NodeRecord" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/EdgeRecord" } },
+        "attrsPolicy": { "enum": ["collab", "external"] }
+      }
+    },
+    "NodeRecord": {
+      "type": "object", "required": ["id", "type", "attrs", "groupId"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/ElementId" },
+        "type": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" },
+        "attrs": { "$ref": "#/$defs/Attrs" },
+        "groupId": { "oneOf": [{ "$ref": "#/$defs/ElementId" }, { "type": "null" }] },
+        "ports": { "type": "array", "items": { "$ref": "#/$defs/PortRecord" } }
+      }
+    },
+    "PortRecord": {
+      "type": "object", "required": ["id", "side"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "side": { "enum": ["top", "right", "bottom", "left", "auto"] },
+        "offset": { "type": "number", "minimum": 0, "maximum": 1 },
+        "label": { "type": "string" },
+        "attrs": { "$ref": "#/$defs/Attrs" }
+      }
+    },
+    "EdgeRecord": {
+      "type": "object", "required": ["id", "type", "source", "target", "directed", "attrs"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/ElementId" },
+        "type": { "type": "string", "minLength": 1 },
+        "source": { "$ref": "#/$defs/ElementId" },
+        "target": { "$ref": "#/$defs/ElementId" },
+        "sourcePort": { "type": "string" },
+        "targetPort": { "type": "string" },
+        "directed": { "type": "boolean" },
+        "label": { "type": "string" },
+        "attrs": { "$ref": "#/$defs/Attrs" }
+      }
+    },
+
+    "ZoneResolverRef": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["resolver", "params"], "additionalProperties": false,
+          "properties": {
+            "resolver": { "const": "attr-value" },
+            "params": {
+              "type": "object", "required": ["path"], "additionalProperties": false,
+              "properties": {
+                "path": { "$ref": "#/$defs/AttrPath" },
+                "normalize": { "enum": ["none", "lowercase", "trim"] },
+                "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+                "maxZones": { "type": "integer", "minimum": 2, "maximum": 1000 }
+              }
+            }
+          }
+        },
+        {
+          "type": "object", "required": ["resolver", "params"], "additionalProperties": false,
+          "properties": {
+            "resolver": { "const": "attr-range" },
+            "params": {
+              "type": "object", "required": ["path", "breaks"], "additionalProperties": false,
+              "properties": {
+                "path": { "$ref": "#/$defs/AttrPath" },
+                "breaks": { "type": "array", "items": { "type": "number" }, "minItems": 1 },
+                "labels": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        },
+        {
+          "type": "object", "required": ["resolver", "params"], "additionalProperties": false,
+          "properties": {
+            "resolver": { "const": "expression" },
+            "params": {
+              "type": "object", "required": ["rules"], "additionalProperties": false,
+              "properties": {
+                "rules": {
+                  "type": "array", "minItems": 1,
+                  "items": {
+                    "type": "object", "required": ["zoneKey", "when"], "additionalProperties": false,
+                    "properties": {
+                      "zoneKey": { "type": "string", "minLength": 1 },
+                      "label": { "type": "string" },
+                      "when": { "$ref": "#/$defs/FilterExpr" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object", "required": ["resolver", "params"], "additionalProperties": false,
+          "properties": {
+            "resolver": { "$ref": "#/$defs/NamespacedName" },
+            "params": { "type": "object", "additionalProperties": { "$ref": "#/$defs/AttrValue" } }
+          }
+        }
+      ]
+    },
+    "ZoneArrangement": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["kind", "columns"], "additionalProperties": false,
+          "properties": { "kind": { "const": "grid" }, "columns": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "const": "auto" }] } }
+        },
+        { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "enum": ["row", "column", "manual"] } } },
+        {
+          "type": "object", "required": ["kind", "weight"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "treemap" },
+            "weight": {
+              "oneOf": [
+                { "const": "node-count" },
+                { "type": "object", "required": ["path"], "additionalProperties": false, "properties": { "path": { "$ref": "#/$defs/AttrPath" } } }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "ZoneDimensionDefinition": {
+      "type": "object",
+      "required": ["id", "label", "resolver", "unmatched", "multiValue", "arrangement", "innerLayout", "padding", "gap", "growAnchor", "emptyPolicy", "compactOnShrink"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-]{0,63}$" },
+        "label": { "type": "string" },
+        "resolver": { "$ref": "#/$defs/ZoneResolverRef" },
+        "unmatched": { "enum": ["other-zone", "hidden", "outside"] },
+        "otherZoneLabel": { "type": "string" },
+        "multiValue": { "enum": ["first", "highest-priority"] },
+        "zoneOrder": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "arrangement": { "$ref": "#/$defs/ZoneArrangement" },
+        "innerLayout": { "$ref": "#/$defs/LayoutSpec" },
+        "padding": { "type": "number", "minimum": 0 },
+        "gap": { "type": "number", "minimum": 0 },
+        "minZoneSize": { "$ref": "#/$defs/Size" },
+        "growAnchor": { "enum": ["top-left", "center"] },
+        "emptyPolicy": { "enum": ["keep-empty", "remove"] },
+        "compactOnShrink": { "type": "boolean" }
+      }
+    },
+
+    "ExpandPolicy": {
+      "type": "object", "required": ["mode", "expandPx", "collapsePx", "manualStickiness"], "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["auto", "manual"] },
+        "expandPx": { "type": "number", "exclusiveMinimum": 0 },
+        "collapsePx": { "type": "number", "exclusiveMinimum": 0 },
+        "manualStickiness": { "enum": ["ancestor-collapse", "session", "persistent"] }
+      }
+    },
+    "GroupRecord": {
+      "type": "object", "required": ["id", "parentId", "type", "attrs", "expandPolicy", "aggregateEdges", "emptyPolicy"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/ElementId" },
+        "parentId": { "oneOf": [{ "$ref": "#/$defs/ElementId" }, { "type": "null" }] },
+        "label": { "type": "string" },
+        "type": { "type": "string", "minLength": 1 },
+        "attrs": { "$ref": "#/$defs/Attrs" },
+        "innerLayout": { "$ref": "#/$defs/LayoutSpec" },
+        "expandPolicy": { "$ref": "#/$defs/ExpandPolicy" },
+        "collapsedTemplate": { "type": "string" },
+        "aggregateEdges": { "enum": ["merge-by-type", "merge-all", "none"] },
+        "emptyPolicy": { "enum": ["keep", "auto-remove"] }
+      }
+    },
+
+    "PinState": {
+      "type": "object", "required": ["kind", "source", "at"], "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["hard", "soft"] },
+        "strength": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "source": { "enum": ["user", "layout", "ai"] },
+        "at": { "$ref": "#/$defs/HlcTimestamp" }
+      },
+      "if": { "properties": { "kind": { "const": "soft" } } },
+      "then": { "required": ["strength"] }
+    },
+    "ZoneFrameState": {
+      "type": "object", "required": ["frame", "locked"], "additionalProperties": false,
+      "properties": { "frame": { "$ref": "#/$defs/Rect" }, "locked": { "type": "boolean" }, "manualSize": { "type": "boolean" } }
+    },
+    "GroupFrameState": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "offset": { "$ref": "#/$defs/Point" }, "manualSize": { "$ref": "#/$defs/Size" }, "locked": { "type": "boolean" } }
+    },
+    "BendPoint": {
+      "type": "object", "required": ["t", "n", "smooth"], "additionalProperties": false,
+      "properties": {
+        "t": { "type": "number", "minimum": -0.5, "maximum": 1.5 },
+        "n": { "type": "number" },
+        "absolute": { "$ref": "#/$defs/Point" },
+        "smooth": { "type": "boolean" }
+      }
+    },
+    "EdgeRouteOverride": {
+      "type": "object", "required": ["mode"], "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["auto-curve", "straight", "orthogonal", "manual-curve", "manual-bends"] },
+        "curvature": { "type": "number", "minimum": -4, "maximum": 4 },
+        "orthoOffset": { "type": "number", "minimum": -5000, "maximum": 5000 },
+        "cornerRadius": { "type": "number", "minimum": 0, "maximum": 64 },
+        "bends": { "type": "array", "items": { "$ref": "#/$defs/BendPoint" }, "maxItems": 64 },
+        "loop": {
+          "type": "object", "required": ["angle", "radius"], "additionalProperties": false,
+          "properties": { "angle": { "type": "number" }, "radius": { "type": "number", "exclusiveMinimum": 0 } }
+        },
+        "labelPosition": {
+          "type": "object", "required": ["t", "offset"], "additionalProperties": false,
+          "properties": { "t": { "type": "number", "minimum": 0, "maximum": 1 }, "offset": { "type": "number" } }
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "mode": { "const": "manual-curve" } } }, "then": { "required": ["curvature"] } },
+        { "if": { "properties": { "mode": { "const": "manual-bends" } } }, "then": { "required": ["bends"] } }
+      ]
+    },
+    "ViewSettings": {
+      "type": "object",
+      "required": ["crossZoneGroup", "zoneDropPolicy", "autoPinOnDrag", "snapToGrid", "gridSize", "maxParallelEdges"],
+      "additionalProperties": false,
+      "properties": {
+        "crossZoneGroup": { "enum": ["fragment", "hull-overlay", "primary-zone"] },
+        "zoneDropPolicy": { "enum": ["clamp", "reassign-attr", "free-with-warning"] },
+        "autoPinOnDrag": { "type": "boolean" },
+        "snapToGrid": { "type": "boolean" },
+        "gridSize": { "type": "number", "exclusiveMinimum": 0 },
+        "maxParallelEdges": { "type": "integer", "minimum": 1, "maximum": 64 }
+      }
+    },
+    "ViewState": {
+      "type": "object", "required": ["viewKey", "positions", "pinned", "layoutSpec", "layoutSeed", "settings"], "additionalProperties": false,
+      "properties": {
+        "viewKey": { "$ref": "#/$defs/ViewKey" },
+        "positions": { "type": "object", "propertyNames": { "$ref": "#/$defs/ElementId" }, "additionalProperties": { "$ref": "#/$defs/Vec2" } },
+        "pinned": { "type": "object", "propertyNames": { "$ref": "#/$defs/ElementId" }, "additionalProperties": { "$ref": "#/$defs/PinState" } },
+        "zoneFrames": { "type": "object", "additionalProperties": { "$ref": "#/$defs/ZoneFrameState" } },
+        "groupFrames": { "type": "object", "propertyNames": { "$ref": "#/$defs/ElementId" }, "additionalProperties": { "$ref": "#/$defs/GroupFrameState" } },
+        "edgeRoutes": { "type": "object", "propertyNames": { "$ref": "#/$defs/ElementId" }, "additionalProperties": { "$ref": "#/$defs/EdgeRouteOverride" } },
+        "groupUi": {
+          "type": "object", "propertyNames": { "$ref": "#/$defs/ElementId" },
+          "additionalProperties": {
+            "type": "object", "required": ["state"], "additionalProperties": false,
+            "properties": { "state": { "enum": ["expanded", "collapsed"] } }
+          }
+        },
+        "layoutSpec": { "$ref": "#/$defs/CompositeLayoutSpec" },
+        "layoutSeed": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "viewport": {
+          "type": "object", "required": ["x", "y", "zoom"], "additionalProperties": false,
+          "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "zoom": { "type": "number", "exclusiveMinimum": 0 } }
+        },
+        "settings": { "$ref": "#/$defs/ViewSettings" }
+      }
+    },
+
+    "LayoutSpec": {
+      "type": "object", "required": ["algorithm"], "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "oneOf": [
+            { "enum": ["grid", "force", "dagre", "elk-layered", "radial", "concentric", "circular", "preset"] },
+            { "$ref": "#/$defs/NamespacedName" }
+          ]
+        },
+        "options": { "type": "object", "additionalProperties": { "$ref": "#/$defs/AttrValue" } }
+      }
+    },
+    "IncrementalPolicy": {
+      "type": "object", "required": ["neighborhoodHops", "maxDisplacement", "stability", "fullRelayoutRatio", "compactOnRemove"], "additionalProperties": false,
+      "properties": {
+        "neighborhoodHops": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "maxDisplacement": { "type": "number", "minimum": 0 },
+        "stability": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fullRelayoutRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "compactOnRemove": { "type": "boolean" }
+      }
+    },
+    "LayoutConstraint": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["kind", "axis", "nodes"], "additionalProperties": false,
+          "properties": { "kind": { "const": "align" }, "axis": { "enum": ["x", "y"] }, "nodes": { "type": "array", "items": { "$ref": "#/$defs/ElementId" }, "minItems": 2 } }
+        },
+        {
+          "type": "object", "required": ["kind", "axis", "nodes"], "additionalProperties": false,
+          "properties": { "kind": { "const": "order" }, "axis": { "enum": ["x", "y"] }, "nodes": { "type": "array", "items": { "$ref": "#/$defs/ElementId" }, "minItems": 2 }, "gap": { "type": "number", "minimum": 0 } }
+        },
+        {
+          "type": "object", "required": ["kind", "node", "of", "position"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "relative" }, "node": { "$ref": "#/$defs/ElementId" }, "of": { "$ref": "#/$defs/ElementId" },
+            "position": { "enum": ["left", "right", "above", "below"] }, "distance": { "type": "number", "minimum": 0 }
+          }
+        },
+        {
+          "type": "object", "required": ["kind", "nodes", "rect"], "additionalProperties": false,
+          "properties": { "kind": { "const": "inside" }, "nodes": { "type": "array", "items": { "$ref": "#/$defs/ElementId" }, "minItems": 1 }, "rect": { "$ref": "#/$defs/Rect" } }
+        },
+        {
+          "type": "object", "required": ["kind", "a", "b", "minGap"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "separate" },
+            "a": { "type": "array", "items": { "$ref": "#/$defs/ElementId" }, "minItems": 1 },
+            "b": { "type": "array", "items": { "$ref": "#/$defs/ElementId" }, "minItems": 1 },
+            "minGap": { "type": "number", "minimum": 0 }
+          }
+        }
+      ]
+    },
+    "CompositeLayoutSpec": {
+      "type": "object", "required": ["root", "incremental"], "additionalProperties": false,
+      "properties": {
+        "root": { "$ref": "#/$defs/LayoutSpec" },
+        "zoneDefault": { "$ref": "#/$defs/LayoutSpec" },
+        "zoneOverrides": { "type": "object", "additionalProperties": { "$ref": "#/$defs/LayoutSpec" } },
+        "groupDefault": { "$ref": "#/$defs/LayoutSpec" },
+        "incremental": { "$ref": "#/$defs/IncrementalPolicy" },
+        "constraints": { "type": "array", "items": { "$ref": "#/$defs/LayoutConstraint" }, "maxItems": 1000 }
+      }
+    },
+
+    "StyleScalar": { "type": ["string", "number", "boolean"] },
+    "StyleValue": {
+      "oneOf": [
+        { "type": "object", "required": ["token"], "additionalProperties": false, "properties": { "token": { "$ref": "#/$defs/TokenName" } } },
+        {
+          "type": "object", "required": ["literal"], "additionalProperties": false,
+          "properties": {
+            "literal": { "$ref": "#/$defs/StyleScalar" },
+            "adaptive": {
+              "type": "object", "additionalProperties": false, "minProperties": 1,
+              "properties": { "light": { "$ref": "#/$defs/StyleScalar" }, "dark": { "$ref": "#/$defs/StyleScalar" } }
+            }
+          }
+        }
+      ]
+    },
+    "StyleProperty": {
+      "type": "string",
+      "pattern": "^(fill|stroke|strokeWidth|strokeDash|opacity|textColor|iconTint|edgeColor|edgeWidth|edgeDash|arrowSource|arrowTarget|primitive\\.[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+)$"
+    },
+    "StyleProps": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/StyleProperty" },
+      "additionalProperties": { "$ref": "#/$defs/StyleValue" }
+    },
+    "StyleClass": {
+      "type": "object", "required": ["id", "name", "appliesTo", "props"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "appliesTo": { "type": "array", "items": { "enum": ["node", "edge", "group", "zone"] }, "minItems": 1, "uniqueItems": true },
+        "props": { "$ref": "#/$defs/StyleProps" },
+        "inherit": { "type": "boolean" }
+      }
+    },
+    "ChannelEncoding": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["kind", "value"], "additionalProperties": false,
+          "properties": { "kind": { "const": "constant" }, "value": { "$ref": "#/$defs/StyleValue" } }
+        },
+        {
+          "type": "object", "required": ["kind", "path", "mapping"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "categorical" }, "path": { "$ref": "#/$defs/AttrPath" },
+            "mapping": { "type": "object", "additionalProperties": { "$ref": "#/$defs/StyleValue" } },
+            "fallback": { "$ref": "#/$defs/StyleValue" }
+          }
+        },
+        {
+          "type": "object", "required": ["kind", "path", "thresholds", "values"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "threshold" }, "path": { "$ref": "#/$defs/AttrPath" },
+            "thresholds": { "type": "array", "items": { "type": "number" }, "minItems": 1 },
+            "values": { "type": "array", "items": { "$ref": "#/$defs/StyleValue" }, "minItems": 2 }
+          }
+        },
+        {
+          "type": "object", "required": ["kind", "path", "domain", "tokens", "clamp"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "sequential" }, "path": { "$ref": "#/$defs/AttrPath" },
+            "domain": { "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }], "minItems": 2, "maxItems": 2 },
+            "tokens": { "type": "array", "items": { "$ref": "#/$defs/TokenName" }, "minItems": 2 },
+            "clamp": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "EncodingRule": {
+      "type": "object", "required": ["id", "appliesTo", "priority", "channels"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "appliesTo": { "enum": ["node", "edge", "group"] },
+        "when": { "$ref": "#/$defs/FilterExpr" },
+        "priority": { "type": "integer" },
+        "channels": {
+          "type": "object", "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/StyleProperty" },
+          "additionalProperties": { "$ref": "#/$defs/ChannelEncoding" }
+        }
+      }
+    },
+    "StyleSheetData": {
+      "type": "object", "required": ["classes", "encodings", "classAssignments", "overrides"], "additionalProperties": false,
+      "properties": {
+        "classes": { "type": "array", "items": { "$ref": "#/$defs/StyleClass" } },
+        "encodings": { "type": "array", "items": { "$ref": "#/$defs/EncodingRule" } },
+        "classAssignments": {
+          "type": "object", "propertyNames": { "$ref": "#/$defs/ElementId" },
+          "additionalProperties": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+        },
+        "overrides": { "type": "object", "propertyNames": { "$ref": "#/$defs/ElementId" }, "additionalProperties": { "$ref": "#/$defs/StyleProps" } }
+      }
+    },
+
+    "PaintTokenValue": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "number" },
+        {
+          "type": "object", "required": ["ref"], "additionalProperties": false,
+          "properties": {
+            "ref": { "type": "string" },
+            "alpha": { "type": "number", "minimum": 0, "maximum": 1 },
+            "lightness": { "type": "number", "minimum": -1, "maximum": 1 },
+            "chroma": { "type": "number", "minimum": -0.5, "maximum": 0.5 }
+          }
+        }
+      ]
+    },
+    "ThemeDefinition": {
+      "type": "object", "required": ["id", "name", "colorScheme", "primitives", "semantic"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "extends": { "type": "string" },
+        "colorScheme": { "enum": ["light", "dark"] },
+        "primitives": { "type": "object", "additionalProperties": { "type": ["string", "number"] } },
+        "semantic": {
+          "type": "object",
+          "propertyNames": { "pattern": "^(color|opacity)\\." },
+          "additionalProperties": { "$ref": "#/$defs/PaintTokenValue" }
+        },
+        "component": {
+          "type": "object",
+          "propertyNames": { "not": { "pattern": "^(node\\.card|radius|space|edge\\.width|edge\\.arrow\\.size|font|zone\\.title\\.height|group\\.header\\.height|group\\.padding|custom)\\b" } },
+          "additionalProperties": { "$ref": "#/$defs/PaintTokenValue" }
+        },
+        "effects": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "glow": {
+              "type": "object", "required": ["enabled", "intensity"], "additionalProperties": false,
+              "properties": { "enabled": { "type": "boolean" }, "intensity": { "type": "number", "minimum": 0, "maximum": 1 } }
+            },
+            "shadow": { "enum": ["off", "low", "high"] }
+          }
+        }
+      }
+    },
+    "ThemeReference": {
+      "type": "object", "required": ["themeId", "densityId", "overridePolicy"], "additionalProperties": false,
+      "properties": {
+        "themeId": { "type": "string", "minLength": 1 },
+        "densityId": { "type": "string", "minLength": 1 },
+        "customThemes": { "type": "array", "items": { "$ref": "#/$defs/ThemeDefinition" } },
+        "overridePolicy": { "enum": ["keep", "auto-contrast"] }
+      }
+    },
+
+    "FilterExpr": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["op", "args"], "additionalProperties": false,
+          "properties": { "op": { "enum": ["and", "or"] }, "args": { "type": "array", "items": { "$ref": "#/$defs/FilterExpr" }, "minItems": 1 } }
+        },
+        {
+          "type": "object", "required": ["op", "arg"], "additionalProperties": false,
+          "properties": { "op": { "const": "not" }, "arg": { "$ref": "#/$defs/FilterExpr" } }
+        },
+        {
+          "type": "object", "required": ["op", "path", "value"], "additionalProperties": false,
+          "properties": { "op": { "enum": ["eq", "ne"] }, "path": { "$ref": "#/$defs/AttrPath" }, "value": { "$ref": "#/$defs/AttrPrimitive" } }
+        },
+        {
+          "type": "object", "required": ["op", "path", "values"], "additionalProperties": false,
+          "properties": { "op": { "enum": ["in", "nin"] }, "path": { "$ref": "#/$defs/AttrPath" }, "values": { "type": "array", "items": { "$ref": "#/$defs/AttrPrimitive" } } }
+        },
+        {
+          "type": "object", "required": ["op", "path", "value"], "additionalProperties": false,
+          "properties": { "op": { "enum": ["gt", "gte", "lt", "lte"] }, "path": { "$ref": "#/$defs/AttrPath" }, "value": { "type": "number" } }
+        },
+        {
+          "type": "object", "required": ["op", "path"], "additionalProperties": false, "anyOf": [{ "required": ["min"] }, { "required": ["max"] }],
+          "properties": { "op": { "const": "range" }, "path": { "$ref": "#/$defs/AttrPath" }, "min": { "type": "number" }, "max": { "type": "number" } }
+        },
+        {
+          "type": "object", "required": ["op", "path"], "additionalProperties": false,
+          "properties": { "op": { "const": "exists" }, "path": { "$ref": "#/$defs/AttrPath" } }
+        },
+        {
+          "type": "object", "required": ["op", "path", "value"], "additionalProperties": false,
+          "properties": { "op": { "enum": ["contains", "startsWith"] }, "path": { "$ref": "#/$defs/AttrPath" }, "value": { "type": "string" }, "caseInsensitive": { "type": "boolean" } }
+        },
+        {
+          "type": "object", "required": ["op", "path", "pattern"], "additionalProperties": false,
+          "properties": { "op": { "const": "regex" }, "path": { "$ref": "#/$defs/AttrPath" }, "pattern": { "type": "string", "maxLength": 256 }, "flags": { "type": "string", "pattern": "^[imsu]*$" } }
+        },
+        {
+          "type": "object", "required": ["op", "value"], "additionalProperties": false,
+          "properties": { "op": { "const": "kind" }, "value": { "enum": ["node", "edge", "group"] } }
+        },
+        {
+          "type": "object", "required": ["op", "values"], "additionalProperties": false,
+          "properties": { "op": { "const": "type" }, "values": { "type": "array", "items": { "type": "string" }, "minItems": 1 } }
+        },
+        {
+          "type": "object", "required": ["op", "zoneKeys"], "additionalProperties": false,
+          "properties": { "op": { "const": "inZone" }, "zoneKeys": { "type": "array", "items": { "type": "string" }, "minItems": 1 } }
+        },
+        {
+          "type": "object", "required": ["op", "groupIds", "deep"], "additionalProperties": false,
+          "properties": { "op": { "const": "inGroup" }, "groupIds": { "type": "array", "items": { "$ref": "#/$defs/ElementId" }, "minItems": 1 }, "deep": { "type": "boolean" } }
+        },
+        {
+          "type": "object", "required": ["op", "name"], "additionalProperties": false,
+          "properties": { "op": { "const": "fn" }, "name": { "$ref": "#/$defs/NamespacedName" }, "args": { "type": "array", "items": { "$ref": "#/$defs/AttrValue" } } }
+        }
+      ]
+    },
+    "FilterState": {
+      "type": "object", "required": ["clauses", "mode", "edgePolicy", "keepNeighbors"], "additionalProperties": false,
+      "properties": {
+        "clauses": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["id", "enabled", "expr"], "additionalProperties": false,
+            "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "enabled": { "type": "boolean" }, "expr": { "$ref": "#/$defs/FilterExpr" } }
+          }
+        },
+        "mode": { "enum": ["hide", "dim"] },
+        "edgePolicy": { "enum": ["hide-if-any-end-hidden", "hide-if-both-ends-hidden"] },
+        "keepNeighbors": { "type": "integer", "minimum": 0, "maximum": 3 }
+      }
+    },
+    "LegendItem": {
+      "type": "object", "required": ["id", "label", "swatch", "filter"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "swatch": {
+          "type": "object", "required": ["shape"], "additionalProperties": false,
+          "properties": {
+            "shape": { "enum": ["circle", "square", "line", "icon"] },
+            "color": { "$ref": "#/$defs/StyleValue" },
+            "icon": { "type": "string" },
+            "dash": { "type": "string" }
+          }
+        },
+        "filter": { "$ref": "#/$defs/FilterExpr" }
+      }
+    },
+    "LegendSection": {
+      "type": "object", "required": ["id", "title", "source", "showCounts"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "source": {
+          "oneOf": [
+            {
+              "type": "object", "required": ["kind", "ruleId", "channel"], "additionalProperties": false,
+              "properties": { "kind": { "const": "encoding" }, "ruleId": { "type": "string" }, "channel": { "$ref": "#/$defs/StyleProperty" } }
+            },
+            { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "enum": ["zones", "node-types", "edge-types"] } } },
+            {
+              "type": "object", "required": ["kind", "items"], "additionalProperties": false,
+              "properties": { "kind": { "const": "static" }, "items": { "type": "array", "items": { "$ref": "#/$defs/LegendItem" } } }
+            }
+          ]
+        },
+        "showCounts": { "type": "boolean" }
+      }
+    },
+    "LegendSpec": {
+      "type": "object", "required": ["sections", "interaction", "position"], "additionalProperties": false,
+      "properties": {
+        "sections": { "type": "array", "items": { "$ref": "#/$defs/LegendSection" } },
+        "interaction": { "enum": ["toggle-filter", "highlight", "none"] },
+        "position": { "enum": ["top-left", "top-right", "bottom-left", "bottom-right"] }
+      }
+    }
+  }
+}

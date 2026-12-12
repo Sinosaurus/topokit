@@ -1,0 +1,208 @@
+{
+  "$schema": "https://topokit.dev/schema/topo-document/1.0.0.json",
+  "protocolVersion": "1.0.0",
+  "id": "doc-itnet-mini-001",
+  "meta": {
+    "title": "核心机房网络拓扑示例",
+    "createdAt": "2026-12-06T10:00:00Z",
+    "updatedAt": "2026-12-06T10:30:00Z",
+    "generator": "topokit/1.0.0",
+    "domainPacks": [
+      { "name": "@topo/preset-itnet", "version": "1.0.0" }
+    ],
+    "revision": 12
+  },
+  "graph": {
+    "attrsPolicy": "external",
+    "nodes": [
+      {
+        "id": "sw-core-01",
+        "type": "device-card",
+        "label": "核心交换机-01",
+        "groupId": "grp-core-cluster",
+        "attrs": {
+          "deviceType": "switch",
+          "mgmtIp": "10.10.1.1",
+          "subnet": "10.10.1.0/24",
+          "secZone": "core",
+          "status": "up",
+          "alarmCount": 0,
+          "metrics": { "cpu": 28, "mem": 45 }
+        }
+      },
+      {
+        "id": "fw-edge-01",
+        "type": "device-card",
+        "label": "边界防火墙-01",
+        "groupId": null,
+        "attrs": {
+          "deviceType": "firewall",
+          "mgmtIp": "10.10.2.1",
+          "subnet": "10.10.2.0/24",
+          "secZone": "dmz",
+          "status": "degraded",
+          "alarmCount": 2,
+          "metrics": { "cpu": 82, "mem": 70 }
+        }
+      },
+      {
+        "id": "srv-app-01",
+        "type": "device-card",
+        "label": "业务服务器-01",
+        "groupId": "grp-core-cluster",
+        "attrs": {
+          "deviceType": "server",
+          "mgmtIp": "10.10.2.11",
+          "subnet": "10.10.2.0/24",
+          "secZone": "app",
+          "status": "up",
+          "alarmCount": 0,
+          "metrics": { "cpu": 41, "mem": 60 }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "link-01",
+        "type": "physical-link",
+        "source": "sw-core-01",
+        "target": "fw-edge-01",
+        "directed": true,
+        "label": "10G-Trunk-A",
+        "attrs": { "linkType": "fiber", "bandwidthGbps": 10, "status": "up" }
+      },
+      {
+        "id": "link-02",
+        "type": "physical-link",
+        "source": "sw-core-01",
+        "target": "fw-edge-01",
+        "directed": true,
+        "label": "10G-Trunk-B",
+        "attrs": { "linkType": "fiber", "bandwidthGbps": 10, "status": "up" }
+      },
+      {
+        "id": "link-03",
+        "type": "logical-link",
+        "source": "fw-edge-01",
+        "target": "srv-app-01",
+        "directed": true,
+        "label": "VLAN-200",
+        "attrs": { "linkType": "vlan", "bandwidthGbps": 1, "status": "degraded" }
+      }
+    ]
+  },
+  "zoneDimensions": [
+    {
+      "id": "subnet",
+      "label": "IP 网段",
+      "resolver": {
+        "resolver": "attr-value",
+        "params": { "path": "attrs.subnet", "maxZones": 100 }
+      },
+      "unmatched": "other-zone",
+      "otherZoneLabel": "未分配网段",
+      "multiValue": "first",
+      "arrangement": { "kind": "grid", "columns": "auto" },
+      "innerLayout": { "algorithm": "grid", "options": { "cols": 4 } },
+      "padding": 24,
+      "gap": 40,
+      "growAnchor": "top-left",
+      "emptyPolicy": "remove",
+      "compactOnShrink": false
+    }
+  ],
+  "activeView": "zone:subnet",
+  "groups": [
+    {
+      "id": "grp-core-cluster",
+      "parentId": null,
+      "label": "核心业务集群",
+      "type": "default-group",
+      "attrs": {},
+      "expandPolicy": {
+        "mode": "auto",
+        "expandPx": 480,
+        "collapsePx": 320,
+        "manualStickiness": "ancestor-collapse"
+      },
+      "aggregateEdges": "merge-by-type",
+      "emptyPolicy": "keep"
+    }
+  ],
+  "views": {
+    "zone:subnet": {
+      "viewKey": "zone:subnet",
+      "positions": {
+        "sw-core-01": [120, 140],
+        "fw-edge-01": [480, 140],
+        "srv-app-01": [480, 320]
+      },
+      "pinned": {
+        "sw-core-01": {
+          "kind": "hard",
+          "source": "user",
+          "at": { "wall": 1796553000000, "logical": 0, "clientId": "c-admin-01" }
+        }
+      },
+      "edgeRoutes": {
+        "link-03": {
+          "mode": "manual-bends",
+          "bends": [{ "t": 0.5, "n": 40, "smooth": true }]
+        }
+      },
+      "layoutSpec": {
+        "root": { "algorithm": "grid" },
+        "zoneDefault": { "algorithm": "dagre", "options": { "rankdir": "TB" } },
+        "incremental": {
+          "neighborhoodHops": 1,
+          "maxDisplacement": 120,
+          "stability": 0.85,
+          "fullRelayoutRatio": 0.3,
+          "compactOnRemove": false
+        }
+      },
+      "layoutSeed": 42,
+      "settings": {
+        "crossZoneGroup": "fragment",
+        "zoneDropPolicy": "clamp",
+        "autoPinOnDrag": true,
+        "snapToGrid": true,
+        "gridSize": 10,
+        "maxParallelEdges": 8
+      }
+    }
+  },
+  "styles": {
+    "classes": [],
+    "encodings": [
+      {
+        "id": "enc-status-stroke",
+        "appliesTo": "node",
+        "priority": 10,
+        "channels": {
+          "stroke": {
+            "kind": "categorical",
+            "path": "attrs.status",
+            "mapping": {
+              "up": { "token": "color.level.normal" },
+              "degraded": { "token": "color.level.warning" },
+              "down": { "token": "color.level.critical" }
+            },
+            "fallback": { "token": "color.level.unknown" }
+          }
+        }
+      }
+    ],
+    "classAssignments": {},
+    "overrides": {
+      "fw-edge-01": {
+        "strokeWidth": { "literal": 3 }
+      }
+    }
+  },
+  "theme": {
+    "themeId": "light",
+    "densityId": "comfortable",
+    "overridePolicy": "auto-contrast"
+  }
+}
