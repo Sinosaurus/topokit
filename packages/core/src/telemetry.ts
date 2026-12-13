@@ -44,7 +44,7 @@ class RingMetricBuffer {
   private filled = 0;
   private totalCount = 0;
 
-  constructor(private readonly capacity: number) {
+  constructor(capacity: number) {
     this.buf = new Float64Array(Math.max(16, capacity));
   }
 

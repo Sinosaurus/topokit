@@ -1,0 +1,250 @@
+import { clonePlain } from '@topo/core';
+import type { AtomicOp, TopoDocument } from '@topo/core';
+
+function jsonEq(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * 对比合并前后的 TopoDocument，生成可回放至 TopoEngine 的最小 AtomicOp 列表。
+ * 遵循安全顺序：先建视图/节点/分组 -> 再更新/加边 -> 最后删边/删节点/删分组，避免悬空引用。
+ */
+export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocument): AtomicOp[] {
+  const ops: AtomicOp[] = [];
+
+  // 1. 视图创建
+  for (const [vk, afterView] of Object.entries(after.views)) {
+    if (!before.views[vk]) {
+      ops.push({ op: 'view.create', value: clonePlain(afterView) });
+    }
+  }
+
+  // 2. 分组新增/更新
+  const beforeGroups = new Map(before.groups.map(g => [g.id, g]));
+  const afterGroups = new Map(after.groups.map(g => [g.id, g]));
+  for (const [gid, ag] of afterGroups) {
+    const bg = beforeGroups.get(gid);
+    if (!bg) {
+      ops.push({ op: 'group.add', group: clonePlain(ag) });
+    } else if (!jsonEq(bg, ag)) {
+      const { id: _id, ...patch } = clonePlain(ag);
+      ops.push({ op: 'group.update', id: gid, patch });
+    }
+  }
+
+  // 3. 节点新增/更新
+  const beforeNodes = new Map(before.graph.nodes.map(n => [n.id, n]));
+  const afterNodes = new Map(after.graph.nodes.map(n => [n.id, n]));
+  for (const [nid, an] of afterNodes) {
+    const bn = beforeNodes.get(nid);
+    if (!bn) {
+      ops.push({ op: 'node.add', node: clonePlain(an) });
+    } else if (!jsonEq(bn, an)) {
+      const { id: _id, ...patch } = clonePlain(an);
+      ops.push({ op: 'node.update', id: nid, patch });
+    }
+  }
+
+  // 4. 边新增/更新/删除（先删旧边再删节点）
+  const beforeEdges = new Map(before.graph.edges.map(e => [e.id, e]));
+  const afterEdges = new Map(after.graph.edges.map(e => [e.id, e]));
+  for (const [eid] of beforeEdges) {
+    if (!afterEdges.has(eid)) {
+      ops.push({ op: 'edge.remove', id: eid });
+    }
+  }
+  for (const [eid, ae] of afterEdges) {
+    // 跳过两端节点不存在的边（等待自愈流程清理，防止引擎报错）
+    if (!afterNodes.has(ae.source) || !afterNodes.has(ae.target)) continue;
+    const be = beforeEdges.get(eid);
+    if (!be) {
+      ops.push({ op: 'edge.add', edge: clonePlain(ae) });
+    } else if (!jsonEq(be, ae)) {
+      const { id: _id, ...patch } = clonePlain(ae);
+      ops.push({ op: 'edge.update', id: eid, patch });
+    }
+  }
+
+  // 5. 节点与分组删除
+  for (const [nid] of beforeNodes) {
+    if (!afterNodes.has(nid)) {
+      ops.push({ op: 'node.remove', id: nid });
+    }
+  }
+  for (const [gid] of beforeGroups) {
+    if (!afterGroups.has(gid)) {
+      ops.push({ op: 'group.remove', id: gid });
+    }
+  }
+
+  // 6. 视图内空间状态（positions / pinned / edgeRoutes / zoneFrames / groupFrames / groupUi / settings / layoutSpec）
+  for (const [vk, afterView] of Object.entries(after.views)) {
+    const beforeView = before.views[vk];
+    if (!beforeView) continue;
+
+    const posKeys = new Set([...Object.keys(beforeView.positions), ...Object.keys(afterView.positions)]);
+    for (const id of Array.from(posKeys).sort()) {
+      const bp = beforeView.positions[id];
+      const ap = afterView.positions[id];
+      if (!jsonEq(bp, ap)) {
+        ops.push({ op: 'position.set', view: vk, id, value: ap ? [ap[0], ap[1]] : null });
+      }
+    }
+
+    const pinKeys = new Set([...Object.keys(beforeView.pinned), ...Object.keys(afterView.pinned)]);
+    for (const id of Array.from(pinKeys).sort()) {
+      const bp = beforeView.pinned[id];
+      const ap = afterView.pinned[id];
+      if (!jsonEq(bp, ap)) {
+        ops.push({ op: 'pin.set', view: vk, id, value: ap ? clonePlain(ap) : null });
+      }
+    }
+
+    const routeKeys = new Set([
+      ...Object.keys(beforeView.edgeRoutes ?? {}),
+      ...Object.keys(afterView.edgeRoutes ?? {}),
+    ]);
+    for (const id of Array.from(routeKeys).sort()) {
+      const br = beforeView.edgeRoutes?.[id];
+      const ar = afterView.edgeRoutes?.[id];
+      if (!jsonEq(br, ar)) {
+        ops.push({ op: 'route.set', view: vk, id, value: ar ? clonePlain(ar) : null });
+      }
+    }
+
+    const zfKeys = new Set([
+      ...Object.keys(beforeView.zoneFrames ?? {}),
+      ...Object.keys(afterView.zoneFrames ?? {}),
+    ]);
+    for (const zk of Array.from(zfKeys).sort()) {
+      const bf = beforeView.zoneFrames?.[zk];
+      const af = afterView.zoneFrames?.[zk];
+      if (!jsonEq(bf, af)) {
+        ops.push({ op: 'zoneFrame.set', view: vk, zoneKey: zk, value: af ? clonePlain(af) : null });
+      }
+    }
+
+    const gfKeys = new Set([
+      ...Object.keys(beforeView.groupFrames ?? {}),
+      ...Object.keys(afterView.groupFrames ?? {}),
+    ]);
+    for (const gid of Array.from(gfKeys).sort()) {
+      const bf = beforeView.groupFrames?.[gid];
+      const af = afterView.groupFrames?.[gid];
+      if (!jsonEq(bf, af)) {
+        ops.push({ op: 'groupFrame.set', view: vk, id: gid, value: af ? clonePlain(af) : null });
+      }
+    }
+
+    const uiKeys = new Set([
+      ...Object.keys(beforeView.groupUi ?? {}),
+      ...Object.keys(afterView.groupUi ?? {}),
+    ]);
+    for (const gid of Array.from(uiKeys).sort()) {
+      const bu = beforeView.groupUi?.[gid];
+      const au = afterView.groupUi?.[gid];
+      if (!jsonEq(bu, au)) {
+        ops.push({ op: 'groupUi.set', view: vk, id: gid, value: au ? clonePlain(au) : null });
+      }
+    }
+
+    if (!jsonEq(beforeView.layoutSpec, afterView.layoutSpec)) {
+      ops.push({ op: 'view.layoutSpec.set', view: vk, value: clonePlain(afterView.layoutSpec) });
+    }
+    if (!jsonEq(beforeView.settings, afterView.settings)) {
+      ops.push({ op: 'view.settings.set', view: vk, value: clonePlain(afterView.settings) });
+    }
+  }
+
+  // 7. 文档级元数据（activeView / dimensions / styles / filters / legend / theme / extensions）
+  if (before.activeView !== after.activeView) {
+    ops.push({ op: 'doc.activeView.set', value: after.activeView });
+  }
+
+  const beforeDims = new Map(before.zoneDimensions.map(d => [d.id, d]));
+  const afterDims = new Map(after.zoneDimensions.map(d => [d.id, d]));
+  for (const [id, ad] of afterDims) {
+    if (!jsonEq(beforeDims.get(id), ad)) {
+      ops.push({ op: 'dimension.upsert', value: clonePlain(ad) });
+    }
+  }
+  for (const [id] of beforeDims) {
+    if (!afterDims.has(id)) {
+      ops.push({ op: 'dimension.remove', id });
+    }
+  }
+
+  const beforeClasses = new Map(before.styles.classes.map(c => [c.id, c]));
+  const afterClasses = new Map(after.styles.classes.map(c => [c.id, c]));
+  for (const [id, ac] of afterClasses) {
+    if (!jsonEq(beforeClasses.get(id), ac)) {
+      ops.push({ op: 'style.class.upsert', value: clonePlain(ac) });
+    }
+  }
+  for (const [id] of beforeClasses) {
+    if (!afterClasses.has(id)) {
+      ops.push({ op: 'style.class.remove', id });
+    }
+  }
+
+  const beforeEncs = new Map(before.styles.encodings.map(e => [e.id, e]));
+  const afterEncs = new Map(after.styles.encodings.map(e => [e.id, e]));
+  for (const [id, ae] of afterEncs) {
+    if (!jsonEq(beforeEncs.get(id), ae)) {
+      ops.push({ op: 'encoding.upsert', value: clonePlain(ae) });
+    }
+  }
+  for (const [id] of beforeEncs) {
+    if (!afterEncs.has(id)) {
+      ops.push({ op: 'encoding.remove', id });
+    }
+  }
+
+  const assignKeys = new Set([
+    ...Object.keys(before.styles.classAssignments),
+    ...Object.keys(after.styles.classAssignments),
+  ]);
+  for (const id of Array.from(assignKeys).sort()) {
+    const ba = before.styles.classAssignments[id] ?? [];
+    const aa = after.styles.classAssignments[id] ?? [];
+    if (!jsonEq(ba, aa)) {
+      ops.push({ op: 'style.assign', id, classes: clonePlain(aa) });
+    }
+  }
+
+  const overrideKeys = new Set([
+    ...Object.keys(before.styles.overrides),
+    ...Object.keys(after.styles.overrides),
+  ]);
+  for (const id of Array.from(overrideKeys).sort()) {
+    const bo = before.styles.overrides[id];
+    const ao = after.styles.overrides[id];
+    if (!jsonEq(bo, ao)) {
+      ops.push({ op: 'style.override.set', id, value: ao ? clonePlain(ao) : null });
+    }
+  }
+
+  if (!jsonEq(before.filters ?? null, after.filters ?? null)) {
+    ops.push({ op: 'filter.set', value: after.filters ? clonePlain(after.filters) : null });
+  }
+  if (!jsonEq(before.legend ?? null, after.legend ?? null)) {
+    ops.push({ op: 'legend.set', value: after.legend ? clonePlain(after.legend) : null });
+  }
+  if (!jsonEq(before.theme, after.theme)) {
+    ops.push({ op: 'theme.set', value: clonePlain(after.theme) });
+  }
+
+  const extKeys = new Set([
+    ...Object.keys(before.extensions ?? {}),
+    ...Object.keys(after.extensions ?? {}),
+  ]);
+  for (const plugin of Array.from(extKeys).sort()) {
+    const be = before.extensions?.[plugin];
+    const ae = after.extensions?.[plugin];
+    if (!jsonEq(be, ae)) {
+      ops.push({ op: 'extension.set', plugin, value: ae !== undefined ? clonePlain(ae) : null });
+    }
+  }
+
+  return ops;
+}

@@ -37,6 +37,8 @@ export interface TransactionEngine {
   ): { result: T; changeSet: ChangeSet };
   invert(cs: ChangeSet): ChangeSet;
   snapshot(): TopoDocument;
+  /** 零拷贝只读文档引用，仅供渲染与只读查询热路径使用，严禁修改返回值 */
+  readonlyDoc(): TopoDocument;
 }
 
 interface IndexedStore {
@@ -626,6 +628,9 @@ export function createTransactionEngine(initialDoc: TopoDocument): TransactionEn
     },
     snapshot(): TopoDocument {
       return clonePlain(store.doc);
+    },
+    readonlyDoc(): TopoDocument {
+      return store.doc;
     },
   };
 }

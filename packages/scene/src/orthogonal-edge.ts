@@ -11,10 +11,14 @@ export interface OrthogonalRouteOptions {
   slotGap?: number;
   /** 用户拖拽中段通道的偏移量（世界单位） */
   orthoOffset?: number;
+  /** 可选：强制指定中段主干轴向（'x' 水平出线可左右拖，'y' 垂直出线可上下拖） */
+  preferredAxis?: 'auto' | 'x' | 'y';
+  /** 可选：用户自由拖拽的 2D 中继点（支持上下+左右双向自由微调且保持严格 90°） */
+  viaPoint?: Point;
 }
 
 export interface OrthogonalRouteResult {
-  /** 严格正交折线顶点序列 [x0,y0, x1,y1, x2,y2, x3,y3] */
+  /** 严格正交折线顶点序列 [x0,y0, x1,y1, ...] */
   points: Float32Array;
   /** 中段主干的可拖拽轴：'x' 表示竖直主干左右平移，'y' 表示水平主干上下平移 */
   trunkAxis: 'x' | 'y';
@@ -33,8 +37,8 @@ function clamp(v: number, lo: number, hi: number): number {
 /**
  * 90° 正交曼哈顿连线路由器（零 DOM 依赖）
  * - 自动按端点主方向选择 Z 型（横-竖-横）或 N 型（竖-横-竖）端口出线；
- * - 支持多条平行边自动分槽（端口错位 + 中段通道错位，互不重叠）；
- * - 支持用户拖拽中段主干（orthoOffset）平滑平移且严格保持所有转角 90°。
+ * - 支持 `viaPoint` 2D 自由中继点：无论两节点是水平还是垂直分布，用户都可同时上下与左右拖拽调整走线且严格保持 90°；
+ * - 支持多条平行边自动分槽（端口错位 + 中段通道错位，互不重叠）。
  */
 export function routeOrthogonalEdge(
   sourceCenter: Point,
@@ -52,12 +56,95 @@ export function routeOrthogonalEdge(
   const gap = opts?.slotGap ?? 18;
   const userOffset = opts?.orthoOffset ?? 0;
   const slotShift = k * gap;
+  const preferred = opts?.preferredAxis ?? 'auto';
 
   const dx = targetCenter.x - sourceCenter.x;
   const dy = targetCenter.y - sourceCenter.y;
 
-  // 1. 水平主导且两节点水平间距足以容纳端口出线：横 - 竖 - 横 (Z 型)
-  if (Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > sw + tw + 16) {
+  // 0. 用户自由拖拽了 2D 中继点（viaPoint）：同时支持上下与左右自由移动，严格 90° 折线
+  if (opts?.viaPoint) {
+    const vx = opts.viaPoint.x;
+    const vy = opts.viaPoint.y;
+
+    // 决定源端与目标端朝向中继点的最优端口（按水平/垂直距离较大者选择出口边）
+    const sdx = vx - sourceCenter.x;
+    const sdy = vy - sourceCenter.y;
+    const sHorizontal = Math.abs(sdx) >= Math.abs(sdy);
+    const sx = sHorizontal
+      ? sourceCenter.x + (sdx >= 0 ? sw : -sw)
+      : sourceCenter.x + clamp(k * 12, -sw + 10, sw - 10);
+    const sy = sHorizontal
+      ? sourceCenter.y + clamp(k * 10, -sh + 8, sh - 8)
+      : sourceCenter.y + (sdy >= 0 ? sh : -sh);
+
+    const tdx = vx - targetCenter.x;
+    const tdy = vy - targetCenter.y;
+    const tHorizontal = Math.abs(tdx) >= Math.abs(tdy);
+    const tx = tHorizontal
+      ? targetCenter.x + (tdx >= 0 ? tw : -tw)
+      : targetCenter.x + clamp(k * 12, -tw + 10, tw - 10);
+    const ty = tHorizontal
+      ? targetCenter.y + clamp(k * 10, -th + 8, th - 8)
+      : targetCenter.y + (tdy >= 0 ? th : -th);
+
+    // 生成从 (sx, sy) 经 (vx, vy) 到 (tx, ty) 的严格正交点列（去除零长冗余点）
+    const rawPts: Point[] = [{ x: sx, y: sy }];
+    if (sHorizontal) {
+      rawPts.push({ x: vx, y: sy });
+      rawPts.push({ x: vx, y: vy });
+    } else {
+      rawPts.push({ x: sx, y: vy });
+      rawPts.push({ x: vx, y: vy });
+    }
+    if (tHorizontal) {
+      rawPts.push({ x: vx, y: ty });
+      rawPts.push({ x: tx, y: ty });
+    } else {
+      rawPts.push({ x: tx, y: vy });
+      rawPts.push({ x: tx, y: ty });
+    }
+
+    // 清理重合与共线点，确保严格正交且无退化零段
+    const dedup: Point[] = [];
+    for (const pt of rawPts) {
+      const prev = dedup[dedup.length - 1];
+      if (!prev || Math.hypot(pt.x - prev.x, pt.y - prev.y) > 0.5) {
+        dedup.push(pt);
+      }
+    }
+    const clean: Point[] = [];
+    for (const pt of dedup) {
+      while (clean.length >= 2) {
+        const p1 = clean[clean.length - 2]!;
+        const p2 = clean[clean.length - 1]!;
+        const sameX = Math.abs(p1.x - p2.x) < 0.5 && Math.abs(p2.x - pt.x) < 0.5;
+        const sameY = Math.abs(p1.y - p2.y) < 0.5 && Math.abs(p2.y - pt.y) < 0.5;
+        if (sameX || sameY) clean.pop();
+        else break;
+      }
+      clean.push(pt);
+    }
+
+    const flat = new Float32Array(clean.length * 2);
+    clean.forEach((p, i) => {
+      flat[i * 2] = p.x;
+      flat[i * 2 + 1] = p.y;
+    });
+
+    return {
+      points: flat,
+      trunkAxis: sHorizontal ? 'x' : 'y',
+      baseTrunkCoord: sHorizontal ? (sx + tx) * 0.5 : (sy + ty) * 0.5,
+      handlePos: { x: vx, y: vy },
+      labelPos: { x: vx, y: vy },
+    };
+  }
+
+  // 1. 水平主导（或强制 preferredAxis='x'）且水平间距足够：横 - 竖 - 横 (Z 型，可左右平移)
+  if (
+    (preferred === 'x' && Math.abs(dx) > 4) ||
+    (preferred === 'auto' && Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > sw + tw + 16)
+  ) {
     const dir = dx >= 0 ? 1 : -1;
     const sx = sourceCenter.x + dir * sw;
     const tx = targetCenter.x - dir * tw;
@@ -75,8 +162,11 @@ export function routeOrthogonalEdge(
     };
   }
 
-  // 2. 垂直主导且两节点垂直间距足以容纳端口出线：竖 - 横 - 竖 (N 型)
-  if (Math.abs(dy) > sh + th + 16) {
+  // 2. 垂直主导（或强制 preferredAxis='y'）且垂直间距足够：竖 - 横 - 竖 (N 型，可上下平移)
+  if (
+    (preferred === 'y' && Math.abs(dy) > 4) ||
+    (preferred === 'auto' && Math.abs(dy) > sh + th + 16)
+  ) {
     const dir = dy >= 0 ? 1 : -1;
     const sy = sourceCenter.y + dir * sh;
     const ty = targetCenter.y - dir * th;

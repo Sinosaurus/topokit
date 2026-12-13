@@ -1,10 +1,83 @@
 import type {
   Disposable,
   EdgeTemplateDefinition,
+  ElementId,
   NodeTemplateDefinition,
+  Rect,
   TEMPLATE_BUDGET as TemplateBudgetConst,
+  TopoDocument,
 } from '../../../spec/topo-protocol';
 import { TEMPLATE_BUDGET } from '../../../spec/topo-protocol';
+
+export interface PluginIconDefinition {
+  /** 图标唯一名称（不区分大小写匹配，推荐小写 kebab-case） */
+  readonly name: string;
+  /** 标准 SVG path `d` 字符串（推荐，满足零 DOM 跨端与 Path2D 缓存） */
+  readonly svgPath?: string;
+  /** SVG viewBox 基准尺寸（默认 24，表示 0 0 24 24） */
+  readonly viewBox?: number;
+  /** 可选自定义绘制回调（渲染层上下文以 unknown 透传，严格保持 Core 零 DOM） */
+  readonly draw?: (ctx: unknown, rect: Rect, tint: string) => void;
+}
+
+export type PluginRenderStage = 'beforeEdges' | 'afterEdges' | 'afterNodes' | 'afterOverlay';
+
+export interface PluginRenderFrameContext {
+  readonly tx: number;
+  readonly ty: number;
+  readonly zoom: number;
+  readonly dpr: number;
+  readonly width: number;
+  readonly height: number;
+  readonly phase: number;
+}
+
+export interface PluginRenderLayerDefinition {
+  readonly id: string;
+  readonly stage: PluginRenderStage;
+  readonly order?: number;
+  readonly render: (ctx: unknown, frame: PluginRenderFrameContext) => void;
+}
+
+export interface PluginCommandDefinition<TPayload = unknown, TResult = unknown> {
+  readonly id: string;
+  readonly label?: string;
+  readonly shortcut?: string;
+  readonly handler: (payload: TPayload) => TResult;
+}
+
+export type PluginMenuTargetKind = 'node' | 'edge' | 'group' | 'canvas';
+
+export interface PluginMenuRuntimeContext {
+  readonly kind: PluginMenuTargetKind;
+  readonly targetId?: ElementId;
+  readonly selectedNodeIds: readonly ElementId[];
+  readonly selectedEdgeIds: readonly ElementId[];
+}
+
+export interface PluginContextMenuContribution {
+  readonly id: string;
+  readonly target: PluginMenuTargetKind | readonly PluginMenuTargetKind[];
+  readonly label: string;
+  readonly icon?: string;
+  readonly order?: number;
+  readonly when?: (ctx: PluginMenuRuntimeContext) => boolean;
+  readonly run: (ctx: PluginMenuRuntimeContext) => void;
+}
+
+export type PluginLayoutRunner = (
+  doc: TopoDocument,
+  options?: Record<string, unknown>
+) => Record<ElementId, [number, number]>;
+
+export interface PluginValidationIssue {
+  readonly code: string;
+  readonly message: string;
+  readonly elementId?: ElementId;
+  readonly severity?: 'error' | 'warning';
+}
+
+export type PluginValidatorFn = (doc: TopoDocument) => readonly PluginValidationIssue[];
 
 export interface TopoPluginDefinition<Options = unknown, Api = unknown> {
   readonly name: string;
@@ -24,6 +97,28 @@ export interface PluginSetupContext {
     registerNode(def: NodeTemplateDefinition): Disposable;
     registerEdge(def: EdgeTemplateDefinition): Disposable;
   };
+  readonly icons: {
+    register(def: PluginIconDefinition): Disposable;
+    get(name: string): PluginIconDefinition | undefined;
+  };
+  readonly commands: {
+    register<TPayload = unknown, TResult = unknown>(def: PluginCommandDefinition<TPayload, TResult>): Disposable;
+    execute<TPayload = unknown, TResult = unknown>(id: string, payload?: TPayload): TResult;
+  };
+  readonly layouts: {
+    register(name: string, runner: PluginLayoutRunner): Disposable;
+    get(name: string): PluginLayoutRunner | undefined;
+  };
+  readonly renderLayers: {
+    register(layer: PluginRenderLayerDefinition): Disposable;
+  };
+  readonly contextMenu: {
+    register(item: PluginContextMenuContribution): Disposable;
+  };
+  readonly validators: {
+    register(name: string, fn: PluginValidatorFn): Disposable;
+  };
+  getEngine<T = unknown>(): T | undefined;
   getPluginApi<T = unknown>(name: string): T | undefined;
   onDispose(fn: () => void): void;
 }
@@ -67,14 +162,29 @@ export function validateNodeTemplateBudget(
 }
 
 /**
- * 阶段 1 §6.3：插件宿主（Kahn DAG 拓扑依赖排序、环检测、enforce 分级与故障自动回收）
+ * 企业级插件微内核宿主（Kahn DAG 拓扑依赖排序、enforce 分级、多维扩展点注册与故障自动回滚）
  */
 export class PluginHost {
+  private boundEngine: unknown = undefined;
   private nodeTemplates = new Map<string, NodeTemplateDefinition>();
   private edgeTemplates = new Map<string, EdgeTemplateDefinition>();
+  private icons = new Map<string, PluginIconDefinition>();
+  private commands = new Map<string, PluginCommandDefinition<any, any>>();
+  private layouts = new Map<string, PluginLayoutRunner>();
+  private renderLayers = new Map<string, PluginRenderLayerDefinition>();
+  private menuItems = new Map<string, PluginContextMenuContribution>();
+  private validators = new Map<string, PluginValidatorFn>();
   private activeApis = new Map<string, unknown>();
   private cleanups = new Map<string, Array<() => void>>();
   private activePlugins = new Map<string, TopoPluginDefinition<any, any>>();
+
+  bindEngine(engine: unknown): void {
+    this.boundEngine = engine;
+  }
+
+  getEngine<T = unknown>(): T | undefined {
+    return this.boundEngine as T | undefined;
+  }
 
   getNodeTemplate(type: string): NodeTemplateDefinition | undefined {
     return this.nodeTemplates.get(type);
@@ -88,23 +198,120 @@ export class PluginHost {
     return this.activeApis.get(name) as T | undefined;
   }
 
+  listPlugins(): string[] {
+    return Array.from(this.activePlugins.keys());
+  }
+
   registerNodeTemplate(def: NodeTemplateDefinition): Disposable {
     validateNodeTemplateBudget(def);
     this.nodeTemplates.set(def.type, def);
-    return {
-      dispose: () => {
-        this.nodeTemplates.delete(def.type);
-      },
-    };
+    return { dispose: () => { this.nodeTemplates.delete(def.type); } };
   }
 
   registerEdgeTemplate(def: EdgeTemplateDefinition): Disposable {
     this.edgeTemplates.set(def.type, def);
-    return {
-      dispose: () => {
-        this.edgeTemplates.delete(def.type);
-      },
-    };
+    return { dispose: () => { this.edgeTemplates.delete(def.type); } };
+  }
+
+  registerIcon(def: PluginIconDefinition): Disposable {
+    const key = def.name.toLowerCase();
+    this.icons.set(key, def);
+    return { dispose: () => { this.icons.delete(key); } };
+  }
+
+  getIcon(name: string): PluginIconDefinition | undefined {
+    const key = name.toLowerCase();
+    const direct = this.icons.get(key);
+    if (direct) return direct;
+    // 兼容带前缀或路径形态的图标键（如 'itnet/router' 匹配 'router'）
+    for (const [k, v] of this.icons) {
+      if (key.includes(k)) return v;
+    }
+    return undefined;
+  }
+
+  listIcons(): string[] {
+    return Array.from(this.icons.keys());
+  }
+
+  registerCommand<TPayload = unknown, TResult = unknown>(
+    def: PluginCommandDefinition<TPayload, TResult>
+  ): Disposable {
+    this.commands.set(def.id, def);
+    return { dispose: () => { this.commands.delete(def.id); } };
+  }
+
+  executeCommand<TPayload = unknown, TResult = unknown>(id: string, payload?: TPayload): TResult {
+    const cmd = this.commands.get(id);
+    if (!cmd) throw new Error(`E_PLUGIN_COMMAND: Command "${id}" is not registered`);
+    return cmd.handler(payload) as TResult;
+  }
+
+  listCommands(): ReadonlyArray<Omit<PluginCommandDefinition, 'handler'>> {
+    return Array.from(this.commands.values()).map(({ id, label, shortcut }) => ({ id, label, shortcut }));
+  }
+
+  registerLayout(name: string, runner: PluginLayoutRunner): Disposable {
+    this.layouts.set(name, runner);
+    return { dispose: () => { this.layouts.delete(name); } };
+  }
+
+  getLayout(name: string): PluginLayoutRunner | undefined {
+    return this.layouts.get(name);
+  }
+
+  listLayouts(): string[] {
+    return Array.from(this.layouts.keys());
+  }
+
+  registerRenderLayer(layer: PluginRenderLayerDefinition): Disposable {
+    this.renderLayers.set(layer.id, layer);
+    return { dispose: () => { this.renderLayers.delete(layer.id); } };
+  }
+
+  getRenderLayers(stage: PluginRenderStage): PluginRenderLayerDefinition[] {
+    const matched: PluginRenderLayerDefinition[] = [];
+    for (const layer of this.renderLayers.values()) {
+      if (layer.stage === stage) matched.push(layer);
+    }
+    if (matched.length > 1) {
+      matched.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    }
+    return matched;
+  }
+
+  registerContextMenu(item: PluginContextMenuContribution): Disposable {
+    this.menuItems.set(item.id, item);
+    return { dispose: () => { this.menuItems.delete(item.id); } };
+  }
+
+  getContextMenuItems(ctx: PluginMenuRuntimeContext): PluginContextMenuContribution[] {
+    const matched: PluginContextMenuContribution[] = [];
+    for (const item of this.menuItems.values()) {
+      const targetMatch = Array.isArray(item.target)
+        ? item.target.includes(ctx.kind)
+        : item.target === ctx.kind;
+      if (!targetMatch) continue;
+      if (item.when && !item.when(ctx)) continue;
+      matched.push(item);
+    }
+    if (matched.length > 1) {
+      matched.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    }
+    return matched;
+  }
+
+  registerValidator(name: string, fn: PluginValidatorFn): Disposable {
+    this.validators.set(name, fn);
+    return { dispose: () => { this.validators.delete(name); } };
+  }
+
+  runValidators(doc: TopoDocument): PluginValidationIssue[] {
+    const issues: PluginValidationIssue[] = [];
+    for (const fn of this.validators.values()) {
+      issues.push(...fn(doc));
+    }
+    return issues;
   }
 
   loadAll(entries: readonly PluginRegistration[]): void {
@@ -176,19 +383,37 @@ export class PluginHost {
     // 3. 按序激活，若 setup 抛错则逆序回收该插件已注册的所有扩展
     for (const { plugin, options } of sorted) {
       const pluginDisposers: Array<() => void> = [];
+      const track = (d: Disposable): Disposable => {
+        pluginDisposers.push(() => d.dispose());
+        return d;
+      };
       const ctx: PluginSetupContext = {
         templates: {
-          registerNode: def => {
-            const d = this.registerNodeTemplate(def);
-            pluginDisposers.push(() => d.dispose());
-            return d;
-          },
-          registerEdge: def => {
-            const d = this.registerEdgeTemplate(def);
-            pluginDisposers.push(() => d.dispose());
-            return d;
-          },
+          registerNode: def => track(this.registerNodeTemplate(def)),
+          registerEdge: def => track(this.registerEdgeTemplate(def)),
         },
+        icons: {
+          register: def => track(this.registerIcon(def)),
+          get: name => this.getIcon(name),
+        },
+        commands: {
+          register: def => track(this.registerCommand(def)),
+          execute: (id, payload) => this.executeCommand(id, payload),
+        },
+        layouts: {
+          register: (name, runner) => track(this.registerLayout(name, runner)),
+          get: name => this.getLayout(name),
+        },
+        renderLayers: {
+          register: layer => track(this.registerRenderLayer(layer)),
+        },
+        contextMenu: {
+          register: item => track(this.registerContextMenu(item)),
+        },
+        validators: {
+          register: (name, fn) => track(this.registerValidator(name, fn)),
+        },
+        getEngine: () => this.getEngine(),
         getPluginApi: name => this.getApi(name),
         onDispose: fn => {
           pluginDisposers.push(fn);
@@ -225,5 +450,12 @@ export class PluginHost {
     for (const n of names) this.unload(n);
     this.nodeTemplates.clear();
     this.edgeTemplates.clear();
+    this.icons.clear();
+    this.commands.clear();
+    this.layouts.clear();
+    this.renderLayers.clear();
+    this.menuItems.clear();
+    this.validators.clear();
+    this.boundEngine = undefined;
   }
 }

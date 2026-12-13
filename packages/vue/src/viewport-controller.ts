@@ -1,0 +1,376 @@
+import type { Ref, ShallowRef } from 'vue';
+import type {
+  ElementId,
+  HitTarget,
+  Point,
+  Rect,
+  TelemetryCollector,
+  TopoDocument,
+  TopoEngineInstance,
+  ZoneInstance,
+} from '@topo/core';
+import {
+  hitTest,
+  HybridSpatialIndex,
+  resolveSemanticLodLevel,
+  type EdgeAnchorMode,
+  type LodThresholdConfig,
+  type PickableEdge,
+  type PickableNode,
+  type SemanticLodLevel,
+  type SpatialItem,
+} from '@topo/scene';
+import { collectGroupDescendantNodes, pointInsideRect } from './geometry-helpers';
+import { computeGroupWorldWidthsForEngine, type PickSnapshotResult } from './scene-builder';
+import type { InteractionMutableState } from './types';
+
+export interface ViewportControllerDeps {
+  ix: InteractionMutableState;
+  engineRef: ShallowRef<TopoEngineInstance | null>;
+  containerRef: Ref<HTMLDivElement | null>;
+  canvasRef: Ref<HTMLCanvasElement | null>;
+  selectionMirror: ShallowRef<readonly ElementId[]>;
+  zoomMirror: ShallowRef<number>;
+  cam: { tx: number; ty: number; zoom: number };
+  getEffectiveLodConfig: () => LodThresholdConfig;
+  getEdgeAnchorMode: () => EdgeAnchorMode;
+  getAutoGroupCollapseOnZoom: () => boolean;
+  getTelemetry: () => TelemetryCollector;
+  computeEffectivePositions: (
+    doc: TopoDocument,
+    includeDragDelta?: boolean
+  ) => {
+    baseResolved: Record<string, [number, number]>;
+    positions: Record<string, [number, number]>;
+    zones: ZoneInstance[];
+    zoneOffsets: Record<string, [number, number]>;
+  };
+  buildPickSnapshot: (
+    doc: TopoDocument,
+    positions: Record<string, [number, number]>,
+    previewDetachNodes?: boolean
+  ) => PickSnapshotResult;
+  invalidateC2dCache: () => void;
+  invalidateFlowCache: () => void;
+  requestRender: () => void;
+}
+
+export function createViewportController(deps: ViewportControllerDeps) {
+  const {
+    ix,
+    engineRef,
+    containerRef,
+    canvasRef,
+    selectionMirror,
+    zoomMirror,
+    cam,
+    getEffectiveLodConfig,
+    getEdgeAnchorMode,
+    getAutoGroupCollapseOnZoom,
+    getTelemetry,
+    computeEffectivePositions,
+    buildPickSnapshot,
+    invalidateC2dCache,
+    invalidateFlowCache,
+    requestRender,
+  } = deps;
+
+  let lastSemanticLod: SemanticLodLevel = resolveSemanticLodLevel(cam.zoom, getEffectiveLodConfig());
+  let staticCacheKey = '';
+  let cachedBaseResolved: Record<string, [number, number]> = {};
+  let cachedZones: ZoneInstance[] = [];
+  let cachedZoneOffsets: Record<string, [number, number]> = {};
+  let cachedStaticSnap: PickSnapshotResult | null = null;
+  let lastFixedHitBoxes: Array<{ id: ElementId; rect: Rect }> = [];
+  const nodeSpatialIndex = new HybridSpatialIndex();
+  const edgeSpatialIndex = new HybridSpatialIndex();
+
+  const invalidateStaticCache = () => {
+    staticCacheKey = '';
+    invalidateFlowCache();
+    ix.dragStaticValid = false;
+  };
+
+  const setLastFixedHitBoxes = (boxes: Array<{ id: ElementId; rect: Rect }>) => {
+    lastFixedHitBoxes = boxes;
+  };
+
+  const getLastSemanticLod = (): SemanticLodLevel => lastSemanticLod;
+
+  const setLastSemanticLod = (next: SemanticLodLevel) => {
+    lastSemanticLod = next;
+  };
+
+  const syncAutoGroupCollapseIfNeeded = (zoom: number): void => {
+    if (!getAutoGroupCollapseOnZoom()) return;
+    const engine = engineRef.value;
+    if (!engine) return;
+    if (engine.getDocument().groups.length === 0) return;
+    const changed = engine.groups.syncZoomCollapse(zoom, computeGroupWorldWidthsForEngine(engine));
+    if (changed) {
+      invalidateStaticCache();
+      invalidateC2dCache();
+    }
+  };
+
+  const commitViewportZoom = (nextZoom: number): number => {
+    const clamped = Math.max(0.08, Math.min(3.5, nextZoom));
+    cam.zoom = clamped;
+    if (Math.abs(clamped - zoomMirror.value) >= 0.004) zoomMirror.value = clamped;
+    const nextLod = resolveSemanticLodLevel(clamped, getEffectiveLodConfig());
+    if (nextLod !== lastSemanticLod) {
+      lastSemanticLod = nextLod;
+      invalidateC2dCache();
+    }
+    engineRef.value?.viewport.setState({ x: cam.tx, y: cam.ty, zoom: cam.zoom, lodLevel: nextLod });
+    syncAutoGroupCollapseIfNeeded(clamped);
+    return clamped;
+  };
+
+  const zoomToCenter = (targetZoom: number) => {
+    const el = containerRef.value;
+    if (!el) return;
+    const cw = el.clientWidth || 800;
+    const ch = el.clientHeight || 600;
+    const cx = cw * 0.5;
+    const cy = ch * 0.5;
+    const clamped = Math.max(0.08, Math.min(3.5, targetZoom));
+    const ratio = clamped / Math.max(cam.zoom, 1e-4);
+    cam.tx = cx - (cx - cam.tx) * ratio;
+    cam.ty = cy - (cy - cam.ty) * ratio;
+    commitViewportZoom(clamped);
+    requestRender();
+  };
+
+  const fitView = () => {
+    const engine = engineRef.value;
+    const el = containerRef.value;
+    if (!engine || !el) return;
+    const doc = engine.getDocument();
+    const { positions } = computeEffectivePositions(doc, false);
+    const vis = engine.getVisibleProjection();
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+
+    for (const id of vis.visibleNodes) {
+      const p = positions[id];
+      if (!p) continue;
+      minX = Math.min(minX, p[0] - 130);
+      minY = Math.min(minY, p[1] - 90);
+      maxX = Math.max(maxX, p[0] + 130);
+      maxY = Math.max(maxY, p[1] + 90);
+    }
+    if (!Number.isFinite(minX)) return;
+
+    const w = Math.max(200, maxX - minX);
+    const hRect = Math.max(150, maxY - minY);
+    const cw = el.clientWidth || 800;
+    const ch = el.clientHeight || 600;
+    const nextZoom = Math.max(0.08, Math.min(1.5, Math.min((cw - 80) / w, (ch - 80) / hRect)));
+    cam.zoom = nextZoom;
+    cam.tx = (cw - w * nextZoom) * 0.5 - minX * nextZoom;
+    cam.ty = (ch - hRect * nextZoom) * 0.5 - minY * nextZoom;
+    commitViewportZoom(nextZoom);
+    requestRender();
+  };
+
+  const focusNode = (targetId: ElementId, targetZoom?: number) => {
+    const engine = engineRef.value;
+    const el = containerRef.value;
+    if (!engine || !el) return;
+    const doc = engine.getDocument();
+    const { positions } = computeEffectivePositions(doc, false);
+    let pt = positions[targetId];
+    if (!pt) {
+      const desc = collectGroupDescendantNodes(engine, targetId);
+      if (desc.length > 0) pt = positions[desc[0]!];
+    }
+    if (!pt) return;
+    const cw = el.clientWidth || 800;
+    const ch = el.clientHeight || 600;
+    const nextZoom = targetZoom ?? Math.max(0.9, Math.min(1.35, cam.zoom));
+    cam.zoom = nextZoom;
+    cam.tx = cw * 0.5 - pt[0] * nextZoom;
+    cam.ty = ch * 0.5 - pt[1] * nextZoom;
+    commitViewportZoom(nextZoom);
+    requestRender();
+  };
+
+  const setCamera = (next: { tx?: number; ty?: number; zoom?: number }) => {
+    if (next.tx !== undefined) cam.tx = next.tx;
+    if (next.ty !== undefined) cam.ty = next.ty;
+    if (next.zoom !== undefined) {
+      commitViewportZoom(next.zoom);
+    } else {
+      engineRef.value?.viewport.setState({ x: cam.tx, y: cam.ty, zoom: cam.zoom });
+    }
+    requestRender();
+  };
+
+  const getStaticScene = (engine: TopoEngineInstance) => {
+    const doc = engine.getDocument();
+    const collapsedKey = Array.from(engine.groups.getCollapsedIds()).sort().join(',');
+    const selKey = selectionMirror.value.join(',');
+    const zoomBucket = selectionMirror.value.length === 1 ? Math.round(cam.zoom * 20) : 0;
+    const key = `${engine.state.revision}|${doc.activeView}|${collapsedKey}|${selKey}|${zoomBucket}|${getEdgeAnchorMode()}|${engine.isReadonly() ? 1 : 0}`;
+    if (key === staticCacheKey && cachedStaticSnap) {
+      return {
+        doc,
+        baseResolved: cachedBaseResolved,
+        zones: cachedZones,
+        zoneOffsets: cachedZoneOffsets,
+        snap: cachedStaticSnap,
+      };
+    }
+    const { baseResolved, zones, zoneOffsets } = computeEffectivePositions(doc, false);
+    const snap = buildPickSnapshot(doc, baseResolved, false);
+    const nodeItems: SpatialItem[] = new Array(snap.nodes.length);
+    for (let i = 0; i < snap.nodes.length; i++) {
+      const n = snap.nodes[i]!;
+      nodeItems[i] = {
+        id: n.id,
+        minX: n.bounds.x,
+        minY: n.bounds.y,
+        maxX: n.bounds.x + n.bounds.width,
+        maxY: n.bounds.y + n.bounds.height,
+        zIndex: n.zIndex,
+        pickable: n.pickable,
+      };
+    }
+    nodeSpatialIndex.rebuild(nodeItems);
+    const edgeItems: SpatialItem[] = new Array(snap.edges.length);
+    for (let i = 0; i < snap.edges.length; i++) {
+      const e = snap.edges[i]!;
+      const pts = e.points;
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (let j = 0; j + 1 < pts.length; j += 2) {
+        const px = pts[j]!;
+        const py = pts[j + 1]!;
+        if (px < minX) minX = px;
+        if (py < minY) minY = py;
+        if (px > maxX) maxX = px;
+        if (py > maxY) maxY = py;
+      }
+      edgeItems[i] = {
+        id: e.id,
+        minX,
+        minY,
+        maxX,
+        maxY,
+        zIndex: e.zIndex,
+        pickable: e.pickable,
+      };
+    }
+    edgeSpatialIndex.rebuild(edgeItems);
+    staticCacheKey = key;
+    cachedBaseResolved = baseResolved;
+    cachedZones = zones;
+    cachedZoneOffsets = zoneOffsets;
+    cachedStaticSnap = snap;
+    return { doc, baseResolved, zones, zoneOffsets, snap };
+  };
+
+  const getSceneMetrics = () => {
+    const engine = engineRef.value;
+    const el = containerRef.value;
+    if (!engine || !el) return null;
+    const canReuse = ix.dragMode === 'none' || ix.dragMode === 'pan' || ix.dragMode === 'brush';
+    const { positions, zones } = canReuse
+      ? (() => {
+          const sc = getStaticScene(engine);
+          return { positions: sc.baseResolved, zones: sc.zones };
+        })()
+      : computeEffectivePositions(engine.getDocument(), true);
+    return {
+      canvasWidth: el.clientWidth || 800,
+      canvasHeight: el.clientHeight || 600,
+      camera: { ...cam },
+      positions,
+      zones,
+    };
+  };
+
+  const runSpatialHitTest = (worldPt: Point, snap: PickSnapshotResult): HitTarget => {
+    const t0 = performance.now();
+    const padNode = 4 / Math.max(cam.zoom, 1e-4);
+    const padEdge = 10 / Math.max(cam.zoom, 1e-4);
+    const nodeCandsRaw = nodeSpatialIndex.search({
+      x: worldPt.x - padNode,
+      y: worldPt.y - padNode,
+      width: padNode * 2,
+      height: padNode * 2,
+    });
+    const edgeCandsRaw = edgeSpatialIndex.search({
+      x: worldPt.x - padEdge,
+      y: worldPt.y - padEdge,
+      width: padEdge * 2,
+      height: padEdge * 2,
+    });
+    const candNodes: PickableNode[] = [];
+    for (let i = 0; i < nodeCandsRaw.length; i++) {
+      const n = snap.nodeById.get(nodeCandsRaw[i]!.id);
+      if (n) candNodes.push(n);
+    }
+    const candEdges: PickableEdge[] = [];
+    for (let i = 0; i < edgeCandsRaw.length; i++) {
+      const e = snap.edgeByIdPick.get(edgeCandsRaw[i]!.id);
+      if (e) candEdges.push(e);
+    }
+    let fixedHitId: ElementId | null = null;
+    if (cam.zoom < 0.999 && lastFixedHitBoxes.length > 0) {
+      for (let i = lastFixedHitBoxes.length - 1; i >= 0; i--) {
+        const fb = lastFixedHitBoxes[i]!;
+        if (pointInsideRect(worldPt, fb.rect, 2 / Math.max(cam.zoom, 1e-4))) {
+          fixedHitId = fb.id;
+          break;
+        }
+      }
+    }
+    let hit = fixedHitId
+      ? ({ kind: 'node', id: fixedHitId, world: worldPt } as HitTarget)
+      : hitTest(worldPt, cam.zoom, {
+          handles: snap.handles,
+          nodes: candNodes,
+          edges: candEdges,
+          groups: snap.groups,
+        });
+    if (hit.kind === 'resize-handle' && hit.index === 2 && hit.id) {
+      const grp = snap.groups.find(g => g.id === hit.id);
+      if (grp && pointInsideRect(worldPt, grp.toggleRect, 2 / Math.max(cam.zoom, 1e-4))) {
+        hit = { kind: 'group-toggle', id: hit.id, world: worldPt };
+      }
+    }
+    getTelemetry().record('hitTestMs', performance.now() - t0);
+    return hit;
+  };
+
+  const toWorld = (clientX: number, clientY: number): Point => {
+    const rect = canvasRef.value!.getBoundingClientRect();
+    const sx = clientX - rect.left;
+    const sy = clientY - rect.top;
+    return { x: (sx - cam.tx) / cam.zoom, y: (sy - cam.ty) / cam.zoom };
+  };
+
+  return {
+    nodeSpatialIndex,
+    invalidateStaticCache,
+    setLastFixedHitBoxes,
+    getLastSemanticLod,
+    setLastSemanticLod,
+    syncAutoGroupCollapseIfNeeded,
+    commitViewportZoom,
+    zoomToCenter,
+    fitView,
+    focusNode,
+    setCamera,
+    getStaticScene,
+    getSceneMetrics,
+    runSpatialHitTest,
+    toWorld,
+  };
+}

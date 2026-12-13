@@ -4,8 +4,19 @@ export { HistoryStack } from './history';
 export {
   PluginHost,
   validateNodeTemplateBudget,
+  type PluginCommandDefinition,
+  type PluginContextMenuContribution,
+  type PluginIconDefinition,
+  type PluginLayoutRunner,
+  type PluginMenuRuntimeContext,
+  type PluginMenuTargetKind,
   type PluginRegistration,
+  type PluginRenderFrameContext,
+  type PluginRenderLayerDefinition,
+  type PluginRenderStage,
   type PluginSetupContext,
+  type PluginValidationIssue,
+  type PluginValidatorFn,
   type TopoPluginDefinition,
 } from './plugin-host';
 export {
@@ -44,6 +55,22 @@ export {
   type TelemetryOptions,
   type TelemetrySnapshot,
 } from './telemetry';
+export {
+  LiveMetricsChannel,
+  type LiveMetricsChangeEvent,
+  type LiveMetricsListener,
+  type LiveMetricsPatch,
+} from './live-metrics';
+export {
+  createTopologyDiffPlugin,
+  diffDocuments,
+  type DiffDocumentsOptions,
+  type DiffStatus,
+  type ElementDiffEntry,
+  type TopologyDiffPluginApi,
+  type TopologyDiffResult,
+  type TopologyDiffSummary,
+} from './diff';
 export { migrateDocument, verifyDocumentRoundTrip, type MigrationResult } from './migration';
 export {
   compressDocumentGzip,

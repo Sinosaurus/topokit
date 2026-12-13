@@ -23,7 +23,7 @@ export interface E2EBridgeBindings {
   setTheme: (theme: 'ops-dark' | 'light') => void;
   setCamera: (next: { tx?: number; ty?: number; zoom?: number }) => void;
   fitView: () => void;
-  exportFullGraphPng: (opts?: { scale?: number; bandHeight?: number; maxTileWidth?: number }) => TiledPngExportResult | null;
+  exportFullGraphPng: (opts?: { scale?: number; bandHeight?: number; maxTileWidth?: number }) => Promise<TiledPngExportResult | null>;
   notifyDataChanged: () => void;
 }
 
@@ -58,7 +58,7 @@ export interface TopoKitE2EHandle {
     edgeCount: number;
   }>;
   runPanZoomBenchmark(opts?: { frames?: number; backend?: RendererPreference }): Promise<PanZoomBenchmarkResult>;
-  runTiledPngBenchmark(opts?: { scale?: number }): {
+  runTiledPngBenchmark(opts?: { scale?: number }): Promise<{
     durationMs: number;
     byteLength: number;
     width: number;
@@ -68,7 +68,7 @@ export interface TopoKitE2EHandle {
     tileCount: number;
     clamped: boolean;
     hasPngSignature: boolean;
-  };
+  }>;
   runA11yKeyboardCheck(): Promise<{
     hasRegionRole: boolean;
     ariaLabel: string;
@@ -201,7 +201,7 @@ export function installE2EBridge(bindings: E2EBridgeBindings): () => void {
   const handle: TopoKitE2EHandle = {
     getState() {
       const eng = bindings.getEngine();
-      const doc = eng?.serialize();
+      const doc = eng?.getDocument();
       return {
         activeBackend: bindings.getActiveBackend(),
         locale: bindings.getLocale(),
@@ -285,9 +285,9 @@ export function installE2EBridge(bindings: E2EBridgeBindings): () => void {
       };
     },
 
-    runTiledPngBenchmark(opts) {
+    async runTiledPngBenchmark(opts) {
       const t0 = performance.now();
-      const res = bindings.exportFullGraphPng({ scale: opts?.scale ?? 2 });
+      const res = await bindings.exportFullGraphPng({ scale: opts?.scale ?? 2 });
       const durationMs = Math.round((performance.now() - t0) * 100) / 100;
       if (!res) throw new Error('exportFullGraphPng returned null');
       const sig = Array.from(res.png.subarray(0, 8));

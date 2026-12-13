@@ -24,7 +24,8 @@
       "@topo/plugin-pathfinder": ["packages/plugins/pathfinder/src/index.ts"],
       "@topo/plugin-legend-filter": ["packages/plugins/legend-filter/src/index.ts"],
       "@topo/plugin-minimap": ["packages/plugins/minimap/src/index.ts"],
-      "@topo/plugin-ai-layout": ["packages/plugins/ai-layout/src/index.ts"]
+      "@topo/plugin-ai-layout": ["packages/plugins/ai-layout/src/index.ts"],
+      "@topo/collab-yjs": ["packages/collab-yjs/src/index.ts"]
     }
   },
   "include": [

@@ -7,7 +7,7 @@ import type {
 } from '@topo/core';
 
 export interface HitHandle {
-  kind: Extract<HitTargetKind, 'overlay-handle' | 'edge-bend' | 'edge-endpoint'>;
+  kind: Extract<HitTargetKind, 'overlay-handle' | 'edge-bend' | 'edge-endpoint' | 'resize-handle'>;
   id: ElementId;
   index?: number;
   pos: Point;
@@ -59,6 +59,7 @@ export interface PickableSceneSnapshot {
 }
 
 const HANDLE_PRIORITY: Record<HitHandle['kind'], number> = {
+  'resize-handle': 4,
   'overlay-handle': 3,
   'edge-bend': 2,
   'edge-endpoint': 1,

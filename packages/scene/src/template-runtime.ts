@@ -17,6 +17,61 @@ import {
 
 export type RgbaFloat = readonly [number, number, number, number];
 
+export type SemanticLodLevel = 0 | 1 | 2 | 3;
+
+export interface LodThresholdConfig {
+  /** zoom < l0MaxZoom → L0 宏观圆点（默认 0.28） */
+  l0MaxZoom: number;
+  /** l0MaxZoom <= zoom < l1MaxZoom → L1 简卡图标（默认 0.55） */
+  l1MaxZoom: number;
+  /** l1MaxZoom <= zoom < l2MaxZoom → L2 摘要卡片（默认 0.90） */
+  l2MaxZoom: number;
+  /** zoom >= detailMinZoom → L3+ 超近景详情（默认 1.45） */
+  detailMinZoom: number;
+}
+
+export const DEFAULT_LOD_THRESHOLDS: Readonly<LodThresholdConfig> = {
+  l0MaxZoom: 0.28,
+  l1MaxZoom: 0.55,
+  l2MaxZoom: 0.9,
+  detailMinZoom: 1.45,
+};
+
+export function normalizeLodThresholds(partial?: Partial<LodThresholdConfig> | null): LodThresholdConfig {
+  const rawL0 =
+    typeof partial?.l0MaxZoom === 'number' && Number.isFinite(partial.l0MaxZoom)
+      ? partial.l0MaxZoom
+      : DEFAULT_LOD_THRESHOLDS.l0MaxZoom;
+  const rawL1 =
+    typeof partial?.l1MaxZoom === 'number' && Number.isFinite(partial.l1MaxZoom)
+      ? partial.l1MaxZoom
+      : DEFAULT_LOD_THRESHOLDS.l1MaxZoom;
+  const rawL2 =
+    typeof partial?.l2MaxZoom === 'number' && Number.isFinite(partial.l2MaxZoom)
+      ? partial.l2MaxZoom
+      : DEFAULT_LOD_THRESHOLDS.l2MaxZoom;
+  const rawDetail =
+    typeof partial?.detailMinZoom === 'number' && Number.isFinite(partial.detailMinZoom)
+      ? partial.detailMinZoom
+      : DEFAULT_LOD_THRESHOLDS.detailMinZoom;
+  const l0MaxZoom = Math.max(0.08, Math.min(2.5, rawL0));
+  const l1MaxZoom = Math.max(l0MaxZoom + 0.05, Math.min(2.8, rawL1));
+  const l2MaxZoom = Math.max(l1MaxZoom + 0.05, Math.min(3.2, rawL2));
+  const detailMinZoom = Math.max(l2MaxZoom + 0.1, Math.min(3.5, rawDetail));
+  return { l0MaxZoom, l1MaxZoom, l2MaxZoom, detailMinZoom };
+}
+
+export function resolveSemanticLodLevel(
+  zoom: number,
+  config?: Partial<LodThresholdConfig> | null
+): SemanticLodLevel {
+  const cfg = normalizeLodThresholds(config);
+  if (zoom < cfg.l0MaxZoom) return 0;
+  if (zoom < cfg.l1MaxZoom) return 1;
+  if (zoom < cfg.l2MaxZoom) return 2;
+  return 3;
+}
+
 export const DEFAULT_METRIC_VALUES: Readonly<Record<string, number>> = {
   'node.card.width': 164,
   'node.card.height': 64,
@@ -151,7 +206,7 @@ export interface EvaluatedNodeVisual {
   width: number;
   height: number;
   shape: NodeTemplateDefinition['shape'];
-  lodMode: 'dot' | 'shape' | 'shape+icon' | 'full';
+  lodMode: 'dot' | 'shape' | 'shape+icon' | 'compact' | 'full';
   primitives: ResolvedPrimitive[];
 }
 
@@ -325,14 +380,32 @@ function passesLodRule(lod: LodRule | undefined, screenHeightPx: number, zoom: n
   return true;
 }
 
+export const MIN_NODE_WIDTH = 96;
+export const MIN_NODE_HEIGHT = 44;
+
+export function extractNodeSizeOverride(
+  attrs?: Record<string, unknown> | null
+): { width?: number; height?: number } | null {
+  if (!attrs || typeof attrs !== 'object') return null;
+  const raw = attrs.size;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const w = typeof r.width === 'number' && Number.isFinite(r.width) && r.width > 0 ? Math.max(MIN_NODE_WIDTH, r.width) : undefined;
+  const h = typeof r.height === 'number' && Number.isFinite(r.height) && r.height > 0 ? Math.max(MIN_NODE_HEIGHT, r.height) : undefined;
+  if (w === undefined && h === undefined) return null;
+  return { width: w, height: h };
+}
+
 export function resolveNodeTemplateSize(
   template: NodeTemplateDefinition | undefined,
-  metrics: Readonly<Record<string, number>> = DEFAULT_METRIC_VALUES
+  metrics: Readonly<Record<string, number>> = DEFAULT_METRIC_VALUES,
+  attrs?: Record<string, unknown> | null
 ): { width: number; height: number } {
   const tpl = template ?? FALLBACK_NODE_TEMPLATE;
+  const ov = extractNodeSizeOverride(attrs);
   return {
-    width: resolveMetricSize(tpl.size.width, 164, metrics),
-    height: resolveMetricSize(tpl.size.height, 64, metrics),
+    width: ov?.width ?? resolveMetricSize(tpl.size.width, 164, metrics),
+    height: ov?.height ?? resolveMetricSize(tpl.size.height, 64, metrics),
   };
 }
 
@@ -349,26 +422,49 @@ export function evaluateNodeTemplate(params: {
   zoom: number;
   metrics?: Readonly<Record<string, number>>;
   fonts?: Readonly<Record<string, FontSpec>>;
+  sizeOverride?: { width?: number; height?: number };
+  lodThresholds?: Partial<LodThresholdConfig>;
+  /** 免疫 LOD 降级（强制保持 full 完整细节渲染） */
+  ignoreLod?: boolean;
 }): EvaluatedNodeVisual {
-  const { node, center, theme, zoom } = params;
+  const { node, center, theme } = params;
+  const rawAttrs = node.attrs as Record<string, unknown> | undefined;
+  const isLodImmune = Boolean(
+    params.ignoreLod || rawAttrs?.fixedLod === true || rawAttrs?.fixedSize === true
+  );
+  const zoom = isLodImmune ? Math.max(1, params.zoom) : params.zoom;
   const tpl = params.template ?? FALLBACK_NODE_TEMPLATE;
   const metrics = params.metrics ?? DEFAULT_METRIC_VALUES;
   const fonts = params.fonts ?? DEFAULT_FONT_SPECS;
   const styleProps = params.style?.props ?? {};
 
-  const width = resolveMetricSize(tpl.size.width, 164, metrics);
-  const height = resolveMetricSize(tpl.size.height, 64, metrics);
+  const attrSize = extractNodeSizeOverride(node.attrs as Record<string, unknown>);
+  const baseWidth = resolveMetricSize(tpl.size.width, 164, metrics);
+  const baseHeight = resolveMetricSize(tpl.size.height, 64, metrics);
+  const width =
+    params.sizeOverride?.width !== undefined && Number.isFinite(params.sizeOverride.width)
+      ? Math.max(MIN_NODE_WIDTH, params.sizeOverride.width)
+      : (attrSize?.width ?? baseWidth);
+  const height =
+    params.sizeOverride?.height !== undefined && Number.isFinite(params.sizeOverride.height)
+      ? Math.max(MIN_NODE_HEIGHT, params.sizeOverride.height)
+      : (attrSize?.height ?? baseHeight);
   const originX = center[0] - width * 0.5;
   const originY = center[1] - height * 0.5;
   const screenSize = Math.max(width, height) * zoom;
 
   let lodMode: EvaluatedNodeVisual['lodMode'] = 'full';
-  if (tpl.lodFallback && tpl.lodFallback.length > 0) {
-    const sorted = [...tpl.lodFallback].sort((a, b) => a.maxScreenSize - b.maxScreenSize);
-    for (const rule of sorted) {
-      if (screenSize <= rule.maxScreenSize) {
-        lodMode = rule.render;
-        break;
+  if (!isLodImmune) {
+    if (params.lodThresholds !== undefined) {
+      const semLod = resolveSemanticLodLevel(zoom, params.lodThresholds);
+      lodMode = semLod === 0 ? 'dot' : semLod === 1 ? 'shape+icon' : semLod === 2 ? 'compact' : 'full';
+    } else if (tpl.lodFallback && tpl.lodFallback.length > 0) {
+      const sorted = [...tpl.lodFallback].sort((a, b) => a.maxScreenSize - b.maxScreenSize);
+      for (const rule of sorted) {
+        if (screenSize <= rule.maxScreenSize) {
+          lodMode = rule.render;
+          break;
+        }
       }
     }
   }
@@ -396,6 +492,10 @@ export function evaluateNodeTemplate(params: {
         }
       }
     }
+    const dotRadius =
+      params.lodThresholds !== undefined
+        ? Math.max(6, Math.min(width, height) * 0.28)
+        : Math.max(4, Math.min(width, height) * 0.2);
     return {
       width,
       height,
@@ -407,7 +507,7 @@ export function evaluateNodeTemplate(params: {
           id: 'lod-dot',
           cx: center[0],
           cy: center[1],
-          radius: Math.max(4, Math.min(width, height) * 0.2),
+          radius: dotRadius,
           fill: dotFill,
           fillRgba: parseCssColorToRgbaFloat(dotFill),
         },
@@ -417,11 +517,20 @@ export function evaluateNodeTemplate(params: {
 
   const primitives: ResolvedPrimitive[] = [];
   let primaryRectHandled = false;
+  let primaryTextHandled = false;
 
   for (const spec of tpl.primitives) {
     if (lodMode === 'shape' && spec.kind !== 'rect') continue;
     if (lodMode === 'shape+icon' && spec.kind !== 'rect' && spec.kind !== 'icon' && !(spec.kind === 'badge' && spec.lod?.essential)) {
       continue;
+    }
+    if (lodMode === 'compact') {
+      if (spec.kind === 'bar') continue;
+      if (spec.kind === 'badge' && !spec.lod?.essential) continue;
+      if (spec.kind === 'text') {
+        const isPrimaryText = spec.id === 'title' || !primaryTextHandled;
+        if (!isPrimaryText) continue;
+      }
     }
 
     const primOverride = (prop: string): unknown => styleProps[`primitive.${spec.id}.${prop}`];
@@ -462,8 +571,18 @@ export function evaluateNodeTemplate(params: {
         strokeWidth: Number(rawStrokeW) || 0,
       });
     } else if (spec.kind === 'icon') {
-      const rect = resolveTemplateBox(spec.box, originX, originY, width, height);
-      if (!passesLodRule(spec.lod, Math.min(rect.width, rect.height) * zoom, zoom)) continue;
+      let rect = resolveTemplateBox(spec.box, originX, originY, width, height);
+      const bypassLod = lodMode === 'shape+icon' || lodMode === 'compact';
+      if (lodMode === 'shape+icon') {
+        const iconSize = Math.max(18, Math.min(width, height) * 0.56);
+        rect = {
+          x: center[0] - iconSize * 0.5,
+          y: center[1] - iconSize * 0.5,
+          width: iconSize,
+          height: iconSize,
+        };
+      }
+      if (!bypassLod && !passesLodRule(spec.lod, Math.min(rect.width, rect.height) * zoom, zoom)) continue;
       const iconName = String(primOverride('icon') ?? resolveBindingValue(spec.icon, record, theme, 'generic-box'));
       const tint = String(
         primOverride('tint') ??
@@ -481,9 +600,11 @@ export function evaluateNodeTemplate(params: {
     } else if (spec.kind === 'text') {
       const rect = resolveTemplateBox(spec.box, originX, originY, width, height);
       const font = fonts[spec.font.token] ?? DEFAULT_FONT_SPECS['font.node.title']!;
-      if (!passesLodRule(spec.lod, font.size * zoom, zoom)) continue;
+      const bypassLod = lodMode === 'compact' && (spec.id === 'title' || !primaryTextHandled);
+      if (!bypassLod && !passesLodRule(spec.lod, font.size * zoom, zoom)) continue;
       const text = String(primOverride('text') ?? resolveBindingValue(spec.text, record, theme, '') ?? '');
       if (!text) continue;
+      primaryTextHandled = true;
       const color = String(
         primOverride('color') ??
           (spec.id === 'title' && styleProps.textColor !== undefined ? styleProps.textColor : undefined) ??
@@ -536,7 +657,8 @@ export function evaluateNodeTemplate(params: {
       });
     } else if (spec.kind === 'badge') {
       const badgeRadius = 8.5;
-      if (!passesLodRule(spec.lod, badgeRadius * 2 * zoom, zoom)) continue;
+      const bypassLod = (lodMode === 'shape+icon' || lodMode === 'compact') && Boolean(spec.lod?.essential);
+      if (!bypassLod && !passesLodRule(spec.lod, badgeRadius * 2 * zoom, zoom)) continue;
       const visibleVal = spec.visible !== undefined ? resolveBindingValue(spec.visible, record, theme, true) : true;
       if (!visibleVal) continue;
       const textVal = resolveBindingValue(spec.text, record, theme, '');

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@topo/adapter-kit": "workspace:*",
+    "@topo/collab-yjs": "workspace:*",
     "@topo/core": "workspace:*",
     "@topo/export-png": "workspace:*",
     "@topo/export-svg": "workspace:*",

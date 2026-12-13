@@ -1,0 +1,164 @@
+import type { ElementId, Point, Rect, TopoDocument, TopoEngineInstance } from '@topo/core';
+import type { HitHandle, RgbaFloat } from '@topo/scene';
+
+export const DETACH_MARGIN = 4;
+export const C2D_AFFINE_CACHE_MIN_NODES = 150;
+export const DRAG_STATIC_CACHE_MIN_NODES = 120;
+export const TRANSPARENT_RGBA: RgbaFloat = [0, 0, 0, 0];
+export const MIN_NODE_W = 96;
+export const MIN_NODE_H = 44;
+export const MIN_GROUP_W = 140;
+export const MIN_GROUP_H = 80;
+
+export const RESIZE_CURSORS: readonly string[] = [
+  'nwse-resize',
+  'ns-resize',
+  'nesw-resize',
+  'ew-resize',
+  'nwse-resize',
+  'ns-resize',
+  'nesw-resize',
+  'ew-resize',
+];
+
+export function buildResizeHandles(id: ElementId, r: Rect): HitHandle[] {
+  const mx = r.x + r.width * 0.5;
+  const my = r.y + r.height * 0.5;
+  const x2 = r.x + r.width;
+  const y2 = r.y + r.height;
+  const pts: Point[] = [
+    { x: r.x, y: r.y },
+    { x: mx, y: r.y },
+    { x: x2, y: r.y },
+    { x: x2, y: my },
+    { x: x2, y: y2 },
+    { x: mx, y: y2 },
+    { x: r.x, y: y2 },
+    { x: r.x, y: my },
+  ];
+  return pts.map((pos, index) => ({ kind: 'resize-handle', id, index, pos }));
+}
+
+export function computeResizedRect(
+  start: Rect,
+  handleIndex: number,
+  dx: number,
+  dy: number,
+  minW: number,
+  minH: number,
+  gridSnap?: number
+): Rect {
+  let left = start.x;
+  let top = start.y;
+  let right = start.x + start.width;
+  let bottom = start.y + start.height;
+
+  const snap = (v: number) => (gridSnap && gridSnap > 1 ? Math.round(v / gridSnap) * gridSnap : Math.round(v));
+
+  // 0:nw, 1:n, 2:ne, 3:e, 4:se, 5:s, 6:sw, 7:w
+  if (handleIndex === 0 || handleIndex === 6 || handleIndex === 7) {
+    left = Math.min(right - minW, snap(start.x + dx));
+  }
+  if (handleIndex === 2 || handleIndex === 3 || handleIndex === 4) {
+    right = Math.max(left + minW, snap(start.x + start.width + dx));
+  }
+  if (handleIndex === 0 || handleIndex === 1 || handleIndex === 2) {
+    top = Math.min(bottom - minH, snap(start.y + dy));
+  }
+  if (handleIndex === 4 || handleIndex === 5 || handleIndex === 6) {
+    bottom = Math.max(top + minH, snap(start.y + start.height + dy));
+  }
+
+  return {
+    x: left,
+    y: top,
+    width: Math.max(minW, right - left),
+    height: Math.max(minH, bottom - top),
+  };
+}
+
+export function withAlpha(c: RgbaFloat, mul: number): RgbaFloat {
+  return [c[0], c[1], c[2], Math.max(0, Math.min(1, c[3] * mul))];
+}
+
+export function collectGroupDescendantNodes(engine: TopoEngineInstance, groupId: ElementId): ElementId[] {
+  const out: ElementId[] = [];
+  const queue: ElementId[] = [groupId];
+  const seen = new Set<ElementId>();
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    if (seen.has(cur)) continue;
+    seen.add(cur);
+    const ch = engine.state.childrenOf(cur);
+    for (const nid of ch.nodes) out.push(nid);
+    for (const subG of ch.groups) queue.push(subG);
+  }
+  return out;
+}
+
+export function pointInsideRect(pt: Point, r: Rect, margin = 0): boolean {
+  return (
+    pt.x >= r.x - margin &&
+    pt.x <= r.x + r.width + margin &&
+    pt.y >= r.y - margin &&
+    pt.y <= r.y + r.height + margin
+  );
+}
+
+export function isOnGroupBorder(pt: Point, r: Rect, band: number): boolean {
+  if (!pointInsideRect(pt, r, band)) return false;
+  return (
+    Math.abs(pt.x - r.x) <= band ||
+    Math.abs(pt.x - (r.x + r.width)) <= band ||
+    Math.abs(pt.y - r.y) <= band ||
+    Math.abs(pt.y - (r.y + r.height)) <= band
+  );
+}
+
+export function isEditableEventTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(el.isContentEditable);
+}
+
+/** 若当前视图启用了基于属性值的分区维度，返回其属性路径（如 attrs.xxx），否则返回 null */
+export function getActiveAttrZonePath(doc: TopoDocument): string | null {
+  if (!doc.activeView.startsWith('zone:')) return null;
+  const dimId = doc.activeView.slice(5);
+  const dim = doc.zoneDimensions.find(d => d.id === dimId);
+  if (!dim || dim.resolver.resolver !== 'attr-value') return null;
+  const path = dim.resolver.params?.path;
+  return typeof path === 'string' && path.trim().length > 0 ? path.trim() : null;
+}
+
+/** 当前激活的属性分区维度是否允许节点拖出分区独立存在于画布（unmatched === 'outside'） */
+export function canDetachFromActiveZone(doc: TopoDocument): boolean {
+  if (!doc.activeView.startsWith('zone:')) return false;
+  const dimId = doc.activeView.slice(5);
+  const dim = doc.zoneDimensions.find(d => d.id === dimId);
+  return Boolean(dim && dim.resolver.resolver === 'attr-value' && dim.unmatched === 'outside');
+}
+
+/** Chrome 90 兼容的属性路径写入（纯 JSON 深拷贝，不依赖 structuredClone） */
+export function setAttrByPath(
+  attrs: Record<string, unknown>,
+  path: string,
+  value: unknown
+): Record<string, unknown> {
+  const clone = JSON.parse(JSON.stringify(attrs ?? {})) as Record<string, unknown>;
+  const clean = path.startsWith('attrs.') ? path.slice(6) : path;
+  const parts = clean.split('.').filter(Boolean);
+  if (parts.length === 0) return clone;
+  let cur: Record<string, unknown> = clone;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const key = parts[i]!;
+    const next = cur[key];
+    if (!next || typeof next !== 'object' || Array.isArray(next)) {
+      cur[key] = {};
+    }
+    cur = cur[key] as Record<string, unknown>;
+  }
+  cur[parts[parts.length - 1]!] = value;
+  return clone;
+}

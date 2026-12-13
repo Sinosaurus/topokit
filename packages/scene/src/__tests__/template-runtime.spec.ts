@@ -147,4 +147,72 @@ describe('Declarative Node & Edge Template Runtime (@topo/scene)', () => {
     expect(ev.arrowSize).toBe(8);
     expect(ev.labelText).toBe('Link-A');
   });
+
+  it('supports configurable 4-level semantic LOD thresholds (L0/L1/L2/L3)', () => {
+    const engine = createTopoEngine({ theme: 'ops-dark' });
+    const theme = engine.theme.getCurrent();
+    const node = {
+      id: 'n-lod',
+      type: 'metric-card',
+      label: 'Semantic Node',
+      attrs: { category: 'core', alertCount: 2, metrics: { load: 72 } },
+    };
+    const customThresholds = { l0MaxZoom: 0.3, l1MaxZoom: 0.6, l2MaxZoom: 1.0, detailMinZoom: 1.5 };
+
+    const l0 = evaluateNodeTemplate({ node, center: [0, 0], template: SAMPLE_NODE_TEMPLATE, theme, zoom: 0.25, lodThresholds: customThresholds });
+    expect(l0.lodMode).toBe('dot');
+
+    const l1 = evaluateNodeTemplate({ node, center: [0, 0], template: SAMPLE_NODE_TEMPLATE, theme, zoom: 0.45, lodThresholds: customThresholds });
+    expect(l1.lodMode).toBe('shape+icon');
+    expect(l1.primitives.some(p => p.kind === 'icon')).toBe(true);
+    expect(l1.primitives.some(p => p.kind === 'text')).toBe(false);
+    expect(l1.primitives.some(p => p.kind === 'bar')).toBe(false);
+
+    const l2 = evaluateNodeTemplate({ node, center: [0, 0], template: SAMPLE_NODE_TEMPLATE, theme, zoom: 0.8, lodThresholds: customThresholds });
+    expect(l2.lodMode).toBe('compact');
+    expect(l2.primitives.some(p => p.kind === 'text')).toBe(true);
+    expect(l2.primitives.some(p => p.kind === 'bar')).toBe(false);
+    expect(l2.primitives.some(p => p.kind === 'badge')).toBe(true);
+
+    const l3 = evaluateNodeTemplate({ node, center: [0, 0], template: SAMPLE_NODE_TEMPLATE, theme, zoom: 1.1, lodThresholds: customThresholds });
+    expect(l3.lodMode).toBe('full');
+    expect(l3.primitives.some(p => p.kind === 'bar')).toBe(true);
+  });
+
+  it('keeps special nodes in full LOD detail when attrs.fixedLod or ignoreLod is enabled', () => {
+    const engine = createTopoEngine({ theme: 'ops-dark' });
+    const theme = engine.theme.getCurrent();
+    const fixedNode = {
+      id: 'special-1',
+      type: 'metric-card',
+      label: 'Pinned Hero Node',
+      attrs: { category: 'core', alertCount: 3, metrics: { load: 80 }, fixedLod: true },
+    };
+
+    const byAttr = evaluateNodeTemplate({
+      node: fixedNode,
+      center: [0, 0],
+      template: SAMPLE_NODE_TEMPLATE,
+      theme,
+      zoom: 0.15,
+      lodThresholds: { l0MaxZoom: 0.3, l1MaxZoom: 0.6, l2MaxZoom: 0.95, detailMinZoom: 1.5 },
+    });
+    expect(byAttr.lodMode).toBe('full');
+    expect(byAttr.primitives.some(p => p.kind === 'text')).toBe(true);
+    expect(byAttr.primitives.some(p => p.kind === 'bar')).toBe(true);
+    expect(byAttr.primitives.some(p => p.kind === 'icon')).toBe(true);
+
+    const byParam = evaluateNodeTemplate({
+      node: { ...fixedNode, attrs: { category: 'core', alertCount: 3, metrics: { load: 80 } } },
+      center: [0, 0],
+      template: SAMPLE_NODE_TEMPLATE,
+      theme,
+      zoom: 0.12,
+      lodThresholds: { l0MaxZoom: 0.3, l1MaxZoom: 0.6, l2MaxZoom: 0.95, detailMinZoom: 1.5 },
+      ignoreLod: true,
+    });
+    expect(byParam.lodMode).toBe('full');
+    expect(byParam.primitives.some(p => p.kind === 'text')).toBe(true);
+    expect(byParam.primitives.some(p => p.kind === 'bar')).toBe(true);
+  });
 });

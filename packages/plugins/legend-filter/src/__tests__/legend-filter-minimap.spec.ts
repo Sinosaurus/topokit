@@ -41,4 +41,24 @@ describe('@topo/plugin-legend-filter & @topo/plugin-minimap', () => {
     expect(cam.tx).toBeCloseTo(500 - 900, 1);
     expect(cam.ty).toBeCloseTo(350 - 600, 1);
   });
+
+  it('supports localized legend labels via labels map and resolveLabel callback', () => {
+    const doc = createItNetDemoDocument();
+    const zhLegend = buildDynamicLegend(doc, {
+      labels: {
+        'node:attrs.status:up': '正常 (在线)',
+        'node:attrs.status:down': '故障 (离线)',
+        'edge:type:physical-link': '物理链路',
+      },
+    });
+    expect(zhLegend.find(i => i.key === 'node:attrs.status:up')?.label).toBe('正常 (在线)');
+    expect(zhLegend.find(i => i.key === 'node:attrs.status:down')?.label).toBe('故障 (离线)');
+    expect(zhLegend.find(i => i.key === 'edge:type:physical-link')?.label).toBe('物理链路');
+
+    const customLegend = buildDynamicLegend(doc, {
+      resolveLabel: item => (item.value === 'logical-link' ? '逻辑链路' : undefined),
+    });
+    expect(customLegend.find(i => i.key === 'edge:type:logical-link')?.label).toBe('逻辑链路');
+    expect(customLegend.find(i => i.key === 'node:attrs.status:up')?.label).toBe('up');
+  });
 });

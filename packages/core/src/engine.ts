@@ -1,11 +1,8 @@
-import { TOPO_PROTOCOL_VERSION, VIEW_KEY_NONE } from '../../../spec/topo-protocol';
 import type {
   AtomicOp,
-  Attrs,
   ChangeOrigin,
   ChangeSet,
   CommandMap,
-  CompositeLayoutSpec,
   Disposable,
   EdgeTemplateDefinition,
   ElementId,
@@ -21,20 +18,21 @@ import type {
   ThemeDefinition,
   TopoDocument,
   TopoEventMap,
-  ViewKey,
   ViewportState,
-  ViewState,
   ZoneDimensionDefinition,
   ZoneProjection,
 } from '../../../spec/topo-protocol';
 import { EventBus } from './event-bus';
-import { normalizeGroupForest, planDropIntoGroup, projectVisibleGraph, type VisibleProjection } from './group';
+import { normalizeGroupForest, projectVisibleGraph, stepGroupZoomState, type VisibleProjection } from './group';
 import { HistoryStack } from './history';
+import { LiveMetricsChannel } from './live-metrics';
 import { PluginHost, type PluginRegistration } from './plugin-host';
 import { resolveTheme } from './theme';
 import { clonePlain, createTransactionEngine, type TransactionEngine, type TransactionRunContext } from './transaction';
 import { validateDocumentSemantic } from './validation';
 import { computeZoneProjection } from './zone';
+import { BUILTIN_DARK_THEME, BUILTIN_LIGHT_THEME, createEmptyDocument } from './engine-defaults';
+import { executeEngineCommand } from './engine-commands';
 
 export interface DomainPackDefinition {
   readonly name: string;
@@ -58,145 +56,12 @@ export interface CreateEngineOptions {
   now?: () => number;
 }
 
-const BUILTIN_LIGHT_THEME: ThemeDefinition = {
-  id: 'light',
-  name: 'Light',
-  colorScheme: 'light',
-  primitives: {
-    canvas: '#F1F5F9',
-    surface: '#FFFFFF',
-    border: '#1677FF',
-    warn: '#D97706',
-    crit: '#DC2626',
-    ok: '#10B981',
-    text: '#0F172A',
-    sub: '#475569',
-    edge: '#64748B',
-    zoneBg: '#E2E8F0',
-    zoneBorder: '#94A3B8',
-  },
-  semantic: {
-    'color.canvas.bg': { ref: 'canvas' },
-    'color.zone.bg': { ref: 'zoneBg', alpha: 0.65 },
-    'color.zone.border': { ref: 'zoneBorder' },
-    'color.node.surface': { ref: 'surface' },
-    'color.node.border': { ref: 'border' },
-    'color.text.primary': { ref: 'text' },
-    'color.text.secondary': { ref: 'sub' },
-    'color.edge.default': { ref: 'edge' },
-    'color.level.normal': { ref: 'ok' },
-    'color.level.warning': { ref: 'warn' },
-    'color.level.critical': { ref: 'crit' },
-    'color.level.unknown': { ref: 'sub' },
-    'color.state.selected': { ref: 'border' },
-    'color.state.hover': { ref: 'border' },
-  },
-};
-
-const BUILTIN_DARK_THEME: ThemeDefinition = {
-  id: 'ops-dark',
-  name: 'Ops Dark',
-  colorScheme: 'dark',
-  primitives: {
-    canvas: '#0B101B',
-    surface: '#172134',
-    border: '#38BDF8',
-    warn: '#FACC15',
-    crit: '#F87171',
-    ok: '#34D399',
-    text: '#F1F5F9',
-    sub: '#94A3B8',
-    edge: '#64748B',
-    zoneBg: '#141E30',
-    zoneBorder: '#334155',
-  },
-  semantic: {
-    'color.canvas.bg': { ref: 'canvas' },
-    'color.zone.bg': { ref: 'zoneBg', alpha: 0.68 },
-    'color.zone.border': { ref: 'zoneBorder' },
-    'color.node.surface': { ref: 'surface' },
-    'color.node.border': { ref: 'border' },
-    'color.text.primary': { ref: 'text' },
-    'color.text.secondary': { ref: 'sub' },
-    'color.edge.default': { ref: 'edge' },
-    'color.level.normal': { ref: 'ok' },
-    'color.level.warning': { ref: 'warn' },
-    'color.level.critical': { ref: 'crit' },
-    'color.level.unknown': { ref: 'sub' },
-    'color.state.selected': { ref: 'border' },
-    'color.state.hover': { ref: 'border' },
-  },
-};
-
-function createEmptyDocument(): TopoDocument {
-  return {
-    protocolVersion: TOPO_PROTOCOL_VERSION,
-    id: 'doc-empty',
-    meta: {
-      createdAt: '2026-12-08T00:00:00Z',
-      updatedAt: '2026-12-08T00:00:00Z',
-      revision: 0,
-    },
-    graph: { attrsPolicy: 'collab', nodes: [], edges: [] },
-    zoneDimensions: [],
-    activeView: VIEW_KEY_NONE,
-    groups: [],
-    views: {
-      [VIEW_KEY_NONE]: {
-        viewKey: VIEW_KEY_NONE,
-        positions: {},
-        pinned: {},
-        layoutSpec: {
-          root: { algorithm: 'grid' },
-          incremental: {
-            neighborhoodHops: 1,
-            maxDisplacement: 120,
-            stability: 0.85,
-            fullRelayoutRatio: 0.3,
-            compactOnRemove: false,
-          },
-        },
-        layoutSeed: 42,
-        settings: {
-          crossZoneGroup: 'fragment',
-          zoneDropPolicy: 'clamp',
-          autoPinOnDrag: true,
-          snapToGrid: false,
-          gridSize: 10,
-          maxParallelEdges: 8,
-        },
-      },
-    },
-    styles: { classes: [], encodings: [], classAssignments: {}, overrides: {} },
-    theme: { themeId: 'ops-dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
-  };
-}
-
-function deepMergeAttrs(base: Attrs, incoming: Attrs): Attrs {
-  const out: Attrs = clonePlain(base);
-  for (const [k, v] of Object.entries(incoming)) {
-    const existing = out[k];
-    if (
-      v !== null &&
-      typeof v === 'object' &&
-      !Array.isArray(v) &&
-      existing !== null &&
-      typeof existing === 'object' &&
-      !Array.isArray(existing)
-    ) {
-      out[k] = deepMergeAttrs(existing as Attrs, v as Attrs);
-    } else {
-      out[k] = clonePlain(v);
-    }
-  }
-  return out;
-}
-
 export interface TopoEngineInstance extends Disposable {
   readonly id: string;
   readonly state: EngineStateReadonly;
   readonly events: EventBus<TopoEventMap>;
   readonly plugins: PluginHost;
+  readonly liveMetrics: LiveMetricsChannel;
 
   readonly selection: {
     getIds(): readonly ElementId[];
@@ -227,6 +92,7 @@ export interface TopoEngineInstance extends Disposable {
   readonly groups: {
     getPhase(groupId: ElementId): { phase: GroupPhase; control: GroupControl };
     getCollapsedIds(): ReadonlySet<ElementId>;
+    syncZoomCollapse(zoom: number, groupWorldWidths: ReadonlyMap<ElementId, number>): boolean;
   };
 
   readonly zones: {
@@ -240,6 +106,8 @@ export interface TopoEngineInstance extends Disposable {
 
   load(doc: TopoDocument): void;
   serialize(): TopoDocument;
+  /** 零拷贝只读文档视图，仅供渲染与查询热路径使用，严禁直接修改返回值 */
+  getDocument(): TopoDocument;
 
   execute<K extends keyof CommandMap>(
     type: K,
@@ -259,6 +127,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
   const nowFn = options?.now ?? (() => Date.now());
   const events = new EventBus<TopoEventMap>();
   const plugins = new PluginHost();
+  const liveMetrics = new LiveMetricsChannel();
   const historyStack = new HistoryStack(options?.history, nowFn);
   const themeRegistry = new Map<string, ThemeDefinition>([
     [BUILTIN_LIGHT_THEME.id, BUILTIN_LIGHT_THEME],
@@ -274,18 +143,18 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
   const packEncodings: EncodingRule[] = [];
   let groupCounter = 1;
 
-  // 加载 Domain Packs
+  // 加载 Domain Packs 静态定义（插件延后至 engine 绑定完成后统一激活）
+  const pendingPlugins: PluginRegistration[] = [];
   for (const pack of options?.domainPacks ?? []) {
     for (const nt of pack.nodeTemplates ?? []) plugins.registerNodeTemplate(nt);
     for (const et of pack.edgeTemplates ?? []) plugins.registerEdgeTemplate(et);
     for (const t of pack.themes ?? []) themeRegistry.set(t.id, t);
     for (const d of pack.zoneDimensions ?? []) packDimensions.push(clonePlain(d));
     for (const enc of pack.encodings ?? []) packEncodings.push(clonePlain(enc));
-    if (pack.plugins) plugins.loadAll(pack.plugins);
+    if (pack.plugins) pendingPlugins.push(...pack.plugins);
   }
-
   if (options?.plugins) {
-    plugins.loadAll(options.plugins);
+    pendingPlugins.push(...options.plugins);
   }
 
   let currentTheme: ResolvedTheme = resolveTheme(
@@ -337,7 +206,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
     const av = txEngine.state.activeView;
     if (!av.startsWith('zone:')) return undefined;
     const dimId = av.slice(5);
-    const docSnap = txEngine.snapshot();
+    const docSnap = txEngine.readonlyDoc();
     return docSnap.zoneDimensions.find(d => d.id === dimId) ?? packDimensions.find(d => d.id === dimId);
   };
 
@@ -352,525 +221,39 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
         revision: txEngine.state.revision,
       };
     }
-    return computeZoneProjection(txEngine.snapshot(), dim);
+    return computeZoneProjection(txEngine.readonlyDoc(), dim);
+  };
+
+  const commandCtx = {
+    getTxEngine: () => txEngine,
+    nowFn,
+    nextGroupCounter: () => groupCounter++,
+    events,
+    groupRuntime,
+    packDimensions,
+    themeRegistry,
+    getCurrentTheme: () => currentTheme,
+    setCurrentTheme: (next: ResolvedTheme) => {
+      currentTheme = next;
+    },
+    getActiveDimension,
+    runCommittedTx,
   };
 
   const execute = <K extends keyof CommandMap>(
     type: K,
     payload: CommandMap[K]['payload'],
     opts?: ExecuteOptions & { allowMerge?: boolean }
-  ): CommandMap[K]['result'] => {
-    const label = opts?.txLabel ?? type;
+  ): CommandMap[K]['result'] => executeEngineCommand(commandCtx, type, payload, opts);
 
-    switch (type) {
-      case 'graph.applyPatch': {
-        const p = payload as CommandMap['graph.applyPatch']['payload'];
-        const { changeSet } = runCommittedTx(
-          label,
-          apply => {
-            const removeNodeSet = new Set(p.removeNodes ?? []);
-            if (removeNodeSet.size > 0) {
-              for (const nid of removeNodeSet) {
-                const incidentEdges = txEngine.state.edgesOf(nid, 'both');
-                if (incidentEdges.length > 0 && p.cascade === 'reject') {
-                  throw new Error(`E_DANGLING_EDGE: Cannot remove node "${nid}" with incident edges when cascade='reject'`);
-                }
-                for (const eid of incidentEdges) apply({ op: 'edge.remove', id: eid });
-                apply({ op: 'node.remove', id: nid });
-              }
-            }
-
-            for (const eid of p.removeEdges ?? []) {
-              if (txEngine.state.getEdge(eid)) apply({ op: 'edge.remove', id: eid });
-            }
-
-            for (const incoming of p.upsertNodes ?? []) {
-              const existing = txEngine.state.getNode(incoming.id);
-              if (!existing) {
-                apply({ op: 'node.add', node: incoming });
-              } else {
-                const nextAttrs =
-                  p.attrsMerge === 'replace'
-                    ? incoming.attrs
-                    : p.attrsMerge === 'shallow-merge'
-                      ? { ...clonePlain(existing.attrs as Attrs), ...incoming.attrs }
-                      : deepMergeAttrs(existing.attrs as Attrs, incoming.attrs);
-                apply({
-                  op: 'node.update',
-                  id: incoming.id,
-                  patch: {
-                    type: incoming.type,
-                    ...(incoming.label !== undefined ? { label: incoming.label } : {}),
-                    ...(incoming.groupId !== undefined ? { groupId: incoming.groupId } : {}),
-                    ...(incoming.ports !== undefined ? { ports: incoming.ports } : {}),
-                    attrs: nextAttrs,
-                  },
-                });
-              }
-            }
-
-            for (const incoming of p.upsertEdges ?? []) {
-              const existing = txEngine.state.getEdge(incoming.id);
-              if (!existing) {
-                apply({ op: 'edge.add', edge: incoming });
-              } else {
-                const nextAttrs =
-                  p.attrsMerge === 'replace'
-                    ? incoming.attrs
-                    : p.attrsMerge === 'shallow-merge'
-                      ? { ...clonePlain(existing.attrs as Attrs), ...incoming.attrs }
-                      : deepMergeAttrs(existing.attrs as Attrs, incoming.attrs);
-                apply({
-                  op: 'edge.update',
-                  id: incoming.id,
-                  patch: {
-                    type: incoming.type,
-                    source: incoming.source,
-                    target: incoming.target,
-                    directed: incoming.directed,
-                    label: incoming.label,
-                    attrs: nextAttrs,
-                  },
-                });
-              }
-            }
-          },
-          opts
-        );
-        return (changeSet.ops.length > 0 ? changeSet : null) as CommandMap[K]['result'];
-      }
-
-      case 'node.move': {
-        const p = payload as CommandMap['node.move']['payload'];
-        const viewKey = p.view ?? txEngine.state.activeView;
-        runCommittedTx(
-          label,
-          apply => {
-            const v = txEngine.state.getView(viewKey);
-            const grid = v?.settings.gridSize ?? 10;
-            const shouldSnap = p.snap ?? v?.settings.snapToGrid ?? false;
-            for (const id of p.ids) {
-              const cur = v?.positions[id];
-              let nx = (cur?.[0] ?? 0) + p.delta.x;
-              let ny = (cur?.[1] ?? 0) + p.delta.y;
-              if (shouldSnap && grid > 0) {
-                nx = Math.round(nx / grid) * grid;
-                ny = Math.round(ny / grid) * grid;
-              }
-              apply({ op: 'position.set', view: viewKey, id, value: [nx, ny] });
-              if (v?.settings.autoPinOnDrag && opts?.origin !== 'layout') {
-                apply({
-                  op: 'pin.set',
-                  view: viewKey,
-                  id,
-                  value: {
-                    kind: 'hard',
-                    source: 'user',
-                    at: { wall: nowFn(), logical: 0, clientId: 'local' },
-                  },
-                });
-              }
-            }
-          },
-          opts
-        );
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'node.setPosition': {
-        const p = payload as CommandMap['node.setPosition']['payload'];
-        const viewKey = p.view ?? txEngine.state.activeView;
-        runCommittedTx(
-          label,
-          apply => {
-            for (const item of p.positions) {
-              apply({ op: 'position.set', view: viewKey, id: item.id, value: item.value });
-            }
-          },
-          opts
-        );
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'node.pin': {
-        const p = payload as CommandMap['node.pin']['payload'];
-        const viewKey = p.view ?? txEngine.state.activeView;
-        runCommittedTx(
-          label,
-          apply => {
-            for (const id of p.ids) {
-              apply({
-                op: 'pin.set',
-                view: viewKey,
-                id,
-                value: p.pin
-                  ? { ...p.pin, at: { wall: nowFn(), logical: 0, clientId: 'local' } }
-                  : null,
-              });
-            }
-          },
-          opts
-        );
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'group.create': {
-        const p = payload as CommandMap['group.create']['payload'];
-        const groupId = `grp-${groupCounter++}-${nowFn().toString(36)}`;
-        runCommittedTx(
-          label,
-          apply => {
-            apply({
-              op: 'group.add',
-              group: {
-                id: groupId,
-                parentId: p.parentId ?? null,
-                label: p.label ?? '新建分组',
-                type: p.type ?? 'default-group',
-                attrs: {},
-                expandPolicy: {
-                  mode: 'auto',
-                  expandPx: 480,
-                  collapsePx: 320,
-                  manualStickiness: 'ancestor-collapse',
-                },
-                aggregateEdges: 'merge-by-type',
-                emptyPolicy: 'keep',
-              },
-            });
-            groupRuntime.set(groupId, { phase: 'expanded', control: 'auto' });
-            const dropOps = planDropIntoGroup(p.members, groupId, { x: 0, y: 0 }, txEngine.state);
-            for (const op of dropOps ?? []) {
-              if (op.op !== 'position.set') apply(op);
-            }
-          },
-          opts
-        );
-        return groupId as CommandMap[K]['result'];
-      }
-
-      case 'group.addMembers': {
-        const p = payload as CommandMap['group.addMembers']['payload'];
-        runCommittedTx(
-          label,
-          apply => {
-            const dropOps = planDropIntoGroup(p.members, p.groupId, { x: 0, y: 0 }, txEngine.state);
-            if (dropOps === null) throw new Error('E_SEMANTIC: Cyclic group drop rejected');
-            for (const op of dropOps) {
-              if (op.op !== 'position.set') apply(op);
-            }
-          },
-          opts
-        );
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'group.removeMembers': {
-        const p = payload as CommandMap['group.removeMembers']['payload'];
-        runCommittedTx(
-          label,
-          apply => {
-            const targetGrp = txEngine.state.getGroup(p.groupId);
-            const fallbackParent = targetGrp?.parentId ?? null;
-            for (const id of p.members) {
-              const n = txEngine.state.getNode(id);
-              if (n && n.groupId === p.groupId) {
-                apply({ op: 'node.update', id, patch: { groupId: fallbackParent } });
-              }
-              const g = txEngine.state.getGroup(id);
-              if (g && g.parentId === p.groupId) {
-                apply({ op: 'group.update', id, patch: { parentId: fallbackParent } });
-              }
-            }
-          },
-          opts
-        );
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'group.reparent': {
-        const p = payload as CommandMap['group.reparent']['payload'];
-        if (p.parentId !== null) {
-          const ancestors = txEngine.state.ancestorsOf(p.parentId);
-          if (p.parentId === p.groupId || ancestors.includes(p.groupId)) {
-            throw new Error('E_SEMANTIC: Cannot reparent group into itself or its descendant');
-          }
-        }
-        runCommittedTx(
-          label,
-          apply => {
-            apply({ op: 'group.update', id: p.groupId, patch: { parentId: p.parentId } });
-          },
-          opts
-        );
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'group.dissolve': {
-        const p = payload as CommandMap['group.dissolve']['payload'];
-        runCommittedTx(
-          label,
-          apply => {
-            const grp = txEngine.state.getGroup(p.groupId);
-            if (!grp) return;
-            const parent = grp.parentId;
-            const children = txEngine.state.childrenOf(p.groupId);
-            if (p.keepChildren) {
-              for (const nid of children.nodes) {
-                apply({ op: 'node.update', id: nid, patch: { groupId: parent } });
-              }
-              for (const gid of children.groups) {
-                apply({ op: 'group.update', id: gid, patch: { parentId: parent } });
-              }
-            } else {
-              for (const nid of children.nodes) {
-                for (const eid of txEngine.state.edgesOf(nid, 'both')) {
-                  apply({ op: 'edge.remove', id: eid });
-                }
-                apply({ op: 'node.remove', id: nid });
-              }
-            }
-            apply({ op: 'group.remove', id: p.groupId });
-            groupRuntime.delete(p.groupId);
-          },
-          opts
-        );
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'group.toggle': {
-        const p = payload as CommandMap['group.toggle']['payload'];
-        const grp = txEngine.state.getGroup(p.groupId);
-        if (!grp) return undefined as CommandMap[K]['result'];
-        const next: { phase: GroupPhase; control: GroupControl } =
-          p.state === 'expanded'
-            ? { phase: 'expanded', control: 'manual-expanded' }
-            : p.state === 'collapsed'
-              ? { phase: 'collapsed', control: 'manual-collapsed' }
-              : { phase: groupRuntime.get(p.groupId)?.phase ?? 'expanded', control: 'auto' };
-        groupRuntime.set(p.groupId, next);
-
-        if (grp.expandPolicy.manualStickiness === 'persistent') {
-          runCommittedTx(
-            label,
-            apply => {
-              apply({
-                op: 'groupUi.set',
-                view: txEngine.state.activeView,
-                id: p.groupId,
-                value: p.state === 'auto' ? null : { state: p.state },
-              });
-            },
-            opts
-          );
-        }
-        events.emit('group:phase', { groupId: p.groupId, phase: next.phase, control: next.control });
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'edge.setRoute': {
-        const p = payload as CommandMap['edge.setRoute']['payload'];
-        const viewKey = p.view ?? txEngine.state.activeView;
-        runCommittedTx(
-          label,
-          apply => {
-            apply({ op: 'route.set', view: viewKey, id: p.edgeId, value: p.route });
-          },
-          opts
-        );
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'edge.reconnect': {
-        const p = payload as CommandMap['edge.reconnect']['payload'];
-        if (!txEngine.state.getNode(p.nodeId)) {
-          throw new Error(`E_SEMANTIC: Target node "${p.nodeId}" does not exist`);
-        }
-        runCommittedTx(
-          label,
-          apply => {
-            apply({
-              op: 'edge.update',
-              id: p.edgeId,
-              patch:
-                p.end === 'source'
-                  ? { source: p.nodeId, sourcePort: p.port }
-                  : { target: p.nodeId, targetPort: p.port },
-            });
-          },
-          opts
-        );
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'style.setOverride': {
-        const p = payload as CommandMap['style.setOverride']['payload'];
-        const snap = txEngine.snapshot();
-        runCommittedTx(
-          label,
-          apply => {
-            for (const id of p.ids) {
-              const prev = snap.styles.overrides[id];
-              const next = p.merge && prev ? { ...prev, ...p.props } : p.props;
-              apply({ op: 'style.override.set', id, value: Object.keys(next).length > 0 ? next : null });
-            }
-          },
-          opts
-        );
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'style.assignClass': {
-        const p = payload as CommandMap['style.assignClass']['payload'];
-        const snap = txEngine.snapshot();
-        runCommittedTx(
-          label,
-          apply => {
-            for (const id of p.ids) {
-              const cur = snap.styles.classAssignments[id] ?? [];
-              let next: string[];
-              if (p.mode === 'replace') next = [p.classId];
-              else if (p.mode === 'add') next = cur.includes(p.classId) ? cur : [...cur, p.classId];
-              else next = cur.filter(c => c !== p.classId);
-              apply({ op: 'style.assign', id, classes: next });
-            }
-          },
-          opts
-        );
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'zone.switchDimension': {
-        const p = payload as CommandMap['zone.switchDimension']['payload'];
-        const prevDim = getActiveDimension()?.id ?? null;
-        const targetView: ViewKey = p.dimensionId === null ? VIEW_KEY_NONE : `zone:${p.dimensionId}`;
-
-        runCommittedTx(
-          label,
-          apply => {
-            // 若维度来自 Domain Pack 但尚未写入文档，自动补齐
-            if (p.dimensionId !== null) {
-              const snap = txEngine.snapshot();
-              const existsInDoc = snap.zoneDimensions.some(d => d.id === p.dimensionId);
-              if (!existsInDoc) {
-                const fromPack = packDimensions.find(d => d.id === p.dimensionId);
-                if (!fromPack) {
-                  throw new Error(`E_SEMANTIC: Unknown zone dimension "${p.dimensionId}"`);
-                }
-                apply({ op: 'dimension.upsert', value: fromPack });
-              }
-            }
-            // INV-ZONE-04: 若目标视图尚不存在，从当前视图继承初始坐标以便无缝切换，且原视图状态完整保留
-            if (!txEngine.state.getView(targetView)) {
-              const curView = txEngine.state.getView(txEngine.state.activeView);
-              const copiedPositions: { [nodeId: string]: [number, number] } = {};
-              if (curView) {
-                for (const [nid, pos] of Object.entries(curView.positions)) {
-                  copiedPositions[nid] = [pos[0] ?? 0, pos[1] ?? 0];
-                }
-              }
-              const defaultLayoutSpec: CompositeLayoutSpec = {
-                root: { algorithm: 'grid' },
-                incremental: {
-                  neighborhoodHops: 1,
-                  maxDisplacement: 120,
-                  stability: 0.85,
-                  fullRelayoutRatio: 0.3,
-                  compactOnRemove: false,
-                },
-              };
-              apply({
-                op: 'view.create',
-                value: {
-                  viewKey: targetView,
-                  positions: copiedPositions,
-                  pinned: {},
-                  layoutSpec: curView
-                    ? (clonePlain(curView.layoutSpec) as unknown as CompositeLayoutSpec)
-                    : defaultLayoutSpec,
-                  layoutSeed: curView?.layoutSeed ?? 42,
-                  settings: curView
-                    ? (clonePlain(curView.settings) as unknown as ViewState['settings'])
-                    : {
-                        crossZoneGroup: 'fragment',
-                        zoneDropPolicy: 'clamp',
-                        autoPinOnDrag: true,
-                        snapToGrid: false,
-                        gridSize: 10,
-                        maxParallelEdges: 8,
-                      },
-                },
-              });
-            }
-            apply({ op: 'doc.activeView.set', value: targetView });
-          },
-          opts
-        );
-        events.emit('zone:dimension-change', { from: prevDim, to: p.dimensionId });
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'zone.setFrame': {
-        const p = payload as CommandMap['zone.setFrame']['payload'];
-        runCommittedTx(
-          label,
-          apply => {
-            apply({
-              op: 'zoneFrame.set',
-              view: txEngine.state.activeView,
-              zoneKey: p.zoneKey,
-              value: { frame: p.frame, locked: p.locked ?? false, manualSize: true },
-            });
-          },
-          opts
-        );
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'filter.set': {
-        const p = payload as CommandMap['filter.set']['payload'];
-        runCommittedTx(
-          label,
-          apply => {
-            apply({ op: 'filter.set', value: p });
-          },
-          opts
-        );
-        return undefined as CommandMap[K]['result'];
-      }
-
-      case 'theme.set': {
-        const p = payload as CommandMap['theme.set']['payload'];
-        const snap = txEngine.snapshot();
-        const nextThemeRef = { ...snap.theme, ...p };
-        if (p.themeId) {
-          const def = themeRegistry.get(p.themeId);
-          if (!def) throw new Error(`E_THEME_INVALID: Unknown themeId "${p.themeId}"`);
-          currentTheme = resolveTheme(def, themeRegistry);
-        }
-        runCommittedTx(
-          label,
-          apply => {
-            apply({ op: 'theme.set', value: nextThemeRef });
-          },
-          { ...opts, recordHistory: opts?.recordHistory ?? false }
-        );
-        events.emit('theme:change', { themeId: currentTheme.id, version: currentTheme.version });
-        return undefined as CommandMap[K]['result'];
-      }
-
-      default:
-        throw new Error(`Unsupported command "${String(type)}" in synchronous execute`);
-    }
-  };
-
-  return {
+  const engine: TopoEngineInstance = {
     id: engineId,
     get state() {
       return txEngine.state;
     },
     events,
     plugins,
+    liveMetrics,
 
     selection: {
       getIds: () => selectionIds,
@@ -966,6 +349,50 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
         return groupRuntime.get(groupId) ?? { phase: 'expanded', control: 'auto' };
       },
       getCollapsedIds: () => getCollapsedGroupSet(),
+      syncZoomCollapse(zoom, groupWorldWidths) {
+        const doc = txEngine.readonlyDoc();
+        if (doc.groups.length === 0) return false;
+        const depthMap = new Map<ElementId, number>();
+        const getDepth = (gid: ElementId): number => {
+          const cached = depthMap.get(gid);
+          if (cached !== undefined) return cached;
+          const g = txEngine.state.getGroup(gid);
+          const d = g?.parentId ? getDepth(g.parentId) + 1 : 0;
+          depthMap.set(gid, d);
+          return d;
+        };
+        const ordered = [...doc.groups].sort((a, b) => getDepth(a.id) - getDepth(b.id));
+        let changed = false;
+        for (const g of ordered) {
+          let ancestorCollapsed = false;
+          let pid = g.parentId;
+          while (pid) {
+            const prt = groupRuntime.get(pid);
+            if (prt && (prt.phase === 'collapsed' || prt.phase === 'collapsing')) {
+              ancestorCollapsed = true;
+              break;
+            }
+            pid = txEngine.state.getGroup(pid)?.parentId ?? null;
+          }
+          const worldWidth = groupWorldWidths.get(g.id) ?? 0;
+          if (worldWidth <= 0 && !ancestorCollapsed) continue;
+          const cur = groupRuntime.get(g.id) ?? { phase: 'expanded' as GroupPhase, control: 'auto' as GroupControl };
+          const next = stepGroupZoomState({
+            group: g,
+            worldWidth,
+            zoom,
+            phase: cur.phase,
+            control: cur.control,
+            ancestorCollapsed,
+          });
+          if (next.phase !== cur.phase || next.control !== cur.control) {
+            groupRuntime.set(g.id, next);
+            changed = true;
+            events.emit('group:phase', { groupId: g.id, phase: next.phase, control: next.control });
+          }
+        }
+        return changed;
+      },
     },
 
     zones: {
@@ -974,7 +401,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
     },
 
     getVisibleProjection() {
-      return projectVisibleGraph(txEngine.snapshot(), getCollapsedGroupSet());
+      return projectVisibleGraph(txEngine.readonlyDoc(), getCollapsedGroupSet());
     },
 
     setReadonly(ro) {
@@ -984,7 +411,6 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
 
     load(incomingDoc) {
       const copy = clonePlain(incomingDoc);
-      // 注入 Domain Pack 默认分区维度与编码规则（若文档未自带）
       for (const dim of packDimensions) {
         if (!copy.zoneDimensions.some(d => d.id === dim.id)) {
           copy.zoneDimensions.push(clonePlain(dim));
@@ -996,7 +422,6 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
         }
       }
 
-      // 规范化分组无环森林
       const normGroups = normalizeGroupForest(copy.groups);
       copy.groups = normGroups.groups;
 
@@ -1008,6 +433,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
 
       txEngine = createTransactionEngine(copy);
       historyStack.clear();
+      liveMetrics.clearAll();
       selectionIds = [];
       groupRuntime.clear();
 
@@ -1035,6 +461,10 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
       return txEngine.snapshot();
     },
 
+    getDocument() {
+      return txEngine.readonlyDoc();
+    },
+
     execute,
 
     transaction(label, fn, opts) {
@@ -1043,8 +473,15 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
 
     dispose() {
       plugins.dispose();
+      liveMetrics.dispose();
       historyStack.clear();
       events.clear();
     },
   };
+
+  plugins.bindEngine(engine);
+  if (pendingPlugins.length > 0) {
+    plugins.loadAll(pendingPlugins);
+  }
+  return engine;
 }

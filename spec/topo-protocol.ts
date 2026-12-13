@@ -373,6 +373,12 @@ export interface EdgeRouteOverride {
    * manual-bends：手动拐点（BendPoint.smooth 控制平滑曲线或尖角折线）
    */
   mode: 'auto-curve' | 'straight' | 'orthogonal' | 'manual-curve' | 'manual-bends';
+  /** 连线起止锚点模式：'edge'（默认，从节点边缘出发，箭头清晰可见）或 'center'（从节点中心出发） */
+  anchorMode?: 'edge' | 'center';
+  /** 源端自定义锚点（相对节点中心的归一化坐标，[-0.5, 0.5] 表示边缘） */
+  sourceAnchor?: Point;
+  /** 目标端自定义锚点（相对节点中心的归一化坐标，[-0.5, 0.5] 表示边缘） */
+  targetAnchor?: Point;
   /** 手动曲率：控制点相对弦长的法向偏移比例，正值偏向源→目标方向左侧 */
   curvature?: number;
   /** 90° 正交模式下中段通道相对默认中点的偏移量（世界单位） */
@@ -1054,7 +1060,7 @@ export interface LayoutResult {
   };
 }
 
-export type HitTargetKind = 'node' | 'edge' | 'edge-bend' | 'edge-endpoint' | 'edge-label' | 'group' | 'group-header' | 'group-toggle' | 'zone' | 'zone-title' | 'canvas' | 'overlay-handle';
+export type HitTargetKind = 'node' | 'edge' | 'edge-bend' | 'edge-endpoint' | 'edge-label' | 'group' | 'group-header' | 'group-toggle' | 'zone' | 'zone-title' | 'canvas' | 'overlay-handle' | 'resize-handle';
 
 export interface HitTarget {
   kind: HitTargetKind;

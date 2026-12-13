@@ -50,19 +50,40 @@ export {
 } from './orthogonal-edge';
 
 export {
+  clipPointToNodeBoundary,
+  projectWorldToNodeAnchor,
+  resolveEdgeAnchorPoint,
+  sampleEdgePointAtT,
+  type AnchorShape,
+  type EdgeAnchorMode,
+} from './edge-anchor';
+
+export {
   DEFAULT_FONT_SPECS,
+  DEFAULT_LOD_THRESHOLDS,
   DEFAULT_METRIC_VALUES,
   evaluateEdgeTemplate,
   evaluateNodeTemplate,
   FALLBACK_NODE_TEMPLATE,
+  normalizeLodThresholds,
   parseCssColorToRgbaFloat,
   resolveBindingValue,
   resolveMetricSize,
   resolveNodeTemplateSize,
+  resolveSemanticLodLevel,
   resolveTemplateBox,
   rgbaTupleToCss,
   type EvaluatedEdgeVisual,
   type EvaluatedNodeVisual,
+  type LodThresholdConfig,
   type ResolvedPrimitive,
   type RgbaFloat,
+  type SemanticLodLevel,
 } from './template-runtime';
+
+export {
+  resolveScreenSpaceSeparation,
+  type FixedNodeBoxInput,
+  type FixedNodeDispersion,
+  type ScreenSpaceSeparationOptions,
+} from './fixed-node-layout';

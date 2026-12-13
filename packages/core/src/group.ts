@@ -297,7 +297,27 @@ export function projectVisibleGraph(
     const sortedZoneKeys = Array.from(byZone.keys()).sort((a, b) =>
       (a ?? '').localeCompare(b ?? '')
     );
+    const nodeById = new Map(doc.graph.nodes.map(n => [n.id, n]));
+    const gf = view?.groupFrames?.[g.id];
     const total = sortedZoneKeys.length;
+    if (total === 0) {
+      if (g.emptyPolicy === 'keep') {
+        const frame: Rect = {
+          x: gf?.offset?.x ?? 120,
+          y: gf?.offset?.y ?? 120,
+          width: Math.max(140, gf?.manualSize?.width ?? 220),
+          height: Math.max(80, gf?.manualSize?.height ?? 120),
+        };
+        groupFragments.push({
+          groupId: g.id,
+          zoneKey: null,
+          frame,
+          index: 1,
+          total: 1,
+        });
+      }
+      continue;
+    }
     sortedZoneKeys.forEach((zk, idx) => {
       const members = byZone.get(zk)!;
       let minX = Infinity;
@@ -306,15 +326,28 @@ export function projectVisibleGraph(
       let maxY = -Infinity;
       for (const nid of members) {
         const pos = positions[nid] ?? [0, 0];
-        minX = Math.min(minX, pos[0] - 80);
-        minY = Math.min(minY, pos[1] - 32);
-        maxX = Math.max(maxX, pos[0] + 80);
-        maxY = Math.max(maxY, pos[1] + 32);
+        const rawSz = nodeById.get(nid)?.attrs?.size as { width?: unknown; height?: unknown } | undefined;
+        const hw = typeof rawSz?.width === 'number' && Number.isFinite(rawSz.width) && rawSz.width > 0 ? Math.max(96, rawSz.width) * 0.5 : 80;
+        const hh = typeof rawSz?.height === 'number' && Number.isFinite(rawSz.height) && rawSz.height > 0 ? Math.max(44, rawSz.height) * 0.5 : 32;
+        minX = Math.min(minX, pos[0] - hw);
+        minY = Math.min(minY, pos[1] - hh);
+        maxX = Math.max(maxX, pos[0] + hw);
+        maxY = Math.max(maxY, pos[1] + hh);
       }
       const pad = 20;
-      const frame: Rect = Number.isFinite(minX)
+      const autoFrame: Rect = Number.isFinite(minX)
         ? { x: minX - pad, y: minY - pad, width: maxX - minX + pad * 2, height: maxY - minY + pad * 2 }
         : { x: 0, y: 0, width: 160, height: 80 };
+
+      const frame: Rect =
+        total === 1 && gf?.offset && gf?.manualSize
+          ? {
+              x: gf.offset.x,
+              y: gf.offset.y,
+              width: Math.max(140, gf.manualSize.width),
+              height: Math.max(80, gf.manualSize.height),
+            }
+          : autoFrame;
 
       groupFragments.push({
         groupId: g.id,

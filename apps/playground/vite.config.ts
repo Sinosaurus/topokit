@@ -17,6 +17,7 @@ export default defineConfig({
       '@topo/plugin-legend-filter': resolve(__dirname, '../../packages/plugins/legend-filter/src/index.ts'),
       '@topo/plugin-minimap': resolve(__dirname, '../../packages/plugins/minimap/src/index.ts'),
       '@topo/plugin-ai-layout': resolve(__dirname, '../../packages/plugins/ai-layout/src/index.ts'),
+      '@topo/collab-yjs': resolve(__dirname, '../../packages/collab-yjs/src/index.ts'),
       '@topo/vue': resolve(__dirname, '../../packages/vue/src/index.ts'),
     },
   },

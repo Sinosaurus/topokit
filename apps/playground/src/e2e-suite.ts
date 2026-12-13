@@ -68,11 +68,11 @@ export async function runBrowserE2ERegression(defaults: {
     detail: `选中=${a11y.tabSelectedId ?? '-'}, Δx=${a11y.movedDeltaX}, undo=${a11y.undoRestored}, esc=${a11y.escapeCleared}`,
   });
 
-  const png = api.runTiledPngBenchmark({ scale: 2 });
+  const png = await api.runTiledPngBenchmark({ scale: 2 });
   rows.push({
     name: '2x 全图分块高清 PNG 导出',
-    pass: png.hasPngSignature && png.byteLength > 200 && png.dpi === 144,
-    detail: `${png.width}×${png.height} @ ${png.dpi} DPI, ${png.bandCount} 条带/${png.tileCount} 瓦片, ${(png.byteLength / 1024).toFixed(1)} KB (${png.durationMs} ms)`,
+    pass: png.hasPngSignature && png.byteLength > 200 && (png.clamped ? png.dpi > 0 : png.dpi === 144),
+    detail: `${png.width}×${png.height} @ ${png.dpi} DPI, ${png.bandCount} 条带/${png.tileCount} 瓦片, ${(png.byteLength / 1024).toFixed(1)} KB (${png.durationMs} ms)${png.clamped ? ' [大图自动钳位]' : ''}`,
   });
 
   return rows;

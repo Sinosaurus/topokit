@@ -5,10 +5,15 @@ export type BuiltinLocaleId = 'zh-CN' | 'en-US';
 export const ZH_CN_MESSAGES = {
   'canvas.ariaRegionLabel': '交互式拓扑画布（支持 Tab 遍历元素、方向键移动、Enter 折叠展开分组、Esc 取消操作）',
   'canvas.dropIntoGroup': '+ 释放移入「{label}」',
+  'canvas.dropIntoZone': '+ 释放移入分区「{label}」',
+  'canvas.detachAndDropIntoZone': '↗ 移出分组并转入「{label}」',
   'canvas.detachFromGroup': '↗ 释放移出当前分组',
+  'canvas.detachFromZone': '↗ 释放移出当前分区',
+  'canvas.detachToFree': '↗ 释放为独立节点',
   'canvas.detachSubgroup': '↗ 释放移出父分组',
   'canvas.willDetachSuffix': '{label} (将移出)',
   'canvas.collapsedGroupHint': '可整体拖动 · 双击展开',
+  'canvas.emptyGroupHint': '空分组 · 可拖入节点或右键删除',
   'canvas.aggregateEdge': '聚合连线',
   'canvas.zoneTitle': '分区 · {label} ({count})',
   'a11y.selectionEmpty': '已清空选中项',
@@ -23,6 +28,13 @@ export const ZH_CN_MESSAGES = {
   'error.danglingEdge': '节点存在关联连线，拒绝孤立删除',
   'error.templateBudget': '节点模板超出 12 图元硬预算上限',
   'error.exportOversize': '导出图像尺寸超出 32,767 像素安全上限',
+  'lod.l0': 'L0 宏观圆点',
+  'lod.l1': 'L1 简卡图标',
+  'lod.l2': 'L2 摘要卡片',
+  'lod.l3': 'L3 完整细节',
+  'lod.l3Plus': 'L3+ 近景详情',
+  'legend.title': '图例过滤 (点击切换):',
+  'legend.reset': '重置图例',
 } as const;
 
 export type TopoMessageKey = keyof typeof ZH_CN_MESSAGES;
@@ -32,10 +44,15 @@ export const EN_US_MESSAGES: LocaleDictionary = {
   'canvas.ariaRegionLabel':
     'Interactive topology canvas (Tab to cycle elements, Arrow keys to nudge, Enter to toggle group, Esc to cancel)',
   'canvas.dropIntoGroup': '+ Drop into "{label}"',
+  'canvas.dropIntoZone': '+ Drop into zone "{label}"',
+  'canvas.detachAndDropIntoZone': '↗ Detach & move to "{label}"',
   'canvas.detachFromGroup': '↗ Release to detach from group',
+  'canvas.detachFromZone': '↗ Release to detach from zone',
+  'canvas.detachToFree': '↗ Release as standalone node',
   'canvas.detachSubgroup': '↗ Release to unnest from parent group',
   'canvas.willDetachSuffix': '{label} (detaching)',
   'canvas.collapsedGroupHint': 'Draggable · Double-click to expand',
+  'canvas.emptyGroupHint': 'Empty group · Drop nodes or right-click to delete',
   'canvas.aggregateEdge': 'Aggregated Link',
   'canvas.zoneTitle': 'Zone · {label} ({count})',
   'a11y.selectionEmpty': 'Selection cleared',
@@ -50,6 +67,13 @@ export const EN_US_MESSAGES: LocaleDictionary = {
   'error.danglingEdge': 'Cannot remove node with incident edges',
   'error.templateBudget': 'Node template exceeds 12-primitive budget',
   'error.exportOversize': 'Export dimension exceeds 32,767px safety limit',
+  'lod.l0': 'L0 Macro Dots',
+  'lod.l1': 'L1 Icon Card',
+  'lod.l2': 'L2 Compact',
+  'lod.l3': 'L3 Full Detail',
+  'lod.l3Plus': 'L3+ Deep Detail',
+  'legend.title': 'Legend Filter (click to toggle):',
+  'legend.reset': 'Reset Legend',
 };
 
 export interface I18nProvider {

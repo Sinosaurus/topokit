@@ -1,4 +1,4 @@
-import type { Attrs, ElementId, NodeRecord, TopoDocument } from '@topo/core';
+import type { Attrs, ElementId, NodeRecord, TopoDocument, TopoEngineInstance, TopoPluginDefinition } from '@topo/core';
 
 export interface DynamicLegendItem {
   readonly key: string;
@@ -232,10 +232,31 @@ export class SafeRegexFilterExecutor {
   }
 }
 
+export interface BuildDynamicLegendOptions {
+  /** 自定义标签解析回调（优先于 labels 映射表，适合结合 i18n provider 或领域词典） */
+  resolveLabel?: (item: Pick<DynamicLegendItem, 'key' | 'group' | 'attrPath' | 'value'>) => string | undefined;
+  /** 静态键/值到显示标签的映射表（优先匹配完整 key，其次匹配 value） */
+  labels?: Readonly<Record<string, string>>;
+}
+
+function resolveLegendItemLabel(
+  item: Pick<DynamicLegendItem, 'key' | 'group' | 'attrPath' | 'value'>,
+  options?: BuildDynamicLegendOptions
+): string {
+  const fromFn = options?.resolveLabel?.(item);
+  if (typeof fromFn === 'string' && fromFn.length > 0) return fromFn;
+  const fromMap = options?.labels?.[item.key] ?? options?.labels?.[item.value];
+  if (typeof fromMap === 'string' && fromMap.length > 0) return fromMap;
+  return item.value;
+}
+
 /**
  * 阶段 4 §1.1：从文档数据驱动编码规则与边类型自动生成带实时计数的动态图例项
  */
-export function buildDynamicLegend(doc: TopoDocument): DynamicLegendItem[] {
+export function buildDynamicLegend(
+  doc: TopoDocument,
+  options?: BuildDynamicLegendOptions
+): DynamicLegendItem[] {
   const items: DynamicLegendItem[] = [];
 
   for (const enc of doc.styles.encodings) {
@@ -249,12 +270,17 @@ export function buildDynamicLegend(doc: TopoDocument): DynamicLegendItem[] {
       }
       for (const [val, styleVal] of Object.entries(ch.mapping)) {
         const tokenOrColor = 'token' in styleVal ? styleVal.token : String(styleVal.literal);
+        const key = `node:${ch.path}:${val}`;
+        const label = resolveLegendItemLabel(
+          { key, group: 'node-encoding', attrPath: ch.path, value: val },
+          options
+        );
         items.push({
-          key: `node:${ch.path}:${val}`,
+          key,
           group: 'node-encoding',
           attrPath: ch.path,
           value: val,
-          label: `${val}`,
+          label,
           tokenOrColor,
           count: counts.get(val) ?? 0,
         });
@@ -267,12 +293,17 @@ export function buildDynamicLegend(doc: TopoDocument): DynamicLegendItem[] {
     edgeTypeCounts.set(e.type, (edgeTypeCounts.get(e.type) ?? 0) + 1);
   }
   for (const [etype, cnt] of Array.from(edgeTypeCounts.entries()).sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    const key = `edge:type:${etype}`;
+    const label = resolveLegendItemLabel(
+      { key, group: 'edge-type', attrPath: 'type', value: etype },
+      options
+    );
     items.push({
-      key: `edge:type:${etype}`,
+      key,
       group: 'edge-type',
       attrPath: 'type',
       value: etype,
-      label: etype,
+      label,
       tokenOrColor: 'color.edge.default',
       count: cnt,
     });
@@ -428,5 +459,29 @@ export function evaluateTopologyFilter(
     matchedEdges,
     dimmedEdges,
     hiddenEdges,
+  };
+}
+
+export interface LegendFilterPluginApi {
+  buildDynamicLegend: typeof buildDynamicLegend;
+  evaluateTopologyFilter: typeof evaluateTopologyFilter;
+}
+
+/** 标准微内核插件封装：向 PluginHost 注册动态图例与筛选命令 */
+export function createLegendFilterPlugin(): TopoPluginDefinition<void, LegendFilterPluginApi> {
+  return {
+    name: '@topo/plugin-legend-filter',
+    version: '1.0.0',
+    setup(ctx) {
+      ctx.commands.register<BuildDynamicLegendOptions | undefined, DynamicLegendItem[]>({
+        id: 'legend.build',
+        label: 'Build Dynamic Legend',
+        handler: opts => {
+          const engine = ctx.getEngine<TopoEngineInstance>();
+          return engine ? buildDynamicLegend(engine.getDocument(), opts) : [];
+        },
+      });
+      return { buildDynamicLegend, evaluateTopologyFilter };
+    },
   };
 }

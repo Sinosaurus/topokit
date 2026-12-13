@@ -1,0 +1,552 @@
+import { VIEW_KEY_NONE } from '../../../spec/topo-protocol';
+import type {
+  AtomicOp,
+  Attrs,
+  ChangeSet,
+  CommandMap,
+  CompositeLayoutSpec,
+  ElementId,
+  ExecuteOptions,
+  GroupControl,
+  GroupPhase,
+  ResolvedTheme,
+  ThemeDefinition,
+  TopoEventMap,
+  ViewKey,
+  ViewState,
+  ZoneDimensionDefinition,
+} from '../../../spec/topo-protocol';
+import type { EventBus } from './event-bus';
+import { planDropIntoGroup } from './group';
+import { resolveTheme } from './theme';
+import { clonePlain, type TransactionEngine, type TransactionRunContext } from './transaction';
+import { deepMergeAttrs } from './engine-defaults';
+
+export interface EngineCommandContext {
+  getTxEngine: () => TransactionEngine;
+  nowFn: () => number;
+  nextGroupCounter: () => number;
+  events: EventBus<TopoEventMap>;
+  groupRuntime: Map<ElementId, { phase: GroupPhase; control: GroupControl }>;
+  packDimensions: readonly ZoneDimensionDefinition[];
+  themeRegistry: Map<string, ThemeDefinition>;
+  getCurrentTheme: () => ResolvedTheme;
+  setCurrentTheme: (next: ResolvedTheme) => void;
+  getActiveDimension: () => ZoneDimensionDefinition | undefined;
+  runCommittedTx: <T>(
+    label: string,
+    fn: (apply: (op: AtomicOp) => void, ctx: TransactionRunContext) => T,
+    opts?: ExecuteOptions & { allowMerge?: boolean }
+  ) => { result: T; changeSet: ChangeSet };
+}
+
+export function executeEngineCommand<K extends keyof CommandMap>(
+  ctx: EngineCommandContext,
+  type: K,
+  payload: CommandMap[K]['payload'],
+  opts?: ExecuteOptions & { allowMerge?: boolean }
+): CommandMap[K]['result'] {
+  const txEngine = ctx.getTxEngine();
+  const { runCommittedTx, nowFn, events, groupRuntime, packDimensions, themeRegistry } = ctx;
+  const label = opts?.txLabel ?? type;
+
+  switch (type) {
+    case 'graph.applyPatch': {
+      const p = payload as CommandMap['graph.applyPatch']['payload'];
+      const { changeSet } = runCommittedTx(
+        label,
+        apply => {
+          const removeNodeSet = new Set(p.removeNodes ?? []);
+          if (removeNodeSet.size > 0) {
+            for (const nid of removeNodeSet) {
+              const incidentEdges = txEngine.state.edgesOf(nid, 'both');
+              if (incidentEdges.length > 0 && p.cascade === 'reject') {
+                throw new Error(`E_DANGLING_EDGE: Cannot remove node "${nid}" with incident edges when cascade='reject'`);
+              }
+              for (const eid of incidentEdges) apply({ op: 'edge.remove', id: eid });
+              apply({ op: 'node.remove', id: nid });
+            }
+          }
+
+          for (const eid of p.removeEdges ?? []) {
+            if (txEngine.state.getEdge(eid)) apply({ op: 'edge.remove', id: eid });
+          }
+
+          for (const incoming of p.upsertNodes ?? []) {
+            const existing = txEngine.state.getNode(incoming.id);
+            if (!existing) {
+              apply({ op: 'node.add', node: incoming });
+            } else {
+              const nextAttrs =
+                p.attrsMerge === 'replace'
+                  ? incoming.attrs
+                  : p.attrsMerge === 'shallow-merge'
+                    ? { ...clonePlain(existing.attrs as Attrs), ...incoming.attrs }
+                    : deepMergeAttrs(existing.attrs as Attrs, incoming.attrs);
+              apply({
+                op: 'node.update',
+                id: incoming.id,
+                patch: {
+                  type: incoming.type,
+                  ...(incoming.label !== undefined ? { label: incoming.label } : {}),
+                  ...(incoming.groupId !== undefined ? { groupId: incoming.groupId } : {}),
+                  ...(incoming.ports !== undefined ? { ports: incoming.ports } : {}),
+                  attrs: nextAttrs,
+                },
+              });
+            }
+          }
+
+          for (const incoming of p.upsertEdges ?? []) {
+            const existing = txEngine.state.getEdge(incoming.id);
+            if (!existing) {
+              apply({ op: 'edge.add', edge: incoming });
+            } else {
+              const nextAttrs =
+                p.attrsMerge === 'replace'
+                  ? incoming.attrs
+                  : p.attrsMerge === 'shallow-merge'
+                    ? { ...clonePlain(existing.attrs as Attrs), ...incoming.attrs }
+                    : deepMergeAttrs(existing.attrs as Attrs, incoming.attrs);
+              apply({
+                op: 'edge.update',
+                id: incoming.id,
+                patch: {
+                  type: incoming.type,
+                  source: incoming.source,
+                  target: incoming.target,
+                  directed: incoming.directed,
+                  label: incoming.label,
+                  attrs: nextAttrs,
+                },
+              });
+            }
+          }
+        },
+        opts
+      );
+      return (changeSet.ops.length > 0 ? changeSet : null) as CommandMap[K]['result'];
+    }
+
+    case 'node.move': {
+      const p = payload as CommandMap['node.move']['payload'];
+      const viewKey = p.view ?? txEngine.state.activeView;
+      runCommittedTx(
+        label,
+        apply => {
+          const v = txEngine.state.getView(viewKey);
+          const grid = v?.settings.gridSize ?? 10;
+          const shouldSnap = p.snap ?? v?.settings.snapToGrid ?? false;
+          for (const id of p.ids) {
+            const cur = v?.positions[id];
+            let nx = (cur?.[0] ?? 0) + p.delta.x;
+            let ny = (cur?.[1] ?? 0) + p.delta.y;
+            if (shouldSnap && grid > 0) {
+              nx = Math.round(nx / grid) * grid;
+              ny = Math.round(ny / grid) * grid;
+            }
+            apply({ op: 'position.set', view: viewKey, id, value: [nx, ny] });
+            if (v?.settings.autoPinOnDrag && opts?.origin !== 'layout') {
+              apply({
+                op: 'pin.set',
+                view: viewKey,
+                id,
+                value: {
+                  kind: 'hard',
+                  source: 'user',
+                  at: { wall: nowFn(), logical: 0, clientId: 'local' },
+                },
+              });
+            }
+          }
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'node.setPosition': {
+      const p = payload as CommandMap['node.setPosition']['payload'];
+      const viewKey = p.view ?? txEngine.state.activeView;
+      runCommittedTx(
+        label,
+        apply => {
+          for (const item of p.positions) {
+            apply({ op: 'position.set', view: viewKey, id: item.id, value: item.value });
+          }
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'node.pin': {
+      const p = payload as CommandMap['node.pin']['payload'];
+      const viewKey = p.view ?? txEngine.state.activeView;
+      runCommittedTx(
+        label,
+        apply => {
+          for (const id of p.ids) {
+            apply({
+              op: 'pin.set',
+              view: viewKey,
+              id,
+              value: p.pin
+                ? { ...p.pin, at: { wall: nowFn(), logical: 0, clientId: 'local' } }
+                : null,
+            });
+          }
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'group.create': {
+      const p = payload as CommandMap['group.create']['payload'];
+      const groupId = `grp-${ctx.nextGroupCounter()}-${nowFn().toString(36)}`;
+      runCommittedTx(
+        label,
+        apply => {
+          apply({
+            op: 'group.add',
+            group: {
+              id: groupId,
+              parentId: p.parentId ?? null,
+              label: p.label ?? '新建分组',
+              type: p.type ?? 'default-group',
+              attrs: {},
+              expandPolicy: {
+                mode: 'auto',
+                expandPx: 480,
+                collapsePx: 320,
+                manualStickiness: 'ancestor-collapse',
+              },
+              aggregateEdges: 'merge-by-type',
+              emptyPolicy: 'keep',
+            },
+          });
+          groupRuntime.set(groupId, { phase: 'expanded', control: 'auto' });
+          const dropOps = planDropIntoGroup(p.members, groupId, { x: 0, y: 0 }, txEngine.state);
+          for (const op of dropOps ?? []) {
+            if (op.op !== 'position.set') apply(op);
+          }
+        },
+        opts
+      );
+      return groupId as CommandMap[K]['result'];
+    }
+
+    case 'group.addMembers': {
+      const p = payload as CommandMap['group.addMembers']['payload'];
+      runCommittedTx(
+        label,
+        apply => {
+          const dropOps = planDropIntoGroup(p.members, p.groupId, { x: 0, y: 0 }, txEngine.state);
+          if (dropOps === null) throw new Error('E_SEMANTIC: Cyclic group drop rejected');
+          for (const op of dropOps) {
+            if (op.op !== 'position.set') apply(op);
+          }
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'group.removeMembers': {
+      const p = payload as CommandMap['group.removeMembers']['payload'];
+      runCommittedTx(
+        label,
+        apply => {
+          const targetGrp = txEngine.state.getGroup(p.groupId);
+          const fallbackParent = targetGrp?.parentId ?? null;
+          for (const id of p.members) {
+            const n = txEngine.state.getNode(id);
+            if (n && n.groupId === p.groupId) {
+              apply({ op: 'node.update', id, patch: { groupId: fallbackParent } });
+            }
+            const g = txEngine.state.getGroup(id);
+            if (g && g.parentId === p.groupId) {
+              apply({ op: 'group.update', id, patch: { parentId: fallbackParent } });
+            }
+          }
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'group.reparent': {
+      const p = payload as CommandMap['group.reparent']['payload'];
+      if (p.parentId !== null) {
+        const ancestors = txEngine.state.ancestorsOf(p.parentId);
+        if (p.parentId === p.groupId || ancestors.includes(p.groupId)) {
+          throw new Error('E_SEMANTIC: Cannot reparent group into itself or its descendant');
+        }
+      }
+      runCommittedTx(
+        label,
+        apply => {
+          apply({ op: 'group.update', id: p.groupId, patch: { parentId: p.parentId } });
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'group.dissolve': {
+      const p = payload as CommandMap['group.dissolve']['payload'];
+      runCommittedTx(
+        label,
+        apply => {
+          const grp = txEngine.state.getGroup(p.groupId);
+          if (!grp) return;
+          const parent = grp.parentId;
+          const children = txEngine.state.childrenOf(p.groupId);
+          if (p.keepChildren) {
+            for (const nid of children.nodes) {
+              apply({ op: 'node.update', id: nid, patch: { groupId: parent } });
+            }
+            for (const gid of children.groups) {
+              apply({ op: 'group.update', id: gid, patch: { parentId: parent } });
+            }
+          } else {
+            for (const nid of children.nodes) {
+              for (const eid of txEngine.state.edgesOf(nid, 'both')) {
+                apply({ op: 'edge.remove', id: eid });
+              }
+              apply({ op: 'node.remove', id: nid });
+            }
+          }
+          apply({ op: 'group.remove', id: p.groupId });
+          groupRuntime.delete(p.groupId);
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'group.toggle': {
+      const p = payload as CommandMap['group.toggle']['payload'];
+      const grp = txEngine.state.getGroup(p.groupId);
+      if (!grp) return undefined as CommandMap[K]['result'];
+      const next: { phase: GroupPhase; control: GroupControl } =
+        p.state === 'expanded'
+          ? { phase: 'expanded', control: 'manual-expanded' }
+          : p.state === 'collapsed'
+            ? { phase: 'collapsed', control: 'manual-collapsed' }
+            : { phase: groupRuntime.get(p.groupId)?.phase ?? 'expanded', control: 'auto' };
+      groupRuntime.set(p.groupId, next);
+
+      if (grp.expandPolicy.manualStickiness === 'persistent') {
+        runCommittedTx(
+          label,
+          apply => {
+            apply({
+              op: 'groupUi.set',
+              view: txEngine.state.activeView,
+              id: p.groupId,
+              value: p.state === 'auto' ? null : { state: p.state },
+            });
+          },
+          opts
+        );
+      }
+      events.emit('group:phase', { groupId: p.groupId, phase: next.phase, control: next.control });
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'edge.setRoute': {
+      const p = payload as CommandMap['edge.setRoute']['payload'];
+      const viewKey = p.view ?? txEngine.state.activeView;
+      runCommittedTx(
+        label,
+        apply => {
+          apply({ op: 'route.set', view: viewKey, id: p.edgeId, value: p.route });
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'edge.reconnect': {
+      const p = payload as CommandMap['edge.reconnect']['payload'];
+      if (!txEngine.state.getNode(p.nodeId)) {
+        throw new Error(`E_SEMANTIC: Target node "${p.nodeId}" does not exist`);
+      }
+      runCommittedTx(
+        label,
+        apply => {
+          apply({
+            op: 'edge.update',
+            id: p.edgeId,
+            patch:
+              p.end === 'source'
+                ? { source: p.nodeId, sourcePort: p.port }
+                : { target: p.nodeId, targetPort: p.port },
+          });
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'style.setOverride': {
+      const p = payload as CommandMap['style.setOverride']['payload'];
+      const snap = txEngine.readonlyDoc();
+      runCommittedTx(
+        label,
+        apply => {
+          for (const id of p.ids) {
+            const prev = snap.styles.overrides[id];
+            const next = p.merge && prev ? { ...prev, ...p.props } : p.props;
+            apply({ op: 'style.override.set', id, value: Object.keys(next).length > 0 ? next : null });
+          }
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'style.assignClass': {
+      const p = payload as CommandMap['style.assignClass']['payload'];
+      const snap = txEngine.readonlyDoc();
+      runCommittedTx(
+        label,
+        apply => {
+          for (const id of p.ids) {
+            const cur = snap.styles.classAssignments[id] ?? [];
+            let next: string[];
+            if (p.mode === 'replace') next = [p.classId];
+            else if (p.mode === 'add') next = cur.includes(p.classId) ? cur : [...cur, p.classId];
+            else next = cur.filter(c => c !== p.classId);
+            apply({ op: 'style.assign', id, classes: next });
+          }
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'zone.switchDimension': {
+      const p = payload as CommandMap['zone.switchDimension']['payload'];
+      const prevDim = ctx.getActiveDimension()?.id ?? null;
+      const targetView: ViewKey = p.dimensionId === null ? VIEW_KEY_NONE : `zone:${p.dimensionId}`;
+
+      runCommittedTx(
+        label,
+        apply => {
+          if (p.dimensionId !== null) {
+            const snap = txEngine.readonlyDoc();
+            const existsInDoc = snap.zoneDimensions.some(d => d.id === p.dimensionId);
+            if (!existsInDoc) {
+              const fromPack = packDimensions.find(d => d.id === p.dimensionId);
+              if (!fromPack) {
+                throw new Error(`E_SEMANTIC: Unknown zone dimension "${p.dimensionId}"`);
+              }
+              apply({ op: 'dimension.upsert', value: fromPack });
+            }
+          }
+          if (!txEngine.state.getView(targetView)) {
+            const curView = txEngine.state.getView(txEngine.state.activeView);
+            const copiedPositions: { [nodeId: string]: [number, number] } = {};
+            if (curView) {
+              for (const [nid, pos] of Object.entries(curView.positions)) {
+                copiedPositions[nid] = [pos[0] ?? 0, pos[1] ?? 0];
+              }
+            }
+            const defaultLayoutSpec: CompositeLayoutSpec = {
+              root: { algorithm: 'grid' },
+              incremental: {
+                neighborhoodHops: 1,
+                maxDisplacement: 120,
+                stability: 0.85,
+                fullRelayoutRatio: 0.3,
+                compactOnRemove: false,
+              },
+            };
+            apply({
+              op: 'view.create',
+              value: {
+                viewKey: targetView,
+                positions: copiedPositions,
+                pinned: {},
+                layoutSpec: curView
+                  ? (clonePlain(curView.layoutSpec) as unknown as CompositeLayoutSpec)
+                  : defaultLayoutSpec,
+                layoutSeed: curView?.layoutSeed ?? 42,
+                settings: curView
+                  ? (clonePlain(curView.settings) as unknown as ViewState['settings'])
+                  : {
+                      crossZoneGroup: 'fragment',
+                      zoneDropPolicy: 'clamp',
+                      autoPinOnDrag: true,
+                      snapToGrid: false,
+                      gridSize: 10,
+                      maxParallelEdges: 8,
+                    },
+              },
+            });
+          }
+          apply({ op: 'doc.activeView.set', value: targetView });
+        },
+        opts
+      );
+      events.emit('zone:dimension-change', { from: prevDim, to: p.dimensionId });
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'zone.setFrame': {
+      const p = payload as CommandMap['zone.setFrame']['payload'];
+      runCommittedTx(
+        label,
+        apply => {
+          apply({
+            op: 'zoneFrame.set',
+            view: txEngine.state.activeView,
+            zoneKey: p.zoneKey,
+            value: { frame: p.frame, locked: p.locked ?? false, manualSize: true },
+          });
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'filter.set': {
+      const p = payload as CommandMap['filter.set']['payload'];
+      runCommittedTx(
+        label,
+        apply => {
+          apply({ op: 'filter.set', value: p });
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'theme.set': {
+      const p = payload as CommandMap['theme.set']['payload'];
+      const snap = txEngine.readonlyDoc();
+      const nextThemeRef = { ...snap.theme, ...p };
+      if (p.themeId) {
+        const def = themeRegistry.get(p.themeId);
+        if (!def) throw new Error(`E_THEME_INVALID: Unknown themeId "${p.themeId}"`);
+        ctx.setCurrentTheme(resolveTheme(def, themeRegistry));
+      }
+      runCommittedTx(
+        label,
+        apply => {
+          apply({ op: 'theme.set', value: nextThemeRef });
+        },
+        { ...opts, recordHistory: opts?.recordHistory ?? false }
+      );
+      const cur = ctx.getCurrentTheme();
+      events.emit('theme:change', { themeId: cur.id, version: cur.version });
+      return undefined as CommandMap[K]['result'];
+    }
+
+    default:
+      throw new Error(`Unsupported command "${String(type)}" in synchronous execute`);
+  }
+}

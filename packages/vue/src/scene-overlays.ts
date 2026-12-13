@@ -1,0 +1,490 @@
+import {
+  type ElementId,
+  type HitTarget,
+  type I18nProvider,
+  type Rect,
+  type TopoDocument,
+  type TopoEngineInstance,
+  type ZoneInstance,
+} from '@topo/core';
+import {
+  parseCssColorToRgbaFloat,
+  type RgbaFloat,
+  type SemanticLodLevel,
+  type SnapGuide,
+} from '@topo/scene';
+import { drawRoundRectPath, type resolveFlowPalette } from './canvas-primitives';
+import type { PickSnapshotResult } from './scene-builder';
+import type {
+  DragMode,
+  DraggingEndpointState,
+  DrawSceneOptions,
+  FlowAnimationState,
+  ResizingState,
+} from './types';
+import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from './webgl2-renderer';
+
+export interface ZonesAndGroupsRenderArgs {
+  ctx: CanvasRenderingContext2D;
+  opts: DrawSceneOptions;
+  glCollectors?: {
+    bgShapes: WebGL2ShapeInstance[];
+    edges: WebGL2EdgeInstance[];
+    fgShapes: WebGL2ShapeInstance[];
+    clearColor: RgbaFloat;
+  };
+  engine: TopoEngineInstance;
+  doc: TopoDocument;
+  theme: ReturnType<TopoEngineInstance['theme']['getCurrent']>;
+  i18n: I18nProvider;
+  zoneList: readonly ZoneInstance[];
+  snapshot: PickSnapshotResult;
+  selectedSet: ReadonlySet<ElementId>;
+  hoverTarget: HitTarget | null;
+  previewDetach: boolean;
+  draggingIds: readonly ElementId[];
+  dropTargetGroupId: ElementId | null;
+  dropTargetZoneKey: string | null;
+  detachFromGroup: boolean;
+  zoneBg: string;
+  zoneBorder: string;
+  zoneBgRgba: RgbaFloat;
+  zoneBorderRgba: RgbaFloat;
+  textPrim: string;
+  textSec: string;
+  accentCss: string;
+  semLod: SemanticLodLevel;
+}
+
+export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
+  groupById: Map<ElementId, TopoDocument['groups'][number]>;
+} {
+  const {
+    ctx,
+    opts,
+    glCollectors,
+    engine,
+    doc,
+    i18n,
+    zoneList,
+    snapshot,
+    selectedSet,
+    previewDetach,
+    draggingIds,
+    dropTargetGroupId,
+    dropTargetZoneKey,
+    detachFromGroup,
+    zoneBg,
+    zoneBorder,
+    zoneBgRgba,
+    zoneBorderRgba,
+    textPrim,
+    textSec,
+    accentCss,
+    semLod,
+  } = args;
+      // 1. 业务分区投影框
+      for (const z of zoneList) {
+        const isZoneDropHover = opts.includeOverlays && !dropTargetGroupId && dropTargetZoneKey === z.key;
+        const zFillCss = isZoneDropHover ? 'rgba(20, 184, 166, 0.14)' : zoneBg;
+        const zStrokeCss = isZoneDropHover ? '#14B8A6' : zoneBorder;
+        const zLineW = isZoneDropHover ? 2.4 : 1.5;
+        if (glCollectors) {
+          glCollectors.bgShapes.push({
+            cx: z.frame.x + z.frame.width * 0.5,
+            cy: z.frame.y + z.frame.height * 0.5,
+            w: z.frame.width,
+            h: z.frame.height,
+            radius: 6,
+            strokeWidth: zLineW,
+            shapeKind: 0,
+            dashed: 0,
+            fill: isZoneDropHover ? parseCssColorToRgbaFloat(zFillCss) : zoneBgRgba,
+            stroke: isZoneDropHover ? parseCssColorToRgbaFloat(zStrokeCss) : zoneBorderRgba,
+          });
+        } else {
+          ctx.fillStyle = zFillCss;
+          ctx.strokeStyle = zStrokeCss;
+          ctx.lineWidth = zLineW;
+          drawRoundRectPath(ctx, z.frame, 6);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = isZoneDropHover ? '#2DD4BF' : textSec;
+        ctx.font = '600 12px "PingFang SC", system-ui, sans-serif';
+        ctx.fillText(
+          i18n.t('canvas.zoneTitle', { label: z.label, count: z.nodeIds.size }),
+          z.frame.x + 12,
+          z.frame.y + 18
+        );
+      }
+
+      // 2. 已展开的嵌套 UI 分组框
+      const groupById = new Map(doc.groups.map(g => [g.id, g]));
+      const draggedSourceGroups = new Set<ElementId>();
+      if (previewDetach) {
+        for (const id of draggingIds) {
+          const gid = engine.state.getNode(id)?.groupId;
+          if (gid) draggedSourceGroups.add(gid);
+        }
+      }
+      for (const frag of snapshot.vis.groupFragments) {
+        const isDropHover = opts.includeOverlays && dropTargetGroupId === frag.groupId;
+        const isSourceDetaching =
+          previewDetach &&
+          draggedSourceGroups.has(frag.groupId) &&
+          (detachFromGroup || (dropTargetGroupId !== null && dropTargetGroupId !== frag.groupId));
+        const isGrpSelected = selectedSet.has(frag.groupId);
+        const grpOv = doc.styles.overrides[frag.groupId];
+        const customFill =
+          grpOv?.fill && 'literal' in grpOv.fill && typeof grpOv.fill.literal === 'string'
+            ? grpOv.fill.literal
+            : null;
+        const customStroke =
+          grpOv?.stroke && 'literal' in grpOv.stroke && typeof grpOv.stroke.literal === 'string'
+            ? grpOv.stroke.literal
+            : null;
+        const customStrokeW =
+          grpOv?.strokeWidth && 'literal' in grpOv.strokeWidth && typeof grpOv.strokeWidth.literal === 'number'
+            ? grpOv.strokeWidth.literal
+            : null;
+        const grpFillCss = isDropHover
+          ? 'rgba(56, 189, 248, 0.18)'
+          : customFill
+            ? customFill
+            : isGrpSelected
+              ? 'rgba(56, 189, 248, 0.09)'
+              : 'rgba(148, 163, 184, 0.07)';
+        const grpStrokeCss = isDropHover
+          ? accentCss
+          : isSourceDetaching
+            ? '#F59E0B'
+            : isGrpSelected
+              ? accentCss
+              : (customStroke ?? zoneBorder);
+        const grpLineW = isDropHover ? 2.6 : isSourceDetaching ? 2.0 : isGrpSelected ? 2.2 : (customStrokeW ?? 1.4);
+
+        if (glCollectors) {
+          glCollectors.bgShapes.push({
+            cx: frag.frame.x + frag.frame.width * 0.5,
+            cy: frag.frame.y + frag.frame.height * 0.5,
+            w: frag.frame.width,
+            h: frag.frame.height,
+            radius: 6,
+            strokeWidth: grpLineW,
+            shapeKind: 0,
+            dashed: isGrpSelected ? 0 : 1,
+            fill: parseCssColorToRgbaFloat(grpFillCss),
+            stroke: parseCssColorToRgbaFloat(grpStrokeCss),
+          });
+        } else {
+          ctx.save();
+          ctx.fillStyle = grpFillCss;
+          ctx.strokeStyle = grpStrokeCss;
+          ctx.lineWidth = grpLineW;
+          ctx.setLineDash(isGrpSelected ? [] : [6, 4]);
+          ctx.strokeRect(frag.frame.x, frag.frame.y, frag.frame.width, frag.frame.height);
+          ctx.fillRect(frag.frame.x, frag.frame.y, frag.frame.width, frag.frame.height);
+          ctx.restore();
+        }
+
+        const title = groupById.get(frag.groupId)?.label ?? frag.groupId;
+        const suffix = frag.total > 1 ? ` (${frag.index}/${frag.total})` : '';
+        if (semLod === 0) {
+          const macroFont = Math.min(22, Math.max(12, 11.5 / Math.max(opts.zoom, 0.14)));
+          ctx.fillStyle = isSourceDetaching ? '#F59E0B' : textPrim;
+          ctx.font = `600 ${macroFont.toFixed(1)}px "PingFang SC", system-ui, sans-serif`;
+          ctx.fillText(`${title}${suffix}`, frag.frame.x + 10, frag.frame.y + macroFont + 4);
+        } else {
+          ctx.fillStyle = isSourceDetaching ? '#F59E0B' : textPrim;
+          ctx.font = '600 11.5px "PingFang SC", system-ui, sans-serif';
+          ctx.fillText(
+            isSourceDetaching ? i18n.t('canvas.willDetachSuffix', { label: title }) : `⠿ ${title}${suffix}`,
+            frag.frame.x + 10,
+            frag.frame.y + 17
+          );
+
+          const ch = engine.state.childrenOf(frag.groupId);
+          if (ch.nodes.length === 0 && ch.groups.length === 0) {
+            ctx.save();
+            ctx.fillStyle = textSec;
+            ctx.globalAlpha = 0.72;
+            ctx.font = '11px "PingFang SC", system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(
+              i18n.t('canvas.emptyGroupHint'),
+              frag.frame.x + frag.frame.width * 0.5,
+              frag.frame.y + frag.frame.height * 0.54
+            );
+            ctx.restore();
+          }
+
+          const tx = frag.frame.x + frag.frame.width - 24;
+          const ty = frag.frame.y + 5;
+          ctx.strokeStyle = textSec;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(tx, ty, 16, 16);
+          ctx.fillText('−', tx + 4, ty + 12);
+        }
+      }
+
+  return { groupById };
+}
+
+export interface SceneOverlaysRenderArgs {
+  ctx: CanvasRenderingContext2D;
+  opts: DrawSceneOptions;
+  engine: TopoEngineInstance;
+  doc: TopoDocument;
+  i18n: I18nProvider;
+  snapshot: PickSnapshotResult;
+  flowAnim: FlowAnimationState | null;
+  flowPalette: ReturnType<typeof resolveFlowPalette>;
+  flowColor: string;
+  flowStepBadgeByNode: ReadonlyMap<ElementId, number>;
+  flowActiveNodes: ReadonlySet<ElementId>;
+  flowCompletedNodes: ReadonlySet<ElementId>;
+  specialFixedIds: ReadonlySet<ElementId>;
+  fixedDispersions: ReadonlyMap<ElementId, { offsetX: number; offsetY: number }>;
+  fixedScale: number;
+  hoverTarget: HitTarget | null;
+  dragMode: DragMode;
+  curDragWorld: { x: number; y: number };
+  draggingEndpoint: DraggingEndpointState | null;
+  resizingState: ResizingState | null;
+  groupById: ReadonlyMap<ElementId, TopoDocument['groups'][number]>;
+  activeSnapGuides: readonly SnapGuide[];
+  dropTargetGroupId: ElementId | null;
+  dropTargetZoneKey: string | null;
+  detachFromGroup: boolean;
+  detachFromZone: boolean;
+  preDragZoneFrames: readonly { zoneKey: string; label: string; frame: Rect }[];
+  brushRect: Rect | null;
+  accentCss: string;
+  textSec: string;
+  runPluginRenderStage: (stage: 'beforeEdges' | 'afterEdges' | 'afterNodes' | 'afterOverlay') => void;
+}
+
+export function renderSceneOverlaysAndWatermark(args: SceneOverlaysRenderArgs): void {
+  const {
+    ctx,
+    opts,
+    i18n,
+    snapshot,
+    flowAnim,
+    flowPalette,
+    flowColor,
+    flowStepBadgeByNode,
+    flowActiveNodes,
+    flowCompletedNodes,
+    specialFixedIds,
+    fixedDispersions,
+    fixedScale,
+    dragMode,
+    curDragWorld,
+    resizingState,
+    groupById,
+    activeSnapGuides,
+    dropTargetGroupId,
+    dropTargetZoneKey,
+    detachFromGroup,
+    detachFromZone,
+    preDragZoneFrames,
+    brushRect,
+    accentCss,
+    textSec,
+    runPluginRenderStage,
+  } = args;
+      // 5. Overlay 层（步骤徽章、交互态手柄、对齐参考线、拖入/拖出分组胶囊、框选矩形）
+      if (opts.includeOverlays) {
+        // 流转步骤序号徽章
+        if (flowAnim && flowStepBadgeByNode.size > 0) {
+          for (const pn of snapshot.nodes) {
+            const stepNum = flowStepBadgeByNode.get(pn.id);
+            if (!stepNum) continue;
+            const activeHere = flowActiveNodes.has(pn.id);
+            const doneHere = flowCompletedNodes.has(pn.id);
+            const isFixedHere = specialFixedIds.has(pn.id);
+            const disp = isFixedHere ? fixedDispersions.get(pn.id) : undefined;
+            const cx = pn.bounds.x + pn.bounds.width * 0.5;
+            const cy = pn.bounds.y + pn.bounds.height * 0.5;
+            const bx = pn.bounds.x - 4;
+            const by = pn.bounds.y - 4;
+            ctx.save();
+            if (isFixedHere) {
+              ctx.translate(cx + (disp?.offsetX ?? 0), cy + (disp?.offsetY ?? 0));
+              ctx.scale(fixedScale, fixedScale);
+              ctx.translate(-cx, -cy);
+            }
+            ctx.fillStyle = activeHere ? flowColor : doneHere ? flowPalette.completedColor : flowPalette.pendingBadgeBg;
+            ctx.strokeStyle = flowPalette.badgeStroke;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(bx, by, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = flowPalette.badgeText;
+            ctx.font = '700 10.5px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(String(stepNum), bx, by + 3.5);
+            ctx.restore();
+          }
+        }
+
+        for (const hPt of snapshot.handles) {
+          if (hPt.kind === 'resize-handle') {
+            const half = 4 / opts.zoom;
+            ctx.save();
+            ctx.fillStyle = flowPalette.handleFill;
+            ctx.strokeStyle = accentCss;
+            ctx.lineWidth = 1.8 / opts.zoom;
+            drawRoundRectPath(
+              ctx,
+              { x: hPt.pos.x - half, y: hPt.pos.y - half, width: half * 2, height: half * 2 },
+              1.5 / opts.zoom
+            );
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+            continue;
+          }
+          const isVirtualMid = hPt.kind === 'edge-bend' && hPt.index === -1;
+          const isEndpoint = hPt.kind === 'edge-endpoint';
+          const r = (isEndpoint ? 5.8 : isVirtualMid ? 6.5 : 6) / opts.zoom;
+          ctx.save();
+          ctx.fillStyle = isEndpoint
+            ? (hPt.index === 1 ? '#10B981' : '#38BDF8')
+            : isVirtualMid
+              ? 'rgba(56, 189, 248, 0.22)'
+              : '#FFFFFF';
+          ctx.strokeStyle = isEndpoint ? '#FFFFFF' : accentCss;
+          ctx.lineWidth = 2 / opts.zoom;
+          ctx.beginPath();
+          if (hPt.kind === 'overlay-handle') {
+            ctx.moveTo(hPt.pos.x, hPt.pos.y - r * 1.25);
+            ctx.lineTo(hPt.pos.x + r * 1.25, hPt.pos.y);
+            ctx.lineTo(hPt.pos.x, hPt.pos.y + r * 1.25);
+            ctx.lineTo(hPt.pos.x - r * 1.25, hPt.pos.y);
+            ctx.closePath();
+          } else {
+            ctx.arc(hPt.pos.x, hPt.pos.y, r, 0, Math.PI * 2);
+          }
+          ctx.fill();
+          ctx.stroke();
+          if (isVirtualMid) {
+            const arm = 2.8 / opts.zoom;
+            ctx.beginPath();
+            ctx.moveTo(hPt.pos.x - arm, hPt.pos.y);
+            ctx.lineTo(hPt.pos.x + arm, hPt.pos.y);
+            ctx.moveTo(hPt.pos.x, hPt.pos.y - arm);
+            ctx.lineTo(hPt.pos.x, hPt.pos.y + arm);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        if (dragMode === 'resize' && resizingState) {
+          const pr = resizingState.previewRect;
+          const dimText = `${Math.round(pr.width)} × ${Math.round(pr.height)}`;
+          ctx.save();
+          const fontPx = 11 / opts.zoom;
+          ctx.font = `600 ${fontPx}px ui-monospace, SFMono-Regular, monospace`;
+          const tw = ctx.measureText(dimText).width + 12 / opts.zoom;
+          const th = 19 / opts.zoom;
+          const bx = pr.x + pr.width - tw;
+          const by = pr.y + pr.height + 6 / opts.zoom;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+          drawRoundRectPath(ctx, { x: bx, y: by, width: tw, height: th }, 4 / opts.zoom);
+          ctx.fill();
+          ctx.strokeStyle = accentCss;
+          ctx.lineWidth = 1 / opts.zoom;
+          ctx.stroke();
+          ctx.fillStyle = '#F8FAFC';
+          ctx.textAlign = 'center';
+          ctx.fillText(dimText, bx + tw * 0.5, by + 13 / opts.zoom);
+          ctx.restore();
+        }
+
+        if (activeSnapGuides.length > 0) {
+          ctx.save();
+          ctx.strokeStyle = '#F43F5E';
+          ctx.lineWidth = 1.2 / opts.zoom;
+          ctx.setLineDash([4 / opts.zoom, 4 / opts.zoom]);
+          for (const g of activeSnapGuides) {
+            ctx.beginPath();
+            if (g.kind === 'align-x') {
+              ctx.moveTo(g.pos, g.from);
+              ctx.lineTo(g.pos, g.to);
+            } else if (g.kind === 'align-y') {
+              ctx.moveTo(g.from, g.pos);
+              ctx.lineTo(g.to, g.pos);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        if ((dragMode === 'node' || dragMode === 'group') && (dropTargetGroupId || dropTargetZoneKey || detachFromGroup || detachFromZone)) {
+          const targetLabel = dropTargetGroupId
+            ? (groupById.get(dropTargetGroupId)?.label ?? dropTargetGroupId)
+            : '';
+          const targetZoneLabel = dropTargetZoneKey
+            ? (preDragZoneFrames.find(zf => zf.zoneKey === dropTargetZoneKey)?.label ?? dropTargetZoneKey)
+            : '';
+          const badgeText = dropTargetGroupId
+            ? i18n.t('canvas.dropIntoGroup', { label: targetLabel })
+            : detachFromGroup && dropTargetZoneKey
+              ? i18n.t('canvas.detachAndDropIntoZone', { label: targetZoneLabel })
+              : dropTargetZoneKey
+                ? i18n.t('canvas.dropIntoZone', { label: targetZoneLabel })
+                : detachFromGroup && detachFromZone
+                  ? i18n.t('canvas.detachToFree')
+                  : detachFromZone
+                    ? i18n.t('canvas.detachFromZone')
+                    : dragMode === 'group'
+                      ? i18n.t('canvas.detachSubgroup')
+                      : i18n.t('canvas.detachFromGroup');
+          const pillBg = dropTargetGroupId ? '#0284C7' : dropTargetZoneKey ? '#0D9488' : '#D97706';
+          ctx.save();
+          const fontPx = 12 / opts.zoom;
+          ctx.font = `600 ${fontPx}px "PingFang SC", system-ui, sans-serif`;
+          const tw = ctx.measureText(badgeText).width + 18 / opts.zoom;
+          const th = 22 / opts.zoom;
+          const bx = curDragWorld.x + 14 / opts.zoom;
+          const by = curDragWorld.y - 28 / opts.zoom;
+          ctx.fillStyle = pillBg;
+          ctx.fillRect(bx, by, tw, th);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(badgeText, bx + 9 / opts.zoom, by + 15 / opts.zoom);
+          ctx.restore();
+        }
+
+        if (brushRect) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+          ctx.strokeStyle = accentCss;
+          ctx.lineWidth = 1.2 / opts.zoom;
+          ctx.fillRect(brushRect.x, brushRect.y, brushRect.width, brushRect.height);
+          ctx.strokeRect(brushRect.x, brushRect.y, brushRect.width, brushRect.height);
+          ctx.restore();
+        }
+      }
+
+      runPluginRenderStage('afterOverlay');
+
+      // 6. 导出水印（仅全图 PNG 导出时绘制）
+      if (opts.watermark && opts.watermark.text) {
+        ctx.save();
+        ctx.fillStyle = textSec;
+        ctx.globalAlpha = 0.72;
+        ctx.font = '500 11px "PingFang SC", system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(opts.watermark.text, opts.watermark.worldRight, opts.watermark.worldBottom);
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // 若使用 WebGL2 后端，避免未用变量警告
+}

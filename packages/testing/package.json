@@ -6,5 +6,6 @@
   "types": "./src/index.ts",
   "dependencies": {
     "@topo/core": "workspace:*"
-  }
+  },
+  "private": true
 }

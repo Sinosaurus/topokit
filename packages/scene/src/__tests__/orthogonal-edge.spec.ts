@@ -82,4 +82,33 @@ describe('90-degree orthogonal edge routing & multi-segment hit-testing', () => 
     const missFar = hitTest({ x: e0.handlePos.x + 40, y: e0.handlePos.y }, 1, snap);
     expect(missFar.kind).toBe('canvas');
   });
+
+  it('supports 2D free viaPoint dragging (both horizontal and vertical) while staying strictly 90 degrees', () => {
+    // 垂直排列的两个节点：之前只能上下拖动，现在支持左右与上下任意 2D 拖拽
+    const src = { x: 200, y: 100 };
+    const tgt = { x: 200, y: 420 };
+
+    // 1. 向右上方拖出 2D 经由点
+    const rightVia = { x: 380, y: 210 };
+    const rRight = routeOrthogonalEdge(src, tgt, { viaPoint: rightVia });
+    assertAllSegmentsOrthogonal(rRight.points);
+    expect(rRight.handlePos.x).toBeCloseTo(rightVia.x, 4);
+    expect(rRight.handlePos.y).toBeCloseTo(rightVia.y, 4);
+
+    // 验证路径中不存在零长度段
+    for (let i = 0; i + 3 < rRight.points.length; i += 2) {
+      const len = Math.hypot(
+        rRight.points[i + 2]! - rRight.points[i]!,
+        rRight.points[i + 3]! - rRight.points[i + 1]!
+      );
+      expect(len).toBeGreaterThan(1e-3);
+    }
+
+    // 2. 向左下方拖出 2D 经由点
+    const leftVia = { x: 40, y: 310 };
+    const rLeft = routeOrthogonalEdge(src, tgt, { viaPoint: leftVia });
+    assertAllSegmentsOrthogonal(rLeft.points);
+    expect(rLeft.handlePos.x).toBeCloseTo(leftVia.x, 4);
+    expect(rLeft.handlePos.y).toBeCloseTo(leftVia.y, 4);
+  });
 });

@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { runDocumentLayout, runGridLayout, runLayeredLayout, runRadialLayout } from '@topo/layout';
+import {
+  runCircularLayout,
+  runConcentricLayout,
+  runDocumentIncrementalLayout,
+  runDocumentLayout,
+  runForceLayout,
+  runGridLayout,
+  runLayeredLayout,
+  runRadialLayout,
+  runSubgraphLayout,
+} from '@topo/layout';
 import { createItNetDemoDocument } from '@topo/preset-itnet';
 
 describe('Composite, Layered, Grid, and Radial Deterministic Layouts (FF-08)', () => {
@@ -33,5 +43,101 @@ describe('Composite, Layered, Grid, and Radial Deterministic Layouts (FF-08)', (
 
     const grid = runGridLayout(doc.graph.nodes, { columns: 3 });
     expect(Object.keys(grid)).toHaveLength(doc.graph.nodes.length);
+  });
+
+  it('supports deterministic circular, concentric, force, and elk-layered layouts with finite coordinates', () => {
+    const doc = createItNetDemoDocument();
+    const algorithms = ['dagre', 'elk-layered', 'force', 'concentric', 'radial', 'circular', 'grid'] as const;
+
+    const results = new Map<string, Record<string, [number, number]>>();
+    for (const alg of algorithms) {
+      const a = runDocumentLayout(doc, { algorithm: alg });
+      const b = runDocumentLayout(doc, { algorithm: alg });
+      expect(a).toEqual(b);
+      expect(Object.keys(a)).toHaveLength(doc.graph.nodes.length);
+      for (const [x, y] of Object.values(a)) {
+        expect(Number.isFinite(x)).toBe(true);
+        expect(Number.isFinite(y)).toBe(true);
+      }
+      results.set(alg, a);
+    }
+
+    // 确认各新布局算法输出彼此不同（非退化别名）
+    expect(results.get('dagre')).not.toEqual(results.get('elk-layered'));
+    expect(results.get('circular')).not.toEqual(results.get('concentric'));
+    expect(results.get('force')).not.toEqual(results.get('grid'));
+
+    // 直接调用单算法导出并验证确定性
+    expect(runCircularLayout(doc.graph.nodes)).toEqual(runCircularLayout(doc.graph.nodes));
+    expect(runConcentricLayout(doc.graph.nodes, doc.graph.edges)).toEqual(
+      runConcentricLayout(doc.graph.nodes, doc.graph.edges)
+    );
+    expect(runForceLayout(doc.graph.nodes, doc.graph.edges)).toEqual(
+      runForceLayout(doc.graph.nodes, doc.graph.edges)
+    );
+  });
+
+  it('runs deterministic document incremental layout without displacing anchored nodes or overlapping', () => {
+    const doc = createItNetDemoDocument();
+    const view = doc.views[doc.activeView]!;
+    const anchorNode = doc.graph.nodes[0]!;
+    const anchorPos = view.positions[anchorNode.id]!;
+
+    // 添加 2 个与 anchorNode 相连但重叠在其坐标上的新节点
+    const addedIds = ['inc-new-1', 'inc-new-2'];
+    for (const nid of addedIds) {
+      doc.graph.nodes.push({
+        id: nid,
+        type: anchorNode.type,
+        label: nid,
+        groupId: null,
+        attrs: {},
+      });
+      doc.graph.edges.push({
+        id: `e-${nid}`,
+        type: 'physical-link',
+        source: anchorNode.id,
+        target: nid,
+        directed: true,
+        attrs: {},
+      });
+      view.positions[nid] = [anchorPos[0], anchorPos[1]];
+    }
+
+    const resA = runDocumentIncrementalLayout(doc, { targetIds: addedIds, treatTargetsAsNew: true });
+    const resB = runDocumentIncrementalLayout(doc, { targetIds: addedIds, treatTargetsAsNew: true });
+    expect(resA).toEqual(resB);
+    expect(Object.keys(resA).sort()).toEqual(addedIds);
+    // 非目标节点不出现在增量更新结果中（0 位移）
+    expect(resA[anchorNode.id]).toBeUndefined();
+
+    // 新增节点不应与锚定节点或彼此重叠
+    const p1 = resA['inc-new-1']!;
+    const p2 = resA['inc-new-2']!;
+    expect(Math.hypot(p1[0] - anchorPos[0], p1[1] - anchorPos[1])).toBeGreaterThan(60);
+    expect(Math.hypot(p2[0] - anchorPos[0], p2[1] - anchorPos[1])).toBeGreaterThan(60);
+    expect(Math.hypot(p1[0] - p2[0], p1[1] - p2[1])).toBeGreaterThan(60);
+
+    // 留空 targetIds 时自动检测重叠节点
+    const autoRes = runDocumentIncrementalLayout(doc);
+    expect(Object.keys(autoRes).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('runs deterministic subgraph (selection) layout preserving unselected nodes and avoiding overlaps', () => {
+    const doc = createItNetDemoDocument();
+    const selected = doc.graph.nodes.slice(0, 3).map(n => n.id);
+    const unselected = doc.graph.nodes.slice(3).map(n => n.id);
+
+    const subA = runSubgraphLayout(doc, selected, { algorithm: 'grid', avoidOverlap: true });
+    const subB = runSubgraphLayout(doc, selected, { algorithm: 'grid', avoidOverlap: true });
+    expect(subA).toEqual(subB);
+    expect(Object.keys(subA).sort()).toEqual([...selected].sort());
+    for (const uid of unselected) {
+      expect(subA[uid]).toBeUndefined();
+    }
+    for (const [x, y] of Object.values(subA)) {
+      expect(Number.isFinite(x)).toBe(true);
+      expect(Number.isFinite(y)).toBe(true);
+    }
   });
 });

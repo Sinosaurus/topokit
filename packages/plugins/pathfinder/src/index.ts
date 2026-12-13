@@ -1,4 +1,4 @@
-import type { Attrs, EdgeRecord, ElementId, TopoDocument } from '@topo/core';
+import type { Attrs, EdgeRecord, ElementId, TopoDocument, TopoEngineInstance, TopoPluginDefinition } from '@topo/core';
 
 export interface NHopOptions {
   maxHops?: number;
@@ -321,4 +321,39 @@ export function planAutoPeekExpand(
   }
   toExpand.reverse();
   return toExpand;
+}
+
+export interface PathfinderPluginApi {
+  computeNHopNeighborhood: typeof computeNHopNeighborhood;
+  findKShortestPaths: typeof findKShortestPaths;
+  planAutoPeekExpand: typeof planAutoPeekExpand;
+}
+
+/** 标准微内核插件封装：向 PluginHost 注册路径检索命令与对外 API */
+export function createPathfinderPlugin(): TopoPluginDefinition<void, PathfinderPluginApi> {
+  return {
+    name: '@topo/plugin-pathfinder',
+    version: '1.0.0',
+    setup(ctx) {
+      ctx.commands.register<{ seedNodeIds: ElementId[]; opts?: NHopOptions }, NHopResult | null>({
+        id: 'pathfinder.nHop',
+        label: 'N-Hop Neighborhood',
+        handler: payload => {
+          const engine = ctx.getEngine<TopoEngineInstance>();
+          if (!engine || !payload?.seedNodeIds?.length) return null;
+          return computeNHopNeighborhood(engine.getDocument(), payload.seedNodeIds, payload.opts);
+        },
+      });
+      ctx.commands.register<{ sourceId: ElementId; targetId: ElementId; k?: number }, ReturnType<typeof findKShortestPaths> | null>({
+        id: 'pathfinder.shortestPath',
+        label: 'Shortest Path',
+        handler: payload => {
+          const engine = ctx.getEngine<TopoEngineInstance>();
+          if (!engine || !payload?.sourceId || !payload?.targetId) return null;
+          return findKShortestPaths(engine.getDocument(), payload.sourceId, payload.targetId, { k: payload.k });
+        },
+      });
+      return { computeNHopNeighborhood, findKShortestPaths, planAutoPeekExpand };
+    },
+  };
 }

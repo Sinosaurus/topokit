@@ -1,5 +1,41 @@
 import { TOPO_PROTOCOL_VERSION } from '@topo/core';
-import type { DomainPackDefinition, TopoDocument } from '@topo/core';
+import type { DomainPackDefinition, PluginIconDefinition, TopoDocument, TopoPluginDefinition } from '@topo/core';
+
+/** IT 基础设施领域标准 24×24 矢量图标集（通过 PluginHost 图标注册表动态注入渲染层） */
+export const ITNET_ICONS: readonly PluginIconDefinition[] = [
+  {
+    name: 'router',
+    viewBox: 24,
+    svgPath: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20ZM6.5 12h11M12 6.5v11',
+  },
+  {
+    name: 'firewall',
+    viewBox: 24,
+    svgPath: 'M12 2.5L20 7.2L18.8 16.5L12 21.5L5.2 16.5L4 7.2Z',
+  },
+  {
+    name: 'switch',
+    viewBox: 24,
+    svgPath: 'M3 6.5h18v11H3ZM6.5 10h11M6.5 14h11',
+  },
+  {
+    name: 'server',
+    viewBox: 24,
+    svgPath: 'M4 3.5h16v7.2H4ZM4 13.3h16v7.2H4Z',
+  },
+];
+
+export function createItNetPlugin(): TopoPluginDefinition<void, { icons: readonly PluginIconDefinition[] }> {
+  return {
+    name: '@topo/preset-itnet:icons',
+    version: '1.0.0',
+    enforce: 'pre',
+    setup(ctx) {
+      for (const icon of ITNET_ICONS) ctx.icons.register(icon);
+      return { icons: ITNET_ICONS };
+    },
+  };
+}
 
 /**
  * 阶段 1 §6.7 官方 IT 基础设施 / 网络运维 / 安全拓扑 Domain Pack
@@ -8,6 +44,7 @@ import type { DomainPackDefinition, TopoDocument } from '@topo/core';
 export const itNetPack: DomainPackDefinition = {
   name: '@topo/preset-itnet',
   version: '1.0.0',
+  plugins: [createItNetPlugin()],
   nodeTemplates: [
     {
       type: 'device-card',
@@ -114,7 +151,7 @@ export const itNetPack: DomainPackDefinition = {
       id: 'subnet',
       label: 'IP 网段分区',
       resolver: { resolver: 'attr-value', params: { path: 'attrs.subnet', maxZones: 64 } },
-      unmatched: 'other-zone',
+      unmatched: 'outside',
       otherZoneLabel: '未分配网段',
       multiValue: 'first',
       arrangement: { kind: 'grid', columns: 'auto' },
@@ -135,7 +172,7 @@ export const itNetPack: DomainPackDefinition = {
           labels: { switch: '交换机区', router: '路由器区', firewall: '防火墙区', server: '计算节点区' },
         },
       },
-      unmatched: 'other-zone',
+      unmatched: 'outside',
       multiValue: 'first',
       zoneOrder: ['router', 'firewall', 'switch', 'server'],
       arrangement: { kind: 'row' },
@@ -156,7 +193,7 @@ export const itNetPack: DomainPackDefinition = {
           labels: { border: '互联网边界域', dmz: 'DMZ 隔离域', core: '核心交换域', app: '生产业务域' },
         },
       },
-      unmatched: 'other-zone',
+      unmatched: 'outside',
       multiValue: 'first',
       zoneOrder: ['border', 'dmz', 'core', 'app'],
       arrangement: { kind: 'grid', columns: 2 },
@@ -257,7 +294,7 @@ export function createItNetDemoDocument(): TopoDocument {
       ],
     },
     zoneDimensions: itNetPack.zoneDimensions ? [...itNetPack.zoneDimensions] : [],
-    activeView: 'zone:securityDomain',
+    activeView: '__none__',
     groups: [
       {
         id: 'grp-ha-fw',
@@ -291,8 +328,8 @@ export function createItNetDemoDocument(): TopoDocument {
       },
     ],
     views: {
-      'zone:securityDomain': {
-        viewKey: 'zone:securityDomain',
+      __none__: {
+        viewKey: '__none__',
         positions: {
           'rt-wan-01': [220, 140],
           'fw-dmz-01': [560, 110],
@@ -337,4 +374,71 @@ export function createItNetDemoDocument(): TopoDocument {
       overridePolicy: 'auto-contrast',
     },
   };
+}
+
+/**
+ * IT 网络运维领域包双语词典（图例、设备类型、状态、链路类型、分区维度）
+ */
+export const ITNET_I18N_MESSAGES: Readonly<Record<'zh-CN' | 'en-US', Readonly<Record<string, string>>>> = {
+  'zh-CN': {
+    'node:attrs.status:up': '正常 (在线)',
+    'node:attrs.status:degraded': '降级 (告警)',
+    'node:attrs.status:down': '故障 (离线)',
+    'node:attrs.status:unknown': '未知状态',
+    'edge:type:physical-link': '物理链路',
+    'edge:type:logical-link': '逻辑链路',
+    'status.up': '正常',
+    'status.degraded': '降级',
+    'status.down': '故障',
+    'status.unknown': '未知',
+    'edgeType.physical-link': '物理链路',
+    'edgeType.logical-link': '逻辑链路',
+    'deviceType.router': '路由器',
+    'deviceType.firewall': '防火墙',
+    'deviceType.switch': '交换机',
+    'deviceType.server': '服务器',
+    'deviceType.generic-box': '通用设备',
+  },
+  'en-US': {
+    'node:attrs.status:up': 'Up (Healthy)',
+    'node:attrs.status:degraded': 'Degraded',
+    'node:attrs.status:down': 'Down (Offline)',
+    'node:attrs.status:unknown': 'Unknown',
+    'edge:type:physical-link': 'Physical Link',
+    'edge:type:logical-link': 'Logical Link',
+    'status.up': 'Up',
+    'status.degraded': 'Degraded',
+    'status.down': 'Down',
+    'status.unknown': 'Unknown',
+    'edgeType.physical-link': 'Physical Link',
+    'edgeType.logical-link': 'Logical Link',
+    'deviceType.router': 'Router',
+    'deviceType.firewall': 'Firewall',
+    'deviceType.switch': 'Switch',
+    'deviceType.server': 'Server',
+    'deviceType.generic-box': 'Generic Device',
+  },
+};
+
+function normalizeItNetLocale(locale: string): 'zh-CN' | 'en-US' {
+  return locale.toLowerCase().startsWith('en') ? 'en-US' : 'zh-CN';
+}
+
+export function getItNetLegendLabels(locale: string = 'zh-CN'): Readonly<Record<string, string>> {
+  return ITNET_I18N_MESSAGES[normalizeItNetLocale(locale)];
+}
+
+export function getItNetStatusLabel(status: string, locale: string = 'zh-CN'): string {
+  const dict = ITNET_I18N_MESSAGES[normalizeItNetLocale(locale)];
+  return dict[`status.${status}`] ?? status;
+}
+
+export function getItNetEdgeTypeLabel(edgeType: string, locale: string = 'zh-CN'): string {
+  const dict = ITNET_I18N_MESSAGES[normalizeItNetLocale(locale)];
+  return dict[`edgeType.${edgeType}`] ?? edgeType;
+}
+
+export function getItNetDeviceTypeLabel(deviceType: string, locale: string = 'zh-CN'): string {
+  const dict = ITNET_I18N_MESSAGES[normalizeItNetLocale(locale)];
+  return dict[`deviceType.${deviceType}`] ?? deviceType;
 }
