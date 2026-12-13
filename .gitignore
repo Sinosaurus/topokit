@@ -1,5 +1,6 @@
 node_modules/
 dist/
 coverage/
+**/.vitepress/cache/
 .DS_Store
 *.log

@@ -1,0 +1,119 @@
+<script setup lang="ts">
+import { onBeforeUnmount, ref, shallowRef } from 'vue';
+import type { TopoEngineInstance } from '@topo/core';
+import { InMemoryCollabHub, attachCollabToEngine, type YjsCollabAdapter } from '@topo/collab-yjs';
+import { TopoView } from '@topo/vue';
+import { createItNetDemoDocument, itNetPack } from '@topo/preset-itnet';
+
+const leftTopoRef = ref<InstanceType<typeof TopoView> | null>(null);
+const leftEngine = shallowRef<TopoEngineInstance | null>(null);
+
+const docA = createItNetDemoDocument();
+const docB = createItNetDemoDocument();
+
+const hub = new InMemoryCollabHub();
+let collabA: YjsCollabAdapter | null = null;
+let collabB: YjsCollabAdapter | null = null;
+const exportTip = ref('在任意一侧拖动节点或折叠分组，另一侧实时同步');
+
+function onLeftReady(engine: TopoEngineInstance) {
+  leftEngine.value = engine;
+  collabA = attachCollabToEngine(engine, {
+    clientId: 'peer-alice',
+    displayName: 'Alice (左屏)',
+    role: 'editor',
+    transport: hub.connect('demo-room', 'peer-alice'),
+  });
+}
+
+function onRightReady(engine: TopoEngineInstance) {
+  collabB = attachCollabToEngine(engine, {
+    clientId: 'peer-bob',
+    displayName: 'Bob (右屏)',
+    role: 'editor',
+    transport: hub.connect('demo-room', 'peer-bob'),
+  });
+}
+
+async function handleExportSvg() {
+  const engine = leftEngine.value;
+  if (!engine) return;
+  const { exportDocumentToSvg } = await import('@topo/export-svg');
+  const svg = exportDocumentToSvg(engine.getDocument(), engine.theme.getCurrent(), {
+    padding: 48,
+    collapsedGroups: engine.groups.getCollapsedIds(),
+    watermark: 'TopoKit Vector Export',
+  });
+  triggerDownload(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'topology.svg');
+  exportTip.value = `SVG 导出成功（${(svg.length / 1024).toFixed(1)} KB）`;
+}
+
+async function handleExportPng() {
+  const res = await leftTopoRef.value?.exportFullGraphPng({
+    scale: 2,
+    padding: 48,
+    watermark: 'TopoKit 2x PNG',
+  });
+  if (!res) return;
+  triggerDownload(new Blob([res.png], { type: 'image/png' }), 'topology-2x.png');
+  exportTip.value = `PNG 导出成功（${res.plan.width}×${res.plan.height}px，${res.tileCount} 分块）`;
+}
+
+function triggerDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+onBeforeUnmount(() => {
+  collabA?.dispose();
+  collabB?.dispose();
+});
+</script>
+
+<template>
+  <div class="collab-export-demo">
+    <div class="bar">
+      <button class="demo-btn" @click="handleExportSvg">导出矢量 SVG</button>
+      <button class="demo-btn" @click="handleExportPng">导出 2x 高清 PNG</button>
+      <span class="tip">{{ exportTip }}</span>
+    </div>
+    <div class="split-grid">
+      <div class="pane">
+        <div class="pane-title">客户端 A · Alice (Editor)</div>
+        <div class="pane-canvas">
+          <TopoView
+            ref="leftTopoRef"
+            :document="docA"
+            :engine-options="{ domainPacks: [itNetPack] }"
+            @ready="onLeftReady"
+          />
+        </div>
+      </div>
+      <div class="pane">
+        <div class="pane-title">客户端 B · Bob (Editor)</div>
+        <div class="pane-canvas">
+          <TopoView
+            :document="docB"
+            :engine-options="{ domainPacks: [itNetPack] }"
+            @ready="onRightReady"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.collab-export-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: #0f172a; }
+.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; cursor: pointer; font-size: 12px; }
+.tip { font-size: 12px; color: #94a3b8; }
+.split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; background: #020617; flex: 1; min-height: 0; }
+.pane { display: flex; flex-direction: column; border: 1px solid #1e293b; border-radius: 6px; overflow: hidden; }
+.pane-title { padding: 5px 10px; font-size: 12px; font-weight: 600; background: #0f172a; color: #e2e8f0; }
+.pane-canvas { flex: 1; min-height: 0; }
+</style>

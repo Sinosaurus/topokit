@@ -1,6 +1,23 @@
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 import { defineConfig } from 'vitepress';
+import type { ThemeConfig } from 'vitepress-theme-nova';
+import { themeMarkdown, themeViteConfig } from 'vitepress-theme-nova/node';
 
-export default defineConfig({
+import { fileURLToPath } from 'node:url';
+
+const DOCS_DIR = resolve(import.meta.dirname, '..');
+const REPO_ROOT = resolve(DOCS_DIR, '../..');
+const novaVite = themeViteConfig();
+
+// 在 pnpm 严格隔离下，vitepress-demo-plugin 作为 vitepress-theme-nova 的间接依赖存在，
+// 通过 ESM import.meta.resolve 定位主题包目录后再解析 demo 插件真实路径并加入 alias。
+const novaEntryPath = fileURLToPath(import.meta.resolve('vitepress-theme-nova/node'));
+const novaRequire = createRequire(novaEntryPath);
+const demoPluginStyle = novaRequire.resolve('vitepress-demo-plugin/style.css');
+const demoPluginClient = novaRequire.resolve('vitepress-demo-plugin/client');
+
+export default defineConfig<ThemeConfig>({
   lang: 'zh-CN',
   title: 'TopoKit',
   description: '面向万级节点的高性能 Vue 3 企业级拓扑引擎，支持 WebGL2/Canvas2D 双后端、微内核插件、多维分区与实时协同。',
@@ -9,8 +26,60 @@ export default defineConfig({
   head: [
     ['meta', { name: 'theme-color', content: '#0ea5e9' }],
   ],
+  markdown: {
+    config(md) {
+      themeMarkdown(md, {
+        demoRoot: resolve(DOCS_DIR, 'demos'),
+      });
+    },
+  },
+  vite: {
+    optimizeDeps: novaVite.optimizeDeps,
+    ssr: {
+      noExternal: [
+        ...(novaVite.ssr.noExternal ?? []),
+        'vitepress-demo-plugin',
+        '@topo/core',
+        '@topo/scene',
+        '@topo/layout',
+        '@topo/adapter-kit',
+        '@topo/preset-itnet',
+        '@topo/export-svg',
+        '@topo/export-png',
+        '@topo/plugin-pathfinder',
+        '@topo/plugin-legend-filter',
+        '@topo/plugin-minimap',
+        '@topo/plugin-ai-layout',
+        '@topo/collab-yjs',
+        '@topo/vue',
+      ],
+    },
+    resolve: {
+      alias: {
+        'vitepress-demo-plugin/style.css': demoPluginStyle,
+        'vitepress-demo-plugin/client': demoPluginClient,
+        '@topo/core': resolve(REPO_ROOT, 'packages/core/src/index.ts'),
+        '@topo/scene': resolve(REPO_ROOT, 'packages/scene/src/index.ts'),
+        '@topo/layout': resolve(REPO_ROOT, 'packages/layout/src/index.ts'),
+        '@topo/adapter-kit': resolve(REPO_ROOT, 'packages/adapter-kit/src/index.ts'),
+        '@topo/preset-itnet': resolve(REPO_ROOT, 'packages/presets/itnet/src/index.ts'),
+        '@topo/export-svg': resolve(REPO_ROOT, 'packages/export-svg/src/index.ts'),
+        '@topo/export-png': resolve(REPO_ROOT, 'packages/export-png/src/index.ts'),
+        '@topo/plugin-pathfinder': resolve(REPO_ROOT, 'packages/plugins/pathfinder/src/index.ts'),
+        '@topo/plugin-legend-filter': resolve(REPO_ROOT, 'packages/plugins/legend-filter/src/index.ts'),
+        '@topo/plugin-minimap': resolve(REPO_ROOT, 'packages/plugins/minimap/src/index.ts'),
+        '@topo/plugin-ai-layout': resolve(REPO_ROOT, 'packages/plugins/ai-layout/src/index.ts'),
+        '@topo/collab-yjs': resolve(REPO_ROOT, 'packages/collab-yjs/src/index.ts'),
+        '@topo/vue': resolve(REPO_ROOT, 'packages/vue/src/index.ts'),
+      },
+    },
+  },
   themeConfig: {
     siteTitle: 'TopoKit',
+    navTags: [
+      { text: 'v0.1', tone: 'brand', title: 'TopoKit Monorepo v0.1' },
+      { text: 'Vue 3', tone: 'neutral', title: 'Vue 3 + TypeScript' },
+    ],
     nav: [
       { text: '指南', link: '/guide/introduction', activeMatch: '/guide/' },
       { text: '示例', link: '/examples/', activeMatch: '/examples/' },
@@ -112,7 +181,7 @@ export default defineConfig({
       next: '下一篇',
     },
     footer: {
-      message: '基于 VitePress 与 vitepress-theme-nova 构建',
+      message: '基于 VitePress 2 与 vitepress-theme-nova 构建',
       copyright: 'TopoKit Enterprise Topology Engine',
     },
   },

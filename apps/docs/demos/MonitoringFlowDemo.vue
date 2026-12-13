@@ -1,0 +1,132 @@
+<script setup lang="ts">
+import { onBeforeUnmount, ref, shallowRef } from 'vue';
+import {
+  clonePlain,
+  diffDocuments,
+  type ElementId,
+  type TopoDocument,
+  type TopoEngineInstance,
+} from '@topo/core';
+import { TopoView, type FlowAnimationState } from '@topo/vue';
+import { createItNetDemoDocument, itNetPack } from '@topo/preset-itnet';
+
+const doc = createItNetDemoDocument();
+const baselineSnapshot: TopoDocument = clonePlain(doc);
+
+const engineRef = shallowRef<TopoEngineInstance | null>(null);
+const highlightedIds = shallowRef<ReadonlySet<ElementId> | undefined>(undefined);
+const flowAnimation = ref<FlowAnimationState | null>(null);
+const liveRunning = ref(false);
+const diffSummary = ref('');
+
+let telemetryTimer: number | null = null;
+
+function toggleLiveTelemetry() {
+  const engine = engineRef.value;
+  if (!engine) return;
+
+  if (liveRunning.value) {
+    if (telemetryTimer !== null) window.clearInterval(telemetryTimer);
+    telemetryTimer = null;
+    engine.liveMetrics.clearAll();
+    liveRunning.value = false;
+    return;
+  }
+
+  liveRunning.value = true;
+  telemetryTimer = window.setInterval(() => {
+    const patches = engine.getDocument().graph.nodes.map(n => {
+      const cpu = Math.round(18 + Math.random() * 78);
+      const status = cpu > 88 ? 'down' : cpu > 70 ? 'degraded' : 'up';
+      return {
+        elementId: n.id,
+        patch: {
+          status,
+          alarmCount: status === 'down' ? 3 : status === 'degraded' ? 1 : 0,
+          metrics: { cpu },
+        },
+      };
+    });
+    engine.liveMetrics.batchUpdate(patches);
+  }, 500);
+}
+
+function toggleFlowAnimation() {
+  if (flowAnimation.value) {
+    flowAnimation.value = null;
+    return;
+  }
+  flowAnimation.value = {
+    active: true,
+    currentStepIndex: 1,
+    speed: 1.25,
+    color: '#38bdf8',
+    steps: [
+      { id: 's1', label: '边界接入', nodeIds: ['rt-wan-01', 'fw-dmz-01'], edgeIds: ['e-wan-fw1'] },
+      { id: 's2', label: '核心交换', nodeIds: ['fw-dmz-01', 'sw-core-01'], edgeIds: ['e-fw1-sw1'] },
+      { id: 's3', label: '业务落库', nodeIds: ['sw-core-01', 'srv-k8s-01', 'srv-db-01'], edgeIds: ['e-sw1-srv1', 'e-srv1-db'] },
+    ],
+  };
+}
+
+function nextFlowStep() {
+  if (!flowAnimation.value) return;
+  const total = flowAnimation.value.steps.length;
+  flowAnimation.value = {
+    ...flowAnimation.value,
+    currentStepIndex: (flowAnimation.value.currentStepIndex + 1) % total,
+  };
+}
+
+function runDiffAgainstBaseline() {
+  const engine = engineRef.value;
+  if (!engine) return;
+  const diff = diffDocuments(baselineSnapshot, engine.getDocument(), {
+    compareAttrs: true,
+    comparePositions: false,
+  });
+  const changed = new Set<ElementId>(
+    diff.entries.filter(e => e.status !== 'unchanged').map(e => e.id)
+  );
+  highlightedIds.value = changed.size > 0 ? changed : undefined;
+  diffSummary.value = `新增 ${diff.summary.addedNodes} / 变更 ${diff.summary.modifiedNodes} / 删除 ${diff.summary.removedNodes}`;
+}
+
+onBeforeUnmount(() => {
+  if (telemetryTimer !== null) window.clearInterval(telemetryTimer);
+});
+</script>
+
+<template>
+  <div class="ops-demo">
+    <div class="bar">
+      <button class="demo-btn" :class="{ active: liveRunning }" @click="toggleLiveTelemetry">
+        {{ liveRunning ? '停止 2Hz 实时遥测' : '启动 2Hz 实时遥测' }}
+      </button>
+      <button class="demo-btn" :class="{ active: Boolean(flowAnimation) }" @click="toggleFlowAnimation">
+        {{ flowAnimation ? '关闭流转动画' : '播放链路流转' }}
+      </button>
+      <button v-if="flowAnimation" class="demo-btn" @click="nextFlowStep">下一阶段</button>
+      <button class="demo-btn" @click="runDiffAgainstBaseline">与初始基线 Diff</button>
+      <span v-if="diffSummary" class="summary">{{ diffSummary }}</span>
+    </div>
+    <div class="stage">
+      <TopoView
+        :document="doc"
+        :engine-options="{ domainPacks: [itNetPack] }"
+        :highlighted-ids="highlightedIds"
+        :flow-animation="flowAnimation"
+        @ready="e => (engineRef = e)"
+      />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.ops-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #0f172a; }
+.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; cursor: pointer; font-size: 12px; }
+.demo-btn.active { border-color: #38bdf8; background: #0284c7; }
+.summary { font-size: 12px; color: #38bdf8; margin-left: auto; }
+.stage { flex: 1; min-height: 0; }
+</style>
