@@ -30,7 +30,10 @@
     "poc:r1": "pnpm --filter @topo/poc-r1 dev",
     "poc:r1:build": "pnpm --filter @topo/poc-r1 build",
     "playground": "pnpm --filter @topo/playground dev",
-    "playground:build": "pnpm --filter @topo/playground build"
+    "playground:build": "pnpm --filter @topo/playground build",
+    "docs:dev": "pnpm --filter @topo/docs dev",
+    "docs:build": "pnpm --filter @topo/docs build",
+    "docs:preview": "pnpm --filter @topo/docs preview"
   },
   "devDependencies": {
     "ajv": "^8.17.1",
