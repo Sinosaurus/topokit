@@ -10,4 +10,4 @@
 
 - **自定义 Domain Pack**：通过 `nodeTemplates` 与 `edgeTemplates` 声明式组合 `rect` / `icon` / `text` / `bar` / `badge` 图元。
 - **动态矢量图标**：通过微内核插件 `ctx.icons.register()` 注入 24×24 SVG Path，自动跟随主题着色。
-- **4 种连线路由模式**：通过 `view.setEdgeRoute` 在 `auto-curve`、`straight`、`orthogonal`、`manual-bends` 之间切换，完整支持 `Ctrl+Z` 撤销。
+- **4 种连线路由模式**：通过 `route.set`（或 `engine.execute('edge.setRoute', ...)`）在 `auto-curve`、`straight`、`orthogonal`、`manual-bends` 之间切换，完整支持 `Ctrl+Z` 撤销。

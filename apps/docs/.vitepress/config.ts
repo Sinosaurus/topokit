@@ -130,10 +130,11 @@ export default defineConfig<ThemeConfig>({
           ],
         },
         {
-          text: '基础与定制',
+          text: '基础与样式定制',
           items: [
             { text: '01. 最小拓扑与纯展示轻量模式', link: '/examples/basic-topology' },
             { text: '02. 自定义设备卡片、图标与多线型路由', link: '/examples/custom-node-edge' },
+            { text: '08. 节点、分组与连线自定义样式', link: '/examples/custom-styling' },
           ],
         },
         {
@@ -148,6 +149,14 @@ export default defineConfig<ThemeConfig>({
           items: [
             { text: '05. 实时告警遥测、链路流转与 Diff 对比', link: '/examples/monitoring-and-flow' },
             { text: '06. N 跳邻域、K 最短路与动态图例过滤', link: '/examples/pathfinder-and-legend' },
+          ],
+        },
+        {
+          text: '插件、交互与性能',
+          items: [
+            { text: '09. 微内核插件注入开发', link: '/examples/plugin-development' },
+            { text: '10. 上下文右键菜单、工具栏与鹰眼', link: '/examples/context-menu-and-overlay' },
+            { text: '11. 大规模千级节点与 WebGL2 / LOD', link: '/examples/large-scale-webgl' },
           ],
         },
         {
