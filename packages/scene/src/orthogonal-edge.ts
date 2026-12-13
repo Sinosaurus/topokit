@@ -148,8 +148,8 @@ export function routeOrthogonalEdge(
     const dir = dx >= 0 ? 1 : -1;
     const sx = sourceCenter.x + dir * sw;
     const tx = targetCenter.x - dir * tw;
-    const sy = sourceCenter.y + clamp(k * 10, -sh + 8, sh - 8);
-    const ty = targetCenter.y + clamp(k * 10, -th + 8, th - 8);
+    const sy = sourceCenter.y + (sh > 8 ? clamp(k * 10, -sh + 8, sh - 8) : 0);
+    const ty = targetCenter.y + (th > 8 ? clamp(k * 10, -th + 8, th - 8) : 0);
     const baseMidX = (sx + tx) * 0.5 + slotShift;
     const midX = baseMidX + userOffset;
 
@@ -170,8 +170,8 @@ export function routeOrthogonalEdge(
     const dir = dy >= 0 ? 1 : -1;
     const sy = sourceCenter.y + dir * sh;
     const ty = targetCenter.y - dir * th;
-    const sx = sourceCenter.x + clamp(k * 14, -sw + 10, sw - 10);
-    const tx = targetCenter.x + clamp(k * 14, -tw + 10, tw - 10);
+    const sx = sourceCenter.x + (sw > 10 ? clamp(k * 14, -sw + 10, sw - 10) : 0);
+    const tx = targetCenter.x + (tw > 10 ? clamp(k * 14, -tw + 10, tw - 10) : 0);
     const baseMidY = (sy + ty) * 0.5 + slotShift;
     const midY = baseMidY + userOffset;
 
@@ -187,8 +187,8 @@ export function routeOrthogonalEdge(
   // 3. 近距离重叠退化：从同侧绕行 U 型正交折线
   const sx = sourceCenter.x + sw;
   const tx = targetCenter.x + tw;
-  const sy = sourceCenter.y + clamp(k * 10, -sh + 8, sh - 8);
-  const ty = targetCenter.y + clamp(k * 10, -th + 8, th - 8);
+  const sy = sourceCenter.y + (sh > 8 ? clamp(k * 10, -sh + 8, sh - 8) : 0);
+  const ty = targetCenter.y + (th > 8 ? clamp(k * 10, -th + 8, th - 8) : 0);
   const baseMidX = Math.max(sx, tx) + 28 + slotShift;
   const midX = baseMidX + userOffset;
 

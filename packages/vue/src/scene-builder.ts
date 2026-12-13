@@ -412,18 +412,32 @@ export function buildPickSnapshotForDoc(
             draggingOrtho && draggingOrtho.edgeId === ve.id
               ? draggingOrtho.previewVia
               : savedVia;
-          const rawS = ov?.sourceAnchor || (draggingEndpoint?.edgeId === ve.id && draggingEndpoint.end === 'source')
+          const hasCustomSource = Boolean(
+            ov?.sourceAnchor || (draggingEndpoint?.edgeId === ve.id && draggingEndpoint.end === 'source')
+          );
+          const hasCustomTarget = Boolean(
+            ov?.targetAnchor || (draggingEndpoint?.edgeId === ve.id && draggingEndpoint.end === 'target')
+          );
+          const rawS = hasCustomSource
             ? resolveEndPt(ve.id, 'source', sp, sNode, ov?.sourceAnchor, { x: tp[0], y: tp[1] }, anchorMode)
             : { x: sp[0], y: sp[1] };
-          const rawT = ov?.targetAnchor || (draggingEndpoint?.edgeId === ve.id && draggingEndpoint.end === 'target')
+          const rawT = hasCustomTarget
             ? resolveEndPt(ve.id, 'target', tp, tNode, ov?.targetAnchor, { x: sp[0], y: sp[1] }, anchorMode)
             : { x: tp[0], y: tp[1] };
           const ortho = routeOrthogonalEdge(
             rawS,
             rawT,
             {
-              sourceSize: sNode ? { width: sNode.bounds.width, height: sNode.bounds.height } : undefined,
-              targetSize: tNode ? { width: tNode.bounds.width, height: tNode.bounds.height } : undefined,
+              sourceSize: hasCustomSource
+                ? { width: 0, height: 0 }
+                : sNode
+                  ? { width: sNode.bounds.width, height: sNode.bounds.height }
+                  : undefined,
+              targetSize: hasCustomTarget
+                ? { width: 0, height: 0 }
+                : tNode
+                  ? { width: tNode.bounds.width, height: tNode.bounds.height }
+                  : undefined,
               slotIndex,
               slotCount: siblings.length,
               orthoOffset: ov?.orthoOffset ?? 0,

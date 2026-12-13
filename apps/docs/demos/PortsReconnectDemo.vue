@@ -66,7 +66,7 @@ const portPinPlugin: TopoPluginDefinition = {
               c.fillStyle = '#94a3b8';
               c.textAlign = port.side === 'right' ? 'left' : port.side === 'left' ? 'right' : 'center';
               const dx = port.side === 'right' ? 7 : port.side === 'left' ? -7 : 0;
-              const dy = port.side === 'top' ? -8 : port.side === 'bottom' ? 14 : 3;
+              const dy = port.side === 'top' ? -8 : port.side === 'bottom' ? 14 : -7;
               c.fillText(port.label, px + dx, py + dy);
             }
             c.restore();
@@ -162,10 +162,10 @@ const doc: TopoDocument = {
     __none__: {
       viewKey: '__none__',
       positions: {
-        'core-sw': [150, 200],
-        'agg-sw': [440, 200],
-        'db-primary': [740, 120],
-        'db-standby': [740, 280],
+        'core-sw': [140, 200],
+        'agg-sw': [480, 200],
+        'db-primary': [820, 120],
+        'db-standby': [820, 280],
       },
       pinned: {},
       edgeRoutes: {
