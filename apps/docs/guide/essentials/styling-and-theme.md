@@ -74,12 +74,13 @@ const statusStrokeEncoding: EncodingRule = {
 
 ```ts
 engine.execute('style.setOverride', {
-  elementId: 'srv-db-01',
-  patch: {
+  ids: ['srv-db-01'],
+  props: {
     fill: { literal: '#1e293b' },
     stroke: { literal: '#f59e0b' },
     strokeWidth: { literal: 2.5 },
   },
+  merge: true,
 });
 ```
 

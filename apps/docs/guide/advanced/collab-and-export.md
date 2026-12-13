@@ -9,6 +9,7 @@
 ```ts
 import {
   InMemoryCollabHub,
+  YjsCollabAdapter,
   attachCollabToEngine,
   type CollabTransport,
 } from '@topo/collab-yjs';
@@ -16,22 +17,31 @@ import type { TopoEngineInstance } from '@topo/core';
 
 // 本地联调或双屏演示可直接用内存 Hub；生产环境替换为 WebSocket / y-websocket Transport
 const hub = new InMemoryCollabHub();
-const transport: CollabTransport = hub.connect('room-dc-core', 'user-alice');
+const transport: CollabTransport = hub.createTransport('user-alice');
 
-const collab = attachCollabToEngine(engine, {
+const adapter = new YjsCollabAdapter({
   clientId: 'user-alice',
-  displayName: 'Alice',
+  user: { id: 'alice', name: 'Alice', color: '#38bdf8' },
   role: 'editor', // 支持 'owner' | 'editor' | 'viewer'
+  conflictPolicy: 'soft-lock',
   transport,
 });
 
-// 监听远端成员在线状态与选中/光标位置
-collab.presence.subscribe(peers => {
+// 1. 挂载到引擎并建立双向同步
+const detach = attachCollabToEngine(engine, adapter);
+
+// 2. 发起连接（进入 'live' 状态后开始收发 CRDT 增量）
+await adapter.connect(engine.serialize());
+
+// 3. 监听远端成员在线状态与光标/选区
+const unsubPresence = adapter.presence.onChange(peers => {
   console.log('当前在线协作者:', peers);
 });
 
-// 组件销毁时断开协同通道
-collab.dispose();
+// 组件销毁时解绑并释放协同通道
+unsubPresence.dispose();
+detach();
+adapter.dispose();
 ```
 
 协同内置的关键保障：

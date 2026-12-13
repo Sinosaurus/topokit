@@ -21,6 +21,20 @@ const diffSummary = ref('');
 
 let telemetryTimer: number | null = null;
 
+function pushTelemetryTick(engine: TopoEngineInstance) {
+  const nodes: Record<ElementId, Record<string, unknown>> = {};
+  for (const n of engine.getDocument().graph.nodes) {
+    const cpu = Math.round(18 + Math.random() * 78);
+    const status = cpu > 88 ? 'down' : cpu > 70 ? 'degraded' : 'up';
+    nodes[n.id] = {
+      status,
+      alarmCount: status === 'down' ? 3 : status === 'degraded' ? 1 : 0,
+      metrics: { cpu },
+    };
+  }
+  engine.liveMetrics.patch({ nodes });
+}
+
 function toggleLiveTelemetry() {
   const engine = engineRef.value;
   if (!engine) return;
@@ -34,21 +48,8 @@ function toggleLiveTelemetry() {
   }
 
   liveRunning.value = true;
-  telemetryTimer = window.setInterval(() => {
-    const patches = engine.getDocument().graph.nodes.map(n => {
-      const cpu = Math.round(18 + Math.random() * 78);
-      const status = cpu > 88 ? 'down' : cpu > 70 ? 'degraded' : 'up';
-      return {
-        elementId: n.id,
-        patch: {
-          status,
-          alarmCount: status === 'down' ? 3 : status === 'degraded' ? 1 : 0,
-          metrics: { cpu },
-        },
-      };
-    });
-    engine.liveMetrics.batchUpdate(patches);
-  }, 500);
+  pushTelemetryTick(engine);
+  telemetryTimer = window.setInterval(() => pushTelemetryTick(engine), 500);
 }
 
 function toggleFlowAnimation() {
@@ -58,13 +59,13 @@ function toggleFlowAnimation() {
   }
   flowAnimation.value = {
     active: true,
-    currentStepIndex: 1,
-    speed: 1.25,
+    currentStep: 0,
+    animated: true,
     color: '#38bdf8',
     steps: [
-      { id: 's1', label: '边界接入', nodeIds: ['rt-wan-01', 'fw-dmz-01'], edgeIds: ['e-wan-fw1'] },
-      { id: 's2', label: '核心交换', nodeIds: ['fw-dmz-01', 'sw-core-01'], edgeIds: ['e-fw1-sw1'] },
-      { id: 's3', label: '业务落库', nodeIds: ['sw-core-01', 'srv-k8s-01', 'srv-db-01'], edgeIds: ['e-sw1-srv1', 'e-srv1-db'] },
+      { label: '边界接入', nodeIds: ['rt-wan-01', 'fw-dmz-01'], edgeIds: ['e-wan-fw1'] },
+      { label: '核心交换', nodeIds: ['fw-dmz-01', 'sw-core-01'], edgeIds: ['e-fw1-sw1'] },
+      { label: '业务落库', nodeIds: ['sw-core-01', 'srv-k8s-01', 'srv-db-01'], edgeIds: ['e-sw1-srv1', 'e-srv1-db'] },
     ],
   };
 }
@@ -74,22 +75,51 @@ function nextFlowStep() {
   const total = flowAnimation.value.steps.length;
   flowAnimation.value = {
     ...flowAnimation.value,
-    currentStepIndex: (flowAnimation.value.currentStepIndex + 1) % total,
+    currentStep: (flowAnimation.value.currentStep + 1) % total,
   };
+}
+
+function simulateAttrChange() {
+  const engine = engineRef.value;
+  if (!engine) return;
+  engine.transaction('simulate-alert', apply => {
+    apply({
+      op: 'node.update',
+      id: 'sw-core-01',
+      patch: {
+        attrs: {
+          ...engine.state.getNode('sw-core-01')?.attrs,
+          status: 'degraded',
+          alarmCount: 2,
+        },
+      },
+    });
+  });
+  runDiffAgainstBaseline();
 }
 
 function runDiffAgainstBaseline() {
   const engine = engineRef.value;
   if (!engine) return;
   const diff = diffDocuments(baselineSnapshot, engine.getDocument(), {
-    compareAttrs: true,
-    comparePositions: false,
+    includeGeometry: false,
   });
-  const changed = new Set<ElementId>(
-    diff.entries.filter(e => e.status !== 'unchanged').map(e => e.id)
-  );
+  const changed = new Set<ElementId>();
+  for (const e of diff.nodes) {
+    if (e.status !== 'unchanged') changed.add(e.id);
+  }
+  for (const e of diff.edges) {
+    if (e.status !== 'unchanged') changed.add(e.id);
+  }
+  for (const e of diff.groups) {
+    if (e.status !== 'unchanged') changed.add(e.id);
+  }
   highlightedIds.value = changed.size > 0 ? changed : undefined;
-  diffSummary.value = `新增 ${diff.summary.addedNodes} / 变更 ${diff.summary.modifiedNodes} / 删除 ${diff.summary.removedNodes}`;
+  if (changed.size === 0) {
+    diffSummary.value = '与基线无差异（可点击“模拟节点变更”再对比）';
+  } else {
+    diffSummary.value = `新增 ${diff.summary.addedNodes} / 变更 ${diff.summary.modifiedNodes} / 删除 ${diff.summary.removedNodes}`;
+  }
 }
 
 onBeforeUnmount(() => {
@@ -106,7 +136,10 @@ onBeforeUnmount(() => {
       <button class="demo-btn" :class="{ active: Boolean(flowAnimation) }" @click="toggleFlowAnimation">
         {{ flowAnimation ? '关闭流转动画' : '播放链路流转' }}
       </button>
-      <button v-if="flowAnimation" class="demo-btn" @click="nextFlowStep">下一阶段</button>
+      <button v-if="flowAnimation" class="demo-btn" @click="nextFlowStep">
+        下一阶段 ({{ flowAnimation.steps[flowAnimation.currentStep]?.label }})
+      </button>
+      <button class="demo-btn" @click="simulateAttrChange">模拟节点变更</button>
       <button class="demo-btn" @click="runDiffAgainstBaseline">与初始基线 Diff</button>
       <span v-if="diffSummary" class="summary">{{ diffSummary }}</span>
     </div>

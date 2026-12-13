@@ -77,8 +77,7 @@ export default defineConfig<ThemeConfig>({
   themeConfig: {
     siteTitle: 'TopoKit',
     navTags: [
-      { text: 'v0.1', tone: 'brand', title: 'TopoKit Monorepo v0.1' },
-      { text: 'Vue 3', tone: 'neutral', title: 'Vue 3 + TypeScript' },
+      { text: 'v0.1', tone: 'brand', title: 'TopoKit Monorepo v0.1' }
     ],
     nav: [
       { text: '指南', link: '/guide/introduction', activeMatch: '/guide/' },
@@ -162,9 +161,10 @@ export default defineConfig<ThemeConfig>({
         {
           text: 'API 参考',
           items: [
-            { text: '生态包矩阵与按需安装', link: '/api/' },
+            { text: 'API 总览与生命周期', link: '/api/' },
             { text: '@topo/vue 组件与 Composables', link: '/api/topo-view' },
-            { text: '@topo/core 引擎与事务命令', link: '/api/engine-core' },
+            { text: '@topo/core 引擎、命令与事件', link: '/api/engine-core' },
+            { text: '布局、分析插件、协同与导出', link: '/api/layout-and-plugins' },
           ],
         },
       ],

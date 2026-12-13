@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
 import type { TopoEngineInstance } from '@topo/core';
-import { InMemoryCollabHub, attachCollabToEngine, type YjsCollabAdapter } from '@topo/collab-yjs';
+import {
+  InMemoryCollabHub,
+  YjsCollabAdapter,
+  attachCollabToEngine,
+} from '@topo/collab-yjs';
 import { TopoView } from '@topo/vue';
 import { createItNetDemoDocument, itNetPack } from '@topo/preset-itnet';
 
@@ -14,25 +18,35 @@ const docB = createItNetDemoDocument();
 const hub = new InMemoryCollabHub();
 let collabA: YjsCollabAdapter | null = null;
 let collabB: YjsCollabAdapter | null = null;
+let detachA: (() => void) | null = null;
+let detachB: (() => void) | null = null;
 const exportTip = ref('在任意一侧拖动节点或折叠分组，另一侧实时同步');
 
-function onLeftReady(engine: TopoEngineInstance) {
+async function onLeftReady(engine: TopoEngineInstance) {
   leftEngine.value = engine;
-  collabA = attachCollabToEngine(engine, {
+  const adapter = new YjsCollabAdapter({
     clientId: 'peer-alice',
-    displayName: 'Alice (左屏)',
+    user: { id: 'alice', name: 'Alice (左屏)', color: '#38bdf8' },
+    transport: hub.createTransport('peer-alice'),
     role: 'editor',
-    transport: hub.connect('demo-room', 'peer-alice'),
+    conflictPolicy: 'soft-lock',
   });
+  collabA = adapter;
+  detachA = attachCollabToEngine(engine, adapter);
+  await adapter.connect(engine.serialize());
 }
 
-function onRightReady(engine: TopoEngineInstance) {
-  collabB = attachCollabToEngine(engine, {
+async function onRightReady(engine: TopoEngineInstance) {
+  const adapter = new YjsCollabAdapter({
     clientId: 'peer-bob',
-    displayName: 'Bob (右屏)',
+    user: { id: 'bob', name: 'Bob (右屏)', color: '#a855f7' },
+    transport: hub.createTransport('peer-bob'),
     role: 'editor',
-    transport: hub.connect('demo-room', 'peer-bob'),
+    conflictPolicy: 'soft-lock',
   });
+  collabB = adapter;
+  detachB = attachCollabToEngine(engine, adapter);
+  await adapter.connect(engine.serialize());
 }
 
 async function handleExportSvg() {
@@ -55,7 +69,7 @@ async function handleExportPng() {
     watermark: 'TopoKit 2x PNG',
   });
   if (!res) return;
-  triggerDownload(new Blob([res.png], { type: 'image/png' }), 'topology-2x.png');
+  triggerDownload(new Blob([res.png as BlobPart], { type: 'image/png' }), 'topology-2x.png');
   exportTip.value = `PNG 导出成功（${res.plan.width}×${res.plan.height}px，${res.tileCount} 分块）`;
 }
 
@@ -69,6 +83,8 @@ function triggerDownload(blob: Blob, filename: string) {
 }
 
 onBeforeUnmount(() => {
+  detachA?.();
+  detachB?.();
   collabA?.dispose();
   collabB?.dispose();
 });

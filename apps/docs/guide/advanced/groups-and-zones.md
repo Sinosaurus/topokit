@@ -19,14 +19,14 @@ TopoKit 最核心的架构特性之一，是把 **UI 分组（Group）** 与 **�
 // 将多个节点编入一个新分组
 const groupId = engine.execute('group.create', {
   label: '核心高可用集群',
-  memberIds: ['sw-core-01', 'sw-core-02'],
+  members: ['sw-core-01', 'sw-core-02'],
 });
 
 // 折叠分组（跨组连线自动聚合为代表边 agg:*）
-engine.execute('group.collapse', { groupId });
+engine.execute('group.toggle', { groupId, state: 'collapsed' });
 
-// 展开分组
-engine.execute('group.expand', { groupId });
+// 展开分组（也支持传 'auto' 交回缩放自动策略）
+engine.execute('group.toggle', { groupId, state: 'expanded' });
 ```
 
 ### 缩放自动折叠（Semantic Auto-Collapse）

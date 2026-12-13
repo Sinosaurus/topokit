@@ -4,40 +4,37 @@
 
 ## 内置批量布局算法
 
-`runDocumentLayout(doc, algorithm, opts?)` 支持以下 7 类常用拓扑布局：
+`runDocumentLayout(doc, opts?)` 支持以下 7 类内置拓扑布局：
 
-| 算法名 | 适用场景 | 特点 |
+| 算法名 (`opts.algorithm`) | 适用场景 | 特点 |
 | :--- | :--- | :--- |
-| `'layered'` | 网络层级架构、调用链、DAG 流水线 | Sugiyama 分层排布，支持方向与层间距控制 |
+| `'dagre'` | 紧凑有向层次图、安全域与微服务分层 | Sugiyama 分层排布，支持方向（`TB/LR/BT/RL`）与层间距控制 |
+| `'elk-layered'` | 复杂多端口 / 跨层长链路拓扑 | ELK 分层布局，支持更丰富的跨层边布线约束 |
 | `'grid'` | 机柜/节点矩阵、大批量整齐平铺 | 均匀行列网格，适合无明显方向性的主机池 |
 | `'force'` | 自由关联关系、社交/资产发现拓扑 | 确定性伪随机力导向（Mulberry32 种子） |
 | `'circular'` | 环形骨干网、对等集群 | 按圆周均匀分布 |
 | `'concentric'` | 核心-汇聚-接入三层网络 | 按节点度数自动分层同心圆 |
 | `'radial'` | 以某台核心故障点为中心的辐射视图 | 围绕焦点节点逐跳向外辐射展开 |
-| `'dagre'` | 紧凑有向层次图与分区内子图 | 适合安全域、微服务分层子图 |
 
 ### 全图布局并封装为可撤销事务
 
 ```ts
-import { runDocumentLayout } from '@topo/layout';
+import { runDocumentLayout, type BuiltinLayoutAlgorithm } from '@topo/layout';
 import type { TopoEngineInstance } from '@topo/core';
 
 export function applyLayout(
   engine: TopoEngineInstance,
-  algorithm: 'layered' | 'grid' | 'force' | 'circular' | 'concentric' | 'radial'
+  algorithm: BuiltinLayoutAlgorithm
 ) {
   const doc = engine.getDocument();
-  const nextPositions = runDocumentLayout(doc, algorithm, {
+  const nextPositions = runDocumentLayout(doc, {
+    algorithm,
     seed: doc.views[doc.activeView]?.layoutSeed ?? 42,
   });
 
-  // 通过单步事务提交，支持 Ctrl+Z 一键撤销回布局前位置
-  engine.transaction(`layout:${algorithm}`, apply => {
-    apply({
-      kind: 'view.setPositions',
-      viewKey: doc.activeView,
-      positions: nextPositions,
-    });
+  // 通过内置命令单步提交，自动进入历史栈，支持 Ctrl+Z 一键撤销
+  engine.execute('node.setPosition', {
+    positions: Object.entries(nextPositions).map(([id, value]) => ({ id, value })),
   });
 }
 ```
@@ -51,16 +48,13 @@ import { runSubgraphLayout } from '@topo/layout';
 
 const selectedIds = engine.selection.getIds();
 const doc = engine.getDocument();
-const patch = runSubgraphLayout(doc, selectedIds, 'circular', {
-  preserveCentroid: true,
+const patch = runSubgraphLayout(doc, selectedIds, {
+  algorithm: 'circular',
+  avoidOverlap: true,
 });
 
-engine.transaction('layout:subgraph-circular', apply => {
-  apply({
-    kind: 'view.setPositions',
-    viewKey: doc.activeView,
-    positions: patch,
-  });
+engine.execute('node.setPosition', {
+  positions: Object.entries(patch).map(([id, value]) => ({ id, value })),
 });
 ```
 
@@ -76,9 +70,14 @@ engine.transaction('layout:subgraph-circular', apply => {
 import { runDocumentIncrementalLayout } from '@topo/layout';
 
 const doc = engine.getDocument();
-const deltaPositions = runDocumentIncrementalLayout(doc, ['srv-new-01', 'srv-new-02'], {
+const deltaPositions = runDocumentIncrementalLayout(doc, {
+  targetIds: ['srv-new-01', 'srv-new-02'],
+  treatTargetsAsNew: true,
   stability: 0.85,
   maxDisplacement: 120,
+});
+engine.execute('node.setPosition', {
+  positions: Object.entries(deltaPositions).map(([id, value]) => ({ id, value })),
 });
 ```
 

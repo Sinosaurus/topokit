@@ -11,24 +11,20 @@ TopoKit 专门提供了旁路遥测通道 **`engine.liveMetrics`**，与文档�
 ```ts
 // 定时（如 2Hz）推送实时监控指标，不进入历史栈、不污染 TopoDocument
 const timer = window.setInterval(() => {
-  engine.liveMetrics.batchUpdate([
-    {
-      elementId: 'srv-k8s-01',
-      patch: {
+  engine.liveMetrics.patch({
+    nodes: {
+      'srv-k8s-01': {
         status: Math.random() > 0.85 ? 'degraded' : 'up',
         alarmCount: Math.random() > 0.85 ? 2 : 0,
         metrics: { cpu: Math.round(30 + Math.random() * 65) },
       },
-    },
-    {
-      elementId: 'srv-k8s-02',
-      patch: {
+      'srv-k8s-02': {
         status: 'down',
         alarmCount: 4,
         metrics: { cpu: 96 },
       },
     },
-  ]);
+  });
 }, 500);
 
 // 停止监控时清空临时遥测覆盖，立刻恢复文档原始属性
@@ -47,24 +43,21 @@ import type { FlowAnimationState } from '@topo/vue';
 
 const flowState = ref<FlowAnimationState | null>({
   active: true,
-  currentStepIndex: 1,
-  speed: 1.2,
+  currentStep: 1,
+  animated: true,
   color: '#38bdf8',
   steps: [
     {
-      id: 'step-1',
       label: '外网入口接入',
       nodeIds: ['rt-wan-01', 'fw-dmz-01'],
       edgeIds: ['e-wan-fw1'],
     },
     {
-      id: 'step-2',
       label: '核心矩阵转发',
       nodeIds: ['fw-dmz-01', 'sw-core-01'],
       edgeIds: ['e-fw1-sw1'],
     },
     {
-      id: 'step-3',
       label: '容器节点访问数据库',
       nodeIds: ['sw-core-01', 'srv-k8s-01', 'srv-db-01'],
       edgeIds: ['e-sw1-srv1', 'e-srv1-db'],
@@ -86,19 +79,18 @@ const flowState = ref<FlowAnimationState | null>({
 import { diffDocuments, createTopologyDiffPlugin } from '@topo/core';
 
 const result = diffDocuments(baselineDoc, currentDoc, {
-  compareAttrs: true,
-  comparePositions: false,
+  includeGeometry: false,
 });
 
 console.log('变更摘要:', result.summary);
 // { addedNodes, removedNodes, modifiedNodes, addedEdges, removedEdges, ... }
 
-// 将新增与修改的元素高亮显示在当前画布上
-const changedIds = new Set(
-  result.entries
-    .filter(item => item.status !== 'unchanged')
-    .map(item => item.id)
-);
+// 将新增与修改的节点/连线/分组高亮显示在当前画布上
+const changedIds = new Set([
+  ...result.nodes.filter(item => item.status !== 'unchanged').map(item => item.id),
+  ...result.edges.filter(item => item.status !== 'unchanged').map(item => item.id),
+  ...result.groups.filter(item => item.status !== 'unchanged').map(item => item.id),
+]);
 ```
 
 也可以将 `createTopologyDiffPlugin()` 注册到 `engineOptions.plugins`，通过插件命令 `diff.compare` 在工具栏或右键菜单中按需触发。

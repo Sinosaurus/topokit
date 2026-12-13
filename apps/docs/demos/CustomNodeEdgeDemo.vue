@@ -103,18 +103,20 @@ const doc: TopoDocument = {
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selected = shallowRef<readonly ElementId[]>([]);
 const anchorMode = ref<'edge' | 'center'>('edge');
+const activeRouteMode = ref<'auto-curve' | 'straight' | 'orthogonal'>('auto-curve');
 
 function switchAllEdgeMode(mode: 'auto-curve' | 'straight' | 'orthogonal') {
   const engine = engineRef.value;
   if (!engine) return;
+  activeRouteMode.value = mode;
   const curDoc = engine.getDocument();
   engine.transaction(`route:${mode}`, apply => {
     for (const edge of curDoc.graph.edges) {
       apply({
-        kind: 'view.setEdgeRoute',
-        viewKey: curDoc.activeView,
-        edgeId: edge.id,
-        route: { mode, cornerRadius: mode === 'orthogonal' ? 6 : undefined },
+        op: 'route.set',
+        view: curDoc.activeView,
+        id: edge.id,
+        value: { mode, cornerRadius: mode === 'orthogonal' ? 6 : undefined },
       });
     }
   });
@@ -124,9 +126,9 @@ function switchAllEdgeMode(mode: 'auto-curve' | 'straight' | 'orthogonal') {
 <template>
   <div class="demo-box">
     <div class="demo-bar">
-      <button class="demo-btn" @click="switchAllEdgeMode('auto-curve')">自动曲线</button>
-      <button class="demo-btn" @click="switchAllEdgeMode('straight')">直线</button>
-      <button class="demo-btn" @click="switchAllEdgeMode('orthogonal')">90° 正交折线</button>
+      <button class="demo-btn" :class="{ active: activeRouteMode === 'auto-curve' }" @click="switchAllEdgeMode('auto-curve')">自动曲线</button>
+      <button class="demo-btn" :class="{ active: activeRouteMode === 'straight' }" @click="switchAllEdgeMode('straight')">直线</button>
+      <button class="demo-btn" :class="{ active: activeRouteMode === 'orthogonal' }" @click="switchAllEdgeMode('orthogonal')">90° 正交折线</button>
       <button class="demo-btn" @click="anchorMode = anchorMode === 'edge' ? 'center' : 'edge'">
         锚点：{{ anchorMode === 'edge' ? '贴边裁剪' : '中心连接' }}
       </button>
@@ -147,6 +149,7 @@ function switchAllEdgeMode(mode: 'auto-curve' | 'straight' | 'orthogonal') {
 .demo-box { display: flex; flex-direction: column; height: 440px; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
 .demo-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px; background: #0f172a; }
 .demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; cursor: pointer; font-size: 12px; }
+.demo-btn.active { border-color: #38bdf8; background: #0284c7; }
 .demo-btn:hover { border-color: #38bdf8; }
 .demo-canvas { flex: 1; min-height: 0; }
 </style>

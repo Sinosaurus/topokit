@@ -51,7 +51,7 @@ const doc: TopoDocument = {
       pinned: {},
       edgeRoutes: {},
       layoutSpec: {
-        root: { algorithm: 'layered' },
+        root: { algorithm: 'dagre' },
         incremental: { neighborhoodHops: 1, maxDisplacement: 120, stability: 0.85, fullRelayoutRatio: 0.3, compactOnRemove: false },
       },
       layoutSeed: 42,

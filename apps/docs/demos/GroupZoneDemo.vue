@@ -21,7 +21,10 @@ function toggleAllGroups(collapse: boolean) {
   const engine = engineRef.value;
   if (!engine) return;
   for (const g of engine.getDocument().groups) {
-    engine.execute(collapse ? 'group.collapse' : 'group.expand', { groupId: g.id });
+    engine.execute('group.toggle', {
+      groupId: g.id,
+      state: collapse ? 'collapsed' : 'expanded',
+    });
   }
 }
 </script>
