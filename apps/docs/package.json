@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "vitepress": "next",
-    "vitepress-theme-nova": "github:Sinosaurus/vitepress-theme-nova#path:packages/theme",
+    "vitepress-theme-nova": "^0.1.2",
     "vue": "^3.5.0"
   }
 }

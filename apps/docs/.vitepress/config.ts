@@ -30,6 +30,7 @@ export default defineConfig<ThemeConfig>({
     config(md) {
       themeMarkdown(md, {
         demoRoot: resolve(DOCS_DIR, 'demos'),
+        mermaidNativeLabels: true
       });
     },
   },
@@ -157,6 +158,8 @@ export default defineConfig<ThemeConfig>({
             { text: '09. 微内核插件注入开发', link: '/examples/plugin-development' },
             { text: '10. 上下文右键菜单、工具栏与鹰眼', link: '/examples/context-menu-and-overlay' },
             { text: '11. 大规模千级节点与 WebGL2 / LOD', link: '/examples/large-scale-webgl' },
+            { text: '12. 自定义端口锚点与连线动态重连', link: '/examples/ports-and-reconnect' },
+            { text: '13. 外部属性检查器与双向编辑表单', link: '/examples/inspector-form' },
           ],
         },
         {
