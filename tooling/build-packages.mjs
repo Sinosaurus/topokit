@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
@@ -8,7 +8,14 @@ import { gzipSync } from 'node:zlib';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = resolve(__dirname, '..');
 
-async function loadViteBuild() {
+const VITE_CONFIG_CANDIDATES = [
+  'vite.config.ts',
+  'vite.config.mts',
+  'vite.config.js',
+  'vite.config.mjs',
+];
+
+async function loadViteApi() {
   const candidates = [
     resolve(ROOT_DIR, 'package.json'),
     resolve(ROOT_DIR, 'apps/playground/package.json'),
@@ -18,7 +25,13 @@ async function loadViteBuild() {
       const req = createRequire(pkgPath);
       const viteEntry = req.resolve('vite');
       const mod = await import(pathToFileURL(viteEntry).href);
-      if (typeof mod.build === 'function') return mod.build;
+      if (typeof mod.build === 'function' && typeof mod.loadConfigFromFile === 'function') {
+        return {
+          viteBuild: mod.build,
+          loadConfigFromFile: mod.loadConfigFromFile,
+          mergeConfig: mod.mergeConfig,
+        };
+      }
     } catch {
       // try next workspace package
     }
@@ -26,7 +39,7 @@ async function loadViteBuild() {
   throw new Error('[build-packages] Unable to resolve vite from workspace.');
 }
 
-const viteBuild = await loadViteBuild();
+const { viteBuild, loadConfigFromFile, mergeConfig } = await loadViteApi();
 const TSC_BIN = resolve(ROOT_DIR, 'node_modules/.bin/tsc');
 
 /**
@@ -53,12 +66,98 @@ const BUILT_DTS_PATHS = Object.fromEntries(
   PUBLISHABLE_PACKAGES.map(pkg => [pkg.name, [resolve(ROOT_DIR, pkg.dir, 'dist/index.d.ts')]])
 );
 
+function parseCliArgs(argv) {
+  let configPath = process.env.TOPO_VITE_CONFIG || '';
+  let mode = process.env.NODE_ENV || 'production';
+  let filter = '';
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--config' || arg === '-c') {
+      configPath = argv[++i] ?? '';
+    } else if (arg.startsWith('--config=')) {
+      configPath = arg.slice('--config='.length);
+    } else if (arg === '--mode' || arg === '-m') {
+      mode = argv[++i] ?? mode;
+    } else if (arg.startsWith('--mode=')) {
+      mode = arg.slice('--mode='.length);
+    } else if (arg === '--filter' || arg === '-f') {
+      filter = argv[++i] ?? '';
+    } else if (arg.startsWith('--filter=')) {
+      filter = arg.slice('--filter='.length);
+    }
+  }
+  return { configPath, mode, filter };
+}
+
+function findConfigFile(dir, explicitPath) {
+  if (explicitPath) {
+    const abs = resolve(ROOT_DIR, explicitPath);
+    if (!existsSync(abs)) {
+      throw new Error(`[build-packages] Specified Vite config file not found: ${abs}`);
+    }
+    return abs;
+  }
+  for (const name of VITE_CONFIG_CANDIDATES) {
+    const candidate = resolve(dir, name);
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
 function isExternalImport(id) {
   if (id.startsWith('node:')) return true;
   if (id === 'vue' || id.startsWith('vue/')) return true;
   if (id === 'yjs' || id.startsWith('yjs/')) return true;
   if (id.startsWith('@nova-cbb/topo-')) return true;
   return false;
+}
+
+function matchExternalRule(rule, id, parentId, isResolved) {
+  if (!rule) return false;
+  if (typeof rule === 'function') return Boolean(rule(id, parentId, isResolved));
+  if (typeof rule === 'string') return id === rule || id.startsWith(`${rule}/`);
+  if (rule instanceof RegExp) return rule.test(id);
+  if (Array.isArray(rule)) {
+    return rule.some(item => matchExternalRule(item, id, parentId, isResolved));
+  }
+  return false;
+}
+
+function composeExternals(baseFn, ...userExternals) {
+  const validRules = userExternals.filter(Boolean);
+  if (validRules.length === 0) return baseFn;
+  return (id, parentId, isResolved) => {
+    if (baseFn(id, parentId, isResolved)) return true;
+    return validRules.some(rule => matchExternalRule(rule, id, parentId, isResolved));
+  };
+}
+
+function stripExternal(cfg) {
+  if (!cfg?.build?.rollupOptions || !('external' in cfg.build.rollupOptions)) {
+    return { cleaned: cfg ?? {}, external: undefined };
+  }
+  const { external, ...restRollup } = cfg.build.rollupOptions;
+  return {
+    cleaned: {
+      ...cfg,
+      build: {
+        ...cfg.build,
+        rollupOptions: restRollup,
+      },
+    },
+    external,
+  };
+}
+
+async function loadUserViteConfig(configFile, mode, configRoot) {
+  if (!configFile) return null;
+  const loaded = await loadConfigFromFile(
+    { command: 'build', mode, isSsrBuild: false, isPreview: false },
+    configFile,
+    configRoot
+  );
+  return loaded?.config ?? null;
 }
 
 function collectDtsFiles(dir, out = []) {
@@ -156,13 +255,24 @@ function emitDeclarations(pkg) {
   rmSync(tmpRoot, { recursive: true, force: true });
 }
 
-async function buildJs(pkg) {
+async function buildJs(pkg, rootConfigFile, mode) {
   const pkgAbs = resolve(ROOT_DIR, pkg.dir);
   const distDir = resolve(pkgAbs, 'dist');
   const entry = resolve(pkgAbs, 'src/index.ts');
 
-  await viteBuild({
+  process.env.TOPO_BUILD_PACKAGE = pkg.name;
+
+  // 支持根路径 vite.config.ts + 可选子包级 packages/<pkg>/vite.config.ts 叠加
+  const rootUserRaw = await loadUserViteConfig(rootConfigFile, mode, ROOT_DIR);
+  const pkgConfigFile = findConfigFile(pkgAbs);
+  const pkgUserRaw = await loadUserViteConfig(pkgConfigFile, mode, pkgAbs);
+
+  const rootNorm = stripExternal(rootUserRaw);
+  const pkgNorm = stripExternal(pkgUserRaw);
+
+  const baseConfig = {
     root: pkgAbs,
+    mode,
     logLevel: 'silent',
     configFile: false,
     build: {
@@ -177,13 +287,28 @@ async function buildJs(pkg) {
         fileName: () => 'index.js',
       },
       rollupOptions: {
-        external: isExternalImport,
         output: {
           chunkFileNames: 'chunks/[name]-[hash].js',
         },
       },
     },
-  });
+  };
+
+  let merged = mergeConfig(baseConfig, rootNorm.cleaned);
+  if (pkgUserRaw) {
+    merged = mergeConfig(merged, pkgNorm.cleaned);
+  }
+
+  // 确保始终保留核心外部依赖规则，并与用户自定义的 external 组合生效
+  merged.configFile = false;
+  merged.root = pkgAbs;
+  merged.build = merged.build ?? {};
+  merged.build.rollupOptions = {
+    ...(merged.build.rollupOptions ?? {}),
+    external: composeExternals(isExternalImport, rootNorm.external, pkgNorm.external),
+  };
+
+  await viteBuild(merged);
 }
 
 function formatKb(bytes) {
@@ -192,18 +317,33 @@ function formatKb(bytes) {
 
 async function main() {
   const t0 = Date.now();
-  console.log(`Building ${PUBLISHABLE_PACKAGES.length} publishable packages...\n`);
-  console.log(
-    `${'Package'.padEnd(28)} ${'ESM JS'.padStart(12)} ${'Gzip'.padStart(12)} ${'Entry .d.ts'.padStart(12)}`
-  );
-  console.log('-'.repeat(68));
+  const { configPath, mode, filter } = parseCliArgs(process.argv.slice(2));
+  const rootConfigFile = findConfigFile(ROOT_DIR, configPath);
 
-  for (const pkg of PUBLISHABLE_PACKAGES) {
+  const targets = filter
+    ? PUBLISHABLE_PACKAGES.filter(
+        pkg => pkg.name.includes(filter) || pkg.dir.includes(filter)
+      )
+    : PUBLISHABLE_PACKAGES;
+
+  if (targets.length === 0) {
+    throw new Error(`[build-packages] No packages matched filter "${filter}".`);
+  }
+
+  const cfgLabel = rootConfigFile ? relative(ROOT_DIR, rootConfigFile) : '(built-in defaults)';
+  console.log(`Using Vite config: ${cfgLabel} (mode: ${mode})`);
+  console.log(`Building ${targets.length} publishable package(s)...\n`);
+  console.log(
+    `${'Package'.padEnd(32)} ${'ESM JS'.padStart(12)} ${'Gzip'.padStart(12)} ${'Entry .d.ts'.padStart(12)}`
+  );
+  console.log('-'.repeat(72));
+
+  for (const pkg of targets) {
     const pkgAbs = resolve(ROOT_DIR, pkg.dir);
     const distDir = resolve(pkgAbs, 'dist');
     rmSync(distDir, { recursive: true, force: true });
 
-    await buildJs(pkg);
+    await buildJs(pkg, rootConfigFile, mode);
     emitDeclarations(pkg);
 
     const jsPath = resolve(distDir, 'index.js');
@@ -213,12 +353,13 @@ async function main() {
     const dtsBytes = statSync(dtsPath).size;
 
     console.log(
-      `${pkg.name.padEnd(28)} ${formatKb(jsBuf.length).padStart(12)} ${formatKb(gzBytes).padStart(12)} ${formatKb(dtsBytes).padStart(12)}`
+      `${pkg.name.padEnd(32)} ${formatKb(jsBuf.length).padStart(12)} ${formatKb(gzBytes).padStart(12)} ${formatKb(dtsBytes).padStart(12)}`
     );
   }
 
-  console.log('-'.repeat(68));
-  console.log(`[PASS] Built ${PUBLISHABLE_PACKAGES.length} packages in ${((Date.now() - t0) / 1000).toFixed(2)}s.`);
+  delete process.env.TOPO_BUILD_PACKAGE;
+  console.log('-'.repeat(72));
+  console.log(`[PASS] Built ${targets.length} package(s) in ${((Date.now() - t0) / 1000).toFixed(2)}s.`);
 }
 
 main().catch(err => {
