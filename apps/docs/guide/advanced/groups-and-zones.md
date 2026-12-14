@@ -95,4 +95,4 @@ const securityDomainDimension: ZoneDimensionDefinition = {
 
 切回自由视图（`zoneDimension = null`）时，它们会自动恢复为完整统一的分组框。
 
-完整实战写法可参考 [示例 04：嵌套分组折叠与安全域分区泳道](/examples/group-and-zone)。
+完整实战写法可参考 [示例：嵌套分组折叠与安全域分区泳道](/examples/group-and-zone)。

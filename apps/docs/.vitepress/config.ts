@@ -133,39 +133,39 @@ export default defineConfig<ThemeConfig>({
         {
           text: '基础与样式定制',
           items: [
-            { text: '01. 最小拓扑与纯展示轻量模式', link: '/examples/basic-topology' },
-            { text: '02. 自定义设备卡片、图标与多线型路由', link: '/examples/custom-node-edge' },
-            { text: '08. 节点、分组与连线自定义样式', link: '/examples/custom-styling' },
+            { text: '最小拓扑与纯展示轻量模式', link: '/examples/basic-topology' },
+            { text: '自定义设备卡片、图标与多线型路由', link: '/examples/custom-node-edge' },
+            { text: '节点、分组与连线自定义样式', link: '/examples/custom-styling' },
           ],
         },
         {
           text: '布局与容器',
           items: [
-            { text: '03. 七大布局、框选子图重排与增量加点', link: '/examples/layout-showcase' },
-            { text: '04. 嵌套分组折叠与安全域分区泳道', link: '/examples/group-and-zone' },
+            { text: '七大布局、框选子图重排与增量加点', link: '/examples/layout-showcase' },
+            { text: '嵌套分组折叠与安全域分区泳道', link: '/examples/group-and-zone' },
           ],
         },
         {
           text: '监控与图分析',
           items: [
-            { text: '05. 实时告警遥测、链路流转与 Diff 对比', link: '/examples/monitoring-and-flow' },
-            { text: '06. N 跳邻域、K 最短路与动态图例过滤', link: '/examples/pathfinder-and-legend' },
+            { text: '实时告警遥测、链路流转与 Diff 对比', link: '/examples/monitoring-and-flow' },
+            { text: 'N 跳邻域、K 最短路与动态图例过滤', link: '/examples/pathfinder-and-legend' },
           ],
         },
         {
           text: '插件、交互与性能',
           items: [
-            { text: '09. 微内核插件注入开发', link: '/examples/plugin-development' },
-            { text: '10. 上下文右键菜单、工具栏与鹰眼', link: '/examples/context-menu-and-overlay' },
-            { text: '11. 大规模千级节点与 WebGL2 / LOD', link: '/examples/large-scale-webgl' },
-            { text: '12. 自定义端口锚点与连线动态重连', link: '/examples/ports-and-reconnect' },
-            { text: '13. 外部属性检查器与双向编辑表单', link: '/examples/inspector-form' },
+            { text: '微内核插件注入开发', link: '/examples/plugin-development' },
+            { text: '上下文右键菜单、工具栏与鹰眼', link: '/examples/context-menu-and-overlay' },
+            { text: '大规模千级节点与 WebGL2 / LOD', link: '/examples/large-scale-webgl' },
+            { text: '自定义端口锚点与连线动态重连', link: '/examples/ports-and-reconnect' },
+            { text: '外部属性检查器与双向编辑表单', link: '/examples/inspector-form' },
           ],
         },
         {
           text: '协同与导出',
           items: [
-            { text: '07. 高清分块 PNG / SVG 导出与双屏协同', link: '/examples/export-and-collab' },
+            { text: '高清分块 PNG / SVG 导出与双屏协同', link: '/examples/export-and-collab' },
           ],
         },
       ],

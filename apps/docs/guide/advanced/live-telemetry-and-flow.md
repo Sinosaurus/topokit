@@ -95,4 +95,4 @@ const changedIds = new Set([
 
 也可以将 `createTopologyDiffPlugin()` 注册到 `engineOptions.plugins`，通过插件命令 `diff.compare` 在工具栏或右键菜单中按需触发。
 
-完整实战见 [示例 05：实时告警遥测、链路流转与 Diff 对比](/examples/monitoring-and-flow)。
+完整实战见 [示例：实时告警遥测、链路流转与 Diff 对比](/examples/monitoring-and-flow)。

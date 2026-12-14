@@ -55,7 +55,7 @@ pnpm add @topo/core @topo/scene @topo/adapter-kit @topo/vue @topo/preset-itnet \
 2. 如果后端已经返回了每个节点的坐标 `views.__none__.positions`，前端无需引入 `@topo/layout`。
 3. 如需支持“导出 PNG / SVG”，在按钮点击回调中使用 `await import('@topo/export-svg')` 按需加载，避免进入首屏主包。
 
-完整代码可参考 [示例 01：最小拓扑与纯展示轻量模式](/examples/basic-topology)。
+完整代码可参考 [示例：最小拓扑与纯展示轻量模式](/examples/basic-topology)。
 
 ## 下一步
 
