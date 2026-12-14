@@ -39,80 +39,9 @@ pnpm add @topo/core @topo/scene @topo/adapter-kit @topo/vue @topo/preset-itnet \
 
 ## 第一个拓扑图
 
-下面是一个完整的 Vue 3 单文件组件示例：加载内置 IT 网络演示拓扑，开启深色运维主题、安全域分区视图，并监听选中与就绪事件。
+下面是一个可直接交互的 Vue 3 单文件组件示例：加载内置 IT 网络演示拓扑，开启深色运维主题、安全域分区视图，并监听选中与就绪事件（点击下方代码展开按钮可查看并复制完整 SFC 源码）。
 
-```vue
-<script setup lang="ts">
-import { ref, shallowRef } from 'vue';
-import type { ElementId, TopoEngineInstance } from '@topo/core';
-import { TopoView } from '@topo/vue';
-import { createItNetDemoDocument, itNetPack } from '@topo/preset-itnet';
-
-const doc = createItNetDemoDocument();
-const engineRef = shallowRef<TopoEngineInstance | null>(null);
-const selectedIds = shallowRef<readonly ElementId[]>([]);
-const theme = ref<'ops-dark' | 'light'>('ops-dark');
-const zoneDimension = ref<string | null>('securityDomain');
-
-function handleReady(engine: TopoEngineInstance) {
-  engineRef.value = engine;
-}
-</script>
-
-<template>
-  <div class="topo-stage">
-    <div class="toolbar">
-      <button @click="theme = theme === 'ops-dark' ? 'light' : 'ops-dark'">
-        切换主题（当前：{{ theme }}）
-      </button>
-      <button @click="zoneDimension = zoneDimension ? null : 'securityDomain'">
-        {{ zoneDimension ? '切回自由视图' : '按安全域分区' }}
-      </button>
-      <span>已选中：{{ selectedIds.join(', ') || '无' }}</span>
-    </div>
-
-    <div class="canvas-box">
-      <TopoView
-        :document="doc"
-        :engine-options="{ domainPacks: [itNetPack] }"
-        :theme="theme"
-        :zone-dimension="zoneDimension"
-        v-model:selection="selectedIds"
-        @ready="handleReady"
-      >
-        <template #tooltip="{ target }">
-          <div class="topo-tip">{{ target.kind }} · {{ target.id }}</div>
-        </template>
-      </TopoView>
-    </div>
-  </div>
-</template>
-
-<style scoped>
-.topo-stage {
-  display: flex;
-  flex-direction: column;
-  height: 600px;
-}
-.toolbar {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 8px 12px;
-}
-.canvas-box {
-  flex: 1;
-  min-height: 0;
-}
-.topo-tip {
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: rgba(15, 23, 42, 0.92);
-  color: #f8fafc;
-  font-size: 12px;
-}
-</style>
-```
+<demo vue="QuickStartDemo.vue" title="第一个交互拓扑图" description="点击工具栏按钮切换深浅主题与安全域分区视图；支持滚轮缩放、拖拽节点与悬停查看 Tooltip。" />
 
 ::: warning 重要：不要用深度 `ref` / `reactive` 包裹引擎实例
 `TopoEngineInstance` 内部维护高频空间索引与渲染缓存。保存引擎引用或选中集时，请始终使用 `shallowRef`（不要使用 `ref` 或 `reactive`），否则 Vue 的深度 Proxy 追踪会带来额外开销。

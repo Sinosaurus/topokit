@@ -1,0 +1,123 @@
+/* ==========================================================================
+   TopoKit 文档定制样式：商务蓝配色体系 + 宽屏阅读布局
+   ========================================================================== */
+
+:root {
+  /* 商务风蓝色主色板（浅色模式） */
+  --vp-c-brand-1: #1d4ed8;
+  --vp-c-brand-2: #2563eb;
+  --vp-c-brand-3: #1e40af;
+  --vp-c-brand-soft: rgba(29, 78, 216, 0.1);
+
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-bg: #1d4ed8;
+  --vp-button-brand-hover-border: transparent;
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-hover-bg: #2563eb;
+  --vp-button-brand-active-border: transparent;
+  --vp-button-brand-active-text: #ffffff;
+  --vp-button-brand-active-bg: #1e40af;
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #1e3a8a 15%, #1d4ed8 58%, #0284c7 100%);
+  --vp-home-hero-image-background-image: linear-gradient(
+    -45deg,
+    rgba(29, 78, 216, 0.24) 50%,
+    rgba(2, 132, 199, 0.24) 50%
+  );
+
+  /* 自定义提示块商务蓝调 */
+  --vp-custom-block-tip-border: rgba(29, 78, 216, 0.28);
+  --vp-custom-block-tip-text: #1e3a8a;
+  --vp-custom-block-tip-bg: rgba(29, 78, 216, 0.06);
+
+  /* 宽屏文档容器配置 */
+  --vp-layout-max-width: 1680px;
+  --vp-sidebar-width: 268px;
+}
+
+.dark {
+  /* 商务风蓝色主色板（深色模式） */
+  --vp-c-brand-1: #60a5fa;
+  --vp-c-brand-2: #3b82f6;
+  --vp-c-brand-3: #2563eb;
+  --vp-c-brand-soft: rgba(96, 165, 250, 0.14);
+
+  --vp-button-brand-bg: #2563eb;
+  --vp-button-brand-hover-bg: #3b82f6;
+  --vp-button-brand-active-bg: #1d4ed8;
+
+  --vp-home-hero-name-background: linear-gradient(120deg, #bfdbfe 15%, #60a5fa 58%, #38bdf8 100%);
+
+  --vp-custom-block-tip-border: rgba(96, 165, 250, 0.3);
+  --vp-custom-block-tip-text: #bfdbfe;
+  --vp-custom-block-tip-bg: rgba(37, 99, 235, 0.12);
+}
+
+/* ==========================================================================
+   宽屏文档正文区域扩展（减少长文本、API 表格与代码块折行）
+   ========================================================================== */
+
+@media (min-width: 960px) {
+  .VPDoc .container {
+    max-width: 1420px !important;
+  }
+
+  .VPDoc .content {
+    max-width: 1060px !important;
+    padding: 0 28px 128px !important;
+  }
+
+  .VPDoc.has-aside .content-container {
+    max-width: 1000px !important;
+  }
+
+  .VPDoc:not(.has-aside) .content-container {
+    max-width: 1180px !important;
+  }
+
+  .VPDoc .aside {
+    max-width: 236px;
+    padding-left: 20px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .VPDoc.has-aside .content-container {
+    max-width: 1060px !important;
+  }
+}
+
+/* 首页容器同步加宽 */
+.VPHome .VPFeatures .container,
+.VPHome .VPHero .container {
+  max-width: 1320px !important;
+}
+
+.VPHero .text {
+  max-width: 820px;
+}
+
+.VPHero .tagline {
+  max-width: 760px;
+}
+
+/* 表格铺满正文宽度，提升宽表可读性 */
+.vp-doc table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.vp-doc th,
+.vp-doc td {
+  vertical-align: top;
+}
+
+/* 顶部导航栏商务蓝激活态微调 */
+.VPNavBarMenuLink.active,
+.VPSidebarItem.is-active > .item .link > .text {
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}

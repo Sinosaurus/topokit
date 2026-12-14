@@ -24,7 +24,7 @@ export default defineConfig<ThemeConfig>({
   lastUpdated: true,
   cleanUrls: true,
   head: [
-    ['meta', { name: 'theme-color', content: '#0ea5e9' }],
+    ['meta', { name: 'theme-color', content: '#1d4ed8' }],
   ],
   markdown: {
     config(md) {

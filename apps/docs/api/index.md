@@ -4,17 +4,9 @@ TopoKit 借鉴了 AntV X6 / G6 的分层 API 设计理念，将**无头图引擎
 
 ## 引擎与组件生命周期
 
-无论是直接使用 `<TopoView>` 还是无头调用 `createTopoEngine()`，一个拓扑实例都会严格经历 **6 个生命周期阶段**：
+无论是直接使用 `<TopoView>` 还是无头调用 `createTopoEngine()`，一个拓扑实例都会严格经历 **6 个生命周期阶段**（参考 Vue 官方生命周期图示，主轴自上而下流转，右侧虚线框为对外触发的事件或钩子）：
 
-```mermaid
-flowchart LR
-  A["1. 创建与注册<br/>createTopoEngine / DomainPack"] --> B["2. 文档加载与校验<br/>engine.load(doc)"]
-  B --> C["3. 渲染器就绪<br/>WebGL2/Canvas2D + fitView<br/>触发 @ready(engine)"]
-  C --> D["4. 交互与状态变更<br/>execute / transaction / liveMetrics"]
-  D --> E["5. 扩展分析与协同<br/>Layout / Pathfinder / Collab / Export"]
-  E --> D
-  D --> F["6. 销毁与资源释放<br/>onBeforeUnmount / engine.dispose()"]
-```
+<LifecycleDiagram />
 
 ### 生命周期阶段详解
 
