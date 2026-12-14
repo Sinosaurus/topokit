@@ -1,7 +1,7 @@
 {
-  "name": "@topo/playground",
+  "name": "@nova-cbb/topo-playground",
   "private": true,
-  "version": "0.1.0",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5174 --strictPort",
@@ -9,19 +9,19 @@
     "preview": "vite preview --port 4174"
   },
   "dependencies": {
-    "@topo/adapter-kit": "workspace:*",
-    "@topo/collab-yjs": "workspace:*",
-    "@topo/core": "workspace:*",
-    "@topo/export-png": "workspace:*",
-    "@topo/export-svg": "workspace:*",
-    "@topo/layout": "workspace:*",
-    "@topo/plugin-ai-layout": "workspace:*",
-    "@topo/plugin-legend-filter": "workspace:*",
-    "@topo/plugin-minimap": "workspace:*",
-    "@topo/plugin-pathfinder": "workspace:*",
-    "@topo/preset-itnet": "workspace:*",
-    "@topo/scene": "workspace:*",
-    "@topo/vue": "workspace:*",
+    "@nova-cbb/topo-adapter-kit": "workspace:*",
+    "@nova-cbb/topo-collab-yjs": "workspace:*",
+    "@nova-cbb/topo-core": "workspace:*",
+    "@nova-cbb/topo-export-png": "workspace:*",
+    "@nova-cbb/topo-export-svg": "workspace:*",
+    "@nova-cbb/topo-layout": "workspace:*",
+    "@nova-cbb/topo-plugin-ai-layout": "workspace:*",
+    "@nova-cbb/topo-plugin-legend-filter": "workspace:*",
+    "@nova-cbb/topo-plugin-minimap": "workspace:*",
+    "@nova-cbb/topo-plugin-pathfinder": "workspace:*",
+    "@nova-cbb/topo-preset-itnet": "workspace:*",
+    "@nova-cbb/topo-scene": "workspace:*",
+    "@nova-cbb/topo-vue": "workspace:*",
     "vue": "^3.5.13"
   },
   "devDependencies": {

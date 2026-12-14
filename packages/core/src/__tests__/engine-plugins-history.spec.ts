@@ -10,7 +10,7 @@ import {
   type NodeTemplateDefinition,
   type TopoDocument,
   type TopoPluginDefinition,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 
 function makeMinimalDoc(): TopoDocument {
   return {

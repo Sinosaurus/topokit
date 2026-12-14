@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue';
-import type { ElementId, TopoEngineInstance } from '@topo/core';
-import { TopoView } from '@topo/vue';
-import { createItNetDemoDocument, itNetPack } from '@topo/preset-itnet';
+import type { ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
+import { TopoView } from '@nova-cbb/topo-vue';
+import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
 
 const doc = createItNetDemoDocument();
 const engineRef = shallowRef<TopoEngineInstance | null>(null);

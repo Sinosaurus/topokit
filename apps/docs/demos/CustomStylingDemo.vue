@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue';
-import type { ElementId, ThemeDefinition, TopoEngineInstance } from '@topo/core';
-import { TopoView } from '@topo/vue';
-import { createItNetDemoDocument, itNetPack } from '@topo/preset-itnet';
+import type { ElementId, ThemeDefinition, TopoEngineInstance } from '@nova-cbb/topo-core';
+import { TopoView } from '@nova-cbb/topo-vue';
+import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
 
 const doc = createItNetDemoDocument();
 // 预置两个声明式样式类，展示 L4 样式类分配能力

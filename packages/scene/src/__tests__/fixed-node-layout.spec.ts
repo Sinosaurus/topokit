@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { resolveScreenSpaceSeparation } from '@topo/scene';
+import { resolveScreenSpaceSeparation } from '@nova-cbb/topo-scene';
 
-describe('Fixed-Size Node Screen-Space Anti-Overlap (@topo/scene)', () => {
+describe('Fixed-Size Node Screen-Space Anti-Overlap (@nova-cbb/topo-scene)', () => {
   it('returns empty offsets when zoom >= 1 or boxes do not overlap', () => {
     const boxes = [
       { id: 'n1', cx: 0, cy: 0, width: 180, height: 76, order: 1 },

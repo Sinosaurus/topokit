@@ -6,9 +6,9 @@ import {
   type ElementId,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@topo/core';
-import { TopoView, type FlowAnimationState } from '@topo/vue';
-import { createItNetDemoDocument, itNetPack } from '@topo/preset-itnet';
+} from '@nova-cbb/topo-core';
+import { TopoView, type FlowAnimationState } from '@nova-cbb/topo-vue';
+import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
 
 const doc = createItNetDemoDocument();
 const baselineSnapshot: TopoDocument = clonePlain(doc);

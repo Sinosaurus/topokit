@@ -1,4 +1,4 @@
-import type { ElementId, Rect } from '@topo/core';
+import type { ElementId, Rect } from '@nova-cbb/topo-core';
 
 export interface SpatialItem {
   id: ElementId;

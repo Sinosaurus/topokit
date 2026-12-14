@@ -41,7 +41,7 @@ engine.theme.apply('brand-ocean');
 类似于可视化语法中的视觉通道映射，你可以把节点的 `attrs.status`、`attrs.cpu` 等字段直接映射为边框色、填充色或线宽：
 
 ```ts
-import type { EncodingRule } from '@topo/core';
+import type { EncodingRule } from '@nova-cbb/topo-core';
 
 const statusStrokeEncoding: EncodingRule = {
   id: 'node-status-stroke',
@@ -66,7 +66,7 @@ const statusStrokeEncoding: EncodingRule = {
 
 - **条件守卫 `when`**：仅当某个属性满足条件时生效。
 - **连续色阶 `sequential`**：把数值区间（如延迟 `0 ~ 200ms`、负载 `0 ~ 100%`）映射到渐变色带。
-- **自动联动动态图例**：使用 `@topo/plugin-legend-filter` 时，系统会自动读取 `doc.styles.encodings` 生成带实时计数的图例项，无需手写两份配置。
+- **自动联动动态图例**：使用 `@nova-cbb/topo-plugin-legend-filter` 时，系统会自动读取 `doc.styles.encodings` 生成带实时计数的图例项，无需手写两份配置。
 
 ## 单元素样式覆盖与自动对比度保护
 

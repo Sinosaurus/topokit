@@ -8,9 +8,9 @@ import {
   type TopoEngineInstance,
   type Vec2,
   type ViewportState,
-} from '@topo/core';
-import { TopoView, type ActiveRenderBackend, type RendererPreference } from '@topo/vue';
-import { itNetPack } from '@topo/preset-itnet';
+} from '@nova-cbb/topo-core';
+import { TopoView, type ActiveRenderBackend, type RendererPreference } from '@nova-cbb/topo-vue';
+import { itNetPack } from '@nova-cbb/topo-preset-itnet';
 
 function generateScaleDoc(nodeCount: number): TopoDocument {
   const cols = Math.ceil(Math.sqrt(nodeCount * 1.4));

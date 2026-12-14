@@ -6,7 +6,7 @@ import type {
   LayoutResult,
   TopoDocument,
   Vec2,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 import { rebaseAndApplyLayout, runDocumentLayout, runIncrementalLayout, type BatchLayoutOptions } from './index';
 
 export interface LayoutWorkerTransport {

@@ -1,4 +1,4 @@
-// FF-02: @topo/layout 统一出口（已按职责拆分为增量内核 / 批量算法 / 文档级编排）
+// FF-02: @nova-cbb/topo-layout 统一出口（已按职责拆分为增量内核 / 批量算法 / 文档级编排）
 export { createMulberry32, rebaseAndApplyLayout, runIncrementalLayout } from './incremental-core';
 export {
   runCircularLayout,

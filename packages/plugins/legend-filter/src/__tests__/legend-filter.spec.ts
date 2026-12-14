@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMinimalDocument } from '@topo/testing';
+import { createMinimalDocument } from '@nova-cbb/topo-testing';
 import {
   assertSafeRegex,
   compileNodeFilterClauses,
@@ -7,7 +7,7 @@ import {
   SafeRegexFilterExecutor,
 } from '../index';
 
-describe('@topo/plugin-legend-filter 安全编译、ReDoS 50ms 超时与 N 跳邻域保留 (V-08)', () => {
+describe('@nova-cbb/topo-plugin-legend-filter 安全编译、ReDoS 50ms 超时与 N 跳邻域保留 (V-08)', () => {
   it('assertSafeRegex 拦截嵌套量词与超长正则，放行安全正则', () => {
     expect(() => assertSafeRegex('(a+)+')).toThrow('E_SEMANTIC');
     expect(() => assertSafeRegex('([a-z]*)*')).toThrow('E_SEMANTIC');

@@ -1,4 +1,4 @@
-import { TOPO_PROTOCOL_VERSION, VIEW_KEY_NONE, clonePlain } from '@topo/core';
+import { TOPO_PROTOCOL_VERSION, VIEW_KEY_NONE, clonePlain } from '@nova-cbb/topo-core';
 import type {
   AtomicOp,
   AttrValue,
@@ -26,7 +26,7 @@ import type {
   ViewState,
   ZoneDimensionDefinition,
   ZoneFrameState,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 import { compareHlc } from './hlc';
 
 /**

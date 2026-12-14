@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hitTest } from '@topo/scene';
-import type { PickableSceneSnapshot } from '@topo/scene';
+import { hitTest } from '@nova-cbb/topo-scene';
+import type { PickableSceneSnapshot } from '@nova-cbb/topo-scene';
 
 describe('Hit-Testing Priority & Precision (INV-HIT-01~03 / T-HIT-01,02,03,05)', () => {
   it('T-HIT-01: returns higher zIndex node when two nodes overlap', () => {
@@ -90,7 +90,7 @@ describe('Hit-Testing Priority & Precision (INV-HIT-01~03 / T-HIT-01,02,03,05)',
 });
 
 
-import { HybridSpatialIndex } from '@topo/scene';
+import { HybridSpatialIndex } from '@nova-cbb/topo-scene';
 
 describe('P1-6: T-HIT-04 HybridSpatialIndex 10k Incremental Tombstone & Group/Zone Picking', () => {
   it('T-HIT-04: 10,000-node index moves 50 nodes with tombstones, misses old coords and hits new coords', () => {

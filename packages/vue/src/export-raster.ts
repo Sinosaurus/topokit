@@ -1,6 +1,6 @@
-import type { I18nProvider, Rect, TelemetryCollector, TopoDocument, TopoEngineInstance, ZoneInstance } from '@topo/core';
-import type { PickableEdge, PickableNode } from '@topo/scene';
-import type { TiledPngExportResult } from '@topo/export-png';
+import type { I18nProvider, Rect, TelemetryCollector, TopoDocument, TopoEngineInstance, ZoneInstance } from '@nova-cbb/topo-core';
+import type { PickableEdge, PickableNode } from '@nova-cbb/topo-scene';
+import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
 import type { DrawSceneOptions, ExportFullGraphPngOptions } from './types';
 
 export interface RasterExportDeps {
@@ -70,7 +70,7 @@ export async function exportTopologyFullGraphPng(
 ): Promise<TiledPngExportResult | null> {
   const engine = deps.getEngine();
   if (!engine) return null;
-  const { exportTiledTopologyToPng } = await import('@topo/export-png');
+  const { exportTiledTopologyToPng } = await import('@nova-cbb/topo-export-png');
   const t0 = performance.now();
   const doc = engine.getDocument();
   const { positions, zones } = deps.computeEffectivePositions(doc, false);

@@ -1,4 +1,4 @@
-import { createI18nProvider, type BuiltinLocaleId } from '@topo/core';
+import { createI18nProvider, type BuiltinLocaleId } from '@nova-cbb/topo-core';
 
 export const PLAYGROUND_ZH_MESSAGES: Record<string, string> = {
   'search.placeholder': '搜索设备名 / IP / 分组...',

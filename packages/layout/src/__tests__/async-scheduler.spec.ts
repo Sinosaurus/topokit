@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, VIEW_KEY_NONE, type ChangeSet, type LayoutRequest } from '@topo/core';
-import { createMinimalDocument } from '@topo/testing';
+import { createTopoEngine, VIEW_KEY_NONE, type ChangeSet, type LayoutRequest } from '@nova-cbb/topo-core';
+import { createMinimalDocument } from '@nova-cbb/topo-testing';
 import { AsyncLayoutScheduler } from '../scheduler';
 import { runIncrementalLayout } from '../index';
 

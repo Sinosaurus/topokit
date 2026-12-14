@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
-import type { TopoEngineInstance } from '@topo/core';
+import type { TopoEngineInstance } from '@nova-cbb/topo-core';
 import {
   InMemoryCollabHub,
   YjsCollabAdapter,
   attachCollabToEngine,
-} from '@topo/collab-yjs';
-import { TopoView } from '@topo/vue';
-import { createItNetDemoDocument, itNetPack } from '@topo/preset-itnet';
+} from '@nova-cbb/topo-collab-yjs';
+import { TopoView } from '@nova-cbb/topo-vue';
+import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
 
 const leftTopoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const leftEngine = shallowRef<TopoEngineInstance | null>(null);
@@ -52,7 +52,7 @@ async function onRightReady(engine: TopoEngineInstance) {
 async function handleExportSvg() {
   const engine = leftEngine.value;
   if (!engine) return;
-  const { exportDocumentToSvg } = await import('@topo/export-svg');
+  const { exportDocumentToSvg } = await import('@nova-cbb/topo-export-svg');
   const svg = exportDocumentToSvg(engine.getDocument(), engine.theme.getCurrent(), {
     padding: 48,
     collapsedGroups: engine.groups.getCollapsedIds(),

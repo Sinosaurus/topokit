@@ -9,15 +9,15 @@ import {
   type ElementId,
   type PresenceState,
   type TopoEngineInstance,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 import {
   InMemoryCollabHub,
   YjsCollabAdapter,
   attachCollabToEngine,
   type CollabRole,
-} from '@topo/collab-yjs';
-import { createItNetDemoDocument, itNetPack } from '@topo/preset-itnet';
-import { TopoView, type RendererPreference } from '@topo/vue';
+} from '@nova-cbb/topo-collab-yjs';
+import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import { TopoView, type RendererPreference } from '@nova-cbb/topo-vue';
 
 interface TopoViewExposed {
   fitView?: () => void;
@@ -493,7 +493,7 @@ onBeforeUnmount(() => {
     <header class="collab-bar">
       <div class="collab-title">
         <span class="pulse-dot"></span>
-        <strong>@topo/collab-yjs 双画布多人协同演示</strong>
+        <strong>@nova-cbb/topo-collab-yjs 双画布多人协同演示</strong>
         <span class="converge-pill" :class="isConverged ? 'ok' : 'diff'">
           {{ isConverged ? 'CRDT 状态逐位一致 ✓' : '离线分叉中（重连后自动收敛）' }}
         </span>

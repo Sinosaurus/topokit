@@ -1,5 +1,5 @@
 import { inject, type ShallowRef } from 'vue';
-import type { ThemeDefinition, TopoEngineInstance } from '@topo/core';
+import type { ThemeDefinition, TopoEngineInstance } from '@nova-cbb/topo-core';
 import { TOPO_CTX_KEY, type TopoProvidedContext } from './types';
 
 export function useTopoContext(): TopoProvidedContext {

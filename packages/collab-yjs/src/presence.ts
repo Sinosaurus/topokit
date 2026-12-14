@@ -1,4 +1,4 @@
-import { clonePlain } from '@topo/core';
+import { clonePlain } from '@nova-cbb/topo-core';
 import type {
   ClientId,
   Disposable,
@@ -6,7 +6,7 @@ import type {
   PresenceChannel,
   PresenceState,
   ViewKey,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 
 export const DEFAULT_PRESENCE_THROTTLE_MS = 50;
 export const DEFAULT_LEASE_TTL_MS = 5000;

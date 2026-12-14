@@ -1,7 +1,7 @@
 {
-  "name": "@topo/poc-r1",
+  "name": "@nova-cbb/topo-poc-r1",
   "private": true,
-  "version": "0.1.0",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173 --strictPort",

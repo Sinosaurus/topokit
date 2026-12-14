@@ -4,7 +4,7 @@ import type {
   ThemeDefinition,
   TopoDocument,
   TopoEngineInstance,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 
 export interface AdapterPropsSnapshot {
   document?: TopoDocument;

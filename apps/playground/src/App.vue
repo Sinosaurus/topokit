@@ -7,10 +7,10 @@ import {
   type TelemetrySnapshot,
   type TopoEngineInstance,
   type ViewportState,
-} from '@topo/core';
-import { createPathfinderPlugin } from '@topo/plugin-pathfinder';
-import { createLegendFilterPlugin } from '@topo/plugin-legend-filter';
-import { createItNetDemoDocument, itNetPack } from '@topo/preset-itnet';
+} from '@nova-cbb/topo-core';
+import { createPathfinderPlugin } from '@nova-cbb/topo-plugin-pathfinder';
+import { createLegendFilterPlugin } from '@nova-cbb/topo-plugin-legend-filter';
+import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
 import {
   DEFAULT_LOD_THRESHOLDS,
   normalizeLodThresholds,
@@ -21,7 +21,7 @@ import {
   type LodThresholdConfig,
   type RendererPreference,
   type WheelMode,
-} from '@topo/vue';
+} from '@nova-cbb/topo-vue';
 import ContextMenu from './ContextMenu.vue';
 import UiIcon from './UiIcon.vue';
 import HelpAndBenchModals from './components/HelpAndBenchModals.vue';

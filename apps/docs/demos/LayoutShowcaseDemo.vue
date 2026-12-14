@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue';
-import type { ElementId, TopoEngineInstance, Vec2 } from '@topo/core';
+import type { ElementId, TopoEngineInstance, Vec2 } from '@nova-cbb/topo-core';
 import {
   runDocumentIncrementalLayout,
   runDocumentLayout,
   runSubgraphLayout,
-} from '@topo/layout';
-import { TopoView } from '@topo/vue';
-import { createItNetDemoDocument, itNetPack } from '@topo/preset-itnet';
+} from '@nova-cbb/topo-layout';
+import { TopoView } from '@nova-cbb/topo-vue';
+import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const engineRef = shallowRef<TopoEngineInstance | null>(null);

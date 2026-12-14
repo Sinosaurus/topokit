@@ -8,9 +8,9 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type TopoPluginDefinition,
-} from '@topo/core';
-import { TopoView } from '@topo/vue';
-import { itNetPack } from '@topo/preset-itnet';
+} from '@nova-cbb/topo-core';
+import { TopoView } from '@nova-cbb/topo-vue';
+import { itNetPack } from '@nova-cbb/topo-preset-itnet';
 
 const NODE_W = 164;
 const NODE_H = 64;

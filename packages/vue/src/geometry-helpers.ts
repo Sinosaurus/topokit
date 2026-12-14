@@ -1,5 +1,5 @@
-import type { ElementId, Point, Rect, TopoDocument, TopoEngineInstance } from '@topo/core';
-import type { HitHandle, RgbaFloat } from '@topo/scene';
+import type { ElementId, Point, Rect, TopoDocument, TopoEngineInstance } from '@nova-cbb/topo-core';
+import type { HitHandle, RgbaFloat } from '@nova-cbb/topo-scene';
 
 export const DETACH_MARGIN = 4;
 export const C2D_AFFINE_CACHE_MIN_NODES = 150;

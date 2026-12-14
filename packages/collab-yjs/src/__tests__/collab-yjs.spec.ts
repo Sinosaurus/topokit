@@ -6,7 +6,7 @@ import {
   serializeDocumentCanonical,
   type IntegrityIssue,
   type TopoDocument,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 import {
   CrdtTopoDoc,
   InMemoryCollabHub,
@@ -93,7 +93,7 @@ function makeBaseDoc(attrsPolicy: 'collab' | 'external' = 'collab'): TopoDocumen
   };
 }
 
-describe('@topo/collab-yjs', () => {
+describe('@nova-cbb/topo-collab-yjs', () => {
   it('HLC 时钟保持严格全序与单调推进', () => {
     let t = 1000;
     const clockA = createHlcClock('client-a', () => t);

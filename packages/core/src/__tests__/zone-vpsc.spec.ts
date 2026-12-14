@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { computeZoneProjection, resolveZoneOverlapsVpsc } from '@topo/core';
-import type { ZoneDimensionDefinition, ZoneInstance } from '@topo/core';
-import { createMinimalDocument } from '@topo/testing';
+import { computeZoneProjection, resolveZoneOverlapsVpsc } from '@nova-cbb/topo-core';
+import type { ZoneDimensionDefinition, ZoneInstance } from '@nova-cbb/topo-core';
+import { createMinimalDocument } from '@nova-cbb/topo-testing';
 
 function makeZone(id: string, x: number, y: number, w: number, h: number, locked = false): ZoneInstance {
   return {

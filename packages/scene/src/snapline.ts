@@ -1,4 +1,4 @@
-import type { Point, Rect } from '@topo/core';
+import type { Point, Rect } from '@nova-cbb/topo-core';
 
 export interface SnapGuide {
   kind: 'align-x' | 'align-y' | 'spacing-x' | 'spacing-y';

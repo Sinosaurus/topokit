@@ -13,7 +13,7 @@ import {
   type ResolvedElementStyle,
   type ResolvedTheme,
   type TokenName,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 
 export type RgbaFloat = readonly [number, number, number, number];
 

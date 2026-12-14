@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
-import type { BuiltinLocaleId, ElementId } from '@topo/core';
+import type { BuiltinLocaleId, ElementId } from '@nova-cbb/topo-core';
 import { createPlaygroundI18n } from './i18n';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
 

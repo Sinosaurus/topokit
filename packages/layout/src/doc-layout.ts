@@ -1,5 +1,5 @@
-// FF-02: @topo/layout 对 @topo/core 只允许 import type
-import type { Attrs, ElementId, LayoutRequest, Point, TopoDocument, Vec2 } from '@topo/core';
+// FF-02: @nova-cbb/topo-layout 对 @nova-cbb/topo-core 只允许 import type
+import type { Attrs, ElementId, LayoutRequest, Point, TopoDocument, Vec2 } from '@nova-cbb/topo-core';
 import { runIncrementalLayout } from './incremental-core';
 import {
   runCircularLayout,

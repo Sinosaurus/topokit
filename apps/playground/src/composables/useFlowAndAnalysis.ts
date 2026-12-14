@@ -6,17 +6,17 @@ import type {
   TopoDocument,
   TopoEngineInstance,
   TopologyDiffResult,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 import {
   computeNHopNeighborhood,
   findKShortestPaths,
   planAutoPeekExpand,
   searchTopologyElements,
   type SearchHit,
-} from '@topo/plugin-pathfinder';
-import { buildDynamicLegend, evaluateTopologyFilter } from '@topo/plugin-legend-filter';
-import { getItNetEdgeTypeLabel, getItNetLegendLabels, getItNetStatusLabel } from '@topo/preset-itnet';
-import type { FlowAnimationState, FlowAnimationStep } from '@topo/vue';
+} from '@nova-cbb/topo-plugin-pathfinder';
+import { buildDynamicLegend, evaluateTopologyFilter } from '@nova-cbb/topo-plugin-legend-filter';
+import { getItNetEdgeTypeLabel, getItNetLegendLabels, getItNetStatusLabel } from '@nova-cbb/topo-preset-itnet';
+import type { FlowAnimationState, FlowAnimationStep } from '@nova-cbb/topo-vue';
 import type { TopoViewExposed } from '../types';
 
 const LEGEND_TOKEN_SWATCH: Record<string, string> = {

@@ -13,19 +13,19 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@topo/core": ["packages/core/src/index.ts"],
-      "@topo/scene": ["packages/scene/src/index.ts"],
-      "@topo/layout": ["packages/layout/src/index.ts"],
-      "@topo/testing": ["packages/testing/src/index.ts"],
-      "@topo/adapter-kit": ["packages/adapter-kit/src/index.ts"],
-      "@topo/preset-itnet": ["packages/presets/itnet/src/index.ts"],
-      "@topo/export-svg": ["packages/export-svg/src/index.ts"],
-      "@topo/export-png": ["packages/export-png/src/index.ts"],
-      "@topo/plugin-pathfinder": ["packages/plugins/pathfinder/src/index.ts"],
-      "@topo/plugin-legend-filter": ["packages/plugins/legend-filter/src/index.ts"],
-      "@topo/plugin-minimap": ["packages/plugins/minimap/src/index.ts"],
-      "@topo/plugin-ai-layout": ["packages/plugins/ai-layout/src/index.ts"],
-      "@topo/collab-yjs": ["packages/collab-yjs/src/index.ts"]
+      "@nova-cbb/topo-core": ["packages/core/src/index.ts"],
+      "@nova-cbb/topo-scene": ["packages/scene/src/index.ts"],
+      "@nova-cbb/topo-layout": ["packages/layout/src/index.ts"],
+      "@nova-cbb/topo-testing": ["packages/testing/src/index.ts"],
+      "@nova-cbb/topo-adapter-kit": ["packages/adapter-kit/src/index.ts"],
+      "@nova-cbb/topo-preset-itnet": ["packages/presets/itnet/src/index.ts"],
+      "@nova-cbb/topo-export-svg": ["packages/export-svg/src/index.ts"],
+      "@nova-cbb/topo-export-png": ["packages/export-png/src/index.ts"],
+      "@nova-cbb/topo-plugin-pathfinder": ["packages/plugins/pathfinder/src/index.ts"],
+      "@nova-cbb/topo-plugin-legend-filter": ["packages/plugins/legend-filter/src/index.ts"],
+      "@nova-cbb/topo-plugin-minimap": ["packages/plugins/minimap/src/index.ts"],
+      "@nova-cbb/topo-plugin-ai-layout": ["packages/plugins/ai-layout/src/index.ts"],
+      "@nova-cbb/topo-collab-yjs": ["packages/collab-yjs/src/index.ts"]
     }
   },
   "include": [

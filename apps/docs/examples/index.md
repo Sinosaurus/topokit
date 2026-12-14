@@ -29,7 +29,7 @@
 | 示例 | 覆盖能力 | 推荐人群 |
 | :--- | :--- | :--- |
 | [微内核插件注入开发](/examples/plugin-development) | `TopoPluginDefinition` 6 大扩展点（图标、模板、自定义绘制层、命令、校验器、右键菜单） | 需要封装团队内部拓扑插件与规范校验的研发 |
-| [上下文右键菜单、悬浮工具栏与鹰眼缩略图](/examples/context-menu-and-overlay) | `@contextmenu` 上下文敏感菜单、`#overlay` 自定义 HUD 工具栏、`@topo/plugin-minimap` 鹰眼导航 | 构建完整交互式拓扑编辑器的前端团队 |
+| [上下文右键菜单、悬浮工具栏与鹰眼缩略图](/examples/context-menu-and-overlay) | `@contextmenu` 上下文敏感菜单、`#overlay` 自定义 HUD 工具栏、`@nova-cbb/topo-plugin-minimap` 鹰眼导航 | 构建完整交互式拓扑编辑器的前端团队 |
 | [大规模千级节点与 WebGL2 / LOD 性能体验](/examples/large-scale-webgl) | 500~5,000 节点生成、`webgl2 / canvas2d` 双后端热切换、4 档语义 LOD 自动降级 | 大型资产全景图、云网络监控大屏研发 |
 | [自定义端口锚点与连线动态重连](/examples/ports-and-reconnect) | `NodeRecord.ports`、`sourceAnchor/targetAnchor`、`edge.reconnect` 主备倒换与端口绘制层 | 网络设备端口接线图、工作流多端口编排 |
 | [外部属性检查器与双向编辑表单](/examples/inspector-form) | `v-model:selection` 联动表单、`allowMerge` 连续输入合并撤销、`serialize()` 实时快照 | 需要左侧画布 + 右侧属性面板的企业级编辑器 |

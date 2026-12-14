@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import type { BuiltinLocaleId, TelemetrySnapshot } from '@topo/core';
-import type { RendererPreference } from '@topo/vue';
+import type { BuiltinLocaleId, TelemetrySnapshot } from '@nova-cbb/topo-core';
+import type { RendererPreference } from '@nova-cbb/topo-vue';
 import type { E2ECheckRow, StressBenchRow } from '../e2e-suite';
 
 const props = defineProps<{

@@ -5,8 +5,8 @@ import {
   planDropIntoGroup,
   stepGroupZoomState,
   VIEW_KEY_NONE,
-} from '@topo/core';
-import type { EngineStateReadonly, GroupRecord } from '@topo/core';
+} from '@nova-cbb/topo-core';
+import type { EngineStateReadonly, GroupRecord } from '@nova-cbb/topo-core';
 
 function makeGroup(id: string, parentId: string | null): GroupRecord {
   return {
@@ -132,8 +132,8 @@ describe('Group Forest, Zoom Hysteresis & Drop-Into-Group (INV-GROUP-01~04)', ()
 });
 
 
-import { projectVisibleGraph } from '@topo/core';
-import { createMinimalDocument } from '@topo/testing';
+import { projectVisibleGraph } from '@nova-cbb/topo-core';
+import { createMinimalDocument } from '@nova-cbb/topo-testing';
 
 describe('P0-3 & P1-7: Figure-8 Shared Cycles & Cross-Zone Group Fragments', () => {
   it('breaks figure-8 shared double cycles cleanly without infinite loop', () => {

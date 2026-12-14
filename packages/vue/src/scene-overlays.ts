@@ -6,13 +6,13 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type ZoneInstance,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 import {
   parseCssColorToRgbaFloat,
   type RgbaFloat,
   type SemanticLodLevel,
   type SnapGuide,
-} from '@topo/scene';
+} from '@nova-cbb/topo-scene';
 import { drawRoundRectPath, type resolveFlowPalette } from './canvas-primitives';
 import type { PickSnapshotResult } from './scene-builder';
 import type {

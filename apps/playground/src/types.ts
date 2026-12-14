@@ -1,6 +1,6 @@
-import type { ElementId, LayoutAlgorithmName, TelemetrySnapshot, ZoneInstance } from '@topo/core';
-import type { TiledPngExportResult } from '@topo/export-png';
-import type { ActiveRenderBackend, RendererPreference } from '@topo/vue';
+import type { ElementId, LayoutAlgorithmName, TelemetrySnapshot, ZoneInstance } from '@nova-cbb/topo-core';
+import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
+import type { ActiveRenderBackend, RendererPreference } from '@nova-cbb/topo-vue';
 
 export type UiEdgeStyle = 'auto-curve' | 'straight' | 'orthogonal' | 'sharp-polyline';
 export type ToolbarMenuId = 'layout' | 'edit' | 'analyze' | 'export' | 'settings';

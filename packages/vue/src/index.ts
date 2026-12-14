@@ -15,8 +15,8 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type ViewportState,
-} from '@topo/core';
-import type { TiledPngExportResult } from '@topo/export-png';
+} from '@nova-cbb/topo-core';
+import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
 import {
   normalizeLodThresholds,
   resolveNodeTemplateSize,
@@ -24,8 +24,8 @@ import {
   type EdgeAnchorMode,
   type LodThresholdConfig,
   type RgbaFloat,
-} from '@topo/scene';
-import { FrameworkAdapterBridge } from '@topo/adapter-kit';
+} from '@nova-cbb/topo-scene';
+import { FrameworkAdapterBridge } from '@nova-cbb/topo-adapter-kit';
 import {
   defineComponent,
   h,
@@ -776,4 +776,4 @@ export {
   resolveSemanticLodLevel,
   type LodThresholdConfig,
   type SemanticLodLevel,
-} from '@topo/scene';
+} from '@nova-cbb/topo-scene';

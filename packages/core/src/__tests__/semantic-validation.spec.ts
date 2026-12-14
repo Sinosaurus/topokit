@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { validateDocumentSemantic } from '@topo/core';
-import { createMinimalDocument } from '@topo/testing';
+import { validateDocumentSemantic } from '@nova-cbb/topo-core';
+import { createMinimalDocument } from '@nova-cbb/topo-testing';
 
 describe('Document Semantic Validation (V-01 ~ V-12)', () => {
   it('V-01: rejects duplicate IDs across nodes, edges, and groups namespace', () => {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine } from '@topo/core';
-import { createItNetDemoDocument, itNetPack } from '@topo/preset-itnet';
-import { escapeXml, exportDocumentToSvg } from '@topo/export-svg';
+import { createTopoEngine } from '@nova-cbb/topo-core';
+import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import { escapeXml, exportDocumentToSvg } from '@nova-cbb/topo-export-svg';
 
-describe('@topo/preset-itnet + @topo/export-svg integration & XSS safety', () => {
+describe('@nova-cbb/topo-preset-itnet + @nova-cbb/topo-export-svg integration & XSS safety', () => {
   it('loads itNetPack and demo document cleanly, renders parallel Bezier curves, and escapes XSS payloads', () => {
     const engine = createTopoEngine({ domainPacks: [itNetPack] });
     const doc = createItNetDemoDocument();

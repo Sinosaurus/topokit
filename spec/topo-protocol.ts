@@ -979,7 +979,7 @@ export interface CollabUndoManager {
   stopCapturing(): void;
 }
 
-/** Core 只依赖此接口；@topo/collab-yjs 提供实现 */
+/** Core 只依赖此接口；@nova-cbb/topo-collab-yjs 提供实现 */
 export interface CollabAdapter extends Disposable {
   readonly clientId: ClientId;
   readonly status: CollabStatus;

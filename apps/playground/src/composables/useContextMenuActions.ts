@@ -9,8 +9,8 @@ import type {
   Point,
   StyleValue,
   TopoEngineInstance,
-} from '@topo/core';
-import { runSubgraphLayout } from '@topo/layout';
+} from '@nova-cbb/topo-core';
+import { runSubgraphLayout } from '@nova-cbb/topo-layout';
 import type { ContextMenuActionPayload, ContextMenuState, TopoViewExposed, UiEdgeStyle } from '../types';
 
 export interface ContextMenuActionsDeps {

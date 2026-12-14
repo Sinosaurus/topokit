@@ -4,10 +4,10 @@ import {
   findKShortestPaths,
   planAutoPeekExpand,
   searchTopologyElements,
-} from '@topo/plugin-pathfinder';
-import { createItNetDemoDocument } from '@topo/preset-itnet';
+} from '@nova-cbb/topo-plugin-pathfinder';
+import { createItNetDemoDocument } from '@nova-cbb/topo-preset-itnet';
 
-describe('@topo/plugin-pathfinder (N-Hop, Yen K-Shortest Paths, Auto-Peek Search)', () => {
+describe('@nova-cbb/topo-plugin-pathfinder (N-Hop, Yen K-Shortest Paths, Auto-Peek Search)', () => {
   it('extracts N-hop neighborhoods and finds distinct Yen K-shortest loopless paths', () => {
     const doc = createItNetDemoDocument();
 

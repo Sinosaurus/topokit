@@ -7,7 +7,7 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type ZoneInstance,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 import {
   projectWorldToNodeAnchor,
   resolveBendWorldPoint,
@@ -20,7 +20,7 @@ import {
   type PickableEdge,
   type PickableGroup,
   type PickableNode,
-} from '@topo/scene';
+} from '@nova-cbb/topo-scene';
 import {
   buildResizeHandles,
   collectGroupDescendantNodes,

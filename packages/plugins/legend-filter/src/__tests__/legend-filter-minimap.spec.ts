@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildDynamicLegend, evaluateTopologyFilter } from '@topo/plugin-legend-filter';
-import { computeMinimapProjection, minimapPointToCamera } from '@topo/plugin-minimap';
-import { createItNetDemoDocument } from '@topo/preset-itnet';
+import { buildDynamicLegend, evaluateTopologyFilter } from '@nova-cbb/topo-plugin-legend-filter';
+import { computeMinimapProjection, minimapPointToCamera } from '@nova-cbb/topo-plugin-minimap';
+import { createItNetDemoDocument } from '@nova-cbb/topo-preset-itnet';
 
-describe('@topo/plugin-legend-filter & @topo/plugin-minimap', () => {
+describe('@nova-cbb/topo-plugin-legend-filter & @nova-cbb/topo-plugin-minimap', () => {
   it('aggregates live legend counts and dims filtered node categories & incident edges', () => {
     const doc = createItNetDemoDocument();
     const legend = buildDynamicLegend(doc);

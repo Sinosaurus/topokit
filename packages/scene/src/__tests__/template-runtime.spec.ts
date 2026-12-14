@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, type NodeTemplateDefinition, type EdgeTemplateDefinition } from '@topo/core';
+import { createTopoEngine, type NodeTemplateDefinition, type EdgeTemplateDefinition } from '@nova-cbb/topo-core';
 import {
   evaluateEdgeTemplate,
   evaluateNodeTemplate,
   resolveTemplateBox,
-} from '@topo/scene';
+} from '@nova-cbb/topo-scene';
 
 const SAMPLE_NODE_TEMPLATE: NodeTemplateDefinition = {
   type: 'metric-card',
@@ -70,7 +70,7 @@ const SAMPLE_EDGE_TEMPLATE: EdgeTemplateDefinition = {
   arrow: { target: 'vee', size: 8 },
 };
 
-describe('Declarative Node & Edge Template Runtime (@topo/scene)', () => {
+describe('Declarative Node & Edge Template Runtime (@nova-cbb/topo-scene)', () => {
   it('resolves percentage and negative inset BoxSpec coordinates accurately', () => {
     const full = resolveTemplateBox({ x: 0, y: 0, w: '100%', h: '100%' }, 100, 200, 164, 64);
     expect(full).toEqual({ x: 100, y: 200, width: 164, height: 64 });

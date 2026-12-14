@@ -1,4 +1,4 @@
-import type { Rect } from '@topo/core';
+import type { Rect } from '@nova-cbb/topo-core';
 
 export const MAX_PNG_DIMENSION = 32767;
 export const DEFAULT_MAX_TOTAL_PIXELS = 64 * 1024 * 1024; // 64 MP 默认安全预算

@@ -1,4 +1,4 @@
-import type { ElementId, Point, Rect } from '@topo/core';
+import type { ElementId, Point, Rect } from '@nova-cbb/topo-core';
 
 export interface MinimapInput {
   minimapWidth: number;

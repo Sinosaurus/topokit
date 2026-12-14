@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createMulberry32, rebaseAndApplyLayout } from '@topo/layout';
-import type { ChangeSet, EngineStateReadonly, LayoutRequest, LayoutResult } from '@topo/core';
-import { VIEW_KEY_NONE } from '@topo/core';
+import { createMulberry32, rebaseAndApplyLayout } from '@nova-cbb/topo-layout';
+import type { ChangeSet, EngineStateReadonly, LayoutRequest, LayoutResult } from '@nova-cbb/topo-core';
+import { VIEW_KEY_NONE } from '@nova-cbb/topo-core';
 
 describe('Layout Determinism & Async Rebase (INV-LAYOUT-03 / T-LAYOUT-02)', () => {
   it('INV-LAYOUT-03: Mulberry32 produces bit-identical sequences for identical seeds', () => {
@@ -100,7 +100,7 @@ describe('Layout Determinism & Async Rebase (INV-LAYOUT-03 / T-LAYOUT-02)', () =
 });
 
 
-import { runIncrementalLayout } from '@topo/layout';
+import { runIncrementalLayout } from '@nova-cbb/topo-layout';
 
 describe('P1-8: T-LAYOUT-01 Incremental Anchored Layout with Non-Overlapping Placement', () => {
   it('T-LAYOUT-01: places 5 new connected nodes near neighbors with 0 overlap, 0 hard-pin move, and 0 far-node move', () => {

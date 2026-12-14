@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, type TopoEngineInstance, type TopoPluginDefinition } from '@topo/core';
+import { createTopoEngine, type TopoEngineInstance, type TopoPluginDefinition } from '@nova-cbb/topo-core';
 
-describe('Enterprise Plugin Microkernel (@topo/core)', () => {
+describe('Enterprise Plugin Microkernel (@nova-cbb/topo-core)', () => {
   it('binds engine into PluginSetupContext and supports icons, commands, renderLayers, contextMenu, layouts, validators', () => {
     let seenEngineId = '';
     const samplePlugin: TopoPluginDefinition<void, { tag: string }> = {

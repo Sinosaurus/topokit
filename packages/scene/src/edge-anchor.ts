@@ -1,4 +1,4 @@
-import type { Point, Size } from '@topo/core';
+import type { Point, Size } from '@nova-cbb/topo-core';
 
 export type AnchorShape = 'rect' | 'round-rect' | 'circle' | 'diamond' | 'hexagon';
 export type EdgeAnchorMode = 'edge' | 'center';

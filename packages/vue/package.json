@@ -1,6 +1,6 @@
 {
-  "name": "@topo/vue",
-  "version": "0.1.0",
+  "name": "@nova-cbb/topo-vue",
+  "version": "3.0.0",
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -19,10 +19,10 @@
     "access": "public"
   },
   "dependencies": {
-    "@topo/adapter-kit": "workspace:*",
-    "@topo/core": "workspace:*",
-    "@topo/export-png": "workspace:*",
-    "@topo/scene": "workspace:*"
+    "@nova-cbb/topo-adapter-kit": "workspace:*",
+    "@nova-cbb/topo-core": "workspace:*",
+    "@nova-cbb/topo-export-png": "workspace:*",
+    "@nova-cbb/topo-scene": "workspace:*"
   },
   "peerDependencies": {
     "vue": "^3.3.0"

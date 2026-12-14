@@ -1,7 +1,7 @@
 import type { Ref, ShallowRef } from 'vue';
-import type { ElementId, TelemetryCollector, TopoEngineInstance } from '@topo/core';
-import { rgbaTupleToCss, type RgbaFloat } from '@topo/scene';
-import { GpuContextManager, type ManagedGpuInstance } from '@topo/adapter-kit';
+import type { ElementId, TelemetryCollector, TopoEngineInstance } from '@nova-cbb/topo-core';
+import { rgbaTupleToCss, type RgbaFloat } from '@nova-cbb/topo-scene';
+import { GpuContextManager, type ManagedGpuInstance } from '@nova-cbb/topo-adapter-kit';
 import type {
   TopoWebGL2Renderer,
   WebGL2EdgeInstance,

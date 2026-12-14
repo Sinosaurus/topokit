@@ -1,22 +1,22 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue';
-import type { ElementId, TopoEngineInstance } from '@topo/core';
+import type { ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
 import {
   computeNHopNeighborhood,
   findKShortestPaths,
   type ShortestPathEntry,
-} from '@topo/plugin-pathfinder';
+} from '@nova-cbb/topo-plugin-pathfinder';
 import {
   buildDynamicLegend,
   evaluateTopologyFilter,
   type DynamicLegendItem,
-} from '@topo/plugin-legend-filter';
-import { TopoView } from '@topo/vue';
+} from '@nova-cbb/topo-plugin-legend-filter';
+import { TopoView } from '@nova-cbb/topo-vue';
 import {
   createItNetDemoDocument,
   getItNetLegendLabels,
   itNetPack,
-} from '@topo/preset-itnet';
+} from '@nova-cbb/topo-preset-itnet';
 
 const doc = createItNetDemoDocument();
 const engineRef = shallowRef<TopoEngineInstance | null>(null);

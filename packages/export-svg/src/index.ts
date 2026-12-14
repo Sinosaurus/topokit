@@ -3,13 +3,13 @@ import {
   resolveElementStyle,
   type ResolvedTheme,
   type TopoDocument,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 import {
   buildOrthogonalSvgPath,
   resolveBendWorldPoint,
   routeOrthogonalEdge,
   routeParallelEdges,
-} from '@topo/scene';
+} from '@nova-cbb/topo-scene';
 
 /**
  * 阶段 3 §6.3 / 阶段 4 §2.2.2：严格 XML 实体转义与控制字符剥离（防存储型 SVG XSS）

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine } from '@topo/core';
-import { FrameworkAdapterBridge, GpuContextManager, type ManagedGpuInstance } from '@topo/adapter-kit';
-import { createItNetDemoDocument, itNetPack } from '@topo/preset-itnet';
+import { createTopoEngine } from '@nova-cbb/topo-core';
+import { FrameworkAdapterBridge, GpuContextManager, type ManagedGpuInstance } from '@nova-cbb/topo-adapter-kit';
+import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
 
 describe('FrameworkAdapterBridge prop diffing & selection anti-loop', () => {
   it('syncs document, theme, zoneDimension, readonly, and prevents v-model:selection echo loops', () => {

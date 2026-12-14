@@ -1,6 +1,6 @@
-# `@topo/vue` 组件与 Composables
+# `@nova-cbb/topo-vue` 组件与 Composables
 
-`@topo/vue` 提供核心画布组件 `<TopoView>` 以及 7 个用于内部插槽或子组件的响应式 Composable 函数。本页参照 AntV X6 / G6 的 API 参考格式，完整列出每个属性、事件、插槽、实例方法与 Composable 的签名与用法。
+`@nova-cbb/topo-vue` 提供核心画布组件 `<TopoView>` 以及 7 个用于内部插槽或子组件的响应式 Composable 函数。本页参照 AntV X6 / G6 的 API 参考格式，完整列出每个属性、事件、插槽、实例方法与 Composable 的签名与用法。
 
 ## `<TopoView>` Props
 
@@ -209,7 +209,7 @@ captureRgbaSnapshot(): { width: number; height: number; rgba: Uint8Array } | nul
 
 ### `exportFullGraphPng(opts?)`
 
-使用 `@topo/export-png` 的水平条带 + 列切片流式编码器导出整张拓扑图的高清 PNG 二进制数据（不限当前视口，不会 OOM）。
+使用 `@nova-cbb/topo-export-png` 的水平条带 + 列切片流式编码器导出整张拓扑图的高清 PNG 二进制数据（不限当前视口，不会 OOM）。
 
 ```ts
 exportFullGraphPng(opts?: ExportFullGraphPngOptions): Promise<TiledPngExportResult | null>
@@ -306,7 +306,7 @@ function useTopoBackend(): ShallowRef<'webgl2' | 'canvas2d'>
 ```vue
 <!-- 在 #overlay 插槽内的自定义工具栏组件中 -->
 <script setup lang="ts">
-import { useTopoHistory, useTopoViewport, useTopoTheme } from '@topo/vue';
+import { useTopoHistory, useTopoViewport, useTopoTheme } from '@nova-cbb/topo-vue';
 
 const { canUndo, canRedo, undo, redo } = useTopoHistory();
 const { zoom, fitView } = useTopoViewport();

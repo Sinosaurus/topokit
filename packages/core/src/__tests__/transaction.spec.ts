@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { createTransactionEngine, VIEW_KEY_NONE } from '@topo/core';
-import { createMinimalDocument } from '@topo/testing';
+import { createTransactionEngine, VIEW_KEY_NONE } from '@nova-cbb/topo-core';
+import { createMinimalDocument } from '@nova-cbb/topo-testing';
 
 describe('Core Transaction & Undo Invariants (INV-TX-01 / PBT-TX)', () => {
   it('INV-TX-01: transaction rolls back all ops atomically when callback throws', () => {
@@ -140,7 +140,7 @@ describe('P0-1: All 27 AtomicOps, Savepoints & 10k O(1) Transaction Budget', () 
         op: 'legend.set',
         value: { sections: [], interaction: 'highlight', position: 'bottom-right' },
       });
-      apply({ op: 'extension.set', plugin: '@topo/plugin-minimap', value: { visible: true } });
+      apply({ op: 'extension.set', plugin: '@nova-cbb/topo-plugin-minimap', value: { visible: true } });
     });
 
     const mutated = engine.snapshot();
@@ -148,7 +148,7 @@ describe('P0-1: All 27 AtomicOps, Savepoints & 10k O(1) Transaction Budget', () 
     expect(mutated.views[VIEW_KEY_NONE]?.edgeRoutes?.['e-1']?.curvature).toBe(0.4);
     expect(mutated.zoneDimensions).toHaveLength(1);
     expect(mutated.styles.classes).toHaveLength(1);
-    expect(mutated.extensions?.['@topo/plugin-minimap']).toEqual({ visible: true });
+    expect(mutated.extensions?.['@nova-cbb/topo-plugin-minimap']).toEqual({ visible: true });
 
     engine.invert(changeSet);
     const restored = engine.snapshot();

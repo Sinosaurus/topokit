@@ -7,7 +7,7 @@ import {
   type Rect,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 import {
   evaluateEdgeTemplate,
   evaluateNodeTemplate,
@@ -17,7 +17,7 @@ import {
   type EdgeAnchorMode,
   type LodThresholdConfig,
   type SnapGuide,
-} from '@topo/scene';
+} from '@nova-cbb/topo-scene';
 import {
   drawArrowHead,
   drawRoundRectPath,

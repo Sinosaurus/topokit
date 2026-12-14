@@ -8,7 +8,7 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type ZoneInstance,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 import {
   evaluateNodeTemplate,
   parseCssColorToRgbaFloat,
@@ -20,7 +20,7 @@ import {
   type PickableNode,
   type RgbaFloat,
   type SnapGuide,
-} from '@topo/scene';
+} from '@nova-cbb/topo-scene';
 import {
   TRANSPARENT_RGBA,
   withAlpha,

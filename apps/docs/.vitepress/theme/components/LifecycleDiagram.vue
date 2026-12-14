@@ -45,7 +45,7 @@ const stages: LifecycleStage[] = [
     step: '05',
     title: '扩展布局、分析与协同导出',
     subtitle: '按需驱动批量/增量布局、路径分析、CRDT 远端合并与流式导出',
-    entries: ['@topo/layout / pathfinder', '@topo/collab-yjs / export-*'],
+    entries: ['@nova-cbb/topo-layout / pathfinder', '@nova-cbb/topo-collab-yjs / export-*'],
     hooks: ['layout:progress', 'layout:done', 'collab:status', 'presence:change'],
     tone: 'ext',
   },

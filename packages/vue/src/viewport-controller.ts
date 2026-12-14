@@ -8,7 +8,7 @@ import type {
   TopoDocument,
   TopoEngineInstance,
   ZoneInstance,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 import {
   hitTest,
   HybridSpatialIndex,
@@ -19,7 +19,7 @@ import {
   type PickableNode,
   type SemanticLodLevel,
   type SpatialItem,
-} from '@topo/scene';
+} from '@nova-cbb/topo-scene';
 import { collectGroupDescendantNodes, pointInsideRect } from './geometry-helpers';
 import { computeGroupWorldWidthsForEngine, type PickSnapshotResult } from './scene-builder';
 import type { InteractionMutableState } from './types';

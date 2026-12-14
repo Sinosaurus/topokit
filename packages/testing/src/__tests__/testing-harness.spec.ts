@@ -4,9 +4,9 @@ import {
   FakeClock,
   generateSyntheticTopology,
   RecordingRenderBackend,
-} from '@topo/testing';
+} from '@nova-cbb/topo-testing';
 
-describe('@topo/testing Infrastructure Harness (GREEN Baseline)', () => {
+describe('@nova-cbb/topo-testing Infrastructure Harness (GREEN Baseline)', () => {
   it('FakeClock advances deterministically', () => {
     const clock = new FakeClock(1000);
     expect(clock.now()).toBe(1000);

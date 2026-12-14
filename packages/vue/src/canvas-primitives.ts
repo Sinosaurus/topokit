@@ -1,4 +1,4 @@
-import type { Rect, ResolvedTheme, TopoEngineInstance } from '@topo/core';
+import type { Rect, ResolvedTheme, TopoEngineInstance } from '@nova-cbb/topo-core';
 
 export interface FlowOverlayPalette {
   /** 流式激活主色 */

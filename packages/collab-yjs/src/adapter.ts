@@ -1,4 +1,4 @@
-import { VIEW_KEY_NONE, clonePlain, normalizeGroupForest } from '@topo/core';
+import { VIEW_KEY_NONE, clonePlain, normalizeGroupForest } from '@nova-cbb/topo-core';
 import type {
   AppliedOp,
   AtomicOp,
@@ -15,7 +15,7 @@ import type {
   PresenceState,
   TopoDocument,
   TopoEngineInstance,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 import { CrdtTopoDoc, diffDocumentsToAtomicOps, type CrdtUpdate } from './crdt-doc';
 import { createHlcClock, type HlcClock } from './hlc';
 import { createPresenceChannel, type CollabPresenceChannel } from './presence';
@@ -376,7 +376,7 @@ function hasExternalAttrsMutation(ops: readonly AtomicOp[]): boolean {
 }
 
 /**
- * `@topo/collab-yjs` 核心协同适配器，严格实现 `CollabAdapter` 协议：
+ * `@nova-cbb/topo-collab-yjs` 核心协同适配器，严格实现 `CollabAdapter` 协议：
  * - INV-COLLAB-01：扁平 CRDT LWW-Map + HLC 强最终一致收敛（含离线队列与乱序同步）
  * - INV-COLLAB-02：draggingPreview / cursor 经由节流 PresenceChannel 广播，零文档污染
  * - INV-COLLAB-03：Per-Client Local CollabUndoManager，仅撤销本客户端提交的操作

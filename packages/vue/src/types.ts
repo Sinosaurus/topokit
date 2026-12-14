@@ -1,6 +1,6 @@
 import type { InjectionKey, ShallowRef } from 'vue';
-import type { ElementId, Point, Rect, TopoEngineInstance } from '@topo/core';
-import type { OrthogonalRouteResult } from '@topo/scene';
+import type { ElementId, Point, Rect, TopoEngineInstance } from '@nova-cbb/topo-core';
+import type { OrthogonalRouteResult } from '@nova-cbb/topo-scene';
 
 export type RendererPreference = 'auto' | 'webgl2' | 'canvas2d';
 export type ActiveRenderBackend = 'webgl2' | 'canvas2d';
@@ -141,7 +141,7 @@ export interface InteractionMutableState {
   draggingEndpoint: DraggingEndpointState | null;
   resizingState: ResizingState | null;
   brushRect: Rect | null;
-  activeSnapGuides: import('@topo/scene').SnapGuide[];
+  activeSnapGuides: import('@nova-cbb/topo-scene').SnapGuide[];
   dragStaticValid: boolean;
   dragDynamicNodeSet: Set<ElementId> | null;
   dragIncidentEdgeIds: Set<ElementId> | null;

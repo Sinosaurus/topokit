@@ -1,7 +1,7 @@
 {
   "name": "topokit-monorepo",
   "private": true,
-  "version": "0.1.0",
+  "version": "3.0.0",
   "type": "module",
   "engines": {
     "node": ">=20.0.0",
@@ -27,13 +27,13 @@
     "bench:sla": "vitest run packages/testing/src/__tests__/perf-sla.spec.ts",
     "test:e2e:headless": "vitest run packages/testing/src/__tests__/ci-gate.spec.ts packages/testing/src/__tests__/perf-sla.spec.ts",
     "ci:gate": "pnpm run protocol:validate && pnpm run check:deps && pnpm run check:domain-leak && pnpm run check:size && pnpm run typecheck && pnpm run typecheck:dom && pnpm run build:packages && pnpm run check:publish && pnpm run playground:build && pnpm run test",
-    "poc:r1": "pnpm --filter @topo/poc-r1 dev",
-    "poc:r1:build": "pnpm --filter @topo/poc-r1 build",
-    "playground": "pnpm --filter @topo/playground dev",
-    "playground:build": "pnpm --filter @topo/playground build",
-    "docs:dev": "pnpm --filter @topo/docs dev",
-    "docs:build": "pnpm --filter @topo/docs build",
-    "docs:preview": "pnpm --filter @topo/docs preview"
+    "poc:r1": "pnpm --filter @nova-cbb/topo-poc-r1 dev",
+    "poc:r1:build": "pnpm --filter @nova-cbb/topo-poc-r1 build",
+    "playground": "pnpm --filter @nova-cbb/topo-playground dev",
+    "playground:build": "pnpm --filter @nova-cbb/topo-playground build",
+    "docs:dev": "pnpm --filter @nova-cbb/topo-docs dev",
+    "docs:build": "pnpm --filter @nova-cbb/topo-docs build",
+    "docs:preview": "pnpm --filter @nova-cbb/topo-docs preview"
   },
   "devDependencies": {
     "ajv": "^8.17.1",

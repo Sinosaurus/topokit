@@ -6,9 +6,9 @@ import {
   type TelemetrySnapshot,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@topo/core';
-import type { TiledPngExportResult } from '@topo/export-png';
-import type { ActiveRenderBackend, RendererPreference } from '@topo/vue';
+} from '@nova-cbb/topo-core';
+import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
+import type { ActiveRenderBackend, RendererPreference } from '@nova-cbb/topo-vue';
 
 export interface E2EBridgeBindings {
   getEngine: () => TopoEngineInstance | null;

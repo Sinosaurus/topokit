@@ -1,4 +1,4 @@
-import type { RgbaFloat } from '@topo/scene';
+import type { RgbaFloat } from '@nova-cbb/topo-scene';
 
 export interface WebGL2Camera {
   tx: number;

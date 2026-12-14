@@ -19,8 +19,8 @@ const layers: ArchLayer[] = [
     title: '应用与框架层',
     subtitle: '面向业务应用的响应式组件封装与画布生命周期桥接',
     packages: [
-      { name: '@topo/vue', desc: '<TopoView> 组件 + 7 个 useTopo* Composables' },
-      { name: '@topo/adapter-kit', desc: 'Props 浅比较桥接 / 受控选区 / GL 配额管理' },
+      { name: '@nova-cbb/topo-vue', desc: '<TopoView> 组件 + 7 个 useTopo* Composables' },
+      { name: '@nova-cbb/topo-adapter-kit', desc: 'Props 浅比较桥接 / 受控选区 / GL 配额管理' },
     ],
     traits: ['Vue 3 渲染层', '浏览器 DOM'],
     tone: 'app',
@@ -30,9 +30,9 @@ const layers: ArchLayer[] = [
     title: '生态与领域层',
     subtitle: '垂直领域开箱预设、图分析插件、多人协同与高清导出能力',
     packages: [
-      { name: '@topo/preset-itnet', desc: 'IT 网络设备卡片、矢量图标与安全域分区预设' },
-      { name: '@topo/plugin-*', desc: 'pathfinder / legend-filter / minimap / ai-layout' },
-      { name: '@topo/collab-yjs & export-*', desc: 'Yjs CRDT 实时协同 / SVG & 分块 PNG 导出' },
+      { name: '@nova-cbb/topo-preset-itnet', desc: 'IT 网络设备卡片、矢量图标与安全域分区预设' },
+      { name: '@nova-cbb/topo-plugin-*', desc: 'pathfinder / legend-filter / minimap / ai-layout' },
+      { name: '@nova-cbb/topo-collab-yjs & export-*', desc: 'Yjs CRDT 实时协同 / SVG & 分块 PNG 导出' },
     ],
     traits: ['按需引入', '零冗余拆包'],
     tone: 'eco',
@@ -42,8 +42,8 @@ const layers: ArchLayer[] = [
     title: '几何与布局层',
     subtitle: '纯 TypeScript 空间计算、混合 BVH 索引、多线型路由与确定性布局',
     packages: [
-      { name: '@topo/scene', desc: 'BVH 空间拾取 / 4 线型路由 / 语义 LOD / 对齐吸附' },
-      { name: '@topo/layout', desc: '7 种批量布局 / 框选子图重排 / 增量锚定与 Rebase' },
+      { name: '@nova-cbb/topo-scene', desc: 'BVH 空间拾取 / 4 线型路由 / 语义 LOD / 对齐吸附' },
+      { name: '@nova-cbb/topo-layout', desc: '7 种批量布局 / 框选子图重排 / 增量锚定与 Rebase' },
     ],
     traits: ['零 DOM 依赖', '支持 Web Worker'],
     tone: 'geo',
@@ -53,7 +53,7 @@ const layers: ArchLayer[] = [
     title: '微内核与协议层',
     subtitle: '业务无关的文档协议、原子事务引擎、高频遥测旁路与插件宿主',
     packages: [
-      { name: '@topo/core', desc: '27 种原子事务 / 撤销栈 / 样式编码 / 主题 / LiveMetrics / PluginHost' },
+      { name: '@nova-cbb/topo-core', desc: '27 种原子事务 / 撤销栈 / 样式编码 / 主题 / LiveMetrics / PluginHost' },
     ],
     traits: ['零 DOM 依赖', 'Node / Worker 通用'],
     tone: 'core',

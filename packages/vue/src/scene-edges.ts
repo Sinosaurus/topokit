@@ -6,7 +6,7 @@ import {
   type HitTarget,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 import {
   evaluateEdgeTemplate,
   parseCssColorToRgbaFloat,
@@ -14,7 +14,7 @@ import {
   type EvaluatedEdgeVisual,
   type RgbaFloat,
   type SemanticLodLevel,
-} from '@topo/scene';
+} from '@nova-cbb/topo-scene';
 import { withAlpha } from './geometry-helpers';
 import {
   drawArrowHead,

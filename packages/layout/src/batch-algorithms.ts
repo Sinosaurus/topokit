@@ -1,5 +1,5 @@
-// FF-02: @topo/layout 对 @topo/core 只允许 import type
-import type { ElementId, LayoutAlgorithmName, Point, Vec2 } from '@topo/core';
+// FF-02: @nova-cbb/topo-layout 对 @nova-cbb/topo-core 只允许 import type
+import type { ElementId, LayoutAlgorithmName, Point, Vec2 } from '@nova-cbb/topo-core';
 import { createMulberry32 } from './incremental-core';
 
 export interface SimpleLayoutEdge {

@@ -8,7 +8,7 @@ TopoKit 针对中大型拓扑（1,000 ~ 10,000+ 节点与边）做了多层渲�
 
 - **WebGL2 实例化后端**：将背景分区框、节点卡片底形与批量连线打包为 GPU Instanced Buffers 一次绘制，大幅降低万级图元时的 CPU DrawCall 开销；文本标签与高精度矢量图标叠加在顶层按需绘制。
 - **Canvas2D 后端**：当运行环境不支持 WebGL2、或浏览器触发 `webglcontextlost` 且超过配额时，无缝回退到 Canvas2D 并触发 `@backend-change` 事件通知上层，用户完全无感知。
-- **单页多实例 GPU 上下文配额保护**：`@topo/adapter-kit` 会统一管理同页面多个 `<TopoView>` 实例的 WebGL 上下文数量，避免超出浏览器上限导致白屏。
+- **单页多实例 GPU 上下文配额保护**：`@nova-cbb/topo-adapter-kit` 会统一管理同页面多个 `<TopoView>` 实例的 WebGL 上下文数量，避免超出浏览器上限导致白屏。
 
 你可以显式指定渲染模式：
 

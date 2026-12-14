@@ -31,22 +31,22 @@ const TSC_BIN = resolve(ROOT_DIR, 'node_modules/.bin/tsc');
 
 /**
  * 严格按拓扑依赖顺序构建全部可发布子包。
- * @topo/testing 为内部测试与压测基座（private: true），不纳入对外发包列表。
+ * @nova-cbb/topo-testing 为内部测试与压测基座（private: true），不纳入对外发包列表。
  */
 export const PUBLISHABLE_PACKAGES = [
-  { name: '@topo/core', dir: 'packages/core', dom: false, hasSpecImport: true },
-  { name: '@topo/layout', dir: 'packages/layout', dom: false },
-  { name: '@topo/scene', dir: 'packages/scene', dom: false },
-  { name: '@topo/adapter-kit', dir: 'packages/adapter-kit', dom: false },
-  { name: '@topo/export-png', dir: 'packages/export-png', dom: false },
-  { name: '@topo/export-svg', dir: 'packages/export-svg', dom: false },
-  { name: '@topo/preset-itnet', dir: 'packages/presets/itnet', dom: false },
-  { name: '@topo/plugin-pathfinder', dir: 'packages/plugins/pathfinder', dom: false },
-  { name: '@topo/plugin-legend-filter', dir: 'packages/plugins/legend-filter', dom: false },
-  { name: '@topo/plugin-minimap', dir: 'packages/plugins/minimap', dom: false },
-  { name: '@topo/plugin-ai-layout', dir: 'packages/plugins/ai-layout', dom: false },
-  { name: '@topo/collab-yjs', dir: 'packages/collab-yjs', dom: false },
-  { name: '@topo/vue', dir: 'packages/vue', dom: true },
+  { name: '@nova-cbb/topo-core', dir: 'packages/core', dom: false, hasSpecImport: true },
+  { name: '@nova-cbb/topo-layout', dir: 'packages/layout', dom: false },
+  { name: '@nova-cbb/topo-scene', dir: 'packages/scene', dom: false },
+  { name: '@nova-cbb/topo-adapter-kit', dir: 'packages/adapter-kit', dom: false },
+  { name: '@nova-cbb/topo-export-png', dir: 'packages/export-png', dom: false },
+  { name: '@nova-cbb/topo-export-svg', dir: 'packages/export-svg', dom: false },
+  { name: '@nova-cbb/topo-preset-itnet', dir: 'packages/presets/itnet', dom: false },
+  { name: '@nova-cbb/topo-plugin-pathfinder', dir: 'packages/plugins/pathfinder', dom: false },
+  { name: '@nova-cbb/topo-plugin-legend-filter', dir: 'packages/plugins/legend-filter', dom: false },
+  { name: '@nova-cbb/topo-plugin-minimap', dir: 'packages/plugins/minimap', dom: false },
+  { name: '@nova-cbb/topo-plugin-ai-layout', dir: 'packages/plugins/ai-layout', dom: false },
+  { name: '@nova-cbb/topo-collab-yjs', dir: 'packages/collab-yjs', dom: false },
+  { name: '@nova-cbb/topo-vue', dir: 'packages/vue', dom: true },
 ];
 
 const BUILT_DTS_PATHS = Object.fromEntries(
@@ -57,7 +57,7 @@ function isExternalImport(id) {
   if (id.startsWith('node:')) return true;
   if (id === 'vue' || id.startsWith('vue/')) return true;
   if (id === 'yjs' || id.startsWith('yjs/')) return true;
-  if (id.startsWith('@topo/')) return true;
+  if (id.startsWith('@nova-cbb/topo-')) return true;
   return false;
 }
 

@@ -10,7 +10,7 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type ZoneInstance,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 import {
   projectWorldToNodeAnchor,
   resolveNodeTemplateSize,
@@ -18,7 +18,7 @@ import {
   worldToBendRelative,
   type EdgeAnchorMode,
   type HybridSpatialIndex,
-} from '@topo/scene';
+} from '@nova-cbb/topo-scene';
 import {
   canDetachFromActiveZone,
   collectGroupDescendantNodes,

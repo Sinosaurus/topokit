@@ -5,7 +5,7 @@ import type {
   ElementId,
   ParallelEdgeSlot,
   Point,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 
 export interface RoutedParallelEdge extends ParallelEdgeSlot {
   /** 二次贝塞尔控制点世界坐标（已做 2x 弓高校准） */

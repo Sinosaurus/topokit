@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { resolveBendWorldPoint, routeParallelEdges } from '@topo/scene';
-import type { EdgeRecord } from '@topo/core';
+import { resolveBendWorldPoint, routeParallelEdges } from '@nova-cbb/topo-scene';
+import type { EdgeRecord } from '@nova-cbb/topo-core';
 
 describe('Parallel Edge Routing & Bend Relative Coordinates (T-EDGE-01~03 / PBT-EDGE)', () => {
   it('T-EDGE-01: separates bidirectional parallel edges symmetrically with calibrated 2x control point offset', () => {

@@ -1,4 +1,4 @@
-import type { Attrs, ElementId, NodeRecord, TopoDocument, TopoEngineInstance, TopoPluginDefinition } from '@topo/core';
+import type { Attrs, ElementId, NodeRecord, TopoDocument, TopoEngineInstance, TopoPluginDefinition } from '@nova-cbb/topo-core';
 
 export interface DynamicLegendItem {
   readonly key: string;
@@ -470,7 +470,7 @@ export interface LegendFilterPluginApi {
 /** 标准微内核插件封装：向 PluginHost 注册动态图例与筛选命令 */
 export function createLegendFilterPlugin(): TopoPluginDefinition<void, LegendFilterPluginApi> {
   return {
-    name: '@topo/plugin-legend-filter',
+    name: '@nova-cbb/topo-plugin-legend-filter',
     version: '1.0.0',
     setup(ctx) {
       ctx.commands.register<BuildDynamicLegendOptions | undefined, DynamicLegendItem[]>({

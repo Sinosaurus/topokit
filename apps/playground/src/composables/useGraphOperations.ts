@@ -5,9 +5,9 @@ import type {
   LayoutAlgorithmName,
   TelemetrySnapshot,
   TopoEngineInstance,
-} from '@topo/core';
-import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } from '@topo/layout';
-import { createTopologyAnonymizer, executeAiLayoutPlan, validatePrivateLlmEndpoint } from '@topo/plugin-ai-layout';
+} from '@nova-cbb/topo-core';
+import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } from '@nova-cbb/topo-layout';
+import { createTopologyAnonymizer, executeAiLayoutPlan, validatePrivateLlmEndpoint } from '@nova-cbb/topo-plugin-ai-layout';
 import { LAYOUT_OPTIONS, type TopoViewExposed, type UiEdgeStyle } from '../types';
 
 export interface GraphOperationsDeps {
@@ -386,7 +386,7 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
   async function handleExportSvg() {
     const eng = engineInstance.value;
     if (!eng) return;
-    const { exportDocumentToSvg } = await import('@topo/export-svg');
+    const { exportDocumentToSvg } = await import('@nova-cbb/topo-export-svg');
     const svg = exportDocumentToSvg(eng.getDocument(), eng.theme.getCurrent(), {
       collapsedGroups: eng.groups.getCollapsedIds(),
       watermark: 'TopoKit Safe Vector Export',

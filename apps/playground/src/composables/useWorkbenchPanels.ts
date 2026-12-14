@@ -4,9 +4,9 @@ import {
   type ElementId,
   type TopoEngineInstance,
   type TopoPluginDefinition,
-} from '@topo/core';
-import { computeMinimapProjection, minimapPointToCamera } from '@topo/plugin-minimap';
-import { getItNetEdgeTypeLabel, getItNetStatusLabel } from '@topo/preset-itnet';
+} from '@nova-cbb/topo-core';
+import { computeMinimapProjection, minimapPointToCamera } from '@nova-cbb/topo-plugin-minimap';
+import { getItNetEdgeTypeLabel, getItNetStatusLabel } from '@nova-cbb/topo-preset-itnet';
 import type { CommandPaletteItem, TopoViewExposed } from '../types';
 
 export const MINIMAP_W = 200;

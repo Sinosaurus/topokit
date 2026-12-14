@@ -8,8 +8,8 @@ import {
   type ElementId,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@topo/core';
-import { runDocumentLayout } from '@topo/layout';
+} from '@nova-cbb/topo-core';
+import { runDocumentLayout } from '@nova-cbb/topo-layout';
 
 export interface PrivateLlmSecurityPolicy {
   /** 默认必须为 false：严禁将内网拓扑数据发往公网商业大模型 API */

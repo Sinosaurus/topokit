@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, type AiLayoutPlan } from '@topo/core';
+import { createTopoEngine, type AiLayoutPlan } from '@nova-cbb/topo-core';
 import {
   createTopologyAnonymizer,
   executeAiLayoutPlan,
   validateAiLayoutPlan,
   validatePrivateLlmEndpoint,
-} from '@topo/plugin-ai-layout';
-import { createItNetDemoDocument, itNetPack } from '@topo/preset-itnet';
+} from '@nova-cbb/topo-plugin-ai-layout';
+import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
 
-describe('@topo/plugin-ai-layout intranet security guard, anonymizer & DSL executor', () => {
+describe('@nova-cbb/topo-plugin-ai-layout intranet security guard, anonymizer & DSL executor', () => {
   it('blocks external commercial LLM endpoints by default and allows intranet / whitelisted hosts', () => {
     expect(() =>
       validatePrivateLlmEndpoint('https://api.openai.com/v1/chat/completions')

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GestureArbiter, solveSnap, type PointerInput } from '@topo/scene';
+import { GestureArbiter, solveSnap, type PointerInput } from '@nova-cbb/topo-scene';
 
 function makePointer(
   x: number,

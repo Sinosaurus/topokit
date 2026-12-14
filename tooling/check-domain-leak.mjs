@@ -45,7 +45,7 @@ for (const pkg of ['core', 'scene', 'layout']) {
     for (const pattern of BANNED_DOMAIN_TERMS) {
       const m = stripped.match(pattern);
       if (m) {
-        violations.push(`[FF-03] ${rel}: domain-specific term "${m[0]}" leaked into @topo/${pkg}`);
+        violations.push(`[FF-03] ${rel}: domain-specific term "${m[0]}" leaked into @nova-cbb/topo-${pkg}`);
       }
     }
   }

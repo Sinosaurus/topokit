@@ -4,7 +4,7 @@ import type {
   HitTargetKind,
   Point,
   Rect,
-} from '@topo/core';
+} from '@nova-cbb/topo-core';
 
 export interface HitHandle {
   kind: Extract<HitTargetKind, 'overlay-handle' | 'edge-bend' | 'edge-endpoint' | 'resize-handle'>;

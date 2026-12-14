@@ -1,6 +1,6 @@
-# `@topo/core` 引擎、事务命令与事件
+# `@nova-cbb/topo-core` 引擎、事务命令与事件
 
-`@topo/core` 是 TopoKit 的无头图引擎微内核，零 DOM 依赖。你可以直接通过 `<TopoView @ready="engine => ..." />` 获取实例，也可以在 Web Worker 或 Node.js 环境中调用 `createTopoEngine()` 独立运行。
+`@nova-cbb/topo-core` 是 TopoKit 的无头图引擎微内核，零 DOM 依赖。你可以直接通过 `<TopoView @ready="engine => ..." />` 获取实例，也可以在 Web Worker 或 Node.js 环境中调用 `createTopoEngine()` 独立运行。
 
 ## 创建引擎：`createTopoEngine(options?)`
 
@@ -19,8 +19,8 @@ function createTopoEngine(options?: CreateEngineOptions): TopoEngineInstance
 | `now` | `() => number` | `Date.now` | 自定义时钟函数（常用于确定性单测） |
 
 ```ts
-import { createTopoEngine } from '@topo/core';
-import { itNetPack, createItNetDemoDocument } from '@topo/preset-itnet';
+import { createTopoEngine } from '@nova-cbb/topo-core';
+import { itNetPack, createItNetDemoDocument } from '@nova-cbb/topo-preset-itnet';
 
 const engine = createTopoEngine({
   theme: 'ops-dark',
@@ -147,7 +147,7 @@ engine.execute('node.move', { ids: ['sw-core-01', 'sw-core-02'], delta: { x: 40,
 
 #### `'node.setPosition'`
 
-批量设置节点的绝对世界坐标（常用于应用 `@topo/layout` 布局结果）。
+批量设置节点的绝对世界坐标（常用于应用 `@nova-cbb/topo-layout` 布局结果）。
 
 ```ts
 // Payload: { view?: string; positions: readonly { id: ElementId; value: [number, number] }[] }
@@ -464,7 +464,7 @@ export interface TopoPluginDefinition<TOptions = unknown, TApi = unknown> {
 
 ## 拓扑 Diff：`diffDocuments()`
 
-`@topo/core` 内置纯函数版本对比工具与插件封装：
+`@nova-cbb/topo-core` 内置纯函数版本对比工具与插件封装：
 
 ```ts
 function diffDocuments(

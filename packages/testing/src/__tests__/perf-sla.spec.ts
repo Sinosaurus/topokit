@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, VIEW_KEY_NONE } from '@topo/core';
+import { createTopoEngine, VIEW_KEY_NONE } from '@nova-cbb/topo-core';
 import {
   evaluateNodeTemplate,
   FALLBACK_NODE_TEMPLATE,
   HybridSpatialIndex,
-} from '@topo/scene';
-import { exportTiledTopologyToPng } from '@topo/export-png';
+} from '@nova-cbb/topo-scene';
+import { exportTiledTopologyToPng } from '@nova-cbb/topo-export-png';
 import { createSeededRandom, generateSyntheticTopology } from '../index';
 
 function nowMs(): number {

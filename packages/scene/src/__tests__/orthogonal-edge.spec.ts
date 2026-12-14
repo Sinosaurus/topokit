@@ -4,7 +4,7 @@ import {
   hitTest,
   routeOrthogonalEdge,
   type PickableSceneSnapshot,
-} from '@topo/scene';
+} from '@nova-cbb/topo-scene';
 
 function assertAllSegmentsOrthogonal(pts: Float32Array): void {
   expect(pts.length).toBeGreaterThanOrEqual(8);

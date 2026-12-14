@@ -1,6 +1,6 @@
 {
-  "name": "@topo/collab-yjs",
-  "version": "0.1.0",
+  "name": "@nova-cbb/topo-collab-yjs",
+  "version": "3.0.0",
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -19,6 +19,6 @@
     "access": "public"
   },
   "dependencies": {
-    "@topo/core": "workspace:*"
+    "@nova-cbb/topo-core": "workspace:*"
   }
 }

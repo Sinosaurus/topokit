@@ -1,4 +1,4 @@
-import type { Attrs, EdgeRecord, ElementId, TopoDocument, TopoEngineInstance, TopoPluginDefinition } from '@topo/core';
+import type { Attrs, EdgeRecord, ElementId, TopoDocument, TopoEngineInstance, TopoPluginDefinition } from '@nova-cbb/topo-core';
 
 export interface NHopOptions {
   maxHops?: number;
@@ -332,7 +332,7 @@ export interface PathfinderPluginApi {
 /** 标准微内核插件封装：向 PluginHost 注册路径检索命令与对外 API */
 export function createPathfinderPlugin(): TopoPluginDefinition<void, PathfinderPluginApi> {
   return {
-    name: '@topo/plugin-pathfinder',
+    name: '@nova-cbb/topo-plugin-pathfinder',
     version: '1.0.0',
     setup(ctx) {
       ctx.commands.register<{ seedNodeIds: ElementId[]; opts?: NHopOptions }, NHopResult | null>({

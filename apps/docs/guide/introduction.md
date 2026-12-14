@@ -8,7 +8,7 @@ TopoKit 是一套面向中大型网络运维、云基础设施、微服务调用
 
 TopoKit 从设计之初就围绕四个原则展开：
 
-- **业务无关的零 DOM 内核**：`@topo/core`、`@topo/scene`、`@topo/layout` 均不依赖任何浏览器 DOM API，可在 Web Worker 或 Node 20+ 环境中独立运行，便于离线布局与服务端导出。
+- **业务无关的零 DOM 内核**：`@nova-cbb/topo-core`、`@nova-cbb/topo-scene`、`@nova-cbb/topo-layout` 均不依赖任何浏览器 DOM API，可在 Web Worker 或 Node 20+ 环境中独立运行，便于离线布局与服务端导出。
 - **渐进式按需拆包**：全库拆分为 **13 个独立 ESM 包**。只读展示只需引入核心渲染链路；布局、图例过滤、路径分析、高清导出、Yjs 协同全部按需加载。
 - **文档与视图分离**：同一个拓扑图结构（`graph.nodes` / `graph.edges`）可以同时拥有多个视图（自由视图、按安全域分区视图、按网段分区视图），切换视角时互不污染手工微调的坐标。
 - **确定性与高性能**：内置混合 BVH 空间索引、4 级语义 LOD、WebGL2 / Canvas2D 双后端自动切换，以及相同 `layoutSeed` 下逐位一致的确定性布局算法。
@@ -25,7 +25,7 @@ TopoKit 从设计之初就围绕四个原则展开：
 | **Vue 3 原生集成** | 原生 `<TopoView>` + `useTopo*` + `shallowRef` 零代理优化 | 需自行封装容器生命周期 | 通过 Vue 节点渲染扩展 |
 | **业务分区 vs 嵌套分组** | 原生正交：Zone 属性投影（VPSC 防重叠）+ Group 嵌套折叠与跨区片段 | Combo 分组 | 节点嵌套父子关系 |
 | **高频监控指标更新** | 内置 `LiveMetricsChannel`，2Hz+ 刷新完全绕过撤销栈 | 需自行控制局部重绘 | DOM/SVG 节点全量重绘成本较高 |
-| **多人实时协同** | 官方 `@topo/collab-yjs`（HLC 冲突消解 + 租约锁） | 需自行对接 | 需自行对接 |
+| **多人实时协同** | 官方 `@nova-cbb/topo-collab-yjs`（HLC 冲突消解 + 租约锁） | 需自行对接 | 需自行对接 |
 
 ## 浏览器与运行环境要求
 

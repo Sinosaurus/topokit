@@ -5,8 +5,8 @@ import {
   type ElementId,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@topo/core';
-import { TopoView } from '@topo/vue';
+} from '@nova-cbb/topo-core';
+import { TopoView } from '@nova-cbb/topo-vue';
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const engineRef = shallowRef<TopoEngineInstance | null>(null);

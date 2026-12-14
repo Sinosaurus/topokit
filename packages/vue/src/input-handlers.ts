@@ -6,8 +6,8 @@ import type {
   Point,
   TopoDocument,
   TopoEngineInstance,
-} from '@topo/core';
-import { worldToBendRelative } from '@topo/scene';
+} from '@nova-cbb/topo-core';
+import { worldToBendRelative } from '@nova-cbb/topo-scene';
 import { isEditableEventTarget, isOnGroupBorder, RESIZE_CURSORS } from './geometry-helpers';
 import type { PickSnapshotResult } from './scene-builder';
 import type { InteractionMode, InteractionMutableState, WheelMode } from './types';

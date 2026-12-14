@@ -310,7 +310,7 @@ export function createTopologyDiffPlugin(options?: {
   const defaultH = options?.defaultNodeHeight ?? 68;
 
   return {
-    name: '@topo/plugin-diff',
+    name: '@nova-cbb/topo-plugin-diff',
     version: '1.0.0',
     setup(ctx) {
       let activeDiff: TopologyDiffResult | null = null;

@@ -1,5 +1,5 @@
-import { clonePlain } from '@topo/core';
-import type { AtomicOp, TopoDocument } from '@topo/core';
+import { clonePlain } from '@nova-cbb/topo-core';
+import type { AtomicOp, TopoDocument } from '@nova-cbb/topo-core';
 
 function jsonEq(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);

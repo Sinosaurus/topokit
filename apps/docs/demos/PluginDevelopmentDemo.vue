@@ -8,8 +8,8 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type TopoPluginDefinition,
-} from '@topo/core';
-import { TopoView } from '@topo/vue';
+} from '@nova-cbb/topo-core';
+import { TopoView } from '@nova-cbb/topo-vue';
 
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>([]);

@@ -11,10 +11,10 @@
     "noEmit": true,
     "baseUrl": "../..",
     "paths": {
-      "@topo/core": ["packages/core/src/index.ts"],
-      "@topo/scene": ["packages/scene/src/index.ts"],
-      "@topo/adapter-kit": ["packages/adapter-kit/src/index.ts"],
-      "@topo/export-png": ["packages/export-png/src/index.ts"]
+      "@nova-cbb/topo-core": ["packages/core/src/index.ts"],
+      "@nova-cbb/topo-scene": ["packages/scene/src/index.ts"],
+      "@nova-cbb/topo-adapter-kit": ["packages/adapter-kit/src/index.ts"],
+      "@nova-cbb/topo-export-png": ["packages/export-png/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts"]

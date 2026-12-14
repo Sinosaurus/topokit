@@ -2,7 +2,7 @@
 
 本页汇总 TopoKit 扩展生态包的完整函数签名、配置参数表与标准调用示例。所有纯函数均零 DOM 依赖，可在浏览器主线程、Web Worker 或 Node.js 服务端运行。
 
-## `@topo/layout` 布局引擎
+## `@nova-cbb/topo-layout` 布局引擎
 
 ### `runDocumentLayout(doc, opts?)`
 
@@ -25,7 +25,7 @@ function runDocumentLayout(
 | `respectHardPins` | `boolean` | `true` | 是否保持 `hard` 钉住节点位置不动 |
 
 ```ts
-import { runDocumentLayout } from '@topo/layout';
+import { runDocumentLayout } from '@nova-cbb/topo-layout';
 
 const doc = engine.getDocument();
 const positions = runDocumentLayout(doc, { algorithm: 'dagre', direction: 'LR', seed: 42 });
@@ -70,7 +70,7 @@ function runDocumentIncrementalLayout(
 ```
 
 ```ts
-import { runDocumentIncrementalLayout } from '@topo/layout';
+import { runDocumentIncrementalLayout } from '@nova-cbb/topo-layout';
 
 const nextPos = runDocumentIncrementalLayout(engine.getDocument(), {
   targetIds: ['srv-new-1'],
@@ -83,7 +83,7 @@ engine.execute('node.setPosition', {
 });
 ```
 
-## `@topo/plugin-pathfinder` 路径与邻域分析
+## `@nova-cbb/topo-plugin-pathfinder` 路径与邻域分析
 
 ### `computeNHopNeighborhood(doc, seedNodeIds, opts?)`
 
@@ -147,7 +147,7 @@ function planAutoPeekExpand(
 ): ElementId[]
 ```
 
-## `@topo/plugin-legend-filter` 动态图例与过滤
+## `@nova-cbb/topo-plugin-legend-filter` 动态图例与过滤
 
 ### `buildDynamicLegend(doc, options?)`
 
@@ -188,7 +188,7 @@ function evaluateTopologyFilter(
 }
 ```
 
-## `@topo/collab-yjs` 多人实时协同
+## `@nova-cbb/topo-collab-yjs` 多人实时协同
 
 ### `InMemoryCollabHub` / `YjsCollabAdapter` / `attachCollabToEngine`
 
@@ -197,7 +197,7 @@ import {
   InMemoryCollabHub,
   YjsCollabAdapter,
   attachCollabToEngine,
-} from '@topo/collab-yjs';
+} from '@nova-cbb/topo-collab-yjs';
 
 const hub = new InMemoryCollabHub();
 const adapter = new YjsCollabAdapter({
@@ -230,7 +230,7 @@ adapter.dispose();
 | `adapter.presence.onChange(cb)` | `(cb: (peers: readonly PresenceState[]) => void) => Disposable` | 订阅在线成员与光标/选区变更 |
 | `adapter.dispose()` | `() => void` | 断开连接并释放内部资源 |
 
-## `@topo/export-svg` 与 `@topo/export-png`
+## `@nova-cbb/topo-export-svg` 与 `@nova-cbb/topo-export-png`
 
 ### `exportDocumentToSvg(doc, theme, opts?)`
 
@@ -250,13 +250,13 @@ function exportDocumentToSvg(
 
 ### `exportTiledTopologyToPng(opts)` / `planFullGraphExportBounds(bounds, scale, opts?)`
 
-在 Vue 中推荐直接调用 [`topoRef.value.exportFullGraphPng(opts)`](/api/topo-view#exportfullgraphpng-opts)；若在 Node.js 或自定义渲染器中调用底层编码器，可使用 `@topo/export-png` 导出的：
+在 Vue 中推荐直接调用 [`topoRef.value.exportFullGraphPng(opts)`](/api/topo-view#exportfullgraphpng-opts)；若在 Node.js 或自定义渲染器中调用底层编码器，可使用 `@nova-cbb/topo-export-png` 导出的：
 
 - `planFullGraphExportBounds(worldBounds, requestedScale?, opts?)`：计算安全导出尺寸与自动钳位倍率。
 - `exportTiledTopologyToPng(opts)`：按水平条带 + 列切片流式编码单 zlib 流 PNG 并写入 `pHYs` DPI 块。
 - `encodeRgbaToPng(width, height, rgba, opts?)`：将完整 RGBA 缓冲编码为标准 PNG `Uint8Array`。
 
-## `@topo/preset-itnet` IT 网络运维领域包
+## `@nova-cbb/topo-preset-itnet` IT 网络运维领域包
 
 | 导出成员 | 类型 | 说明 |
 | :--- | :--- | :--- |
