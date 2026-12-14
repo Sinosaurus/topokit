@@ -15,41 +15,7 @@ TopoKit 从设计之初就围绕四个原则展开：
 
 ## 分层架构一览
 
-```mermaid
-flowchart TB
-  subgraph L1["应用与框架层"]
-    direction LR
-    VUE["@topo/vue<br/>&lt;TopoView&gt; + useTopo* Composables"]
-    ADAPTER["@topo/adapter-kit<br/>Props 浅比较桥接 / GL 配额管理"]
-  end
-
-  subgraph L2["生态与领域层（按需引入）"]
-    direction LR
-    PRESET["@topo/preset-itnet<br/>IT 网络领域包与设备模板"]
-    PLUGINS["@topo/plugin-*<br/>pathfinder / legend-filter / minimap / ai-layout"]
-    COLLAB["@topo/collab-yjs &amp; export-*<br/>CRDT 协同 / SVG &amp; PNG 导出"]
-  end
-
-  subgraph L3["几何与布局层（零 DOM）"]
-    direction LR
-    SCENE["@topo/scene<br/>BVH 拾取 / 4 线型路由 / 对齐吸附"]
-    LAYOUT["@topo/layout<br/>7 种批量布局 / 增量锚定 / Rebase"]
-  end
-
-  subgraph L4["微内核与协议层（零 DOM）"]
-    CORE["@topo/core<br/>27 种原子事务 / 主题 / 实时遥测 / 微内核插件宿主"]
-  end
-
-  L1 --> L2
-  L1 --> L3
-  L2 --> L3
-  L3 --> L4
-
-  style L1 fill:#eff6ff,stroke:#1d4ed8,stroke-width:1.5px,color:#1e3a8a
-  style L2 fill:#f0f9ff,stroke:#0284c7,stroke-width:1.5px,color:#0c4a6e
-  style L3 fill:#f8fafc,stroke:#3b82f6,stroke-width:1.5px,color:#1e40af
-  style L4 fill:#dbeafe,stroke:#1e40af,stroke-width:2px,color:#1e3a8a
-```
+<ArchitectureDiagram />
 
 ## 与 G6 / X6 的定位差异
 
