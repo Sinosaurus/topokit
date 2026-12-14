@@ -141,6 +141,7 @@ export const TopoView = defineComponent({
     let liveMetricsUnsub: (() => void) | null = null;
     let resizeObs: ResizeObserver | null = null;
     let intersectionObs: IntersectionObserver | null = null;
+    let windowResizeFallback: (() => void) | null = null;
     let initialSized = false;
 
     const announceA11y = (msg: string) => {
@@ -567,16 +568,24 @@ export const TopoView = defineComponent({
       initOrSwitchBackend(props.renderer, 'init');
 
       if (containerRef.value) {
-        resizeObs = new ResizeObserver(entries => {
-          invalidateC2dCache();
-          const rect = entries[0]?.contentRect;
-          if (!initialSized && rect && rect.width > 0 && rect.height > 0) {
-            initialSized = true;
-            fitView();
-          }
-          requestRender();
-        });
-        resizeObs.observe(containerRef.value);
+        if (typeof ResizeObserver !== 'undefined') {
+          resizeObs = new ResizeObserver(entries => {
+            invalidateC2dCache();
+            const rect = entries[0]?.contentRect;
+            if (!initialSized && rect && rect.width > 0 && rect.height > 0) {
+              initialSized = true;
+              fitView();
+            }
+            requestRender();
+          });
+          resizeObs.observe(containerRef.value);
+        } else {
+          windowResizeFallback = () => {
+            invalidateC2dCache();
+            requestRender();
+          };
+          window.addEventListener('resize', windowResizeFallback, { passive: true });
+        }
 
         if (typeof IntersectionObserver !== 'undefined') {
           intersectionObs = new IntersectionObserver(entries => {
@@ -650,6 +659,10 @@ export const TopoView = defineComponent({
       window.removeEventListener('keyup', onWindowKeyUp);
       window.removeEventListener('blur', onWindowBlur);
       resizeObs?.disconnect();
+      if (windowResizeFallback) {
+        window.removeEventListener('resize', windowResizeFallback);
+        windowResizeFallback = null;
+      }
       intersectionObs?.disconnect();
       renderPipeline.dispose();
       i18nUnsub?.dispose();
@@ -726,7 +739,7 @@ export const TopoView = defineComponent({
                 padding: '0',
                 margin: '-1px',
                 overflow: 'hidden',
-                clip: 'rect(0, 0, 0, 0)',
+                clipPath: 'inset(50%)',
                 whiteSpace: 'nowrap',
                 border: '0',
               },

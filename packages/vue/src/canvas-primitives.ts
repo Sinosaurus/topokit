@@ -62,6 +62,11 @@ export function drawRoundRectPath(ctx: CanvasRenderingContext2D, r: Rect, radius
     ctx.rect(r.x, r.y, r.width, r.height);
     return;
   }
+  // 优先使用现代 Canvas 2D 原生 roundRect()，针对 Chrome < 99 等老旧环境自动回退至手动贝塞尔路径
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(r.x, r.y, r.width, r.height, rad);
+    return;
+  }
   ctx.moveTo(r.x + rad, r.y);
   ctx.lineTo(r.x + r.width - rad, r.y);
   ctx.quadraticCurveTo(r.x + r.width, r.y, r.x + r.width, r.y + rad);
@@ -282,6 +287,7 @@ export function truncateText(
   return lo > 0 ? text.slice(0, lo) + suffix : suffix;
 }
 
+const MAX_ICON_PATH2D_CACHE = 512;
 const ICON_PATH2D_CACHE = new Map<string, Path2D>();
 
 /**
@@ -310,6 +316,9 @@ export function drawTemplateIcon(
   if (registered?.svgPath && typeof Path2D !== 'undefined') {
     let p2d = ICON_PATH2D_CACHE.get(registered.svgPath);
     if (!p2d) {
+      if (ICON_PATH2D_CACHE.size >= MAX_ICON_PATH2D_CACHE) {
+        ICON_PATH2D_CACHE.clear();
+      }
       p2d = new Path2D(registered.svgPath);
       ICON_PATH2D_CACHE.set(registered.svgPath, p2d);
     }

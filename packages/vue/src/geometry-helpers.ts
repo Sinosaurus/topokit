@@ -140,13 +140,15 @@ export function canDetachFromActiveZone(doc: TopoDocument): boolean {
   return Boolean(dim && dim.resolver.resolver === 'attr-value' && dim.unmatched === 'outside');
 }
 
-/** Chrome 90 兼容的属性路径写入（纯 JSON 深拷贝，不依赖 structuredClone） */
+import { clonePlain } from '@nova-cbb/topo-core';
+
+/** 属性路径写入（优先使用 structuredClone，自动兼容老版本与 Vue Proxy） */
 export function setAttrByPath(
   attrs: Record<string, unknown>,
   path: string,
   value: unknown
 ): Record<string, unknown> {
-  const clone = JSON.parse(JSON.stringify(attrs ?? {})) as Record<string, unknown>;
+  const clone = clonePlain(attrs ?? {});
   const clean = path.startsWith('attrs.') ? path.slice(6) : path;
   const parts = clean.split('.').filter(Boolean);
   if (parts.length === 0) return clone;

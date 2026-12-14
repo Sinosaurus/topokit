@@ -1,6 +1,19 @@
 {
   "name": "@nova-cbb/topo-export-svg",
   "version": "3.0.0",
+  "description": "Zero-DOM vector SVG exporter for TopoKit documents with semantic layers, symbol reuse, and XSS-safe XML escaping.",
+  "license": "MIT",
+  "author": "Nova CBB Team",
+  "keywords": [
+    "topokit",
+    "topology",
+    "export",
+    "svg",
+    "vector"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -13,7 +26,9 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "publishConfig": {
     "access": "public"

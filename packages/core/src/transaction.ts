@@ -16,9 +16,23 @@ import type {
   ZoneProjection,
 } from '../../../spec/topo-protocol';
 
-/** Chrome 90 兼容的纯 JSON 对象深拷贝（避免 Chrome 98 的 structuredClone，原生透传原始值与 undefined） */
+const nativeStructuredClone = (
+  globalThis as { structuredClone?: <V>(input: V) => V }
+).structuredClone;
+
+/**
+ * 优先使用现代 Web 标准 structuredClone 进行深拷贝，
+ * 针对 Chrome < 98 / 老旧环境或 Vue Proxy 对象自动回退至纯 JSON 深拷贝。
+ */
 export function clonePlain<T>(value: T): T {
   if (value === null || typeof value !== 'object') return value;
+  if (typeof nativeStructuredClone === 'function') {
+    try {
+      return nativeStructuredClone(value);
+    } catch {
+      // Vue Proxy 或含不可克隆属性的对象回退至纯 JSON 深拷贝
+    }
+  }
   return JSON.parse(JSON.stringify(value)) as T;
 }
 

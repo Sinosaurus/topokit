@@ -1,5 +1,6 @@
 import type { Ref, ShallowRef } from 'vue';
 import {
+  clonePlain,
   planDropIntoGroup,
   type BendPoint,
   type ElementId,
@@ -693,7 +694,7 @@ export function createPointerController(deps: PointerControllerDeps) {
           if (rs.kind === 'node') {
             const nodeRec = engine.state.getNode(rs.id);
             if (nodeRec) {
-              const nextAttrs = JSON.parse(JSON.stringify(nodeRec.attrs ?? {})) as Record<string, unknown>;
+              const nextAttrs = clonePlain(nodeRec.attrs ?? {}) as Record<string, unknown>;
               nextAttrs.size = {
                 width: Math.round(pr.width),
                 height: Math.round(pr.height),

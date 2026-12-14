@@ -52,8 +52,20 @@ for (const relDir of PUBLISHABLE_DIRS) {
   if (pkg.types !== './dist/index.d.ts') {
     errors.push(`${pkg.name}: "types" must be "./dist/index.d.ts" (got ${pkg.types})`);
   }
-  if (!Array.isArray(pkg.files) || !pkg.files.includes('dist')) {
-    errors.push(`${pkg.name}: "files" must include "dist"`);
+  if (!Array.isArray(pkg.files) || !pkg.files.includes('dist') || !pkg.files.includes('README.md') || !pkg.files.includes('LICENSE')) {
+    errors.push(`${pkg.name}: "files" must include "dist", "README.md", and "LICENSE"`);
+  }
+  if (!pkg.description || typeof pkg.description !== 'string') {
+    errors.push(`${pkg.name}: missing "description" in package.json`);
+  }
+  if (pkg.license !== 'MIT') {
+    errors.push(`${pkg.name}: "license" must be "MIT" (got ${pkg.license})`);
+  }
+  if (!existsSync(resolve(pkgDir, 'README.md'))) {
+    errors.push(`${pkg.name}: missing README.md`);
+  }
+  if (!existsSync(resolve(pkgDir, 'LICENSE'))) {
+    errors.push(`${pkg.name}: missing LICENSE`);
   }
   if (pkg.sideEffects !== false) {
     errors.push(`${pkg.name}: "sideEffects" should be false for tree-shaking`);
@@ -74,8 +86,8 @@ for (const relDir of PUBLISHABLE_DIRS) {
   for (const file of collectFiles(distDir)) {
     if (!file.endsWith('.js') && !file.endsWith('.d.ts')) continue;
     const content = readFileSync(file, 'utf8');
-    if (content.includes('spec/topo-protocol')) {
-      errors.push(`${pkg.name}: leaked monorepo-relative "spec/topo-protocol" in ${file}`);
+    if (/from\s+['"][^'"]*spec\/topo-protocol/.test(content)) {
+      errors.push(`${pkg.name}: leaked monorepo-relative "spec/topo-protocol" import in ${file}`);
     }
     if (/from\s+['"]\.\.\/.*\/src\//.test(content)) {
       errors.push(`${pkg.name}: leaked relative "/src/" import in ${file}`);

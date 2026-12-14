@@ -313,6 +313,11 @@ export class TopoWebGL2Renderer {
   private gl: WebGL2RenderingContext | null = null;
   private edgeProg: WebGLProgram | null = null;
   private shapeProg: WebGLProgram | null = null;
+  private shapeLocRes: WebGLUniformLocation | null = null;
+  private shapeLocCam: WebGLUniformLocation | null = null;
+  private shapeLocZoom: WebGLUniformLocation | null = null;
+  private edgeLocRes: WebGLUniformLocation | null = null;
+  private edgeLocCam: WebGLUniformLocation | null = null;
   private edgeVao: WebGLVertexArrayObject | null = null;
   private shapeVao: WebGLVertexArrayObject | null = null;
   private stripBuf: WebGLBuffer | null = null;
@@ -369,6 +374,11 @@ export class TopoWebGL2Renderer {
 
     this.edgeProg = linkProgram(gl, EDGE_VS, EDGE_FS);
     this.shapeProg = linkProgram(gl, SHAPE_VS, SHAPE_FS);
+    this.shapeLocRes = gl.getUniformLocation(this.shapeProg, 'uResolution');
+    this.shapeLocCam = gl.getUniformLocation(this.shapeProg, 'uCamera');
+    this.shapeLocZoom = gl.getUniformLocation(this.shapeProg, 'uZoom');
+    this.edgeLocRes = gl.getUniformLocation(this.edgeProg, 'uResolution');
+    this.edgeLocCam = gl.getUniformLocation(this.edgeProg, 'uCamera');
 
     const SEGMENTS = 16;
     const stripVerts = new Float32Array((SEGMENTS + 1) * 4);
@@ -438,9 +448,9 @@ export class TopoWebGL2Renderer {
 
     this.shapeScratch = packShapes(shapes, this.shapeScratch);
     gl.useProgram(this.shapeProg);
-    gl.uniform2f(gl.getUniformLocation(this.shapeProg, 'uResolution'), cssW, cssH);
-    gl.uniform3f(gl.getUniformLocation(this.shapeProg, 'uCamera'), cam.tx, cam.ty, cam.zoom);
-    gl.uniform1f(gl.getUniformLocation(this.shapeProg, 'uZoom'), cam.zoom);
+    gl.uniform2f(this.shapeLocRes, cssW, cssH);
+    gl.uniform3f(this.shapeLocCam, cam.tx, cam.ty, cam.zoom);
+    gl.uniform1f(this.shapeLocZoom, cam.zoom);
     gl.bindVertexArray(this.shapeVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.shapeInstBuf);
     gl.bufferData(gl.ARRAY_BUFFER, this.shapeScratch.subarray(0, shapes.length * SHAPE_FLOATS), gl.DYNAMIC_DRAW);
@@ -458,8 +468,8 @@ export class TopoWebGL2Renderer {
 
     this.edgeScratch = packEdges(edges, this.edgeScratch);
     gl.useProgram(this.edgeProg);
-    gl.uniform2f(gl.getUniformLocation(this.edgeProg, 'uResolution'), cssW, cssH);
-    gl.uniform3f(gl.getUniformLocation(this.edgeProg, 'uCamera'), cam.tx, cam.ty, cam.zoom);
+    gl.uniform2f(this.edgeLocRes, cssW, cssH);
+    gl.uniform3f(this.edgeLocCam, cam.tx, cam.ty, cam.zoom);
     gl.bindVertexArray(this.edgeVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.edgeInstBuf);
     gl.bufferData(gl.ARRAY_BUFFER, this.edgeScratch.subarray(0, edges.length * EDGE_FLOATS), gl.DYNAMIC_DRAW);
@@ -505,6 +515,11 @@ export class TopoWebGL2Renderer {
       if (this.edgeProg) gl.deleteProgram(this.edgeProg);
       if (this.shapeProg) gl.deleteProgram(this.shapeProg);
     }
+    this.shapeLocRes = null;
+    this.shapeLocCam = null;
+    this.shapeLocZoom = null;
+    this.edgeLocRes = null;
+    this.edgeLocCam = null;
     this.gl = null;
   }
 }

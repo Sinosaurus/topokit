@@ -15,31 +15,68 @@ const VITE_CONFIG_CANDIDATES = [
   'vite.config.mjs',
 ];
 
+function findPnpmVite8Entry() {
+  const pnpmDir = resolve(ROOT_DIR, 'node_modules/.pnpm');
+  if (!existsSync(pnpmDir)) return null;
+  const entries = readdirSync(pnpmDir).filter(d => d.startsWith('vite@8.'));
+  entries.sort().reverse();
+  for (const dir of entries) {
+    const pkgJson = resolve(pnpmDir, dir, 'node_modules/vite/package.json');
+    const esmEntry = resolve(pnpmDir, dir, 'node_modules/vite/dist/node/index.js');
+    if (existsSync(pkgJson) && existsSync(esmEntry)) {
+      const ver = JSON.parse(readFileSync(pkgJson, 'utf8')).version ?? '8.x';
+      return { entry: esmEntry, version: ver };
+    }
+  }
+  return null;
+}
+
 async function loadViteApi() {
   const candidates = [
     resolve(ROOT_DIR, 'package.json'),
+    resolve(ROOT_DIR, 'apps/docs/package.json'),
     resolve(ROOT_DIR, 'apps/playground/package.json'),
   ];
+
+  // 优先解析已安装的 Vite 8（Rolldown + Oxc，彻底摆脱 esbuild）
+  const resolved = [];
   for (const pkgPath of candidates) {
     try {
       const req = createRequire(pkgPath);
+      const vitePkgPath = req.resolve('vite/package.json');
+      const viteVer = JSON.parse(readFileSync(vitePkgPath, 'utf8')).version ?? '0.0.0';
       const viteEntry = req.resolve('vite');
-      const mod = await import(pathToFileURL(viteEntry).href);
+      resolved.push({ entry: viteEntry, version: viteVer });
+    } catch {
+      // try next workspace package
+    }
+  }
+
+  const pnpmVite8 = findPnpmVite8Entry();
+  if (pnpmVite8) resolved.push(pnpmVite8);
+
+  resolved.sort((a, b) => Number(b.version.split('.')[0]) - Number(a.version.split('.')[0]));
+
+  for (const item of resolved) {
+    try {
+      const mod = await import(pathToFileURL(item.entry).href);
       if (typeof mod.build === 'function' && typeof mod.loadConfigFromFile === 'function') {
         return {
           viteBuild: mod.build,
           loadConfigFromFile: mod.loadConfigFromFile,
           mergeConfig: mod.mergeConfig,
+          viteVersion: item.version,
+          isVite8: Number(item.version.split('.')[0]) >= 8,
         };
       }
     } catch {
-      // try next workspace package
+      // try next resolved entry
     }
   }
   throw new Error('[build-packages] Unable to resolve vite from workspace.');
 }
 
-const { viteBuild, loadConfigFromFile, mergeConfig } = await loadViteApi();
+const { viteBuild, loadConfigFromFile, mergeConfig, viteVersion, isVite8 } = await loadViteApi();
 const TSC_BIN = resolve(ROOT_DIR, 'node_modules/.bin/tsc');
 
 /**
@@ -133,17 +170,24 @@ function composeExternals(baseFn, ...userExternals) {
   };
 }
 
-function stripExternal(cfg) {
-  if (!cfg?.build?.rollupOptions || !('external' in cfg.build.rollupOptions)) {
+/** 兼容读取 Vite 8 的 rolldownOptions 与历史 rollupOptions，并提取 external */
+function normalizeBundlerOptions(cfg) {
+  if (!cfg?.build) {
     return { cleaned: cfg ?? {}, external: undefined };
   }
-  const { external, ...restRollup } = cfg.build.rollupOptions;
+  const { rolldownOptions, rollupOptions, ...restBuild } = cfg.build;
+  const mergedBundler = {
+    ...(rollupOptions ?? {}),
+    ...(rolldownOptions ?? {}),
+  };
+  const { external, ...restBundler } = mergedBundler;
+  const bundlerKey = isVite8 ? 'rolldownOptions' : 'rollupOptions';
   return {
     cleaned: {
       ...cfg,
       build: {
-        ...cfg.build,
-        rollupOptions: restRollup,
+        ...restBuild,
+        ...(Object.keys(restBundler).length > 0 ? { [bundlerKey]: restBundler } : {}),
       },
     },
     external,
@@ -267,8 +311,9 @@ async function buildJs(pkg, rootConfigFile, mode) {
   const pkgConfigFile = findConfigFile(pkgAbs);
   const pkgUserRaw = await loadUserViteConfig(pkgConfigFile, mode, pkgAbs);
 
-  const rootNorm = stripExternal(rootUserRaw);
-  const pkgNorm = stripExternal(pkgUserRaw);
+  const rootNorm = normalizeBundlerOptions(rootUserRaw);
+  const pkgNorm = normalizeBundlerOptions(pkgUserRaw);
+  const bundlerKey = isVite8 ? 'rolldownOptions' : 'rollupOptions';
 
   const baseConfig = {
     root: pkgAbs,
@@ -286,7 +331,7 @@ async function buildJs(pkg, rootConfigFile, mode) {
         formats: ['es'],
         fileName: () => 'index.js',
       },
-      rollupOptions: {
+      [bundlerKey]: {
         output: {
           chunkFileNames: 'chunks/[name]-[hash].js',
         },
@@ -303,8 +348,8 @@ async function buildJs(pkg, rootConfigFile, mode) {
   merged.configFile = false;
   merged.root = pkgAbs;
   merged.build = merged.build ?? {};
-  merged.build.rollupOptions = {
-    ...(merged.build.rollupOptions ?? {}),
+  merged.build[bundlerKey] = {
+    ...(merged.build[bundlerKey] ?? {}),
     external: composeExternals(isExternalImport, rootNorm.external, pkgNorm.external),
   };
 
@@ -331,7 +376,8 @@ async function main() {
   }
 
   const cfgLabel = rootConfigFile ? relative(ROOT_DIR, rootConfigFile) : '(built-in defaults)';
-  console.log(`Using Vite config: ${cfgLabel} (mode: ${mode})`);
+  const engineLabel = isVite8 ? 'Rolldown + Oxc' : 'Rollup';
+  console.log(`Using Vite v${viteVersion} (${engineLabel}) | config: ${cfgLabel} (mode: ${mode})`);
   console.log(`Building ${targets.length} publishable package(s)...\n`);
   console.log(
     `${'Package'.padEnd(32)} ${'ESM JS'.padStart(12)} ${'Gzip'.padStart(12)} ${'Entry .d.ts'.padStart(12)}`
