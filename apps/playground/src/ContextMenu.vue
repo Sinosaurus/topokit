@@ -306,6 +306,13 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
+          <div class="ctx-section-label">图层层级</div>
+          <div class="pill-row wrap">
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'front')">置顶</button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'forward')">上一级</button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'backward')">下一级</button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'back')">置底</button>
+          </div>
           <div class="ctx-divider"></div>
           <button type="button" class="ctx-item" @click="trigger('node.resetSize')">
             <span class="ctx-item-main"><UiIcon name="fit" /><span>{{ t('ctx.resetSize') }}</span></span>
@@ -370,11 +377,13 @@ onBeforeUnmount(() => {
             @click="trigger('edge.color', sw.value)"
           ></button>
         </div>
-        <div class="pill-row">
+        <div class="pill-row wrap">
           <span class="swatch-tag">粗细</span>
-          <button type="button" class="mini-pill" @click="trigger('edge.width', 1.5)">细</button>
-          <button type="button" class="mini-pill" @click="trigger('edge.width', 2.8)">中</button>
-          <button type="button" class="mini-pill" @click="trigger('edge.width', 4.2)">粗</button>
+          <button type="button" class="mini-pill" title="0.6px" @click="trigger('edge.width', 0.6)">极细</button>
+          <button type="button" class="mini-pill" title="1.0px" @click="trigger('edge.width', 1)">细</button>
+          <button type="button" class="mini-pill" title="1.5px" @click="trigger('edge.width', 1.5)">标准</button>
+          <button type="button" class="mini-pill" title="2.4px" @click="trigger('edge.width', 2.4)">中</button>
+          <button type="button" class="mini-pill" title="3.6px" @click="trigger('edge.width', 3.6)">粗</button>
         </div>
         <div class="pill-row">
           <span class="swatch-tag">线样</span>
@@ -424,6 +433,13 @@ onBeforeUnmount(() => {
         <button type="button" class="ctx-item" @click="trigger('style.reset')">
           <span class="ctx-item-main"><UiIcon name="palette" /><span>重置连线样式</span></span>
         </button>
+        <div class="ctx-section-label">图层层级</div>
+        <div class="pill-row wrap">
+          <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'front')">置顶</button>
+          <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'forward')">上一级</button>
+          <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'backward')">下一级</button>
+          <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'back')">置底</button>
+        </div>
         <div class="ctx-divider"></div>
         <button type="button" class="ctx-item danger" @click="trigger('edge.delete')">
           <span class="ctx-item-main"><UiIcon name="trash" /><span>{{ t('ctx.deleteEdge') }}</span></span>
@@ -453,11 +469,21 @@ onBeforeUnmount(() => {
           </button>
         </template>
 
+        <button type="button" class="ctx-item" @click="trigger('group.drillDown')">
+          <span class="ctx-item-main"><UiIcon name="search" /><span>进入分组下钻视图</span></span>
+        </button>
         <button type="button" class="ctx-item" @click="trigger('group.toggleCollapse')">
           <span class="ctx-item-main"><UiIcon :name="state.isGroupCollapsed ? 'folder-plus' : 'folder-minus'" /><span>{{ state.isGroupCollapsed ? t('ctx.expandGroup') : t('ctx.collapseGroup') }}</span></span>
         </button>
 
         <template v-if="!state.readonly">
+          <div class="ctx-section-label">图层层级</div>
+          <div class="pill-row wrap">
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'front')">置顶</button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'forward')">上一级</button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'backward')">下一级</button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'back')">置底</button>
+          </div>
           <div class="ctx-section-label">组内自动排版</div>
           <div class="pill-row">
             <button type="button" class="mini-pill flex-1" @click="trigger('group.layout', 'dagre')">分层</button>
@@ -486,6 +512,9 @@ onBeforeUnmount(() => {
         <template v-if="!state.readonly">
           <button type="button" class="ctx-item" @click="trigger('canvas.addNode')">
             <span class="ctx-item-main"><UiIcon name="plus" /><span>{{ t('ctx.addNodeHere') }}</span></span>
+          </button>
+          <button type="button" class="ctx-item" @click="trigger('canvas.addGroup')">
+            <span class="ctx-item-main"><UiIcon name="folder-plus" /><span>{{ t('ctx.addGroupHere') }}</span></span>
           </button>
           <button type="button" class="ctx-item" @click="trigger('canvas.incrementalLayout')">
             <span class="ctx-item-main"><UiIcon name="sparkle" /><span>{{ t('menu.layoutIncremental') }}</span></span>

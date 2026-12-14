@@ -348,3 +348,117 @@ export function drawTemplateIcon(
   ctx.stroke();
   ctx.restore();
 }
+
+interface BadgeImageCacheEntry {
+  status: 'loading' | 'loaded' | 'error';
+  img: HTMLImageElement;
+  listeners: Set<() => void>;
+}
+
+const MAX_BADGE_IMAGE_CACHE = 256;
+const BADGE_IMAGE_CACHE = new Map<string, BadgeImageCacheEntry>();
+
+function getOrLoadBadgeImage(src: string, onLoaded?: () => void): BadgeImageCacheEntry | null {
+  if (!src || typeof Image === 'undefined') return null;
+  let entry = BADGE_IMAGE_CACHE.get(src);
+  if (!entry) {
+    if (BADGE_IMAGE_CACHE.size >= MAX_BADGE_IMAGE_CACHE) {
+      const oldestKey = BADGE_IMAGE_CACHE.keys().next().value;
+      if (oldestKey !== undefined) BADGE_IMAGE_CACHE.delete(oldestKey);
+    }
+    const img = new Image();
+    if (!src.startsWith('data:') && !src.startsWith('blob:')) {
+      img.crossOrigin = 'anonymous';
+    }
+    const listeners = new Set<() => void>();
+    entry = { status: 'loading', img, listeners };
+    BADGE_IMAGE_CACHE.set(src, entry);
+    img.onload = () => {
+      entry!.status = 'loaded';
+      const cbs = Array.from(entry!.listeners);
+      entry!.listeners.clear();
+      for (const cb of cbs) cb();
+    };
+    img.onerror = () => {
+      entry!.status = 'error';
+      entry!.listeners.clear();
+    };
+    img.src = src;
+  }
+  if (entry.status === 'loading' && onLoaded) {
+    entry.listeners.add(onLoaded);
+  }
+  return entry;
+}
+
+export interface DrawBadgeOptions {
+  cx: number;
+  cy: number;
+  radius: number;
+  text: string;
+  image?: string;
+  fill: string;
+  textColor: string;
+  /** true 时表示底圆已由 WebGL2 绘制，仅绘制图片/文字/悬停环 */
+  skipFillCircle?: boolean;
+  isHover?: boolean;
+  hoverRingColor?: string;
+  onImageLoaded?: () => void;
+}
+
+/**
+ * 节点角标渲染器：支持多尺寸自适应字号、圆形裁切图片渲染（异步缓存与回退）以及悬停态高亮环。
+ */
+export function drawBadgePrimitive(ctx: CanvasRenderingContext2D, opts: DrawBadgeOptions): void {
+  const { cx, cy, radius, text, image, fill, textColor, skipFillCircle, isHover, hoverRingColor, onImageLoaded } = opts;
+  const imgEntry = image ? getOrLoadBadgeImage(image, onImageLoaded) : null;
+  const hasLoadedImage = Boolean(
+    imgEntry && imgEntry.status === 'loaded' && imgEntry.img.naturalWidth > 0 && imgEntry.img.naturalHeight > 0
+  );
+
+  ctx.save();
+  if (!skipFillCircle || hasLoadedImage) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (hasLoadedImage && imgEntry) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.clip();
+    const iw = imgEntry.img.naturalWidth;
+    const ih = imgEntry.img.naturalHeight;
+    const dia = radius * 2;
+    const scale = Math.max(dia / iw, dia / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    ctx.drawImage(imgEntry.img, cx - dw * 0.5, cy - dh * 0.5, dw, dh);
+    ctx.restore();
+
+    ctx.strokeStyle = isHover ? (hoverRingColor ?? '#38BDF8') : 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = isHover ? 2 : 1.2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (text) {
+    const fontScale = text.length >= 3 ? 0.88 : text.length === 2 ? 1.02 : 1.16;
+    const fontSize = Math.max(7.5, Math.min(15, radius * fontScale));
+    ctx.fillStyle = textColor;
+    ctx.font = `700 ${fontSize.toFixed(1)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, cx, cy + 0.5);
+  }
+
+  if (isHover) {
+    ctx.strokeStyle = hoverRingColor ?? '#38BDF8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 2.2, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}

@@ -58,6 +58,9 @@ export interface TopoViewExposed {
   setCamera?: (next: { tx?: number; ty?: number; zoom?: number }) => void;
   zoomToCenter?: (targetZoom: number) => void;
   setRenderer?: (pref: RendererPreference) => void;
+  readonly drillDownGroupId?: ElementId | null;
+  drillDownGroup?: (groupId: ElementId | null) => void;
+  exitDrillDown?: () => void;
   openContextMenuAt?: (clientX: number, clientY: number) => void;
   getSceneMetrics?: () => {
     canvasWidth: number;

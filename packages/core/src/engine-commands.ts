@@ -513,6 +513,101 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       return undefined as CommandMap[K]['result'];
     }
 
+    case 'element.setZOrder': {
+      const p = payload as CommandMap['element.setZOrder']['payload'];
+      const targetSet = new Set(p.ids);
+      if (targetSet.size === 0) return undefined as CommandMap[K]['result'];
+
+      const reorderByZ = <T extends { id: ElementId; zIndex?: number }>(
+        items: readonly T[],
+        selected: ReadonlySet<ElementId>,
+        action: 'front' | 'back' | 'forward' | 'backward'
+      ): Array<{ id: ElementId; nextZ: number }> => {
+        if (items.length <= 1) return [];
+        const ordered = items
+          .map((item, idx) => ({ id: item.id, z: item.zIndex ?? 0, idx }))
+          .sort((a, b) => a.z - b.z || a.idx - b.idx);
+        if (!ordered.some(it => selected.has(it.id))) return [];
+
+        const nextOrder = [...ordered];
+        if (action === 'front') {
+          const rest = nextOrder.filter(it => !selected.has(it.id));
+          const picked = nextOrder.filter(it => selected.has(it.id));
+          nextOrder.splice(0, nextOrder.length, ...rest, ...picked);
+        } else if (action === 'back') {
+          const picked = nextOrder.filter(it => selected.has(it.id));
+          const rest = nextOrder.filter(it => !selected.has(it.id));
+          nextOrder.splice(0, nextOrder.length, ...picked, ...rest);
+        } else if (action === 'forward') {
+          for (let i = nextOrder.length - 2; i >= 0; i--) {
+            if (selected.has(nextOrder[i]!.id) && !selected.has(nextOrder[i + 1]!.id)) {
+              const tmp = nextOrder[i]!;
+              nextOrder[i] = nextOrder[i + 1]!;
+              nextOrder[i + 1] = tmp;
+            }
+          }
+        } else if (action === 'backward') {
+          for (let i = 1; i < nextOrder.length; i++) {
+            if (selected.has(nextOrder[i]!.id) && !selected.has(nextOrder[i - 1]!.id)) {
+              const tmp = nextOrder[i]!;
+              nextOrder[i] = nextOrder[i - 1]!;
+              nextOrder[i - 1] = tmp;
+            }
+          }
+        }
+
+        const updates: Array<{ id: ElementId; nextZ: number }> = [];
+        for (let i = 0; i < nextOrder.length; i++) {
+          const entry = nextOrder[i]!;
+          const orig = items.find(it => it.id === entry.id);
+          const nextZ = i + 1;
+          if ((orig?.zIndex ?? 0) !== nextZ) {
+            updates.push({ id: entry.id, nextZ });
+          }
+        }
+        return updates;
+      };
+
+      const snap = txEngine.readonlyDoc();
+      const nodeUpdates = reorderByZ(snap.graph.nodes, targetSet, p.action);
+      const edgeUpdates = reorderByZ(snap.graph.edges, targetSet, p.action);
+      const groupUpdates: Array<{ id: ElementId; nextZ: number }> = [];
+      const groupsByParent = new Map<ElementId | null, typeof snap.groups[number][]>();
+      for (const g of snap.groups) {
+        const key = g.parentId ?? null;
+        let bucket = groupsByParent.get(key);
+        if (!bucket) {
+          bucket = [];
+          groupsByParent.set(key, bucket);
+        }
+        bucket.push(g);
+      }
+      for (const siblings of groupsByParent.values()) {
+        groupUpdates.push(...reorderByZ(siblings, targetSet, p.action));
+      }
+
+      if (nodeUpdates.length === 0 && edgeUpdates.length === 0 && groupUpdates.length === 0) {
+        return undefined as CommandMap[K]['result'];
+      }
+
+      runCommittedTx(
+        label,
+        apply => {
+          for (const u of nodeUpdates) {
+            apply({ op: 'node.update', id: u.id, patch: { zIndex: u.nextZ } });
+          }
+          for (const u of edgeUpdates) {
+            apply({ op: 'edge.update', id: u.id, patch: { zIndex: u.nextZ } });
+          }
+          for (const u of groupUpdates) {
+            apply({ op: 'group.update', id: u.id, patch: { zIndex: u.nextZ } });
+          }
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
     case 'filter.set': {
       const p = payload as CommandMap['filter.set']['payload'];
       runCommittedTx(

@@ -22,10 +22,12 @@ import {
   type SnapGuide,
 } from '@nova-cbb/topo-scene';
 import {
+  collectGroupDescendantNodes,
   TRANSPARENT_RGBA,
   withAlpha,
 } from './geometry-helpers';
 import {
+  drawBadgePrimitive,
   drawRoundRectPath,
   drawTemplateIcon,
   resolveFlowPalette,
@@ -65,6 +67,8 @@ export interface SceneRendererDeps {
   hoverTarget: HitTarget | null;
   highlightedIds?: ReadonlySet<ElementId> | null;
   dimmedIds?: ReadonlySet<ElementId> | null;
+  edgeWidthScale?: number;
+  focusMode?: boolean;
   flowAnimation?: FlowAnimationState | null;
   dragMode: DragMode;
   curDragWorld: { x: number; y: number };
@@ -80,6 +84,7 @@ export interface SceneRendererDeps {
   activeSnapGuides: readonly SnapGuide[];
   flowPhase: number;
   setLastFixedHitBoxes: (boxes: Array<{ id: ElementId; rect: Rect }>) => void;
+  onImageLoaded?: () => void;
 }
 
 export function renderSceneOnContext(
@@ -151,7 +156,43 @@ export function renderSceneOnContext(
       }
       const selectedSet = new Set(opts.includeOverlays ? selectionMirror.value : []);
       const hiSet = props.highlightedIds;
-      const dimSet = props.dimmedIds;
+      let dimSet: ReadonlySet<ElementId> | null | undefined = props.dimmedIds;
+      if (deps.focusMode && opts.includeOverlays) {
+        const focusNodeSeeds = new Set<ElementId>();
+        const focusEdgeSeeds = new Set<ElementId>();
+        const hv = hoverTarget.value;
+        if (hv?.id) {
+          if (hv.kind === 'node') focusNodeSeeds.add(hv.id);
+          else if (hv.kind === 'edge' || hv.kind === 'edge-label') focusEdgeSeeds.add(hv.id);
+        }
+        if (focusNodeSeeds.size === 0 && focusEdgeSeeds.size === 0 && selectedSet.size > 0) {
+          for (const sid of selectedSet) {
+            if (snapshot.edgeEndpoints.has(sid)) focusEdgeSeeds.add(sid);
+            else focusNodeSeeds.add(sid);
+          }
+        }
+        if (focusNodeSeeds.size > 0 || focusEdgeSeeds.size > 0) {
+          const keepIds = new Set<ElementId>([...focusNodeSeeds, ...focusEdgeSeeds]);
+          for (const [eid, ep] of snapshot.edgeEndpoints) {
+            if (focusEdgeSeeds.has(eid)) {
+              keepIds.add(ep.source);
+              keepIds.add(ep.target);
+            } else if (focusNodeSeeds.has(ep.source) || focusNodeSeeds.has(ep.target)) {
+              keepIds.add(eid);
+              keepIds.add(ep.source);
+              keepIds.add(ep.target);
+            }
+          }
+          const mergedDim = new Set<ElementId>(props.dimmedIds ?? []);
+          for (const pn of snapshot.nodes) {
+            if (!keepIds.has(pn.id)) mergedDim.add(pn.id);
+          }
+          for (const pe of snapshot.edges) {
+            if (!keepIds.has(pe.id)) mergedDim.add(pe.id);
+          }
+          dimSet = mergedDim;
+        }
+      }
 
       const bgCss = rgbaTupleToCss(theme.colors.get('color.canvas.bg'), '#0B101B');
       const zoneBg = rgbaTupleToCss(theme.colors.get('color.zone.bg'), 'rgba(20,30,48,0.65)');
@@ -291,6 +332,7 @@ export function renderSceneOnContext(
         hoverTarget: deps.hoverTarget,
         hiSet,
         dimSet,
+        edgeWidthScale: deps.edgeWidthScale ?? 1,
         i18n,
         bgCss,
         flowAnim,
@@ -461,6 +503,39 @@ export function renderSceneOnContext(
         ctx.save();
         if (isDim) ctx.globalAlpha = alphaMul;
 
+        const rawAggCount =
+          typeof effectiveNodeAttrs?.aggregatedCount === 'number'
+            ? effectiveNodeAttrs.aggregatedCount
+            : Array.isArray(effectiveNodeAttrs?.aggregatedNodeIds)
+              ? effectiveNodeAttrs.aggregatedNodeIds.length
+              : 0;
+        const isAggregatedNode = rawAggCount > 1;
+
+        // 聚合节点叠层底卡效果（视觉提示该节点聚合了多个节点）
+        if (isAggregatedNode && evaluated.lodMode !== 'dot') {
+          ctx.save();
+          ctx.fillStyle = surfaceCss;
+          ctx.strokeStyle = borderDefault;
+          ctx.lineWidth = 1.2;
+          ctx.globalAlpha = (isDim ? alphaMul : 1) * 0.45;
+          drawRoundRectPath(
+            ctx,
+            { x: b.x + 5, y: b.y + 5, width: evaluated.width, height: evaluated.height },
+            8
+          );
+          ctx.fill();
+          ctx.stroke();
+          ctx.globalAlpha = (isDim ? alphaMul : 1) * 0.72;
+          drawRoundRectPath(
+            ctx,
+            { x: b.x + 2.5, y: b.y + 2.5, width: evaluated.width, height: evaluated.height },
+            8
+          );
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
         for (const prim of evaluated.primitives) {
           if (prim.kind === 'dot') {
             if (collectors) {
@@ -544,7 +619,13 @@ export function renderSceneOnContext(
               }
             }
           } else if (prim.kind === 'badge') {
-            if (collectors) {
+            const isBadgeHover =
+              opts.includeOverlays &&
+              hoverTarget.value?.kind === 'node' &&
+              hoverTarget.value?.id === pn.id &&
+              hoverTarget.value?.primitiveId === prim.id;
+            const useGlCircle = Boolean(collectors && !prim.image);
+            if (useGlCircle && collectors) {
               collectors.fgShapes.push({
                 cx: prim.cx,
                 cy: prim.cy,
@@ -556,17 +637,20 @@ export function renderSceneOnContext(
                 fill: withAlpha(prim.fillRgba, alphaMul),
                 stroke: TRANSPARENT_RGBA,
               });
-            } else {
-              ctx.fillStyle = prim.fill;
-              ctx.beginPath();
-              ctx.arc(prim.cx, prim.cy, prim.radius, 0, Math.PI * 2);
-              ctx.fill();
             }
-            ctx.fillStyle = prim.textColor;
-            ctx.font = '700 10px system-ui, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(prim.text, prim.cx, prim.cy + 3.5);
-            ctx.textAlign = 'left';
+            drawBadgePrimitive(ctx, {
+              cx: prim.cx,
+              cy: prim.cy,
+              radius: prim.radius,
+              text: prim.text,
+              image: prim.image,
+              fill: prim.fill,
+              textColor: prim.textColor,
+              skipFillCircle: useGlCircle,
+              isHover: isBadgeHover,
+              hoverRingColor: accentCss,
+              onImageLoaded: deps.onImageLoaded,
+            });
           } else if (prim.kind === 'icon') {
             drawTemplateIcon(ctx, prim.rect, prim.icon, prim.tint, engine);
           } else if (prim.kind === 'text') {
@@ -584,6 +668,27 @@ export function renderSceneOnContext(
             ctx.textAlign = 'left';
           }
         }
+        // 聚合节点右上角 ×N 数量徽章
+        if (isAggregatedNode) {
+          ctx.save();
+          const badgeText = `×${rawAggCount}`;
+          ctx.font = '700 10.5px system-ui, sans-serif';
+          const bw = Math.max(24, ctx.measureText(badgeText).width + 10);
+          const bh = 18;
+          const bx = b.x + evaluated.width - bw + 6;
+          const by = b.y - 7;
+          ctx.fillStyle = '#0284C7';
+          ctx.strokeStyle = bgCss;
+          ctx.lineWidth = 1.6;
+          drawRoundRectPath(ctx, { x: bx, y: by, width: bw, height: bh }, 9);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.textAlign = 'center';
+          ctx.fillText(badgeText, bx + bw * 0.5, by + 12.5);
+          ctx.textAlign = 'left';
+          ctx.restore();
+        }
         if (opts.zoom >= lodCfg.detailMinZoom && !isDim && evaluated.lodMode === 'full' && nodeRec.attrs) {
           const pills: string[] = [];
           for (const [k, v] of Object.entries(nodeRec.attrs as Record<string, unknown>)) {
@@ -593,6 +698,8 @@ export function renderSceneOnContext(
               k === 'fixedLod' ||
               k === 'fixedSize' ||
               k === 'position' ||
+              k === 'aggregatedCount' ||
+              k === 'aggregatedNodeIds' ||
               v === null ||
               v === undefined
             ) {
@@ -645,6 +752,37 @@ export function renderSceneOnContext(
         const isCollapsedDropHover = opts.includeOverlays && pn.isCollapsedGroup && dropTargetGroupId === pn.id;
         const alphaMul = isDim ? 0.2 : 1;
 
+        if (pn.isExternalStub) {
+          const isHoverStub = opts.includeOverlays && hoverTarget.value?.id === pn.id;
+          ctx.save();
+          if (isDim) ctx.globalAlpha = alphaMul;
+          ctx.fillStyle = isHoverStub ? 'rgba(14, 165, 233, 0.16)' : surfaceCss;
+          ctx.strokeStyle = isHoverStub || isSel ? accentCss : textSec;
+          ctx.lineWidth = isHoverStub || isSel ? 2 : 1.4;
+          ctx.setLineDash([5, 3]);
+          drawRoundRectPath(ctx, b, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 外部连接标识胶囊
+          const tagText = `↗ ${i18n.t('canvas.externalStubTag')}`;
+          ctx.font = '600 9.5px "PingFang SC", system-ui, sans-serif';
+          const tagW = ctx.measureText(tagText).width + 10;
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+          drawRoundRectPath(ctx, { x: b.x + 8, y: b.y + 6, width: tagW, height: 15 }, 4);
+          ctx.fill();
+          ctx.fillStyle = accentCss;
+          ctx.fillText(tagText, b.x + 13, b.y + 16.5);
+
+          ctx.fillStyle = textPrim;
+          ctx.font = '600 11.5px "PingFang SC", system-ui, sans-serif';
+          const stubLabel = truncateText(ctx, pn.externalLabel ?? pn.externalTargetId ?? pn.id, b.width - 18, 'ellipsis');
+          ctx.fillText(stubLabel, b.x + 9, b.y + 35);
+          ctx.restore();
+          continue;
+        }
+
         if (pn.isCollapsedGroup) {
           const grp = groupById.get(pn.id);
           const grpOv = doc.styles.overrides[pn.id];
@@ -656,11 +794,29 @@ export function renderSceneOnContext(
             grpOv?.stroke && 'literal' in grpOv.stroke && typeof grpOv.stroke.literal === 'string'
               ? grpOv.stroke.literal
               : null;
-          const fillCss = isCollapsedDropHover ? 'rgba(56, 189, 248, 0.22)' : (customFill ?? surfaceCss);
-          const strokeCss = isCollapsedDropHover || isSel ? accentCss : (customStroke ?? borderDefault);
-          const strokeW = isCollapsedDropHover || isSel ? 2.8 : 2;
+          const aggCount = collectGroupDescendantNodes(engine, pn.id).length;
+          const fillCss = isCollapsedDropHover ? 'rgba(14, 165, 233, 0.24)' : (customFill ?? surfaceCss);
+          const strokeCss = isCollapsedDropHover ? '#0EA5E9' : isSel ? accentCss : (customStroke ?? borderDefault);
+          const strokeW = isCollapsedDropHover ? 3.2 : isSel ? 2.8 : 2;
 
-          if (glCollectors) {
+          // 聚合叠层底卡效果（当折叠分组包含多个节点时）
+          if (aggCount > 1 && !glCollectors) {
+            ctx.save();
+            ctx.globalAlpha = alphaMul * 0.42;
+            ctx.fillStyle = customFill ?? surfaceCss;
+            ctx.strokeStyle = customStroke ?? borderDefault;
+            ctx.lineWidth = 1.2;
+            drawRoundRectPath(ctx, { x: b.x + 5, y: b.y + 5, width: b.width, height: b.height }, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.globalAlpha = alphaMul * 0.68;
+            drawRoundRectPath(ctx, { x: b.x + 2.5, y: b.y + 2.5, width: b.width, height: b.height }, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (glCollectors && !isCollapsedDropHover) {
             glCollectors.fgShapes.push({
               cx: b.x + b.width * 0.5,
               cy: b.y + b.height * 0.5,
@@ -675,18 +831,35 @@ export function renderSceneOnContext(
           } else {
             ctx.save();
             if (isDim) ctx.globalAlpha = alphaMul;
+            if (isCollapsedDropHover) {
+              ctx.shadowColor = 'rgba(14, 165, 233, 0.55)';
+              ctx.shadowBlur = 18;
+            }
             ctx.fillStyle = fillCss;
             ctx.strokeStyle = strokeCss;
             ctx.lineWidth = strokeW;
             drawRoundRectPath(ctx, b, 10);
             ctx.fill();
             ctx.stroke();
+            if (isCollapsedDropHover) {
+              ctx.shadowBlur = 0;
+              ctx.strokeStyle = '#7DD3FC';
+              ctx.lineWidth = 1.4;
+              ctx.setLineDash([6, 4]);
+              drawRoundRectPath(
+                ctx,
+                { x: b.x + 4, y: b.y + 4, width: Math.max(0, b.width - 8), height: Math.max(0, b.height - 8) },
+                7
+              );
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
             ctx.restore();
           }
 
           ctx.save();
           if (isDim) ctx.globalAlpha = alphaMul;
-          // 单色线性分组图标（与全站线性 SVG / 画布设备图标视觉一致）
+          // 单色线性分组图标
           const fx = b.x + 12;
           const fy = b.y + 19;
           ctx.strokeStyle = strokeCss;
@@ -703,12 +876,61 @@ export function renderSceneOnContext(
           ctx.closePath();
           ctx.stroke();
 
+          // 标题文本（为右上角展开图标与聚合徽章留出空间）
+          const rightReserve = (pn.toggleRect ? 28 : 10) + (aggCount > 0 ? 38 : 0);
           ctx.fillStyle = textPrim;
           ctx.font = '600 12.5px "PingFang SC", system-ui, sans-serif';
-          ctx.fillText(grp?.label ?? pn.id, b.x + 31, b.y + 30);
+          const grpTitle = truncateText(ctx, grp?.label ?? pn.id, Math.max(40, b.width - 36 - rightReserve), 'ellipsis');
+          ctx.fillText(grpTitle, b.x + 31, b.y + 30);
+
+          // 聚合数量徽章（×N）
+          if (aggCount > 0) {
+            const countText = `×${aggCount}`;
+            ctx.font = '700 10.5px system-ui, sans-serif';
+            const cw = Math.max(24, ctx.measureText(countText).width + 10);
+            const ch = 18;
+            const cxPos = (pn.toggleRect ? pn.toggleRect.x - 6 : b.x + b.width - 10) - cw;
+            const cyPos = b.y + 10;
+            ctx.fillStyle = '#0284C7';
+            drawRoundRectPath(ctx, { x: cxPos, y: cyPos, width: cw, height: ch }, 9);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textAlign = 'center';
+            ctx.fillText(countText, cxPos + cw * 0.5, cyPos + 12.5);
+            ctx.textAlign = 'left';
+          }
+
+          // 右上角展开（+）图标按钮
+          if (pn.toggleRect) {
+            const tr = pn.toggleRect;
+            const isHoverToggle =
+              opts.includeOverlays &&
+              hoverTarget.value?.kind === 'group-toggle' &&
+              hoverTarget.value?.id === pn.id;
+            ctx.fillStyle = isHoverToggle ? 'rgba(56, 189, 248, 0.24)' : 'rgba(148, 163, 184, 0.12)';
+            ctx.strokeStyle = isHoverToggle ? accentCss : strokeCss;
+            ctx.lineWidth = isHoverToggle ? 1.5 : 1.1;
+            drawRoundRectPath(ctx, tr, 4);
+            ctx.fill();
+            ctx.stroke();
+            const tcx = tr.x + tr.width * 0.5;
+            const tcy = tr.y + tr.height * 0.5;
+            ctx.strokeStyle = isHoverToggle ? accentCss : textPrim;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(tcx - 4, tcy);
+            ctx.lineTo(tcx + 4, tcy);
+            ctx.moveTo(tcx, tcy - 4);
+            ctx.lineTo(tcx, tcy + 4);
+            ctx.stroke();
+          }
+
           ctx.fillStyle = textSec;
-          ctx.font = '11px system-ui, sans-serif';
-          ctx.fillText(i18n.t('canvas.collapsedGroupHint'), b.x + 12, b.y + 50);
+          ctx.font = '10.5px system-ui, sans-serif';
+          const hintStr = isCollapsedDropHover
+            ? i18n.t('canvas.dropIntoGroupShort')
+            : i18n.t('canvas.collapsedGroupHint');
+          ctx.fillText(truncateText(ctx, hintStr, b.width - 24, 'ellipsis'), b.x + 12, b.y + 52);
           ctx.restore();
           continue;
         }

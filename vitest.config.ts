@@ -26,6 +26,7 @@ export default defineConfig({
       'packages/*/src/**/*.spec.ts',
       'packages/presets/*/src/**/*.spec.ts',
       'packages/plugins/*/src/**/*.spec.ts',
+      'apps/playground/src/**/*.spec.ts',
     ],
     reporters: ['verbose'],
   },

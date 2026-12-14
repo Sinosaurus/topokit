@@ -266,6 +266,32 @@ export function projectVisibleGraph(
     : undefined;
   const zoneProj = activeDim ? computeZoneProjection(doc, activeDim) : null;
 
+  // 预计算每个分组的子分组嵌套高度，确保父分组自动留出更大的外边距与顶栏，不与子分组标题栏重叠
+  const childGroupsByParent = new Map<ElementId, ElementId[]>();
+  for (const g of norm.groups) {
+    if (g.parentId !== null) {
+      let arr = childGroupsByParent.get(g.parentId);
+      if (!arr) {
+        arr = [];
+        childGroupsByParent.set(g.parentId, arr);
+      }
+      arr.push(g.id);
+    }
+  }
+  const subtreeHeightMemo = new Map<ElementId, number>();
+  const getSubtreeHeight = (gid: ElementId): number => {
+    const cached = subtreeHeightMemo.get(gid);
+    if (cached !== undefined) return cached;
+    const kids = childGroupsByParent.get(gid) ?? [];
+    let maxH = 0;
+    for (const kid of kids) {
+      if (collapsedGroups.has(kid)) continue;
+      maxH = Math.max(maxH, 1 + getSubtreeHeight(kid));
+    }
+    subtreeHeightMemo.set(gid, maxH);
+    return maxH;
+  };
+
   for (const g of norm.groups) {
     if (collapsedGroups.has(g.id)) continue;
     // 若任一祖先折叠，该分组亦不可见
@@ -299,6 +325,10 @@ export function projectVisibleGraph(
     );
     const nodeById = new Map(doc.graph.nodes.map(n => [n.id, n]));
     const gf = view?.groupFrames?.[g.id];
+    const subH = getSubtreeHeight(g.id);
+    const padX = 20 + subH * 16;
+    const padTop = 32 + subH * 28;
+    const padBottom = 20 + subH * 14;
     const total = sortedZoneKeys.length;
     if (total === 0) {
       if (g.emptyPolicy === 'keep') {
@@ -334,9 +364,13 @@ export function projectVisibleGraph(
         maxX = Math.max(maxX, pos[0] + hw);
         maxY = Math.max(maxY, pos[1] + hh);
       }
-      const pad = 20;
       const autoFrame: Rect = Number.isFinite(minX)
-        ? { x: minX - pad, y: minY - pad, width: maxX - minX + pad * 2, height: maxY - minY + pad * 2 }
+        ? {
+            x: minX - padX,
+            y: minY - padTop,
+            width: maxX - minX + padX * 2,
+            height: maxY - minY + padTop + padBottom,
+          }
         : { x: 0, y: 0, width: 160, height: 80 };
 
       const frame: Rect =

@@ -12,13 +12,20 @@ import { createPathfinderPlugin } from '@nova-cbb/topo-plugin-pathfinder';
 import { createLegendFilterPlugin } from '@nova-cbb/topo-plugin-legend-filter';
 import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
 import {
+  DEMO_SCENARIOS,
+  createDemoDocumentById,
+  type DemoScenarioId,
+} from './demo-scenarios';
+import {
   DEFAULT_LOD_THRESHOLDS,
   normalizeLodThresholds,
   resolveSemanticLodLevel,
   TopoView,
   type ActiveRenderBackend,
+  type BadgeClickPayload,
   type InteractionMode,
   type LodThresholdConfig,
+  type NodeClickPayload,
   type RendererPreference,
   type WheelMode,
 } from '@nova-cbb/topo-vue';
@@ -44,6 +51,8 @@ const selectedIds = shallowRef<readonly ElementId[]>([]);
 const themeId = ref<'ops-dark' | 'light'>('ops-dark');
 const zoneDim = ref<string | null>(null);
 const edgeAnchorMode = ref<'edge' | 'center'>('edge');
+const edgeWidthScale = ref<number>(1);
+const focusMode = ref<boolean>(false);
 const interactionMode = ref<InteractionMode>('select');
 const wheelMode = ref<WheelMode>('auto');
 const rendererPref = ref<RendererPreference>('auto');
@@ -259,7 +268,8 @@ const engineOptions = {
   domainPacks: [itNetPack],
   plugins: [createPathfinderPlugin(), createLegendFilterPlugin(), createTopologyDiffPlugin(), playgroundOpsPlugin],
 };
-const initialDoc = createItNetDemoDocument();
+const activeScenario = ref<DemoScenarioId>('itnet-default');
+const currentDoc = shallowRef(createDemoDocumentById(activeScenario.value));
 
 const normalizedLod = computed(() => normalizeLodThresholds(lodConfig.value));
 const activeLodTier = computed<'L0' | 'L1' | 'L2' | 'L3' | 'L3+'>(() => {
@@ -297,15 +307,24 @@ function resetLodThresholds() {
   lodConfig.value = { ...DEFAULT_LOD_THRESHOLDS };
 }
 
-function restoreDemoTopology() {
-  const eng = engineInstance.value;
-  if (!eng) return;
+function switchDemoScenario(id: DemoScenarioId) {
+  activeScenario.value = id;
   stopFlowAnimation();
-  eng.load(createItNetDemoDocument());
+  topoViewRef.value?.exitDrillDown?.();
   zoneDim.value = null;
+  currentDoc.value = createDemoDocumentById(id);
   revisionTick.value += 1;
-  window.setTimeout(() => topoViewRef.value?.fitView?.(), 16);
-  flashToast('已恢复默认 IT 网络示例拓扑');
+  window.setTimeout(() => topoViewRef.value?.fitView?.(), 32);
+  const meta = DEMO_SCENARIOS.find(s => s.id === id);
+  flashToast(
+    id === 'advanced-features'
+      ? '已切换至「高级交互与聚合演示」：含 18 连线高扇出交换机、双击下钻、嵌套拖动与聚合徽章'
+      : `已切换至「${meta?.label ?? id}」`
+  );
+}
+
+function restoreDemoTopology() {
+  switchDemoScenario(activeScenario.value);
 }
 
 function toggleMenu(id: ToolbarMenuId) {
@@ -360,6 +379,17 @@ function onHistoryChange(state: { canUndo: boolean; canRedo: boolean }) {
 function onBackendChange(ev: { kind: ActiveRenderBackend; reason: string }) {
   activeBackend.value = ev.kind;
   if (ev.reason !== 'init') flashToast(`渲染后端切换为 ${ev.kind.toUpperCase()} (${ev.reason})`);
+}
+
+function onNodeClick(ev: NodeClickPayload) {
+  if (ev.part === 'badge') return;
+  const label = engineInstance.value?.state.getNode(ev.nodeId)?.label || ev.nodeId;
+  flashToast(`点击了节点本体：${label} (${ev.nodeId})`);
+}
+
+function onBadgeClick(ev: BadgeClickPayload) {
+  const label = engineInstance.value?.state.getNode(ev.nodeId)?.label || ev.nodeId;
+  flashToast(`点击了节点角标 [${ev.badgeId}] · 所属节点：${label} (${ev.nodeId})`);
 }
 
 
@@ -440,6 +470,17 @@ onBeforeUnmount(() => {
       <div class="brand">
         <span class="dot"></span>
         <strong>TopoKit</strong>
+        <select
+          class="menu-select"
+          style="max-width: 170px; height: 26px; font-size: 12px;"
+          :value="activeScenario"
+          title="切换演示拓扑场景"
+          @change="switchDemoScenario(($event.target as HTMLSelectElement).value as DemoScenarioId)"
+        >
+          <option v-for="sc in DEMO_SCENARIOS" :key="sc.id" :value="sc.id" :title="sc.description">
+            {{ sc.label }}
+          </option>
+        </select>
         <div class="search-box">
           <input v-model="searchQuery" type="text" :placeholder="t('search.placeholder')" />
           <ul v-if="searchResults.length > 0" class="search-dropdown">
@@ -466,6 +507,14 @@ onBeforeUnmount(() => {
           <button type="button" :disabled="!canUndo || isReadonly" title="⌘Z" @click="handleUndo"><UiIcon name="undo" :size="13" /><span>{{ t('history.undo') }}</span></button>
           <button type="button" :disabled="!canRedo || isReadonly" title="⇧⌘Z" @click="handleRedo"><UiIcon name="redo" :size="13" /><span>{{ t('history.redo') }}</span></button>
           <button type="button" :title="t('history.fitTitle')" @click="topoViewRef?.fitView?.()"><UiIcon name="fit" :size="13" /><span>{{ t('history.fit') }}</span></button>
+          <button
+            type="button"
+            :class="{ accent: focusMode }"
+            title="焦点隔离模式：悬停或选中节点/连线时自动压暗无关元素"
+            @click="focusMode = !focusMode; flashToast(focusMode ? '已开启焦点隔离模式：悬停/选中元素可仅聚焦 1 跳链路' : '已关闭焦点隔离模式')"
+          >
+            <UiIcon name="target" :size="13" /><span>焦点隔离</span>
+          </button>
         </div>
 
         <div v-if="flowAnim" class="btn-group" role="group">
@@ -552,6 +601,26 @@ onBeforeUnmount(() => {
               <span class="ic-label"><UiIcon name="target" /><span>{{ t('menu.edgeAnchor') }}</span></span>
               <span class="menu-hint">{{ edgeAnchorMode === 'edge' ? t('edge.anchorEdge') : t('edge.anchorCenter') }}</span>
             </button>
+            <div class="menu-row" style="gap: 8px; padding-top: 4px;">
+              <span class="menu-label" style="white-space: nowrap;">全局线宽</span>
+              <input
+                v-model.number="edgeWidthScale"
+                type="range"
+                min="0.4"
+                max="3.0"
+                step="0.1"
+                style="flex: 1; accent-color: #38bdf8; cursor: pointer;"
+                title="按比例调节全图连线与箭头粗细"
+              />
+              <button
+                type="button"
+                style="min-width: 40px; padding: 2px 6px; font-size: 11px;"
+                title="点击恢复默认 1.0x"
+                @click="edgeWidthScale = 1"
+              >
+                {{ edgeWidthScale.toFixed(1) }}x
+              </button>
+            </div>
           </div>
         </div>
 
@@ -698,11 +767,13 @@ onBeforeUnmount(() => {
     <main class="stage">
       <TopoView
         ref="topoViewRef"
-        :document="initialDoc"
+        :document="currentDoc"
         :engine-options="engineOptions"
         :theme="themeId"
         :zone-dimension="zoneDim"
         :edge-anchor-mode="edgeAnchorMode"
+        :edge-width-scale="edgeWidthScale"
+        :focus-mode="focusMode"
         :flow-animation="flowAnim"
         :interaction-mode="interactionMode"
         :wheel-mode="wheelMode"
@@ -719,6 +790,8 @@ onBeforeUnmount(() => {
         @viewport-change="onViewportChange"
         @change="revisionTick++"
         @backend-change="onBackendChange"
+        @node-click="onNodeClick"
+        @badge-click="onBadgeClick"
         @contextmenu="onCanvasContextMenu"
       >
         <template #tooltip="{ target }">

@@ -8,7 +8,7 @@ import type {
   TopoEngineInstance,
 } from '@nova-cbb/topo-core';
 import { worldToBendRelative } from '@nova-cbb/topo-scene';
-import { isEditableEventTarget, isOnGroupBorder, RESIZE_CURSORS } from './geometry-helpers';
+import { EXTERNAL_STUB_PREFIX, isEditableEventTarget, isOnGroupBorder, RESIZE_CURSORS } from './geometry-helpers';
 import type { PickSnapshotResult } from './scene-builder';
 import type { InteractionMode, InteractionMutableState, WheelMode } from './types';
 
@@ -23,6 +23,8 @@ export interface InputHandlersDeps {
   getInteractionMode: () => InteractionMode;
   getWheelMode: () => WheelMode;
   getI18n: () => I18nProvider;
+  getDrillDownGroupId?: () => ElementId | null;
+  onDrillDownGroup?: (groupId: ElementId | null) => void;
   getStaticScene: (engine: TopoEngineInstance) => {
     doc: TopoDocument;
     baseResolved: Record<string, [number, number]>;
@@ -90,14 +92,20 @@ export function createInputHandlers(deps: InputHandlersDeps) {
         return;
       }
 
-      // Esc 取消拖拽或清空选中
+      // Esc 取消拖拽、清空选中或逐层退出分组下钻
       if (e.key === 'Escape') {
         e.preventDefault();
         if (ix.dragMode !== 'none') {
           cancelActiveDrag();
           announceA11y(getI18n().t('a11y.dragCancelled'));
-        } else {
+        } else if (selectionMirror.value.length > 0) {
           engine.selection.clear();
+        } else {
+          const curDrill = deps.getDrillDownGroupId?.() ?? null;
+          if (curDrill) {
+            const parentId = engine.state.getGroup(curDrill)?.parentId ?? null;
+            deps.onDrillDownGroup?.(parentId);
+          }
         }
         return;
       }
@@ -175,19 +183,26 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       const { doc, baseResolved: positions, snap } = getStaticScene(engine);
       const hit = runSpatialHitTest(wPt, snap);
 
+      // 双击下钻视图中的外部连接代理节点：退出下钻并聚焦对应外部节点
+      if (hit.kind === 'node' && hit.id && hit.id.startsWith(EXTERNAL_STUB_PREFIX)) {
+        const realId = hit.id.slice(EXTERNAL_STUB_PREFIX.length);
+        deps.onDrillDownGroup?.(null);
+        if (engine.state.getNode(realId)) {
+          engine.selection.set([realId]);
+        }
+        return;
+      }
+
+      // 双击分组（标题栏/边框/折叠态卡片）：下钻到仅展示该分组内部的视图（展开/收起统一由右上角图标控制）
       if ((hit.kind === 'group' || hit.kind === 'group-header') && hit.id) {
         const isCollapsed = engine.groups.getCollapsedIds().has(hit.id);
-        let allowToggle = hit.kind === 'group-header' || isCollapsed;
-        if (!allowToggle) {
+        let allowDrillDown = hit.kind === 'group-header' || isCollapsed;
+        if (!allowDrillDown) {
           const grp = snap.groups.find(g => g.id === hit.id);
-          allowToggle = Boolean(grp && isOnGroupBorder(wPt, grp.frame, 8 / Math.max(cam.zoom, 1e-4)));
+          allowDrillDown = Boolean(grp && isOnGroupBorder(wPt, grp.frame, 10 / Math.max(cam.zoom, 1e-4)));
         }
-        if (allowToggle) {
-          const cur = engine.groups.getPhase(hit.id);
-          engine.execute('group.toggle', {
-            groupId: hit.id,
-            state: cur.phase === 'collapsed' ? 'expanded' : 'collapsed',
-          });
+        if (allowDrillDown) {
+          deps.onDrillDownGroup?.(hit.id);
         }
         return;
       }

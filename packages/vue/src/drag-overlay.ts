@@ -20,6 +20,7 @@ import {
 } from '@nova-cbb/topo-scene';
 import {
   drawArrowHead,
+  drawBadgePrimitive,
   drawRoundRectPath,
   drawTemplateIcon,
   truncateText,
@@ -102,12 +103,39 @@ export function renderDragDynamicOverlay(
       if (dropTargetGroupId) {
         const pf = preDragGroupFrames.find(f => f.groupId === dropTargetGroupId);
         if (pf) {
+          const f = pf.frame;
           ctx.save();
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-          ctx.strokeStyle = accentCss;
-          ctx.lineWidth = 2.6;
-          ctx.fillRect(pf.frame.x, pf.frame.y, pf.frame.width, pf.frame.height);
-          ctx.strokeRect(pf.frame.x, pf.frame.y, pf.frame.width, pf.frame.height);
+          ctx.shadowColor = 'rgba(14, 165, 233, 0.55)';
+          ctx.shadowBlur = 18;
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.24)';
+          ctx.strokeStyle = '#0EA5E9';
+          ctx.lineWidth = 3.2;
+          drawRoundRectPath(ctx, f, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = '#7DD3FC';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([6, 4]);
+          drawRoundRectPath(
+            ctx,
+            { x: f.x + 5, y: f.y + 5, width: Math.max(0, f.width - 10), height: Math.max(0, f.height - 10) },
+            7
+          );
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const badgeText = i18n.t('canvas.dropIntoGroupShort');
+          ctx.font = '700 11px "PingFang SC", system-ui, sans-serif';
+          const bw = ctx.measureText(badgeText).width + 16;
+          const bh = 20;
+          const bx = f.x + f.width - bw - 10;
+          const by = f.y + 6;
+          ctx.fillStyle = '#0284C7';
+          drawRoundRectPath(ctx, { x: bx, y: by, width: bw, height: bh }, 10);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(badgeText, bx + 8, by + 13.5);
           ctx.restore();
         }
       } else if (dropTargetZoneKey) {
@@ -305,15 +333,15 @@ export function renderDragDynamicOverlay(
               ctx.fill();
             }
           } else if (prim.kind === 'badge') {
-            ctx.fillStyle = prim.fill;
-            ctx.beginPath();
-            ctx.arc(prim.cx, prim.cy, prim.radius, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = prim.textColor;
-            ctx.font = '700 10px system-ui, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(prim.text, prim.cx, prim.cy + 3.5);
-            ctx.textAlign = 'left';
+            drawBadgePrimitive(ctx, {
+              cx: prim.cx,
+              cy: prim.cy,
+              radius: prim.radius,
+              text: prim.text,
+              image: prim.image,
+              fill: prim.fill,
+              textColor: prim.textColor,
+            });
           } else if (prim.kind === 'icon') {
             drawTemplateIcon(ctx, prim.rect, prim.icon, prim.tint, engine);
           } else if (prim.kind === 'text') {

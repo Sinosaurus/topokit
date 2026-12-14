@@ -59,6 +59,7 @@ export {
 } from './edge-anchor';
 
 export {
+  BADGE_SIZE_RADIUS,
   DEFAULT_FONT_SPECS,
   DEFAULT_LOD_THRESHOLDS,
   DEFAULT_METRIC_VALUES,
@@ -67,8 +68,10 @@ export {
   FALLBACK_NODE_TEMPLATE,
   normalizeLodThresholds,
   parseCssColorToRgbaFloat,
+  resolveBadgeRadius,
   resolveBindingValue,
   resolveMetricSize,
+  resolveNodeBadgeHitBoxes,
   resolveNodeTemplateSize,
   resolveSemanticLodLevel,
   resolveTemplateBox,

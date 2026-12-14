@@ -1,4 +1,5 @@
 import {
+  type BadgeSize,
   type Binding,
   type BoxSpec,
   type EdgeRecord,
@@ -77,8 +78,8 @@ export const DEFAULT_METRIC_VALUES: Readonly<Record<string, number>> = {
   'node.card.height': 64,
   'radius.node': 8,
   'space.node.padding': 10,
-  'edge.width.default': 1.8,
-  'edge.arrow.size': 7,
+  'edge.width.default': 1.2,
+  'edge.arrow.size': 6,
   'edge.parallel.gap': 24,
   'zone.title.height': 24,
   'group.header.height': 26,
@@ -197,10 +198,32 @@ export type ResolvedPrimitive =
       cy: number;
       radius: number;
       text: string;
+      image?: string;
       fill: string;
       fillRgba: RgbaFloat;
       textColor: string;
     };
+
+export const BADGE_SIZE_RADIUS: Readonly<Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', number>> = {
+  xs: 6,
+  sm: 7.5,
+  md: 9,
+  lg: 12,
+  xl: 15,
+};
+
+export function resolveBadgeRadius(size: BadgeSize | unknown): number {
+  if (typeof size === 'number' && Number.isFinite(size) && size > 0) {
+    return Math.max(4, Math.min(32, size));
+  }
+  if (typeof size === 'string') {
+    const preset = BADGE_SIZE_RADIUS[size as keyof typeof BADGE_SIZE_RADIUS];
+    if (preset !== undefined) return preset;
+    const parsed = Number.parseFloat(size);
+    if (Number.isFinite(parsed) && parsed > 0) return Math.max(4, Math.min(32, parsed));
+  }
+  return BADGE_SIZE_RADIUS.md;
+}
 
 export interface EvaluatedNodeVisual {
   width: number;
@@ -485,8 +508,9 @@ export function evaluateNodeTemplate(params: {
     for (const p of tpl.primitives) {
       if (p.kind === 'badge' && p.lod?.essential) {
         const badgeText = String(resolveBindingValue(p.text, record, theme, ''));
+        const badgeImg = String(resolveBindingValue(p.image, record, theme, '')).trim();
         const numVal = Number(badgeText);
-        if (badgeText !== '' && (!Number.isFinite(numVal) || numVal > 0)) {
+        if (badgeImg !== '' || (badgeText !== '' && (!Number.isFinite(numVal) || numVal > 0))) {
           dotFill = String(resolveBindingValue(p.fill, record, theme, '#EF4444'));
           break;
         }
@@ -656,22 +680,30 @@ export function evaluateNodeTemplate(params: {
         trackRgba: parseCssColorToRgbaFloat(trackStr),
       });
     } else if (spec.kind === 'badge') {
-      const badgeRadius = 8.5;
+      const rawSize = primOverride('size') ?? resolveBindingValue(spec.size, record, theme, 'md');
+      const badgeRadius = resolveBadgeRadius(rawSize);
       const bypassLod = (lodMode === 'shape+icon' || lodMode === 'compact') && Boolean(spec.lod?.essential);
       if (!bypassLod && !passesLodRule(spec.lod, badgeRadius * 2 * zoom, zoom)) continue;
       const visibleVal = spec.visible !== undefined ? resolveBindingValue(spec.visible, record, theme, true) : true;
       if (!visibleVal) continue;
-      const textVal = resolveBindingValue(spec.text, record, theme, '');
+      const textVal = primOverride('text') ?? resolveBindingValue(spec.text, record, theme, '');
       const textStr = textVal === undefined || textVal === null ? '' : String(textVal);
-      if (textStr === '' || textStr === '0') continue;
+      const imageVal = primOverride('image') ?? resolveBindingValue(spec.image, record, theme, '');
+      const imageStr = typeof imageVal === 'string' ? imageVal.trim() : '';
+      if (imageStr === '' && (textStr === '' || textStr === '0')) continue;
 
       const fillStr = String(
         primOverride('fill') ??
           resolveBindingValue(spec.fill, record, theme, resolveThemeTokenColor(theme, 'color.level.critical', '#EF4444'))
       );
-      const pad = 10;
-      const cx = spec.anchor.endsWith('right') ? originX + width - pad : originX + pad;
-      const cy = spec.anchor.startsWith('bottom') ? originY + height - pad : originY + pad;
+      const textColorStr = String(
+        primOverride('textColor') ?? resolveBindingValue(spec.textColor, record, theme, '#FFFFFF')
+      );
+      const pad = 8;
+      const ox = spec.offset?.x ?? 0;
+      const oy = spec.offset?.y ?? 0;
+      const cx = (spec.anchor.endsWith('right') ? originX + width - pad : originX + pad) + ox;
+      const cy = (spec.anchor.startsWith('bottom') ? originY + height - pad : originY + pad) + oy;
 
       primitives.push({
         kind: 'badge',
@@ -680,9 +712,10 @@ export function evaluateNodeTemplate(params: {
         cy,
         radius: badgeRadius,
         text: textStr,
+        image: imageStr || undefined,
         fill: fillStr,
         fillRgba: parseCssColorToRgbaFloat(fillStr),
-        textColor: '#FFFFFF',
+        textColor: textColorStr,
       });
     }
   }
@@ -728,7 +761,7 @@ export function evaluateEdgeTemplate(params: {
   );
   const width = Number(
     styleProps.edgeWidth ??
-      resolveBindingValue(template?.line.width, record, theme, resolveMetricSize({ metric: 'edge.width.default' }, 1.8, metrics))
+      resolveBindingValue(template?.line.width, record, theme, resolveMetricSize({ metric: 'edge.width.default' }, 1.2, metrics))
   );
   const dashRaw =
     styleProps.edgeDash !== undefined
@@ -741,13 +774,13 @@ export function evaluateEdgeTemplate(params: {
   const arrowTarget =
     (styleProps.arrowTarget as EvaluatedEdgeVisual['arrowTarget'] | undefined) ??
     (edge?.directed ? (template?.arrow?.target ?? 'triangle') : 'none');
-  const arrowSize = resolveMetricSize(template?.arrow?.size, 7, metrics);
+  const arrowSize = resolveMetricSize(template?.arrow?.size, 6, metrics);
   const labelText = template?.label
     ? String(resolveBindingValue(template.label.text, record, theme, edge?.label ?? ''))
     : (edge?.label ?? '');
 
   return {
-    width: Number.isFinite(width) && width > 0 ? width : 1.7,
+    width: Number.isFinite(width) && width > 0 ? width : 1.2,
     color,
     colorRgba: parseCssColorToRgbaFloat(color),
     dash: parseDashArray(dashRaw),
@@ -756,4 +789,91 @@ export function evaluateEdgeTemplate(params: {
     arrowSize,
     labelText,
   };
+}
+
+/**
+ * 轻量级节点角标命中热区求值器（仅遍历模板中的 badge 图元，与 evaluateNodeTemplate 保持完全一致的坐标与尺寸计算）
+ */
+export function resolveNodeBadgeHitBoxes(params: {
+  node: Pick<NodeRecord, 'id' | 'type' | 'label' | 'attrs'>;
+  bounds: Rect;
+  template?: NodeTemplateDefinition;
+  style?: ResolvedElementStyle;
+  theme: ResolvedTheme;
+  zoom: number;
+  lodThresholds?: Partial<LodThresholdConfig>;
+  ignoreLod?: boolean;
+}): Array<{ id: string; bounds: Rect }> {
+  const tpl = params.template ?? FALLBACK_NODE_TEMPLATE;
+  const hasBadges = tpl.primitives.some(p => p.kind === 'badge');
+  if (!hasBadges) return [];
+
+  const rawAttrs = params.node.attrs as Record<string, unknown> | undefined;
+  const isLodImmune = Boolean(
+    params.ignoreLod || rawAttrs?.fixedLod === true || rawAttrs?.fixedSize === true
+  );
+  const zoom = isLodImmune ? Math.max(1, params.zoom) : params.zoom;
+  const { bounds, theme } = params;
+  const styleProps = params.style?.props ?? {};
+  const screenSize = Math.max(bounds.width, bounds.height) * zoom;
+
+  let lodMode: EvaluatedNodeVisual['lodMode'] = 'full';
+  if (!isLodImmune) {
+    if (params.lodThresholds !== undefined) {
+      const semLod = resolveSemanticLodLevel(zoom, params.lodThresholds);
+      lodMode = semLod === 0 ? 'dot' : semLod === 1 ? 'shape+icon' : semLod === 2 ? 'compact' : 'full';
+    } else if (tpl.lodFallback && tpl.lodFallback.length > 0) {
+      const sorted = [...tpl.lodFallback].sort((a, b) => a.maxScreenSize - b.maxScreenSize);
+      for (const rule of sorted) {
+        if (screenSize <= rule.maxScreenSize) {
+          lodMode = rule.render;
+          break;
+        }
+      }
+    }
+  }
+  if (lodMode === 'dot' || lodMode === 'shape') return [];
+
+  const record = {
+    id: params.node.id,
+    type: params.node.type,
+    label: params.node.label,
+    attrs: params.node.attrs as Record<string, unknown>,
+  };
+
+  const out: Array<{ id: string; bounds: Rect }> = [];
+  for (const spec of tpl.primitives) {
+    if (spec.kind !== 'badge') continue;
+    if ((lodMode === 'shape+icon' || lodMode === 'compact') && !spec.lod?.essential) continue;
+
+    const primOverride = (prop: string): unknown => styleProps[`primitive.${spec.id}.${prop}`];
+    const rawSize = primOverride('size') ?? resolveBindingValue(spec.size, record, theme, 'md');
+    const badgeRadius = resolveBadgeRadius(rawSize);
+    const bypassLod = (lodMode === 'shape+icon' || lodMode === 'compact') && Boolean(spec.lod?.essential);
+    if (!bypassLod && !passesLodRule(spec.lod, badgeRadius * 2 * zoom, zoom)) continue;
+
+    const visibleVal = spec.visible !== undefined ? resolveBindingValue(spec.visible, record, theme, true) : true;
+    if (!visibleVal) continue;
+    const textVal = primOverride('text') ?? resolveBindingValue(spec.text, record, theme, '');
+    const textStr = textVal === undefined || textVal === null ? '' : String(textVal);
+    const imageVal = primOverride('image') ?? resolveBindingValue(spec.image, record, theme, '');
+    const imageStr = typeof imageVal === 'string' ? imageVal.trim() : '';
+    if (imageStr === '' && (textStr === '' || textStr === '0')) continue;
+
+    const pad = 8;
+    const ox = spec.offset?.x ?? 0;
+    const oy = spec.offset?.y ?? 0;
+    const cx = (spec.anchor.endsWith('right') ? bounds.x + bounds.width - pad : bounds.x + pad) + ox;
+    const cy = (spec.anchor.startsWith('bottom') ? bounds.y + bounds.height - pad : bounds.y + pad) + oy;
+    out.push({
+      id: spec.id,
+      bounds: {
+        x: cx - badgeRadius,
+        y: cy - badgeRadius,
+        width: badgeRadius * 2,
+        height: badgeRadius * 2,
+      },
+    });
+  }
+  return out;
 }

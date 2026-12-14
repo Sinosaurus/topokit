@@ -1,6 +1,29 @@
 import type { InjectionKey, ShallowRef } from 'vue';
-import type { ElementId, Point, Rect, TopoEngineInstance } from '@nova-cbb/topo-core';
+import type { ElementId, HitTarget, Point, Rect, TopoEngineInstance } from '@nova-cbb/topo-core';
 import type { OrthogonalRouteResult } from '@nova-cbb/topo-scene';
+
+export interface NodeClickPayload {
+  nodeId: ElementId;
+  /** 点击命中部位：'badge' 表示点击了节点角标，'node' 表示点击了节点主体 */
+  part: 'node' | 'badge';
+  /** 点击角标时返回对应角标 ID（即 primitiveId），点击节点主体时为 null */
+  badgeId: string | null;
+  target: HitTarget;
+  world: Point;
+  screen: Point;
+  modifiers: { shift: boolean; ctrl: boolean; alt: boolean; meta: boolean };
+  nativeEvent: PointerEvent;
+}
+
+export interface BadgeClickPayload {
+  nodeId: ElementId;
+  badgeId: string;
+  target: HitTarget;
+  world: Point;
+  screen: Point;
+  modifiers: { shift: boolean; ctrl: boolean; alt: boolean; meta: boolean };
+  nativeEvent: PointerEvent;
+}
 
 export type RendererPreference = 'auto' | 'webgl2' | 'canvas2d';
 export type ActiveRenderBackend = 'webgl2' | 'canvas2d';
@@ -121,6 +144,8 @@ export interface InteractionMutableState {
   dragMode: DragMode;
   dragThresholdPassed: boolean;
   readonlyPanCandidate: boolean;
+  downHit: HitTarget | null;
+  downModifiers: { shift: boolean; ctrl: boolean; alt: boolean; meta: boolean };
   downWorld: Point;
   downScreen: Point;
   downClientScreen: Point;
@@ -152,6 +177,8 @@ export function createInteractionState(): InteractionMutableState {
     dragMode: 'none',
     dragThresholdPassed: false,
     readonlyPanCandidate: false,
+    downHit: null,
+    downModifiers: { shift: false, ctrl: false, alt: false, meta: false },
     downWorld: { x: 0, y: 0 },
     downScreen: { x: 0, y: 0 },
     downClientScreen: { x: 0, y: 0 },

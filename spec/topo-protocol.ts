@@ -115,6 +115,8 @@ export interface NodeRecord {
    */
   groupId: ElementId | null;
   ports?: PortRecord[];
+  /** 显式图层层级（数值越大越靠前，用于置顶/置底/上移/下移） */
+  zIndex?: number;
 }
 
 export interface PortRecord {
@@ -138,6 +140,8 @@ export interface EdgeRecord {
   directed: boolean;
   label?: string;
   attrs: Attrs;
+  /** 显式图层层级（数值越大越靠前，用于置顶/置底/上移/下移） */
+  zIndex?: number;
 }
 
 /** 节点/边增量补丁（id 不可变） */
@@ -269,6 +273,8 @@ export interface GroupRecord {
   aggregateEdges: 'merge-by-type' | 'merge-all' | 'none';
   /** 成员为空时：保留占位 / 自动移除 */
   emptyPolicy: 'keep' | 'auto-remove';
+  /** 显式图层层级（同父级分组间数值越大越靠前，用于置顶/置底/上移/下移） */
+  zIndex?: number;
 }
 
 export interface ExpandPolicy {
@@ -588,11 +594,13 @@ export interface LodRule {
   essential?: boolean;
 }
 
+export type BadgeSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number;
+
 export type PrimitiveSpec =
   | { kind: 'rect'; id: string; box: BoxSpec; radius?: Binding<number>; fill?: Binding<string>; stroke?: Binding<string>; strokeWidth?: Binding<number>; lod?: LodRule }
   | { kind: 'icon'; id: string; box: BoxSpec; icon: Binding<string>; tint?: Binding<string>; lod?: LodRule }
   | { kind: 'text'; id: string; box: BoxSpec; text: Binding<string>; font: { token: FontToken }; color: Binding<string>; maxLines?: 1 | 2; overflow?: 'ellipsis' | 'clip'; align?: 'left' | 'center' | 'right'; lod?: LodRule }
-  | { kind: 'badge'; id: string; anchor: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'; visible?: Binding<boolean>; text?: Binding<string>; fill: Binding<string>; lod?: LodRule }
+  | { kind: 'badge'; id: string; anchor: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'; visible?: Binding<boolean>; text?: Binding<string>; image?: Binding<string>; size?: Binding<BadgeSize>; fill: Binding<string>; textColor?: Binding<string>; offset?: Point; lod?: LodRule }
   | { kind: 'bar'; id: string; box: BoxSpec; value: Binding<number>; max?: number; fill: Binding<string>; track?: Binding<string>; lod?: LodRule }
   | { kind: 'custom'; id: string; primitive: string; cost?: number; box: BoxSpec; props: { [key: string]: Binding<AttrValue> }; lod?: LodRule };
 
@@ -917,9 +925,12 @@ export interface CommandMap {
   'zone.setFrame': { payload: { zoneKey: string; frame: Rect; locked?: boolean }; result: void };
   'layout.run': { payload: { view?: ViewKey; mode: 'full' | 'incremental'; scope?: AiScope }; result: Promise<LayoutResultSummary> };
   'ai.applyPlan': { payload: { plan: AiLayoutPlan; preview: boolean }; result: Promise<AiPlanValidation> };
+  'element.setZOrder': { payload: { ids: ElementId[]; action: ZOrderAction }; result: void };
   'filter.set': { payload: FilterState | null; result: void };
   'theme.set': { payload: Partial<ThemeReference>; result: void };
 }
+
+export type ZOrderAction = 'front' | 'back' | 'forward' | 'backward';
 
 export interface LayoutResultSummary {
   jobId: string;

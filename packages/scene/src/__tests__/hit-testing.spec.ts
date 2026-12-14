@@ -182,4 +182,32 @@ describe('P1-6: T-HIT-04 HybridSpatialIndex 10k Incremental Tombstone & Group/Zo
       id: 'z-1',
     });
   });
+
+  it('picks overhanging corner badge sub-primitives outside node bounds and distinguishes node body clicks', () => {
+    const scene: PickableSceneSnapshot = {
+      handles: [],
+      nodes: [
+        {
+          id: 'n-xl-badge',
+          bounds: { x: 100, y: 100, width: 160, height: 64 },
+          shape: 'round-rect',
+          zIndex: 10,
+          pickable: true,
+          subPrimitives: [{ id: 'alarm', bounds: { x: 241, y: 89, width: 30, height: 30 } }],
+        },
+      ],
+      edges: [],
+    };
+
+    expect(hitTest({ x: 266, y: 94 }, 1.0, scene)).toMatchObject({
+      kind: 'node',
+      id: 'n-xl-badge',
+      primitiveId: 'alarm',
+    });
+
+    const bodyHit = hitTest({ x: 150, y: 130 }, 1.0, scene);
+    expect(bodyHit.kind).toBe('node');
+    expect(bodyHit.id).toBe('n-xl-badge');
+    expect(bodyHit.primitiveId).toBeUndefined();
+  });
 });

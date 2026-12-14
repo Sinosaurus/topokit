@@ -44,10 +44,12 @@ import {
   createInteractionState,
   TOPO_CTX_KEY,
   type ActiveRenderBackend,
+  type BadgeClickPayload,
   type DrawSceneOptions,
   type ExportFullGraphPngOptions,
   type FlowAnimationState,
   type InteractionMode,
+  type NodeClickPayload,
   type RendererPreference,
   type WheelMode,
 } from './types';
@@ -62,10 +64,12 @@ import { createRenderPipeline } from './render-pipeline';
 
 export type {
   ActiveRenderBackend,
+  BadgeClickPayload,
   ExportFullGraphPngOptions,
   FlowAnimationState,
   FlowAnimationStep,
   InteractionMode,
+  NodeClickPayload,
   RendererPreference,
   TopoProvidedContext,
   WheelMode,
@@ -83,6 +87,8 @@ export const TopoView = defineComponent({
     highlightedIds: { type: Object as PropType<ReadonlySet<ElementId>>, default: undefined },
     dimmedIds: { type: Object as PropType<ReadonlySet<ElementId>>, default: undefined },
     edgeAnchorMode: { type: String as PropType<EdgeAnchorMode>, default: 'edge' },
+    edgeWidthScale: { type: Number, default: 1 },
+    focusMode: { type: Boolean, default: false },
     flowAnimation: { type: Object as PropType<FlowAnimationState | null>, default: null },
     interactionMode: { type: String as PropType<InteractionMode>, default: 'select' },
     wheelMode: { type: String as PropType<WheelMode>, default: 'auto' },
@@ -92,15 +98,20 @@ export const TopoView = defineComponent({
     telemetry: { type: Object as PropType<TelemetryCollector>, default: undefined },
     lodConfig: { type: Object as PropType<Partial<LodThresholdConfig>>, default: undefined },
     autoGroupCollapseOnZoom: { type: Boolean, default: false },
+    drillDownGroupId: { type: null as unknown as PropType<ElementId | null>, default: undefined },
   },
   emits: {
     ready: (_engine: TopoEngineInstance) => true,
     'update:selection': (_ids: readonly ElementId[]) => true,
+    'update:drillDownGroupId': (_groupId: ElementId | null) => true,
+    'drill-down-change': (_groupId: ElementId | null) => true,
     change: (_cs: ChangeSet) => true,
     'viewport-change': (_vp: ViewportState) => true,
     'history-change': (_h: { canUndo: boolean; canRedo: boolean; label?: string }) => true,
     'backend-change': (_b: { kind: ActiveRenderBackend; reason: string }) => true,
     contextmenu: (_payload: { target: HitTarget; world: Point; screen: Point; client: Point }) => true,
+    'node-click': (_payload: NodeClickPayload) => true,
+    'badge-click': (_payload: BadgeClickPayload) => true,
   },
   setup(props, { emit, slots, expose }) {
     const containerRef = ref<HTMLDivElement | null>(null);
@@ -115,6 +126,7 @@ export const TopoView = defineComponent({
     const zoomMirror = shallowRef(1);
     const themeIdMirror = shallowRef('ops-dark');
     const activeBackendMirror = shallowRef<ActiveRenderBackend>('canvas2d');
+    const drillDownGroupIdRef = shallowRef<ElementId | null>(props.drillDownGroupId ?? null);
 
     const hoverTarget = shallowRef<HitTarget | null>(null);
     const hoverScreen = ref<Point>({ x: 0, y: 0 });
@@ -185,6 +197,8 @@ export const TopoView = defineComponent({
         selection: selectionMirror.value,
         zoom: cam.zoom,
         edgeAnchorMode: props.edgeAnchorMode,
+        lodThresholds: getEffectiveLodConfig(),
+        drillDownGroupId: drillDownGroupIdRef.value,
       });
 
     // eslint-disable-next-line prefer-const
@@ -214,6 +228,8 @@ export const TopoView = defineComponent({
           hoverTarget: hoverTarget.value,
           highlightedIds: props.highlightedIds,
           dimmedIds: props.dimmedIds,
+          edgeWidthScale: props.edgeWidthScale,
+          focusMode: props.focusMode,
           flowAnimation: props.flowAnimation,
           dragMode: ix.dragMode,
           curDragWorld: ix.curDragWorld,
@@ -229,6 +245,10 @@ export const TopoView = defineComponent({
           activeSnapGuides: ix.activeSnapGuides,
           flowPhase: renderPipeline.getFlowPhase(),
           setLastFixedHitBoxes: viewportCtrl.setLastFixedHitBoxes,
+          onImageLoaded: () => {
+            invalidateC2dCache();
+            requestRender();
+          },
         },
         glCollectors
       );
@@ -285,6 +305,7 @@ export const TopoView = defineComponent({
       getEffectiveLodConfig,
       getEdgeAnchorMode: () => props.edgeAnchorMode,
       getAutoGroupCollapseOnZoom: () => props.autoGroupCollapseOnZoom,
+      getDrillDownGroupId: () => drillDownGroupIdRef.value,
       getTelemetry,
       computeEffectivePositions,
       buildPickSnapshot,
@@ -376,6 +397,25 @@ export const TopoView = defineComponent({
       });
     };
 
+    const setDrillDownGroup = (nextId: ElementId | null, emitEvents = true) => {
+      const engine = engineRef.value;
+      const resolvedId = nextId && engine?.state.getGroup(nextId) ? nextId : null;
+      if (resolvedId && engine && engine.groups.getPhase(resolvedId).phase === 'collapsed') {
+        engine.execute('group.toggle', { groupId: resolvedId, state: 'expanded' });
+      }
+      if (drillDownGroupIdRef.value === resolvedId) return;
+      drillDownGroupIdRef.value = resolvedId;
+      hoverTarget.value = null;
+      invalidateStaticCache();
+      invalidateC2dCache();
+      fitView();
+      requestRender();
+      if (emitEvents) {
+        emit('update:drillDownGroupId', resolvedId);
+        emit('drill-down-change', resolvedId);
+      }
+    };
+
     expose({
       get engine() {
         return engineRef.value;
@@ -386,6 +426,11 @@ export const TopoView = defineComponent({
       get activeBackend() {
         return activeBackendMirror.value;
       },
+      get drillDownGroupId() {
+        return drillDownGroupIdRef.value;
+      },
+      drillDownGroup: (groupId: ElementId | null) => setDrillDownGroup(groupId),
+      exitDrillDown: () => setDrillDownGroup(null),
       fitView,
       focusNode,
       setCamera,
@@ -429,6 +474,8 @@ export const TopoView = defineComponent({
       announceA11y,
       emitSelection,
       emitViewportChange,
+      emitNodeClick: payload => emit('node-click', payload),
+      emitBadgeClick: payload => emit('badge-click', payload),
     });
 
     const { onKeyDown, onDblClick, onWheel, onContextmenu, computeCursor } = createInputHandlers({
@@ -442,6 +489,8 @@ export const TopoView = defineComponent({
       getInteractionMode: () => props.interactionMode,
       getWheelMode: () => props.wheelMode,
       getI18n,
+      getDrillDownGroupId: () => drillDownGroupIdRef.value,
+      onDrillDownGroup: nextId => setDrillDownGroup(nextId),
       getStaticScene,
       runSpatialHitTest,
       toWorld,
@@ -612,6 +661,8 @@ export const TopoView = defineComponent({
           props.highlightedIds,
           props.dimmedIds,
           props.edgeAnchorMode,
+          props.edgeWidthScale,
+          props.focusMode,
           props.flowAnimation,
         ] as const,
       ([doc, th, zd, ro, sel]) => {
@@ -638,6 +689,15 @@ export const TopoView = defineComponent({
     watch(
       () => props.renderer,
       nextPref => initOrSwitchBackend(nextPref, 'prop-change')
+    );
+
+    watch(
+      () => props.drillDownGroupId,
+      nextId => {
+        if (nextId !== undefined && nextId !== drillDownGroupIdRef.value) {
+          setDrillDownGroup(nextId ?? null, false);
+        }
+      }
     );
 
     watch(
@@ -760,6 +820,109 @@ export const TopoView = defineComponent({
                 },
                 slots.tooltip({ target: hoverTarget.value, anchor: hoverScreen.value })
               )
+            : null,
+          drillDownGroupIdRef.value && engineRef.value
+            ? (() => {
+                const eng = engineRef.value!;
+                const i18n = getI18n();
+                const chain: Array<{ id: ElementId; label: string }> = [];
+                let cur: ElementId | null | undefined = drillDownGroupIdRef.value;
+                const seen = new Set<ElementId>();
+                while (cur && !seen.has(cur)) {
+                  seen.add(cur);
+                  const g = eng.state.getGroup(cur);
+                  if (!g) break;
+                  chain.unshift({ id: g.id, label: g.label ?? g.id });
+                  cur = g.parentId;
+                }
+                if (chain.length === 0) return null;
+                return h(
+                  'nav',
+                  {
+                    class: 'topo-drilldown-breadcrumb',
+                    'aria-label': 'Group Drill-Down',
+                    style: {
+                      position: 'absolute',
+                      top: '12px',
+                      left: '12px',
+                      zIndex: 25,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '6px 10px',
+                      borderRadius: '8px',
+                      background: 'rgba(15, 23, 42, 0.88)',
+                      backdropFilter: 'blur(8px)',
+                      border: '1px solid rgba(56, 189, 248, 0.35)',
+                      color: '#E2E8F0',
+                      fontSize: '12px',
+                      boxShadow: '0 4px 16px rgba(2, 6, 23, 0.32)',
+                    },
+                  },
+                  [
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        style: {
+                          background: 'transparent',
+                          border: 'none',
+                          color: '#38BDF8',
+                          cursor: 'pointer',
+                          padding: '2px 4px',
+                          fontSize: '12px',
+                          fontWeight: 500,
+                        },
+                        onClick: () => setDrillDownGroup(null),
+                      },
+                      i18n.t('canvas.drillDownRoot')
+                    ),
+                    ...chain.flatMap((item, idx) => {
+                      const isLast = idx === chain.length - 1;
+                      return [
+                        h('span', { style: { color: '#64748B' } }, '/'),
+                        isLast
+                          ? h('span', { style: { fontWeight: 600, color: '#F8FAFC', padding: '0 2px' } }, item.label)
+                          : h(
+                              'button',
+                              {
+                                type: 'button',
+                                style: {
+                                  background: 'transparent',
+                                  border: 'none',
+                                  color: '#7DD3FC',
+                                  cursor: 'pointer',
+                                  padding: '2px 4px',
+                                  fontSize: '12px',
+                                },
+                                onClick: () => setDrillDownGroup(item.id),
+                              },
+                              item.label
+                            ),
+                      ];
+                    }),
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        style: {
+                          marginLeft: '6px',
+                          background: 'rgba(56, 189, 248, 0.16)',
+                          border: '1px solid rgba(56, 189, 248, 0.45)',
+                          borderRadius: '5px',
+                          color: '#E0F2FE',
+                          cursor: 'pointer',
+                          padding: '2px 8px',
+                          fontSize: '11px',
+                          fontWeight: 500,
+                        },
+                        onClick: () => setDrillDownGroup(null),
+                      },
+                      i18n.t('canvas.drillDownExit')
+                    ),
+                  ]
+                );
+              })()
             : null,
           engineRef.value && slots.overlay
             ? h(

@@ -105,8 +105,20 @@ export const itNetPack: DomainPackDefinition = {
           id: 'alarm',
           anchor: 'top-right',
           text: { bind: 'attrs.alarmCount', fallback: '' },
+          image: { bind: 'attrs.alarmBadgeImage', fallback: '' },
+          size: { bind: 'attrs.alarmBadgeSize', fallback: 'md' },
           fill: { token: 'color.level.critical' },
           lod: { minScreenPx: 6, essential: true },
+        },
+        {
+          kind: 'badge',
+          id: 'tag',
+          anchor: 'top-left',
+          text: { bind: 'attrs.badgeText', fallback: '' },
+          image: { bind: 'attrs.badgeImage', fallback: '' },
+          size: { bind: 'attrs.badgeSize', fallback: 'md' },
+          fill: { bind: 'attrs.badgeFill', fallback: { token: 'color.accent' } },
+          lod: { minScreenPx: 6 },
         },
       ],
       lodFallback: [
@@ -118,13 +130,13 @@ export const itNetPack: DomainPackDefinition = {
   edgeTemplates: [
     {
       type: 'physical-link',
-      line: { width: 2, color: { token: 'color.edge.default' } },
-      arrow: { target: 'triangle', size: 8 },
+      line: { width: 1.25, color: { token: 'color.edge.default' } },
+      arrow: { target: 'triangle', size: 6 },
     },
     {
       type: 'logical-link',
-      line: { width: 1.5, color: { token: 'color.edge.default' }, dash: '6,4' },
-      arrow: { target: 'vee', size: 7 },
+      line: { width: 1, color: { token: 'color.edge.default' }, dash: '6,4' },
+      arrow: { target: 'vee', size: 5.5 },
     },
   ],
   encodings: [

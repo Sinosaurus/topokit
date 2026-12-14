@@ -15,7 +15,7 @@ import {
   type RgbaFloat,
   type SemanticLodLevel,
 } from '@nova-cbb/topo-scene';
-import { withAlpha } from './geometry-helpers';
+import { EXTERNAL_STUB_PREFIX, withAlpha } from './geometry-helpers';
 import {
   drawArrowHead,
   drawCenteredFlowDashes,
@@ -45,6 +45,7 @@ export interface SceneEdgesRenderArgs {
   hoverTarget: HitTarget | null;
   hiSet: ReadonlySet<ElementId> | null | undefined;
   dimSet: ReadonlySet<ElementId> | null | undefined;
+  edgeWidthScale: number;
   i18n: I18nProvider;
   bgCss: string;
   flowAnim: FlowAnimationState | null;
@@ -76,6 +77,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
     selectedSet,
     hiSet,
     dimSet,
+    edgeWidthScale,
     i18n,
     bgCss,
     flowAnim,
@@ -151,29 +153,60 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
           opts.includeOverlays &&
           (hoverTarget.value?.kind === 'edge' || hoverTarget.value?.kind === 'edge-label') &&
           hoverTarget.value?.id === e.id;
-        const strokeColor = isHi ? flowPalette.highlightColor : isSel || isEdgeHover ? accentCss : edgeEval.color;
-        const edgeAlpha = isDim ? 0.16 : semLod === 0 && !isSel && !isHi ? 0.45 : 1;
+        const ep = snapshot.edgeEndpoints.get(e.id);
+        const isExternalDrillEdge = Boolean(
+          ep && (ep.source.startsWith(EXTERNAL_STUB_PREFIX) || ep.target.startsWith(EXTERNAL_STUB_PREFIX))
+        );
+        const maxEndDeg = ep
+          ? Math.max(snapshot.nodeDegreeMap.get(ep.source) ?? 0, snapshot.nodeDegreeMap.get(ep.target) ?? 0)
+          : 0;
+        const isEndFocused = Boolean(
+          ep &&
+            (selectedSet.has(ep.source) ||
+              selectedSet.has(ep.target) ||
+              (opts.includeOverlays &&
+                hoverTarget.value?.id !== null &&
+                (hoverTarget.value?.id === ep.source || hoverTarget.value?.id === ep.target)))
+        );
+        const isHubFocus = isEndFocused && maxEndDeg >= 4;
+        const isHubDeclutter = !isSel && !isHi && !isEdgeHover && !isEndFocused && maxEndDeg >= 6;
+        const strokeColor = isHi
+          ? flowPalette.highlightColor
+          : isSel || isEdgeHover || isHubFocus
+            ? accentCss
+            : edgeEval.color;
+        const widthScale = Number.isFinite(edgeWidthScale) ? Math.max(0.35, Math.min(3.0, edgeWidthScale)) : 1;
+        const scaledEvalWidth = Math.max(0.4, edgeEval.width * widthScale);
+        const hubAlphaFactor = isHubDeclutter ? (maxEndDeg >= 12 ? 0.36 : 0.56) : 1;
+        const baseEdgeAlpha = isDim ? 0.14 : semLod === 0 && !isSel && !isHi ? 0.42 : 1;
+        const edgeAlpha = baseEdgeAlpha * hubAlphaFactor;
         const strokeRgba = withAlpha(parseCssColorToRgbaFloat(strokeColor), edgeAlpha);
         const baseLineWidth = isHi
-          ? Math.max(3.2, edgeEval.width + 1.2)
+          ? Math.max(2.4, scaledEvalWidth + 0.9)
           : isSel
-            ? Math.max(2.6, edgeEval.width + 0.8)
-            : isEdgeHover
-              ? Math.max(2.4, edgeEval.width + 0.6)
-              : edgeEval.width;
-        const lineWidth = semLod === 0 && !isSel && !isHi ? Math.max(0.8, baseLineWidth * 0.7) : baseLineWidth;
-        const dashPeriod = edgeEval.dash.length >= 2 ? edgeEval.dash[0]! + edgeEval.dash[1]! : 0;
+            ? Math.max(2.0, scaledEvalWidth + 0.65)
+            : isEdgeHover || isHubFocus
+              ? Math.max(1.85, scaledEvalWidth + 0.5)
+              : isHubDeclutter
+                ? Math.max(0.6, scaledEvalWidth * (maxEndDeg >= 12 ? 0.72 : 0.82))
+                : scaledEvalWidth;
+        const lineWidth = semLod === 0 && !isSel && !isHi ? Math.max(0.55, baseLineWidth * 0.7) : baseLineWidth;
+        const effectiveDash = edgeEval.dash.length > 0 ? edgeEval.dash : isExternalDrillEdge ? [6, 4] : [];
+        const dashPeriod = effectiveDash.length >= 2 ? effectiveDash[0]! + effectiveDash[1]! : 0;
         const isFlowStyled = (isFlowActive || isFlowDone) && !isDim;
         const arrowColor = isFlowActive
           ? (isPersistentFlow && !flowAnim ? flowPalette.persistentColor : flowColor)
           : strokeColor;
+        const scaledArrowBase = Math.max(4, edgeEval.arrowSize * Math.pow(widthScale, 0.5));
         const baseArrowSz = isFlowActive
-          ? Math.max(edgeEval.arrowSize + 4, 12)
+          ? Math.max(scaledArrowBase + 4, 11)
           : isFlowDone
-            ? Math.max(edgeEval.arrowSize + 2, 10)
-            : isSel
-              ? edgeEval.arrowSize + 1
-              : edgeEval.arrowSize;
+            ? Math.max(scaledArrowBase + 2, 9)
+            : isSel || isHubFocus
+              ? scaledArrowBase + 0.8
+              : isHubDeclutter
+                ? Math.max(4, scaledArrowBase * 0.85)
+                : scaledArrowBase;
         const arrowSz = semLod === 1 ? baseArrowSz * 0.75 : baseArrowSz;
         const showArrows = semLod >= 1 || isSel || isHi;
         const trimK = isFlowStyled ? 0.85 : 0.72;
@@ -221,25 +254,32 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
               }
             }
           } else {
+            const tracePath = () => {
+              if (e.curveKind === 1 && drawPts.length >= 6) {
+                ctx.beginPath();
+                ctx.moveTo(drawPts[0]!, drawPts[1]!);
+                ctx.quadraticCurveTo(drawPts[2]!, drawPts[3]!, drawPts[4]!, drawPts[5]!);
+              } else if (meta?.mode === 'orthogonal') {
+                const cr = doc.views[doc.activeView]?.edgeRoutes?.[e.id]?.cornerRadius ?? 6;
+                drawRoundedPolyline(ctx, drawPts, cr);
+              } else {
+                drawRoundedPolyline(ctx, drawPts, meta?.smooth ? 10 : 0);
+              }
+            };
             ctx.save();
-            if (edgeAlpha < 1) ctx.globalAlpha = edgeAlpha;
-            ctx.strokeStyle = strokeColor;
-            ctx.lineWidth = lineWidth;
-            if (edgeEval.dash.length > 0) ctx.setLineDash(edgeEval.dash);
-
-            if (e.curveKind === 1 && drawPts.length >= 6) {
-              ctx.beginPath();
-              ctx.moveTo(drawPts[0]!, drawPts[1]!);
-              ctx.quadraticCurveTo(drawPts[2]!, drawPts[3]!, drawPts[4]!, drawPts[5]!);
-              ctx.stroke();
-            } else if (meta?.mode === 'orthogonal') {
-              const cr = doc.views[doc.activeView]?.edgeRoutes?.[e.id]?.cornerRadius ?? 6;
-              drawRoundedPolyline(ctx, drawPts, cr);
-              ctx.stroke();
-            } else {
-              drawRoundedPolyline(ctx, drawPts, meta?.smooth ? 10 : 0);
+            if ((isSel || isEdgeHover || isHubFocus || isHi) && !isDim) {
+              ctx.strokeStyle = bgCss;
+              ctx.lineWidth = lineWidth + 2.2;
+              ctx.globalAlpha = 0.72;
+              tracePath();
               ctx.stroke();
             }
+            ctx.globalAlpha = edgeAlpha;
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = lineWidth;
+            if (effectiveDash.length > 0) ctx.setLineDash(effectiveDash);
+            tracePath();
+            ctx.stroke();
             ctx.restore();
           }
         }

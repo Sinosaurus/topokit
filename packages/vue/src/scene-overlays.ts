@@ -150,20 +150,20 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
             ? grpOv.strokeWidth.literal
             : null;
         const grpFillCss = isDropHover
-          ? 'rgba(56, 189, 248, 0.18)'
+          ? 'rgba(14, 165, 233, 0.24)'
           : customFill
             ? customFill
             : isGrpSelected
               ? 'rgba(56, 189, 248, 0.09)'
               : 'rgba(148, 163, 184, 0.07)';
         const grpStrokeCss = isDropHover
-          ? accentCss
+          ? '#0EA5E9'
           : isSourceDetaching
             ? '#F59E0B'
             : isGrpSelected
               ? accentCss
               : (customStroke ?? zoneBorder);
-        const grpLineW = isDropHover ? 2.6 : isSourceDetaching ? 2.0 : isGrpSelected ? 2.2 : (customStrokeW ?? 1.4);
+        const grpLineW = isDropHover ? 3.2 : isSourceDetaching ? 2.0 : isGrpSelected ? 2.2 : (customStrokeW ?? 1.4);
 
         if (glCollectors) {
           glCollectors.bgShapes.push({
@@ -174,18 +174,55 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
             radius: 6,
             strokeWidth: grpLineW,
             shapeKind: 0,
-            dashed: isGrpSelected ? 0 : 1,
+            dashed: isDropHover || isGrpSelected ? 0 : 1,
             fill: parseCssColorToRgbaFloat(grpFillCss),
             stroke: parseCssColorToRgbaFloat(grpStrokeCss),
           });
         } else {
           ctx.save();
+          if (isDropHover) {
+            ctx.shadowColor = 'rgba(14, 165, 233, 0.55)';
+            ctx.shadowBlur = 18;
+          }
           ctx.fillStyle = grpFillCss;
           ctx.strokeStyle = grpStrokeCss;
           ctx.lineWidth = grpLineW;
-          ctx.setLineDash(isGrpSelected ? [] : [6, 4]);
-          ctx.strokeRect(frag.frame.x, frag.frame.y, frag.frame.width, frag.frame.height);
-          ctx.fillRect(frag.frame.x, frag.frame.y, frag.frame.width, frag.frame.height);
+          ctx.setLineDash(isDropHover || isGrpSelected ? [] : [6, 4]);
+          drawRoundRectPath(ctx, frag.frame, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 拖入目标分组的高对比双层内虚线框 + 醒目提示标签（WebGL2/Canvas2D 均叠加绘制）
+        if (isDropHover) {
+          ctx.save();
+          ctx.strokeStyle = '#7DD3FC';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([8, 5]);
+          drawRoundRectPath(
+            ctx,
+            {
+              x: frag.frame.x + 5,
+              y: frag.frame.y + 5,
+              width: Math.max(0, frag.frame.width - 10),
+              height: Math.max(0, frag.frame.height - 10),
+            },
+            4
+          );
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const dropLabel = `+ ${i18n.t('canvas.dropIntoGroupShort')}`;
+          ctx.font = '700 11px "PingFang SC", system-ui, sans-serif';
+          const pillW = ctx.measureText(dropLabel).width + 16;
+          const pillH = 20;
+          const pillX = frag.frame.x + frag.frame.width - pillW - 30;
+          const pillY = frag.frame.y + 4;
+          ctx.fillStyle = '#0284C7';
+          drawRoundRectPath(ctx, { x: pillX, y: pillY, width: pillW, height: pillH }, 10);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(dropLabel, pillX + 8, pillY + 14);
           ctx.restore();
         }
 
@@ -197,7 +234,7 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
           ctx.font = `600 ${macroFont.toFixed(1)}px "PingFang SC", system-ui, sans-serif`;
           ctx.fillText(`${title}${suffix}`, frag.frame.x + 10, frag.frame.y + macroFont + 4);
         } else {
-          ctx.fillStyle = isSourceDetaching ? '#F59E0B' : textPrim;
+          ctx.fillStyle = isDropHover ? '#38BDF8' : isSourceDetaching ? '#F59E0B' : textPrim;
           ctx.font = '600 11.5px "PingFang SC", system-ui, sans-serif';
           ctx.fillText(
             isSourceDetaching ? i18n.t('canvas.willDetachSuffix', { label: title }) : `⠿ ${title}${suffix}`,
@@ -220,12 +257,26 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
             ctx.restore();
           }
 
+          const isToggleHover =
+            opts.includeOverlays &&
+            args.hoverTarget?.kind === 'group-toggle' &&
+            args.hoverTarget?.id === frag.groupId;
           const tx = frag.frame.x + frag.frame.width - 24;
           const ty = frag.frame.y + 5;
-          ctx.strokeStyle = textSec;
-          ctx.lineWidth = 1;
-          ctx.strokeRect(tx, ty, 16, 16);
-          ctx.fillText('−', tx + 4, ty + 12);
+          ctx.save();
+          ctx.fillStyle = isToggleHover ? 'rgba(56, 189, 248, 0.24)' : 'rgba(148, 163, 184, 0.12)';
+          ctx.strokeStyle = isToggleHover ? accentCss : textSec;
+          ctx.lineWidth = isToggleHover ? 1.4 : 1;
+          drawRoundRectPath(ctx, { x: tx, y: ty, width: 16, height: 16 }, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = isToggleHover ? accentCss : textPrim;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(tx + 4, ty + 8);
+          ctx.lineTo(tx + 12, ty + 8);
+          ctx.stroke();
+          ctx.restore();
         }
       }
 

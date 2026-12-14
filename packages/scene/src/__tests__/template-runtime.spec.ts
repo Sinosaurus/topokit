@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createTopoEngine, type NodeTemplateDefinition, type EdgeTemplateDefinition } from '@nova-cbb/topo-core';
 import {
+  BADGE_SIZE_RADIUS,
   evaluateEdgeTemplate,
   evaluateNodeTemplate,
+  resolveBadgeRadius,
+  resolveNodeBadgeHitBoxes,
   resolveTemplateBox,
 } from '@nova-cbb/topo-scene';
 
@@ -214,5 +217,89 @@ describe('Declarative Node & Edge Template Runtime (@nova-cbb/topo-scene)', () =
     expect(byParam.lodMode).toBe('full');
     expect(byParam.primitives.some(p => p.kind === 'text')).toBe(true);
     expect(byParam.primitives.some(p => p.kind === 'bar')).toBe(true);
+  });
+
+  it('supports badge preset sizes, custom numeric radius, image-only badges, and badge hit boxes', () => {
+    expect(resolveBadgeRadius('xs')).toBe(BADGE_SIZE_RADIUS.xs);
+    expect(resolveBadgeRadius('sm')).toBe(BADGE_SIZE_RADIUS.sm);
+    expect(resolveBadgeRadius('md')).toBe(BADGE_SIZE_RADIUS.md);
+    expect(resolveBadgeRadius('lg')).toBe(BADGE_SIZE_RADIUS.lg);
+    expect(resolveBadgeRadius('xl')).toBe(BADGE_SIZE_RADIUS.xl);
+    expect(resolveBadgeRadius(20)).toBe(20);
+    expect(resolveBadgeRadius(2)).toBe(4);
+    expect(resolveBadgeRadius(99)).toBe(32);
+
+    const engine = createTopoEngine({ theme: 'ops-dark' });
+    const theme = engine.theme.getCurrent();
+    const badgeTemplate: NodeTemplateDefinition = {
+      type: 'badge-card',
+      size: { width: 160, height: 64 },
+      shape: 'round-rect',
+      primitives: [
+        {
+          kind: 'rect',
+          id: 'bg',
+          box: { x: 0, y: 0, w: '100%', h: '100%' },
+          fill: { token: 'color.node.surface' },
+        },
+        {
+          kind: 'badge',
+          id: 'img-badge',
+          anchor: 'top-left',
+          image: { bind: 'attrs.badgeImage', fallback: '' },
+          size: { bind: 'attrs.badgeSize', fallback: 'lg' },
+          fill: '#0EA5E9',
+        },
+        {
+          kind: 'badge',
+          id: 'count-badge',
+          anchor: 'top-right',
+          text: { bind: 'attrs.alertCount', fallback: '' },
+          size: { bind: 'attrs.countSize', fallback: 'md' },
+          fill: '#EF4444',
+        },
+      ],
+    };
+
+    const node = {
+      id: 'n-badge',
+      type: 'badge-card',
+      label: 'Badge Node',
+      attrs: {
+        badgeImage: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'/>",
+        badgeSize: 'xl',
+        alertCount: 5,
+        countSize: 'sm',
+      },
+    };
+
+    const evaluated = evaluateNodeTemplate({
+      node,
+      center: [200, 100],
+      template: badgeTemplate,
+      style: { props: { 'primitive.count-badge.size': 14 }, modifiers: [] },
+      theme,
+      zoom: 1.0,
+    });
+
+    const imgBadge = evaluated.primitives.find(p => p.kind === 'badge' && p.id === 'img-badge');
+    const countBadge = evaluated.primitives.find(p => p.kind === 'badge' && p.id === 'count-badge');
+    expect(imgBadge && imgBadge.kind === 'badge' ? imgBadge.radius : 0).toBe(BADGE_SIZE_RADIUS.xl);
+    expect(imgBadge && imgBadge.kind === 'badge' ? imgBadge.image : '').toContain('data:image/svg+xml');
+    expect(countBadge && countBadge.kind === 'badge' ? countBadge.radius : 0).toBe(14);
+
+    const hitBoxes = resolveNodeBadgeHitBoxes({
+      node,
+      bounds: { x: 120, y: 68, width: 160, height: 64 },
+      template: badgeTemplate,
+      style: { props: { 'primitive.count-badge.size': 14 }, modifiers: [] },
+      theme,
+      zoom: 1.0,
+    });
+    expect(hitBoxes).toHaveLength(2);
+    expect(hitBoxes[0]!.id).toBe('img-badge');
+    expect(hitBoxes[0]!.bounds.width).toBe(BADGE_SIZE_RADIUS.xl * 2);
+    expect(hitBoxes[1]!.id).toBe('count-badge');
+    expect(hitBoxes[1]!.bounds.width).toBe(28);
   });
 });

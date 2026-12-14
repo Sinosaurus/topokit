@@ -21,6 +21,14 @@ export interface PickableNode {
   zIndex: number;
   pickable: boolean;
   isCollapsedGroup?: boolean;
+  /** 折叠态分组卡片右上角展开图标命中热区 */
+  toggleRect?: Rect;
+  /** 下钻视图中保留的外部连线代理端点 */
+  isExternalStub?: boolean;
+  /** 外部代理端点对应的原始外部节点 ID */
+  externalTargetId?: ElementId;
+  /** 外部代理端点展示标签 */
+  externalLabel?: string;
   subPrimitives?: Array<{ id: string; bounds: Rect }>;
 }
 
@@ -30,6 +38,7 @@ export interface PickableGroup {
   headerRect: Rect;
   toggleRect: Rect;
   depth: number;
+  zIndex?: number;
   pickable: boolean;
 }
 
@@ -204,25 +213,30 @@ export function hitTest(worldPt: Point, zoom: number, scene: PickableSceneSnapsh
     }
   }
 
-  // 2. 节点（含子图元 primitiveId）与折叠态分组卡片
+  // 2. 节点（含子图元 primitiveId）与折叠态分组卡片（优先检测右上角展开图标与角标子图元热区）
   const sortedNodes = [...scene.nodes].sort((a, b) => b.zIndex - a.zIndex);
   for (const n of sortedNodes) {
     if (!n.pickable) continue;
-    if (pointInShape(worldPt, n.bounds, n.shape, n.cornerRadius)) {
-      let primitiveId: string | undefined;
-      if (n.subPrimitives) {
-        for (let i = n.subPrimitives.length - 1; i >= 0; i--) {
-          const sp = n.subPrimitives[i]!;
-          if (pointInRect(worldPt, sp.bounds)) {
-            primitiveId = sp.id;
-            break;
-          }
+    if (n.isCollapsedGroup && n.toggleRect && pointInRect(worldPt, n.toggleRect)) {
+      return { kind: 'group-toggle', id: n.id, world: worldPt };
+    }
+    if (n.subPrimitives && n.subPrimitives.length > 0) {
+      for (let i = n.subPrimitives.length - 1; i >= 0; i--) {
+        const sp = n.subPrimitives[i]!;
+        if (pointInRect(worldPt, sp.bounds)) {
+          return {
+            kind: n.isCollapsedGroup ? 'group' : 'node',
+            id: n.id,
+            primitiveId: sp.id,
+            world: worldPt,
+          };
         }
       }
+    }
+    if (pointInShape(worldPt, n.bounds, n.shape, n.cornerRadius)) {
       return {
         kind: n.isCollapsedGroup ? 'group' : 'node',
         id: n.id,
-        primitiveId,
         world: worldPt,
       };
     }
@@ -246,9 +260,11 @@ export function hitTest(worldPt: Point, zoom: number, scene: PickableSceneSnapsh
     }
   }
 
-  // 5. 已展开分组（按嵌套深度 depth 降序：内层优先于外层；toggle > header > frame）
+  // 5. 已展开分组（按嵌套深度 depth 降序、同层按 zIndex 降序：内层及置顶分组优先；toggle > header > frame）
   if (scene.groups && scene.groups.length > 0) {
-    const sortedGroups = [...scene.groups].sort((a, b) => b.depth - a.depth);
+    const sortedGroups = [...scene.groups].sort(
+      (a, b) => b.depth - a.depth || (b.zIndex ?? 0) - (a.zIndex ?? 0)
+    );
     for (const g of sortedGroups) {
       if (!g.pickable) continue;
       if (pointInRect(worldPt, g.toggleRect)) return { kind: 'group-toggle', id: g.id, world: worldPt };

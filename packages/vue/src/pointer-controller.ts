@@ -22,9 +22,11 @@ import {
 } from '@nova-cbb/topo-scene';
 import {
   canDetachFromActiveZone,
+  collectGroupDescendantGroups,
   collectGroupDescendantNodes,
   computeResizedRect,
   DETACH_MARGIN,
+  EXTERNAL_STUB_PREFIX,
   getActiveAttrZonePath,
   isOnGroupBorder,
   MIN_GROUP_H,
@@ -35,7 +37,7 @@ import {
   setAttrByPath,
 } from './geometry-helpers';
 import type { PickSnapshotResult } from './scene-builder';
-import type { InteractionMode, InteractionMutableState } from './types';
+import type { BadgeClickPayload, InteractionMode, InteractionMutableState, NodeClickPayload } from './types';
 
 export interface PointerControllerDeps {
   ix: InteractionMutableState;
@@ -82,6 +84,8 @@ export interface PointerControllerDeps {
   announceA11y: (msg: string) => void;
   emitSelection: (ids: readonly ElementId[]) => void;
   emitViewportChange: () => void;
+  emitNodeClick?: (payload: NodeClickPayload) => void;
+  emitBadgeClick?: (payload: BadgeClickPayload) => void;
 }
 
 export function createPointerController(deps: PointerControllerDeps) {
@@ -134,6 +138,7 @@ export function createPointerController(deps: PointerControllerDeps) {
       ix.dragMode = 'none';
       ix.dragThresholdPassed = false;
       ix.readonlyPanCandidate = false;
+      ix.downHit = null;
       ix.draggingIds = [];
       ix.draggingGroupIds = [];
       ix.preDragPositions = {};
@@ -172,6 +177,8 @@ export function createPointerController(deps: PointerControllerDeps) {
       ix.dragDelta = { x: 0, y: 0 };
       ix.dragThresholdPassed = false;
       ix.readonlyPanCandidate = false;
+      ix.downHit = null;
+      ix.downModifiers = { shift: e.shiftKey, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey };
       ix.dropTargetGroupId = null;
       ix.dropTargetZoneKey = null;
       ix.detachFromGroup = false;
@@ -187,9 +194,14 @@ export function createPointerController(deps: PointerControllerDeps) {
 
       const { doc, baseResolved, zones, zoneOffsets, snap } = getStaticScene(engine);
       const hit = runSpatialHitTest(ix.downWorld, snap);
+      ix.downHit = hit;
 
       if (hit.kind === 'group-toggle' && hit.id) {
-        engine.execute('group.toggle', { groupId: hit.id, state: 'collapsed' });
+        const curPhase = engine.groups.getPhase(hit.id).phase;
+        engine.execute('group.toggle', {
+          groupId: hit.id,
+          state: curPhase === 'collapsed' ? 'expanded' : 'collapsed',
+        });
         return;
       }
 
@@ -258,6 +270,11 @@ export function createPointerController(deps: PointerControllerDeps) {
       }
 
       if (hit.kind === 'node' && hit.id) {
+        if (hit.id.startsWith(EXTERNAL_STUB_PREFIX)) {
+          engine.selection.set([hit.id]);
+          ix.readonlyPanCandidate = true;
+          return;
+        }
         const curSel = selectionMirror.value;
         if (e.shiftKey && curSel.includes(hit.id)) {
           engine.selection.set(curSel.filter(id => id !== hit.id));
@@ -274,6 +291,7 @@ export function createPointerController(deps: PointerControllerDeps) {
           return;
         }
         capturePreDragSnapshot(baseResolved, snap, zones, zoneOffsets);
+        const selectedGroups = nextSel.filter(id => engine.state.getGroup(id) !== undefined);
         const nodeSet = new Set<ElementId>();
         for (const id of nextSel) {
           if (engine.state.getNode(id)) nodeSet.add(id);
@@ -281,8 +299,14 @@ export function createPointerController(deps: PointerControllerDeps) {
             for (const subId of collectGroupDescendantNodes(engine, id)) nodeSet.add(subId);
           }
         }
-        ix.dragMode = 'node';
-        ix.draggingIds = Array.from(nodeSet);
+        if (selectedGroups.length > 0) {
+          ix.dragMode = 'group';
+          ix.draggingGroupIds = selectedGroups;
+          ix.draggingIds = Array.from(nodeSet);
+        } else {
+          ix.dragMode = 'node';
+          ix.draggingIds = Array.from(nodeSet);
+        }
         return;
       }
 
@@ -290,7 +314,7 @@ export function createPointerController(deps: PointerControllerDeps) {
         const isCollapsed = engine.groups.getCollapsedIds().has(hit.id);
         if (hit.kind === 'group' && !isCollapsed) {
           const grp = snap.groups.find(g => g.id === hit.id);
-          const borderBand = 8 / Math.max(cam.zoom, 1e-4);
+          const borderBand = 10 / Math.max(cam.zoom, 1e-4);
           if (grp && !isOnGroupBorder(ix.downWorld, grp.frame, borderBand)) {
             // 已展开分组内部空白区域：允许直接拖动画布或 Shift+框选，不再整组被拖走
             if (e.shiftKey) {
@@ -418,6 +442,32 @@ export function createPointerController(deps: PointerControllerDeps) {
 
       if (ix.dragMode === 'group' && ix.draggingIds.length === 0 && ix.draggingGroupIds.length > 0) {
         ix.dragDelta = { x: curWorld.x - ix.downWorld.x, y: curWorld.y - ix.downWorld.y };
+        const leadGroupId = ix.draggingGroupIds[0];
+        if (leadGroupId) {
+          const leadGroup = engine.state.getGroup(leadGroupId);
+          const descGroups = new Set<ElementId>(ix.draggingGroupIds);
+          for (const gid of ix.draggingGroupIds) {
+            for (const sub of collectGroupDescendantGroups(engine, gid)) descGroups.add(sub);
+          }
+          const candidates = ix.preDragGroupFrames
+            .filter(gf => {
+              if (descGroups.has(gf.groupId)) return false;
+              if (gf.groupId === leadGroup?.parentId) return false;
+              if (!pointInsideRect(curWorld, gf.frame, 0)) return false;
+              return planDropIntoGroup(ix.draggingGroupIds, gf.groupId, { x: 0, y: 0 }, engine.state) !== null;
+            })
+            .sort((a, b) => a.frame.width * a.frame.height - b.frame.width * b.frame.height);
+
+          const matchedGrp = candidates[0] ?? null;
+          ix.dropTargetGroupId = matchedGrp?.groupId ?? null;
+          if (!ix.dropTargetGroupId && leadGroup?.parentId) {
+            const parentFrames = ix.preDragGroupFrames.filter(gf => gf.groupId === leadGroup.parentId);
+            ix.detachFromGroup =
+              e.altKey || parentFrames.every(gf => !pointInsideRect(curWorld, gf.frame, DETACH_MARGIN));
+          } else {
+            ix.detachFromGroup = false;
+          }
+        }
         requestRender();
         return;
       }
@@ -661,6 +711,7 @@ export function createPointerController(deps: PointerControllerDeps) {
       const hoverChanged =
         prevHover?.kind !== nextHover?.kind ||
         prevHover?.id !== nextHover?.id ||
+        prevHover?.primitiveId !== nextHover?.primitiveId ||
         prevHover?.index !== nextHover?.index;
       if (hoverChanged) {
         hoverTarget.value = nextHover;
@@ -671,12 +722,47 @@ export function createPointerController(deps: PointerControllerDeps) {
       }
     };
 
-    const onPointerUp = () => {
+    const onPointerUp = (e: PointerEvent) => {
       const engine = engineRef.value;
       if (!engine) return;
 
       if (!ix.dragThresholdPassed) {
+        const clickHit = ix.downHit;
+        const modifiers = { ...ix.downModifiers };
+        const screen = { ...ix.downClientScreen };
         cancelActiveDrag();
+        if (clickHit && clickHit.kind !== 'canvas') {
+          engine.events.emit('element:click', {
+            target: clickHit,
+            screen,
+            modifiers,
+            originalEvent: e,
+          });
+          if (clickHit.kind === 'node' && clickHit.id && !clickHit.id.startsWith(EXTERNAL_STUB_PREFIX)) {
+            const badgeId = clickHit.primitiveId ?? null;
+            deps.emitNodeClick?.({
+              nodeId: clickHit.id,
+              part: badgeId ? 'badge' : 'node',
+              badgeId,
+              target: clickHit,
+              world: clickHit.world,
+              screen,
+              modifiers,
+              nativeEvent: e,
+            });
+            if (badgeId) {
+              deps.emitBadgeClick?.({
+                nodeId: clickHit.id,
+                badgeId,
+                target: clickHit,
+                world: clickHit.world,
+                screen,
+                modifiers,
+                nativeEvent: e,
+              });
+            }
+          }
+        }
         return;
       }
 
@@ -722,25 +808,50 @@ export function createPointerController(deps: PointerControllerDeps) {
         }
       } else if (ix.dragMode === 'group' && ix.draggingIds.length === 0 && ix.draggingGroupIds.length > 0) {
         const moved = Math.hypot(ix.dragDelta.x, ix.dragDelta.y) > 0.5;
-        if (moved) {
+        const targetGrp = ix.dropTargetGroupId;
+        const shouldDetach = ix.detachFromGroup;
+        if (moved || targetGrp || shouldDetach) {
           const grpIds = [...ix.draggingGroupIds];
           const delta = { ...ix.dragDelta };
-          engine.transaction('group.moveEmpty', apply => {
-            const viewKey = engine.state.activeView;
-            for (const gid of grpIds) {
-              const pf = ix.preDragGroupFrames.find(f => f.groupId === gid);
-              if (!pf) continue;
-              apply({
-                op: 'groupFrame.set',
-                view: viewKey,
-                id: gid,
-                value: {
-                  offset: { x: pf.frame.x + delta.x, y: pf.frame.y + delta.y },
-                  manualSize: { width: pf.frame.width, height: pf.frame.height },
-                },
-              });
+          const allMovedGroups = new Set<ElementId>();
+          for (const gid of grpIds) {
+            allMovedGroups.add(gid);
+            for (const subGid of collectGroupDescendantGroups(engine, gid)) {
+              allMovedGroups.add(subGid);
             }
-          });
+          }
+          engine.transaction(
+            targetGrp ? 'drop-into-group' : shouldDetach ? 'detach-from-group' : 'group.moveEmpty',
+            apply => {
+              const viewKey = engine.state.activeView;
+              for (const gid of allMovedGroups) {
+                const pf = ix.preDragGroupFrames.find(f => f.groupId === gid);
+                if (!pf) continue;
+                apply({
+                  op: 'groupFrame.set',
+                  view: viewKey,
+                  id: gid,
+                  value: {
+                    offset: { x: Math.round(pf.frame.x + delta.x), y: Math.round(pf.frame.y + delta.y) },
+                    manualSize: { width: pf.frame.width, height: pf.frame.height },
+                  },
+                });
+              }
+              if (targetGrp) {
+                for (const gid of grpIds) {
+                  apply({ op: 'group.update', id: gid, patch: { parentId: targetGrp } });
+                }
+              } else if (shouldDetach) {
+                for (const gid of grpIds) {
+                  const curParent = engine.state.getGroup(gid)?.parentId;
+                  if (curParent) {
+                    const grandParent = engine.state.getGroup(curParent)?.parentId ?? null;
+                    apply({ op: 'group.update', id: gid, patch: { parentId: grandParent } });
+                  }
+                }
+              }
+            }
+          );
         }
       } else if ((ix.dragMode === 'node' || ix.dragMode === 'group') && ix.draggingIds.length > 0) {
         const moved = Math.hypot(ix.dragDelta.x, ix.dragDelta.y) > 0.5;
@@ -833,7 +944,14 @@ export function createPointerController(deps: PointerControllerDeps) {
                   }
                 }
               } else if (mode === 'group') {
+                const movedGroups = new Set<ElementId>();
                 for (const gid of grpIds) {
+                  movedGroups.add(gid);
+                  for (const subGid of collectGroupDescendantGroups(engine, gid)) {
+                    movedGroups.add(subGid);
+                  }
+                }
+                for (const gid of movedGroups) {
                   const existingFrame = doc.views[viewKey]?.groupFrames?.[gid];
                   if (existingFrame?.offset && existingFrame.manualSize) {
                     apply({

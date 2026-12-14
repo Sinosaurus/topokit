@@ -70,6 +70,9 @@ out vec4 vColor;
 out float vSide;
 out float vAlong;
 out float vDashPeriod;
+out float vHalfPx;
+out float vCoreHalfPx;
+out float vCoverage;
 
 void main() {
   float t = aVert.x;
@@ -82,8 +85,11 @@ void main() {
   vec2 tangent = dLen > 1e-4 ? deriv / dLen : vec2(1.0, 0.0);
   vec2 normal = vec2(-tangent.y, tangent.x);
 
-  float screenW = max(1.0, aStyle.x * uCamera.z);
-  float halfWWorld = (screenW * 0.5 + 0.75) / max(uCamera.z, 1e-4);
+  float targetScreenW = max(0.35, aStyle.x * uCamera.z);
+  float coverage = clamp(targetScreenW, 0.35, 1.0);
+  float coreHalfPx = max(targetScreenW, 1.0) * 0.5;
+  float drawnHalfPx = coreHalfPx + 0.5;
+  float halfWWorld = drawnHalfPx / max(uCamera.z, 1e-4);
   vec2 worldPt = pos + normal * side * halfWWorld;
 
   vec2 screenPt = worldPt * uCamera.z + uCamera.xy;
@@ -93,6 +99,9 @@ void main() {
   vSide = side;
   vAlong = t * aStyle.z;
   vDashPeriod = aStyle.y;
+  vHalfPx = drawnHalfPx;
+  vCoreHalfPx = coreHalfPx;
+  vCoverage = coverage;
 }
 `;
 
@@ -103,6 +112,9 @@ in vec4 vColor;
 in float vSide;
 in float vAlong;
 in float vDashPeriod;
+in float vHalfPx;
+in float vCoreHalfPx;
+in float vCoverage;
 
 out vec4 fragColor;
 
@@ -111,8 +123,9 @@ void main() {
     float phase = mod(vAlong, vDashPeriod);
     if (phase > vDashPeriod * 0.56) discard;
   }
-  float aa = 1.0 - smoothstep(0.62, 1.0, abs(vSide));
-  float a = vColor.a * aa;
+  float distPx = abs(vSide) * vHalfPx;
+  float aa = 1.0 - smoothstep(vCoreHalfPx - 0.5, vCoreHalfPx + 0.5, distPx);
+  float a = vColor.a * vCoverage * aa;
   if (a < 0.01) discard;
   fragColor = vec4(vColor.rgb, a);
 }

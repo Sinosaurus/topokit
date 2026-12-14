@@ -81,6 +81,8 @@ export function withAlpha(c: RgbaFloat, mul: number): RgbaFloat {
   return [c[0], c[1], c[2], Math.max(0, Math.min(1, c[3] * mul))];
 }
 
+export const EXTERNAL_STUB_PREFIX = '__ext__:';
+
 export function collectGroupDescendantNodes(engine: TopoEngineInstance, groupId: ElementId): ElementId[] {
   const out: ElementId[] = [];
   const queue: ElementId[] = [groupId];
@@ -91,6 +93,21 @@ export function collectGroupDescendantNodes(engine: TopoEngineInstance, groupId:
     seen.add(cur);
     const ch = engine.state.childrenOf(cur);
     for (const nid of ch.nodes) out.push(nid);
+    for (const subG of ch.groups) queue.push(subG);
+  }
+  return out;
+}
+
+export function collectGroupDescendantGroups(engine: TopoEngineInstance, groupId: ElementId): ElementId[] {
+  const out: ElementId[] = [];
+  const queue: ElementId[] = [groupId];
+  const seen = new Set<ElementId>();
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    if (seen.has(cur)) continue;
+    seen.add(cur);
+    out.push(cur);
+    const ch = engine.state.childrenOf(cur);
     for (const subG of ch.groups) queue.push(subG);
   }
   return out;

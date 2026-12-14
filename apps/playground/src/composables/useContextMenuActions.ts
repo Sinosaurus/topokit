@@ -345,7 +345,9 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
     } else if (action === 'edge.color' && typeof value === 'string' && st.targetId) {
       eng.execute('style.setOverride', { ids: [st.targetId], props: { edgeColor: { literal: value } }, merge: true });
     } else if (action === 'edge.width' && typeof value === 'number' && st.targetId) {
-      eng.execute('style.setOverride', { ids: [st.targetId], props: { edgeWidth: { literal: value } }, merge: true });
+      const selEdges = selectedIds.value.filter(id => eng.state.getEdge(id) !== undefined);
+      const edgeTargets = selEdges.includes(st.targetId) && selEdges.length > 1 ? selEdges : [st.targetId];
+      eng.execute('style.setOverride', { ids: edgeTargets, props: { edgeWidth: { literal: value } }, merge: true });
     } else if (action === 'edge.dash' && typeof value === 'string' && st.targetId) {
       eng.execute('style.setOverride', { ids: [st.targetId], props: { edgeDash: { literal: value } }, merge: true });
     } else if (action === 'edge.arrow' && typeof value === 'string' && st.targetId) {
@@ -457,12 +459,27 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
     } else if (action === 'group.dissolve' && st.targetId) {
       eng.execute('group.dissolve', { groupId: st.targetId, keepChildren: true });
       selectedIds.value = [];
+    } else if (action === 'group.drillDown' && st.targetId) {
+      topoViewRef.value?.drillDownGroup?.(st.targetId);
+    } else if (action === 'element.zOrder' && typeof value === 'string') {
+      const ids = st.kind === 'node' ? nodeTargets : st.targetId ? [st.targetId] : [];
+      if (ids.length > 0 && (value === 'front' || value === 'back' || value === 'forward' || value === 'backward')) {
+        eng.execute('element.setZOrder', { ids, action: value });
+        const labelMap: Record<string, string> = {
+          front: '已置顶',
+          back: '已置底',
+          forward: '已上移一层',
+          backward: '已下移一层',
+        };
+        flashToast(labelMap[value] ?? '已调整层级');
+      }
     } else if (action === 'style.reset') {
       const ids = st.kind === 'node' ? nodeTargets : st.targetId ? [st.targetId] : [];
       if (ids.length > 0) eng.execute('style.setOverride', { ids, props: {}, merge: false });
     } else if (action === 'canvas.addNode') {
       const idx = nextDynamicIndex();
       const nodeId = `node-custom-${idx}`;
+      const parentGroupId = topoViewRef.value?.drillDownGroupId ?? null;
       eng.transaction('ctx:canvas.addNode', apply => {
         apply({
           op: 'node.add',
@@ -470,7 +487,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
             id: nodeId,
             type: 'device-card',
             label: `新建设备-${idx}`,
-            groupId: null,
+            groupId: parentGroupId,
             attrs: {
               deviceType: 'server',
               mgmtIp: `10.10.40.${10 + idx}`,
@@ -489,6 +506,46 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
         });
       });
       selectedIds.value = [nodeId];
+    } else if (action === 'canvas.addGroup') {
+      const idx = nextDynamicIndex();
+      const groupId = `group-custom-${idx}`;
+      const parentGroupId = topoViewRef.value?.drillDownGroupId ?? null;
+      const defaultW = 260;
+      const defaultH = 180;
+      eng.transaction('ctx:canvas.addGroup', apply => {
+        apply({
+          op: 'group.add',
+          group: {
+            id: groupId,
+            parentId: parentGroupId,
+            label: `新建分组-${idx}`,
+            type: 'default-group',
+            attrs: {},
+            expandPolicy: {
+              mode: 'manual',
+              expandPx: 480,
+              collapsePx: 320,
+              manualStickiness: 'ancestor-collapse',
+            },
+            aggregateEdges: 'merge-by-type',
+            emptyPolicy: 'keep',
+          },
+        });
+        apply({
+          op: 'groupFrame.set',
+          view: viewKey,
+          id: groupId,
+          value: {
+            offset: {
+              x: Math.round(st.worldX - defaultW * 0.5),
+              y: Math.round(st.worldY - defaultH * 0.5),
+            },
+            manualSize: { width: defaultW, height: defaultH },
+          },
+        });
+      });
+      selectedIds.value = [groupId];
+      flashToast(`已新建分组「新建分组-${idx}」`);
     } else if (action === 'canvas.incrementalLayout') {
       handleRunIncrementalLayout(undefined, false);
     } else if (action === 'canvas.selectAll') {

@@ -35,6 +35,7 @@ export interface ViewportControllerDeps {
   getEffectiveLodConfig: () => LodThresholdConfig;
   getEdgeAnchorMode: () => EdgeAnchorMode;
   getAutoGroupCollapseOnZoom: () => boolean;
+  getDrillDownGroupId?: () => ElementId | null;
   getTelemetry: () => TelemetryCollector;
   computeEffectivePositions: (
     doc: TopoDocument,
@@ -146,21 +147,23 @@ export function createViewportController(deps: ViewportControllerDeps) {
     const engine = engineRef.value;
     const el = containerRef.value;
     if (!engine || !el) return;
-    const doc = engine.getDocument();
-    const { positions } = computeEffectivePositions(doc, false);
-    const vis = engine.getVisibleProjection();
+    const { snap } = getStaticScene(engine);
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
 
-    for (const id of vis.visibleNodes) {
-      const p = positions[id];
-      if (!p) continue;
-      minX = Math.min(minX, p[0] - 130);
-      minY = Math.min(minY, p[1] - 90);
-      maxX = Math.max(maxX, p[0] + 130);
-      maxY = Math.max(maxY, p[1] + 90);
+    for (const n of snap.nodes) {
+      minX = Math.min(minX, n.bounds.x - 40);
+      minY = Math.min(minY, n.bounds.y - 40);
+      maxX = Math.max(maxX, n.bounds.x + n.bounds.width + 40);
+      maxY = Math.max(maxY, n.bounds.y + n.bounds.height + 40);
+    }
+    for (const g of snap.groups) {
+      minX = Math.min(minX, g.frame.x - 24);
+      minY = Math.min(minY, g.frame.y - 24);
+      maxX = Math.max(maxX, g.frame.x + g.frame.width + 24);
+      maxY = Math.max(maxY, g.frame.y + g.frame.height + 24);
     }
     if (!Number.isFinite(minX)) return;
 
@@ -214,7 +217,8 @@ export function createViewportController(deps: ViewportControllerDeps) {
     const collapsedKey = Array.from(engine.groups.getCollapsedIds()).sort().join(',');
     const selKey = selectionMirror.value.join(',');
     const zoomBucket = selectionMirror.value.length === 1 ? Math.round(cam.zoom * 20) : 0;
-    const key = `${engine.state.revision}|${doc.activeView}|${collapsedKey}|${selKey}|${zoomBucket}|${getEdgeAnchorMode()}|${engine.isReadonly() ? 1 : 0}`;
+    const drillKey = deps.getDrillDownGroupId?.() ?? '';
+    const key = `${engine.state.revision}|${doc.activeView}|${collapsedKey}|${selKey}|${zoomBucket}|${getEdgeAnchorMode()}|${engine.isReadonly() ? 1 : 0}|${drillKey}`;
     if (key === staticCacheKey && cachedStaticSnap) {
       return {
         doc,
@@ -229,12 +233,25 @@ export function createViewportController(deps: ViewportControllerDeps) {
     const nodeItems: SpatialItem[] = new Array(snap.nodes.length);
     for (let i = 0; i < snap.nodes.length; i++) {
       const n = snap.nodes[i]!;
+      let minX = n.bounds.x;
+      let minY = n.bounds.y;
+      let maxX = n.bounds.x + n.bounds.width;
+      let maxY = n.bounds.y + n.bounds.height;
+      if (n.subPrimitives) {
+        for (let j = 0; j < n.subPrimitives.length; j++) {
+          const sb = n.subPrimitives[j]!.bounds;
+          if (sb.x < minX) minX = sb.x;
+          if (sb.y < minY) minY = sb.y;
+          if (sb.x + sb.width > maxX) maxX = sb.x + sb.width;
+          if (sb.y + sb.height > maxY) maxY = sb.y + sb.height;
+        }
+      }
       nodeItems[i] = {
         id: n.id,
-        minX: n.bounds.x,
-        minY: n.bounds.y,
-        maxX: n.bounds.x + n.bounds.width,
-        maxY: n.bounds.y + n.bounds.height,
+        minX,
+        minY,
+        maxX,
+        maxY,
         zIndex: n.zIndex,
         pickable: n.pickable,
       };
