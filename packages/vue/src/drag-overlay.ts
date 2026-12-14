@@ -333,6 +333,37 @@ export function renderDragDynamicOverlay(
         }
       }
 
+      // 3b. 同步执行 afterNodes 插件渲染层（仅针对正在拖动的节点，确保端口引脚/SLA徽章实时跟随）
+      const afterNodeLayers = engine.plugins.getRenderLayers('afterNodes');
+      if (afterNodeLayers.length > 0) {
+        const liveNodePositions: Record<ElementId, readonly [number, number]> = {};
+        for (const nid of draggingIds) {
+          const center = getLiveNodeCenter(nid);
+          if (center) liveNodePositions[nid] = center;
+        }
+        const dragPluginFrame = {
+          tx: cam.tx,
+          ty: cam.ty,
+          zoom: cam.zoom,
+          dpr,
+          width: ctx.canvas.width / dpr,
+          height: ctx.canvas.height / dpr,
+          phase: 0,
+          nodePositions: liveNodePositions,
+          onlyNodeIds: dragDynamicNodeSet,
+        };
+        for (let i = 0; i < afterNodeLayers.length; i++) {
+          ctx.save();
+          try {
+            afterNodeLayers[i]!.render(ctx, dragPluginFrame);
+          } catch {
+            // 插件渲染钩子异常隔离，确保拖拽帧不崩溃
+          } finally {
+            ctx.restore();
+          }
+        }
+      }
+
       // 4. 对齐辅助线与拖入/拖出分组胶囊
       if (activeSnapGuides.length > 0) {
         ctx.save();

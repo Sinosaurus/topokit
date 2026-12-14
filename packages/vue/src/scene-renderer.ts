@@ -243,6 +243,15 @@ export function renderSceneOnContext(
         });
       }
 
+      const liveNodePositions: Record<ElementId, readonly [number, number]> = {};
+      for (let i = 0; i < snapshot.nodes.length; i++) {
+        const pn = snapshot.nodes[i]!;
+        if (pn.isCollapsedGroup) continue;
+        liveNodePositions[pn.id] = [
+          pn.bounds.x + pn.bounds.width * 0.5,
+          pn.bounds.y + pn.bounds.height * 0.5,
+        ];
+      }
       const pluginFrame = {
         tx: opts.tx,
         ty: opts.ty,
@@ -251,6 +260,8 @@ export function renderSceneOnContext(
         width: cssW,
         height: cssH,
         phase: flowPhase,
+        nodePositions: liveNodePositions,
+        excludeNodeIds: opts.excludeNodeIds,
       };
       const runPluginRenderStage = (stage: 'beforeEdges' | 'afterEdges' | 'afterNodes' | 'afterOverlay') => {
         const layers = engine.plugins.getRenderLayers(stage);

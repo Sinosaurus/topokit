@@ -36,15 +36,17 @@ const portPinPlugin: TopoPluginDefinition = {
       id: 'demo:port-pin-layer',
       stage: 'afterNodes',
       order: 20,
-      render(rawCtx) {
+      render(rawCtx, frame) {
         const c = rawCtx as CanvasRenderingContext2D;
         const eng = ctx.getEngine<TopoEngineInstance>();
         if (!eng) return;
         const curDoc = eng.getDocument();
-        const positions = curDoc.views[curDoc.activeView]?.positions ?? {};
+        const positions = frame.nodePositions ?? curDoc.views[curDoc.activeView]?.positions ?? {};
 
         for (const node of curDoc.graph.nodes) {
           if (!node.ports?.length) continue;
+          if (frame.excludeNodeIds?.has(node.id)) continue;
+          if (frame.onlyNodeIds && !frame.onlyNodeIds.has(node.id)) continue;
           const pos = positions[node.id];
           if (!pos) continue;
           const [cx, cy] = pos;

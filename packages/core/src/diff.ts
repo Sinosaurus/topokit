@@ -352,7 +352,7 @@ export function createTopologyDiffPlugin(options?: {
         id: 'topology-diff-overlay',
         stage: 'afterNodes',
         order: 90,
-        render: rawCtx => {
+        render: (rawCtx, frame) => {
           if (!activeDiff || activeDiff.summary.totalChanges === 0) return;
           const g = rawCtx as DiffCanvas2DLike;
           const engine = ctx.getEngine<{
@@ -361,7 +361,7 @@ export function createTopologyDiffPlugin(options?: {
           }>();
           const doc = engine?.getDocument();
           if (!doc) return;
-          const activePos = doc.views[doc.activeView]?.positions ?? {};
+          const activePos = frame.nodePositions ?? doc.views[doc.activeView]?.positions ?? {};
           const isLight = engine?.theme.getCurrent().colorScheme === 'light';
           const colors: Record<DiffStatus, { stroke: string; badgeBg: string; tag: string }> = {
             added: { stroke: isLight ? '#059669' : '#34D399', badgeBg: '#059669', tag: '+' },
@@ -370,6 +370,12 @@ export function createTopologyDiffPlugin(options?: {
           };
 
           for (const entry of activeDiff.nodes) {
+            if (entry.status === 'removed') {
+              if (frame.onlyNodeIds) continue;
+            } else {
+              if (frame.excludeNodeIds?.has(entry.id)) continue;
+              if (frame.onlyNodeIds && !frame.onlyNodeIds.has(entry.id)) continue;
+            }
             const center = entry.status === 'removed' ? entry.beforePosition : activePos[entry.id];
             if (!center) continue;
             const x = center[0] - defaultW * 0.5;

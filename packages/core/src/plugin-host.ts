@@ -30,6 +30,12 @@ export interface PluginRenderFrameContext {
   readonly width: number;
   readonly height: number;
   readonly phase: number;
+  /** 当前帧节点的实时中心坐标（包含拖拽偏移与实时布局结果，插件渲染层应优先读取） */
+  readonly nodePositions?: Readonly<Record<ElementId, readonly [number, number]>>;
+  /** 当前帧被排除绘制的节点集合（如动静分层背景缓存中跳过正在拖动的节点） */
+  readonly excludeNodeIds?: ReadonlySet<ElementId>;
+  /** 仅需为该集合中的节点绘制附加层（如拖拽动态叠加层仅绘制正在拖动的节点） */
+  readonly onlyNodeIds?: ReadonlySet<ElementId>;
 }
 
 export interface PluginRenderLayerDefinition {

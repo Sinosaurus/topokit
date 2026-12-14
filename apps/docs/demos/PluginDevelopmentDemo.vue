@@ -58,14 +58,16 @@ const slaAuditPlugin: TopoPluginDefinition<void, { getP0Nodes(): ElementId[] }> 
       id: 'demo:p0-halo-layer',
       stage: 'afterNodes',
       order: 10,
-      render(rawCtx) {
+      render(rawCtx, frame) {
         const c = rawCtx as CanvasRenderingContext2D;
         const eng = ctx.getEngine<TopoEngineInstance>();
         if (!eng) return;
         const curDoc = eng.getDocument();
-        const positions = curDoc.views[curDoc.activeView]?.positions ?? {};
+        const positions = frame.nodePositions ?? curDoc.views[curDoc.activeView]?.positions ?? {};
         for (const n of curDoc.graph.nodes) {
           if (n.attrs.slaTier !== 'P0') continue;
+          if (frame.excludeNodeIds?.has(n.id)) continue;
+          if (frame.onlyNodeIds && !frame.onlyNodeIds.has(n.id)) continue;
           const pos = positions[n.id];
           if (!pos) continue;
           const [cx, cy] = pos;
