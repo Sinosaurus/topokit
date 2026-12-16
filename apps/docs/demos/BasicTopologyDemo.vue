@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDemoTheme } from './_theme-helper';
 import { ref, shallowRef } from 'vue';
 import {
   TOPO_PROTOCOL_VERSION,
@@ -7,6 +8,8 @@ import {
   type TopoEngineInstance,
 } from '@nova-cbb/topo-core';
 import { TopoView } from '@nova-cbb/topo-vue';
+
+const { topoTheme } = useDemoTheme();
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
@@ -90,7 +93,7 @@ const doc: TopoDocument = {
     overrides: {},
   },
   theme: {
-    themeId: 'ops-dark',
+    themeId: 'dark',
     densityId: 'comfortable',
     overridePolicy: 'auto-contrast',
   },
@@ -114,7 +117,7 @@ function getNodeInfo(id: string) {
         ref="topoRef"
         :document="doc"
         :readonly="true"
-        theme="ops-dark"
+        :theme="topoTheme"
         v-model:selection="selectedIds"
         @ready="engine => (engineRef = engine)"
       >
@@ -131,11 +134,11 @@ function getNodeInfo(id: string) {
 </template>
 
 <style scoped>
-.viewer-shell { display: flex; flex-direction: column; height: 420px; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
-.viewer-bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #0f172a; color: #e2e8f0; font-size: 12px; }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; cursor: pointer; font-size: 12px; }
+.viewer-shell { display: flex; flex-direction: column; height: 420px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
+.viewer-bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); color: var(--tk-demo-text); font-size: 12px; }
+.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
 .demo-btn:hover { border-color: #38bdf8; }
-.demo-meta { margin-left: auto; color: #94a3b8; }
+.demo-meta { margin-left: auto; color: var(--tk-demo-muted); }
 .viewer-canvas { flex: 1; min-height: 0; }
-.tip-card { padding: 8px 10px; border-radius: 6px; background: rgba(15, 23, 42, 0.94); border: 1px solid #334155; color: #f8fafc; font-size: 12px; line-height: 1.5; }
+.tip-card { padding: 8px 10px; border-radius: 6px; background: var(--tk-demo-popover-bg); border: 1px solid var(--tk-demo-btn-border); color: var(--tk-demo-text); font-size: 12px; line-height: 1.5; }
 </style>

@@ -116,7 +116,7 @@ export const minimalDoc: TopoDocument = {
     overrides: {},
   },
   theme: {
-    themeId: 'ops-dark',
+    themeId: 'dark',
     densityId: 'comfortable',
     overridePolicy: 'auto-contrast',
   },

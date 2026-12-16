@@ -1,13 +1,18 @@
 <script setup lang="ts">
-import { ref, shallowRef } from 'vue';
+import { ref, shallowRef, watch } from 'vue';
 import type { ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
 import { TopoView } from '@nova-cbb/topo-vue';
 import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import { useDemoTheme } from './_theme-helper';
 
+const { topoTheme } = useDemoTheme();
 const doc = createItNetDemoDocument();
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>([]);
-const theme = ref<'ops-dark' | 'light'>('ops-dark');
+const theme = ref<'dark' | 'light'>(topoTheme.value);
+watch(topoTheme, next => {
+  theme.value = next;
+});
 const zoneDimension = ref<string | null>('securityDomain');
 
 function handleReady(engine: TopoEngineInstance) {
@@ -18,7 +23,7 @@ function handleReady(engine: TopoEngineInstance) {
 <template>
   <div class="topo-stage">
     <div class="toolbar">
-      <button class="tool-btn" @click="theme = theme === 'ops-dark' ? 'light' : 'ops-dark'">
+      <button class="tool-btn" @click="theme = theme === 'dark' ? 'light' : 'dark'">
         切换主题（当前：{{ theme }}）
       </button>
       <button class="tool-btn primary" @click="zoneDimension = zoneDimension ? null : 'securityDomain'">
@@ -49,7 +54,7 @@ function handleReady(engine: TopoEngineInstance) {
   display: flex;
   flex-direction: column;
   height: 460px;
-  border: 1px solid #1e293b;
+  border: 1px solid var(--tk-demo-border);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -59,26 +64,26 @@ function handleReady(engine: TopoEngineInstance) {
   gap: 8px;
   align-items: center;
   padding: 8px 12px;
-  background: #0f172a;
-  color: #e2e8f0;
+  background: var(--tk-demo-bar-bg);
+  color: var(--tk-demo-text);
   font-size: 12px;
 }
 .tool-btn {
   padding: 4px 10px;
   border-radius: 6px;
-  border: 1px solid #334155;
-  background: #1e293b;
-  color: #f8fafc;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
   cursor: pointer;
   font-size: 12px;
 }
 .tool-btn.primary {
   border-color: #2563eb;
   background: #1d4ed8;
-}
+ color: var(--tk-demo-accent-text); }
 .selection-info {
   margin-left: auto;
-  color: #93c5fd;
+  color: var(--vp-c-brand-1);
   font-family: ui-monospace, monospace;
 }
 .canvas-box {
@@ -88,8 +93,8 @@ function handleReady(engine: TopoEngineInstance) {
 .topo-tip {
   padding: 6px 10px;
   border-radius: 6px;
-  background: rgba(15, 23, 42, 0.92);
-  color: #f8fafc;
+  background: var(--tk-demo-popover-bg);
+  color: var(--tk-demo-text);
   font-size: 12px;
 }
 </style>

@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue';
+import { useDemoTheme } from './_theme-helper';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import type { ElementId, HitTarget, Point, TopoEngineInstance, ViewportState } from '@nova-cbb/topo-core';
 import { computeMinimapProjection, minimapPointToCamera } from '@nova-cbb/topo-plugin-minimap';
 import { TopoView } from '@nova-cbb/topo-vue';
 import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+
+const { isDark, topoTheme } = useDemoTheme();
 
 const doc = createItNetDemoDocument();
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
@@ -25,6 +28,30 @@ const contextMenu = ref<{ x: number; y: number; title: string; actions: MenuActi
 
 const MINIMAP_W = 168;
 const MINIMAP_H = 104;
+const demoRootRef = ref<HTMLElement | null>(null);
+const canvasSize = ref({ width: 760, height: 480 });
+let resizeObserver: ResizeObserver | null = null;
+
+onMounted(() => {
+  const el = demoRootRef.value;
+  if (!el) return;
+  const updateSize = () => {
+    const rect = el.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      canvasSize.value = { width: Math.round(rect.width), height: Math.round(rect.height) };
+    }
+  };
+  updateSize();
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(updateSize);
+    resizeObserver.observe(el);
+  }
+});
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+});
 
 const minimapProj = computed(() => {
   void docVersion.value;
@@ -35,8 +62,8 @@ const minimapProj = computed(() => {
   return computeMinimapProjection({
     minimapWidth: MINIMAP_W,
     minimapHeight: MINIMAP_H,
-    canvasWidth: 760,
-    canvasHeight: 420,
+    canvasWidth: canvasSize.value.width,
+    canvasHeight: canvasSize.value.height,
     camera: { tx: viewport.value.x, ty: viewport.value.y, zoom: viewport.value.zoom },
     nodes: cur.graph.nodes.map(n => ({
       id: n.id,
@@ -53,8 +80,8 @@ function onMinimapClick(e: MouseEvent) {
   const nextCam = minimapPointToCamera(
     { x: e.clientX - rect.left, y: e.clientY - rect.top },
     proj,
-    760,
-    420,
+    canvasSize.value.width,
+    canvasSize.value.height,
     viewport.value.zoom
   );
   topoRef.value?.setCamera(nextCam);
@@ -189,8 +216,9 @@ function runAction(action: MenuAction) {
 </script>
 
 <template>
-  <div class="overlay-demo" @click="contextMenu = null">
+  <div ref="demoRootRef" class="overlay-demo" @click="contextMenu = null">
     <TopoView
+      :theme="topoTheme"
       ref="topoRef"
       :document="doc"
       :engine-options="{ domainPacks: [itNetPack] }"
@@ -223,16 +251,16 @@ function runAction(action: MenuAction) {
               :width="n.rect.width"
               :height="n.rect.height"
               rx="2"
-              fill="#38bdf8"
-              fill-opacity="0.7"
+              :fill="isDark ? '#38bdf8' : '#2563eb'"
+              :fill-opacity="isDark ? 0.78 : 0.72"
             />
             <rect
               :x="minimapProj.viewportRect.x"
               :y="minimapProj.viewportRect.y"
               :width="minimapProj.viewportRect.width"
               :height="minimapProj.viewportRect.height"
-              fill="rgba(56, 189, 248, 0.14)"
-              stroke="#38bdf8"
+              :fill="isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(29, 78, 216, 0.12)'"
+              :stroke="isDark ? '#38bdf8' : '#1d4ed8'"
               stroke-width="1.2"
             />
           </svg>
@@ -262,15 +290,15 @@ function runAction(action: MenuAction) {
 </template>
 
 <style scoped>
-.overlay-demo { position: relative; height: 480px; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
-.hud-toolbar { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; background: rgba(15, 23, 42, 0.9); border: 1px solid #334155; pointer-events: auto; }
-.hud-btn { padding: 3px 8px; border-radius: 5px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 12px; cursor: pointer; }
+.overlay-demo { position: relative; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
+.hud-toolbar { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; background: var(--tk-demo-popover-bg); border: 1px solid var(--tk-demo-btn-border); pointer-events: auto; }
+.hud-btn { padding: 3px 8px; border-radius: 5px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); font-size: 12px; cursor: pointer; }
 .hud-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.hud-zoom { font-size: 11px; color: #38bdf8; min-width: 38px; text-align: right; }
-.minimap-box { position: absolute; right: 12px; bottom: 12px; border-radius: 6px; background: rgba(2, 6, 23, 0.88); border: 1px solid #334155; overflow: hidden; cursor: crosshair; pointer-events: auto; }
-.ctx-menu { position: absolute; z-index: 30; min-width: 176px; padding: 4px; border-radius: 6px; background: #0f172a; border: 1px solid #334155; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); pointer-events: auto; }
-.ctx-title { padding: 4px 8px; font-size: 11px; color: #94a3b8; border-bottom: 1px solid #1e293b; margin-bottom: 3px; }
-.ctx-item { display: block; width: 100%; text-align: left; padding: 6px 8px; border: none; border-radius: 4px; background: transparent; color: #f8fafc; font-size: 12px; cursor: pointer; }
-.ctx-item:hover { background: #1e293b; }
+.hud-zoom { font-size: 11px; font-weight: 600; color: var(--tk-demo-accent-border); min-width: 38px; text-align: right; }
+.minimap-box { position: absolute; right: 12px; bottom: 12px; border-radius: 6px; background: var(--tk-demo-popover-bg); border: 1px solid var(--tk-demo-btn-border); box-shadow: var(--tk-demo-shadow); backdrop-filter: blur(6px); overflow: hidden; cursor: crosshair; pointer-events: auto; }
+.ctx-menu { position: absolute; z-index: 30; min-width: 176px; padding: 4px; border-radius: 6px; background: var(--tk-demo-bar-bg); border: 1px solid var(--tk-demo-btn-border); box-shadow: var(--tk-demo-shadow); pointer-events: auto; }
+.ctx-title { padding: 4px 8px; font-size: 11px; color: var(--tk-demo-muted); border-bottom: 1px solid var(--tk-demo-border); margin-bottom: 3px; }
+.ctx-item { display: block; width: 100%; text-align: left; padding: 6px 8px; border: none; border-radius: 4px; background: transparent; color: var(--tk-demo-text); font-size: 12px; cursor: pointer; }
+.ctx-item:hover { background: var(--tk-demo-btn-bg); }
 .ctx-item.danger { color: #f87171; }
 </style>

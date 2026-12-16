@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDemoTheme } from './_theme-helper';
 import { ref, shallowRef } from 'vue';
 import {
   TOPO_PROTOCOL_VERSION,
@@ -8,6 +9,8 @@ import {
   type TopoEngineInstance,
 } from '@nova-cbb/topo-core';
 import { TopoView } from '@nova-cbb/topo-vue';
+
+const { topoTheme } = useDemoTheme();
 
 const microServicePack: DomainPackDefinition = {
   name: 'demo:microservice-pack',
@@ -97,7 +100,7 @@ const doc: TopoDocument = {
     },
   },
   styles: { classes: [], encodings: [], classAssignments: {}, overrides: {} },
-  theme: { themeId: 'ops-dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
+  theme: { themeId: 'dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
 };
 
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
@@ -135,6 +138,7 @@ function switchAllEdgeMode(mode: 'auto-curve' | 'straight' | 'orthogonal') {
     </div>
     <div class="demo-canvas">
       <TopoView
+        :theme="topoTheme"
         :document="doc"
         :engine-options="{ domainPacks: [microServicePack] }"
         :edge-anchor-mode="anchorMode"
@@ -146,10 +150,10 @@ function switchAllEdgeMode(mode: 'auto-curve' | 'straight' | 'orthogonal') {
 </template>
 
 <style scoped>
-.demo-box { display: flex; flex-direction: column; height: 440px; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
-.demo-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px; background: #0f172a; }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; cursor: pointer; font-size: 12px; }
-.demo-btn.active { border-color: #38bdf8; background: #0284c7; }
+.demo-box { display: flex; flex-direction: column; height: 440px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
+.demo-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
+.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
+.demo-btn.active { border-color: #38bdf8; background: #0284c7;  color: var(--tk-demo-accent-text); }
 .demo-btn:hover { border-color: #38bdf8; }
 .demo-canvas { flex: 1; min-height: 0; }
 </style>

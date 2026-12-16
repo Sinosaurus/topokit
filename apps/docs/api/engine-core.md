@@ -11,7 +11,7 @@ function createTopoEngine(options?: CreateEngineOptions): TopoEngineInstance
 | 参数字段 | 类型 | 默认值 | 说明 |
 | :--- | :--- | :--- | :--- |
 | `id` | `string` | `'topo-engine-1'` | 引擎唯一标识 |
-| `theme` | `string \| ThemeDefinition` | `'ops-dark'` | 初始主题 ID 或自定义主题定义 |
+| `theme` | `string \| ThemeDefinition` | `'dark'` | 初始主题 ID 或自定义主题定义 |
 | `readonly` | `boolean` | `false` | 是否以只读模式启动 |
 | `history` | `Partial<HistoryOptions>` | `{ maxEntries: 200, mergeWindowMs: 300 }` | 撤销栈容量与连续操作合并时间窗 |
 | `domainPacks` | `readonly DomainPackDefinition[]` | `[]` | 注册领域包（包含节点/边模板、分区维度、编码规则、主题与插件） |
@@ -23,7 +23,7 @@ import { createTopoEngine } from '@nova-cbb/topo-core';
 import { itNetPack, createItNetDemoDocument } from '@nova-cbb/topo-preset-itnet';
 
 const engine = createTopoEngine({
-  theme: 'ops-dark',
+  theme: 'dark',
   domainPacks: [itNetPack],
 });
 engine.load(createItNetDemoDocument());
@@ -101,7 +101,7 @@ execute<K extends keyof CommandMap>(
 | `preview` | `boolean` | `false` | 预览事务不广播 `change` 且不入历史栈 |
 | `allowMerge` | `boolean` | `false` | 允许在合并时间窗内与上一条同标签历史合并 |
 
-以下为引擎支持的**全部 18 个同步命令**：
+以下为引擎支持的**全部 19 个同步命令**：
 
 ### 图数据增量补丁
 
@@ -279,6 +279,18 @@ engine.execute('style.assignClass', { ids: ['srv-k8s-01'], classId: 'critical-ti
 engine.execute('theme.set', { themeId: 'light', overridePolicy: 'auto-contrast' });
 ```
 
+### 渲染层级（Z-Order）
+
+#### `'element.setZOrder'`
+
+调整节点、连线或分组的渲染叠放层级（支持置顶、置底、上移一层、下移一层），所有变更进入撤销栈。
+
+```ts
+// Payload: { ids: readonly ElementId[]; action: 'front' | 'back' | 'forward' | 'backward' }
+engine.execute('element.setZOrder', { ids: ['sw-core-01'], action: 'front' });
+engine.execute('element.setZOrder', { ids: ['grp-compute'], action: 'backward' });
+```
+
 ### 业务分区与过滤
 
 #### `'zone.switchDimension'`
@@ -382,22 +394,23 @@ sub.dispose();
 | `'layout:failed'` | `{ taskId: string; error: TopoError }` | 异步布局失败 |
 | `'backend:change'` | `{ from: string; to: string; reason: string }` | 渲染后端切换或降级 |
 | `'theme:change'` | `{ themeId: string; version: number }` | 主题切换后 |
+| `'lens:change'` | `{ activeIds: string[] }` | 运行时呈现镜头增删、启停或从视图恢复后 |
 | `'collab:status'` | `{ status: 'disconnected' \| 'connecting' \| 'syncing' \| 'live' \| 'degraded' }` | 协同连接状态变化 |
 | `'presence:change'` | `{ peers: readonly PresenceState[] }` | 协同在线成员或光标更新 |
 | `'integrity'` | `{ report: IntegrityReport }` | 完整性校验上报 |
 | `'perf:warning'` | `{ kind: 'frame-budget' \| 'memory' \| 'layout-slow'; detail: string }` | 帧超时或内存水位告警 |
 | `'error'` | `TopoError` | 引擎级异常 |
 
-## 九大子系统 API
+## 十大子系统 API
 
 ### `engine.state`（只读快照查询）
 
-零开销读取当前文档状态：
+零开销读取当前文档状态（`EngineStateReadonly`）：
 
-- `revision: number` / `activeView: string`
+- `revision: number` / `activeView: ViewKey`
 - `getNode(id)` / `getEdge(id)` / `getGroup(id)`
-- `getPosition(id, viewKey?)` / `getPin(id, viewKey?)` / `getRoute(id, viewKey?)`
-- `hasNode(id)` / `hasEdge(id)` / `hasGroup(id)`
+- `getView(viewKey)`（包含 `positions`、`pinned`、`edgeRoutes`、`groupFrames` 等视图几何状态）
+- `edgesOf(nodeId, direction?)` / `childrenOf(groupId)` / `ancestorsOf(groupId)` / `projection()`
 
 ### `engine.selection`
 
@@ -447,18 +460,39 @@ sub.dispose();
 | `hasData` / `getVersion` | `() => boolean` / `() => number` | 检查是否存在实时覆盖 / 获取单调递增版本号 |
 | `subscribe` | `(listener: () => void) => () => void` | 订阅覆盖变更，返回退订函数 |
 
+### `engine.lenses`（运行时呈现镜头栈）
+
+管理纯 JSON 运行时瞬态呈现镜头，支持按优先级叠加高亮、压暗、附加角标与边流光，并可按需持久化到视图配置：
+
+| 方法 | 签名 | 说明 |
+| :--- | :--- | :--- |
+| `set` | `(spec: VisualLensSpec) => Disposable` | 注册或覆盖指定 ID 的镜头，返回 `Disposable` 便于自动清理 |
+| `remove` / `setEnabled` | `(id: string) => boolean` / `(id: string, enabled: boolean) => boolean` | 移除镜头或动态启停 |
+| `get` / `list` / `getActive` | `() => VisualLensSpec \| readonly VisualLensSpec[]` | 查询单个、全部或当前已启用的镜头列表 |
+| `clear` | `() => void` | 清空当前所有运行时镜头 |
+| `compose` | `() => ComposedLensState` | 将当前激活镜头按 `priority` 合并计算节点/边生效态 |
+| `saveToView` / `restoreFromView` | `(viewKey?: ViewKey) => void` | 将镜头栈序列化写入 `ViewSettings.savedLenses` 或从视图恢复 |
+
 ### `engine.plugins`（微内核插件宿主）
 
-通过 `engineOptions.plugins` 注册符合 `TopoPluginDefinition` 的插件，支持生命周期钩子：
+通过 `engineOptions.plugins` 注册符合 `TopoPluginDefinition` 的插件，支持 `dependsOn` Kahn 拓扑排序与 `enforce` 分级，并在 `setup(ctx)` 中提供 **11 大扩展点**：
+
+- **基础扩展点**：`templates`（节点/边模板）、`icons`（矢量图标）、`commands`（自定义命令）、`layouts`（自定义布局）、`renderLayers`（自定义渲染阶段层）、`contextMenu`（右键菜单项）、`validators`（文档语义校验器）
+- **新增可扩展呈现与事务扩展点**：
+  - `ctx.zoneResolvers.register('scope/name', fn)`：注册自定义分区归属解析器
+  - `ctx.filterFns.register(name, fn)`：注册自定义过滤谓词函数（配合 `FilterExpr` 的 `{ op: 'fn', name, args }`）
+  - `ctx.bindingMappers.register(name, fn)`：注册自定义数据绑定转换函数
+  - `ctx.txHooks.registerLocal(id, hook)`：注册本地事务钩子（仅对 `origin === 'local'` 生效，可调用 `ctx.veto(reason)` 否决并回滚，或调用 `ctx.apply(op)` 同事务联动追加操作，严禁拦截远端协同与 Undo 回放）
 
 ```ts
 export interface TopoPluginDefinition<TOptions = unknown, TApi = unknown> {
   readonly name: string;
   readonly version: string;
+  readonly dependsOn?: readonly string[];
   /** 加载顺序：'pre' 先于默认插件执行，'post' 最后执行 */
-  readonly enforce?: 'pre' | 'post';
-  setup(ctx: TopoPluginContext, options?: TOptions): TApi;
-  dispose?(): void;
+  readonly enforce?: 'pre' | 'normal' | 'post';
+  setup(ctx: PluginSetupContext, options?: TOptions): TApi;
+  teardown?(): void;
 }
 ```
 

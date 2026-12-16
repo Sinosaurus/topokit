@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TopoKit 文档定制样式：商务蓝配色体系 + 宽屏阅读布局
+   TopoKit 文档定制样式：商务蓝配色体系 + 自适应布局 + 示例明暗联动变量
    ========================================================================== */
 
 :root {
@@ -32,9 +32,28 @@
   --vp-custom-block-tip-text: #1e3a8a;
   --vp-custom-block-tip-bg: rgba(29, 78, 216, 0.06);
 
-  /* 宽屏文档容器配置 */
-  --vp-layout-max-width: 1680px;
-  --vp-sidebar-width: 268px;
+  /* 保持 VitePress 默认 1440px 安全阈值，避免 1440~1680px 视口下侧边栏负值裁切 */
+  --vp-layout-max-width: 1440px;
+  --vp-sidebar-width: 272px;
+
+  /* 交互示例容器明暗自适应 Token（浅色模式） */
+  --tk-demo-bg: #f8fafc;
+  --tk-demo-bar-bg: #f1f5f9;
+  --tk-demo-panel-bg: #ffffff;
+  --tk-demo-border: #cbd5e1;
+  --tk-demo-border-subtle: #e2e8f0;
+  --tk-demo-text: #0f172a;
+  --tk-demo-muted: #475569;
+  --tk-demo-btn-bg: #ffffff;
+  --tk-demo-btn-border: #cbd5e1;
+  --tk-demo-btn-text: #1e293b;
+  --tk-demo-btn-hover: #e2e8f0;
+  --tk-demo-accent-bg: #1d4ed8;
+  --tk-demo-accent-border: #1d4ed8;
+  --tk-demo-accent-text: #ffffff;
+  --tk-demo-input-bg: #ffffff;
+  --tk-demo-popover-bg: rgba(255, 255, 255, 0.96);
+  --tk-demo-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
 }
 
 .dark {
@@ -53,46 +72,69 @@
   --vp-custom-block-tip-border: rgba(96, 165, 250, 0.3);
   --vp-custom-block-tip-text: #bfdbfe;
   --vp-custom-block-tip-bg: rgba(37, 99, 235, 0.12);
+
+  /* 交互示例容器明暗自适应 Token（深色模式） */
+  --tk-demo-bg: #0b101b;
+  --tk-demo-bar-bg: #0f172a;
+  --tk-demo-panel-bg: #111827;
+  --tk-demo-border: #1e293b;
+  --tk-demo-border-subtle: #334155;
+  --tk-demo-text: #f1f5f9;
+  --tk-demo-muted: #94a3b8;
+  --tk-demo-btn-bg: #1e293b;
+  --tk-demo-btn-border: #334155;
+  --tk-demo-btn-text: #f8fafc;
+  --tk-demo-btn-hover: #334155;
+  --tk-demo-accent-bg: #0284c7;
+  --tk-demo-accent-border: #38bdf8;
+  --tk-demo-accent-text: #ffffff;
+  --tk-demo-input-bg: #0f172a;
+  --tk-demo-popover-bg: rgba(15, 23, 42, 0.96);
+  --tk-demo-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
 }
 
 /* ==========================================================================
-   宽屏文档正文区域扩展（减少长文本、API 表格与代码块折行）
+   布局与侧边栏防护：杜绝侧边栏宽度被压缩裁切，保持正文宽阔易读
    ========================================================================== */
 
 @media (min-width: 960px) {
-  .VPDoc .container {
-    max-width: 1420px !important;
+  .VPSidebar {
+    min-width: var(--vp-sidebar-width);
   }
 
-  .VPDoc .content {
-    max-width: 1060px !important;
-    padding: 0 28px 128px !important;
+  /* 修复 vitepress-theme-nova 中 navTags 覆盖 .title 最小宽度导致搜索框左移与侧边栏重叠 */
+  .VPNavBar.has-sidebar .container > .title:has(.st-nav-tags) {
+    flex-shrink: 0;
+    min-width: calc(var(--vp-sidebar-width) - 2rem);
+    max-width: calc(var(--vp-sidebar-width) - 2rem);
   }
 
   .VPDoc.has-aside .content-container {
-    max-width: 1000px !important;
+    max-width: 860px;
   }
 
   .VPDoc:not(.has-aside) .content-container {
-    max-width: 1180px !important;
-  }
-
-  .VPDoc .aside {
-    max-width: 236px;
-    padding-left: 20px;
+    max-width: 1020px;
   }
 }
 
 @media (min-width: 1440px) {
+  .VPSidebar {
+    width: max(
+      var(--vp-sidebar-width),
+      calc((100% - (var(--vp-layout-max-width) - 4rem)) / 2 + var(--vp-sidebar-width) - 2rem)
+    ) !important;
+  }
+
   .VPDoc.has-aside .content-container {
-    max-width: 1060px !important;
+    max-width: 920px;
   }
 }
 
-/* 首页容器同步加宽 */
+/* 首页容器 */
 .VPHome .VPFeatures .container,
 .VPHome .VPHero .container {
-  max-width: 1320px !important;
+  max-width: 1280px;
 }
 
 .VPHero .text {
@@ -120,4 +162,43 @@
 .VPSidebarItem.is-active > .item .link > .text {
   color: var(--vp-c-brand-1);
   font-weight: 600;
+}
+
+/* 演示 Demo 全屏模式下自动撑满视口高度 */
+.nova-demo-shell:fullscreen,
+.nova-demo-shell.is-fullscreen {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: var(--vp-c-bg);
+}
+
+.nova-demo-shell:fullscreen > .vitepress-demo-plugin__container,
+.nova-demo-shell.is-fullscreen > .vitepress-demo-plugin__container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.nova-demo-shell:fullscreen > .vitepress-demo-plugin__container > .vitepress-demo-plugin-preview,
+.nova-demo-shell.is-fullscreen > .vitepress-demo-plugin__container > .vitepress-demo-plugin-preview {
+  flex: 1;
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+}
+
+.nova-demo-shell:fullscreen > .vitepress-demo-plugin__container > .vitepress-demo-plugin-preview > *,
+.nova-demo-shell.is-fullscreen > .vitepress-demo-plugin__container > .vitepress-demo-plugin-preview > * {
+  flex: 1;
+  min-height: 0;
+  height: 100% !important;
+  max-height: none !important;
 }

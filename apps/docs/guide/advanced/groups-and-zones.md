@@ -29,6 +29,12 @@ engine.execute('group.toggle', { groupId, state: 'collapsed' });
 engine.execute('group.toggle', { groupId, state: 'expanded' });
 ```
 
+### 双击分组下钻与折叠控制边界
+
+- **展开 / 收起分组**：统一由分组右上角 **`[−]` / `[+]` 图标按钮** 控制，避免与双击下钻手势冲突；折叠态分组卡片自动展示包含后代节点的聚合数量徽章（`×N`）。
+- **双击分组下钻**：双击分组标题栏、框体或折叠卡片，会进入仅显示该分组内部元素的下钻视图，同时保留与分组外部节点的跨界连线（外部端点以虚线存根卡片呈现）。可通过顶部面包屑逐级返回，或通过 `<TopoView v-model:drillDownGroupId="groupId" />` 与实例方法 `drillDownGroup(id)` / `exitDrillDown()` 编程控制。
+- **嵌套拖动与折叠态保护**：展开态的嵌套子分组可直接拖动平移或移出父分组，拖入目标分组时提供双层青色边框 + 内虚线框 + 释放胶囊反馈；当父分组处于折叠态时，内部子分组与节点会被隐藏并锁定，防止误拖出。
+
 ### 缩放自动折叠（Semantic Auto-Collapse）
 
 当画布缩小到很远的比例时，可以开启 `auto-group-collapse-on-zoom`，让分组根据各自的 `expandPolicy` 自动收起，放大后再自动展开：

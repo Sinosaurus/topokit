@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDemoTheme } from './_theme-helper';
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
 import {
   clonePlain,
@@ -9,6 +10,8 @@ import {
 } from '@nova-cbb/topo-core';
 import { TopoView, type FlowAnimationState } from '@nova-cbb/topo-vue';
 import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+
+const { topoTheme } = useDemoTheme();
 
 const doc = createItNetDemoDocument();
 const baselineSnapshot: TopoDocument = clonePlain(doc);
@@ -145,6 +148,7 @@ onBeforeUnmount(() => {
     </div>
     <div class="stage">
       <TopoView
+        :theme="topoTheme"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         :highlighted-ids="highlightedIds"
@@ -156,10 +160,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.ops-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #0f172a; }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; cursor: pointer; font-size: 12px; }
-.demo-btn.active { border-color: #38bdf8; background: #0284c7; }
+.ops-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
+.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
+.demo-btn.active { border-color: #38bdf8; background: #0284c7;  color: var(--tk-demo-accent-text); }
 .summary { font-size: 12px; color: #38bdf8; margin-left: auto; }
 .stage { flex: 1; min-height: 0; }
 </style>

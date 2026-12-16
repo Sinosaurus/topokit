@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDemoTheme } from './_theme-helper';
 import { ref, shallowRef } from 'vue';
 import {
   TOPO_PROTOCOL_VERSION,
@@ -10,6 +11,8 @@ import {
   type TopoPluginDefinition,
 } from '@nova-cbb/topo-core';
 import { TopoView } from '@nova-cbb/topo-vue';
+
+const { topoTheme } = useDemoTheme();
 
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>([]);
@@ -198,7 +201,7 @@ const doc: TopoDocument = {
     },
   },
   styles: { classes: [], encodings: [], classAssignments: {}, overrides: {} },
-  theme: { themeId: 'ops-dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
+  theme: { themeId: 'dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
 };
 
 function runPluginHighlightCommand() {
@@ -261,6 +264,7 @@ function triggerPluginMenu(item: PluginContextMenuContribution) {
     </div>
     <div class="stage">
       <TopoView
+        :theme="topoTheme"
         :document="doc"
         :engine-options="{ plugins: [slaAuditPlugin] }"
         :highlighted-ids="highlightedIds"
@@ -296,16 +300,16 @@ function triggerPluginMenu(item: PluginContextMenuContribution) {
 </template>
 
 <style scoped>
-.plugin-demo { display: flex; flex-direction: column; height: 520px; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #0f172a; }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; cursor: pointer; font-size: 12px; }
-.demo-btn.accent { border-color: #f59e0b; background: #b45309; }
-.hint { font-size: 11px; color: #94a3b8; margin-left: auto; }
+.plugin-demo { display: flex; flex-direction: column; height: 520px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
+.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
+.demo-btn.accent { border-color: #f59e0b; background: #b45309;  color: var(--tk-demo-accent-text); }
+.hint { font-size: 11px; color: var(--tk-demo-muted); margin-left: auto; }
 .stage { position: relative; flex: 1; min-height: 0; }
-.ctx-menu { position: absolute; z-index: 30; min-width: 180px; padding: 4px; border-radius: 6px; background: #0f172a; border: 1px solid #334155; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); }
-.ctx-item { display: block; width: 100%; text-align: left; padding: 6px 10px; border: none; border-radius: 4px; background: transparent; color: #f8fafc; font-size: 12px; cursor: pointer; }
-.ctx-item:hover { background: #1e293b; color: #38bdf8; }
-.console { padding: 6px 12px; background: #020617; border-top: 1px solid #1e293b; font-size: 11px; line-height: 1.5; max-height: 92px; overflow-y: auto; }
+.ctx-menu { position: absolute; z-index: 30; min-width: 180px; padding: 4px; border-radius: 6px; background: var(--tk-demo-bar-bg); border: 1px solid var(--tk-demo-btn-border); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); }
+.ctx-item { display: block; width: 100%; text-align: left; padding: 6px 10px; border: none; border-radius: 4px; background: transparent; color: var(--tk-demo-text); font-size: 12px; cursor: pointer; }
+.ctx-item:hover { background: var(--tk-demo-btn-bg); color: #38bdf8; }
+.console { padding: 6px 12px; background: var(--tk-demo-bar-bg); border-top: 1px solid var(--tk-demo-border); font-size: 11px; line-height: 1.5; max-height: 92px; overflow-y: auto; }
 .issue-row { color: #fbbf24; }
-.log-row { color: #94a3b8; }
+.log-row { color: var(--tk-demo-muted); }
 </style>

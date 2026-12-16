@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" fill="none">
+  <defs>
+    <radialGradient id="heroGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28" />
+      <stop offset="55%" stop-color="#818cf8" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#050a14" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="heroHexStroke" x1="36" y1="22" x2="204" y2="218" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="52%" stop-color="#818cf8" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+    <linearGradient id="heroHexFill" x1="36" y1="22" x2="204" y2="218" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a" stop-opacity="0.92" />
+      <stop offset="100%" stop-color="#0b1324" stop-opacity="0.96" />
+    </linearGradient>
+    <filter id="nodeGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Soft Ambient Aura -->
+  <circle cx="120" cy="120" r="112" fill="url(#heroGlow)" />
+
+  <!-- Outer Dashed Orbit Hexagon -->
+  <polygon
+    points="120,16 210,68 210,172 120,224 30,172 30,68"
+    stroke="#38bdf8"
+    stroke-opacity="0.26"
+    stroke-width="1.5"
+    stroke-dasharray="6 6"
+    fill="none"
+  />
+
+  <!-- Core Hexagon Shield -->
+  <polygon
+    points="120,30 198,75 198,165 120,210 42,165 42,75"
+    stroke="url(#heroHexStroke)"
+    stroke-width="4.5"
+    stroke-linejoin="round"
+    fill="url(#heroHexFill)"
+  />
+
+  <!-- Inner Subtle Ring -->
+  <polygon
+    points="120,44 186,82 186,158 120,196 54,158 54,82"
+    stroke="#38bdf8"
+    stroke-opacity="0.18"
+    stroke-width="1.5"
+    fill="none"
+  />
+
+  <!-- Topology Links -->
+  <line x1="120" y1="78" x2="78" y2="148" stroke="#7dd3fc" stroke-width="4.2" stroke-linecap="round" />
+  <line x1="120" y1="78" x2="162" y2="148" stroke="#7dd3fc" stroke-width="4.2" stroke-linecap="round" />
+  <line x1="78" y1="148" x2="162" y2="148" stroke="#a5b4fc" stroke-width="4.2" stroke-linecap="round" />
+
+  <!-- Center Micro Pulse Node -->
+  <circle cx="120" cy="125" r="4" fill="#e0f2fe" fill-opacity="0.7" />
+
+  <!-- Three Signature Nodes -->
+  <g filter="url(#nodeGlow)">
+    <circle cx="120" cy="78" r="14.5" fill="#38bdf8" />
+    <circle cx="120" cy="78" r="6" fill="#e0f2fe" />
+
+    <circle cx="78" cy="148" r="14.5" fill="#818cf8" />
+    <circle cx="78" cy="148" r="6" fill="#eef2ff" />
+
+    <circle cx="162" cy="148" r="14.5" fill="#34d399" />
+    <circle cx="162" cy="148" r="6" fill="#ecfdf5" />
+  </g>
+</svg>

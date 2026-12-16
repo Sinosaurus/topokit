@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDemoTheme } from './_theme-helper';
 import { ref, shallowRef } from 'vue';
 import {
   TOPO_PROTOCOL_VERSION,
@@ -11,6 +12,8 @@ import {
 } from '@nova-cbb/topo-core';
 import { TopoView, type ActiveRenderBackend, type RendererPreference } from '@nova-cbb/topo-vue';
 import { itNetPack } from '@nova-cbb/topo-preset-itnet';
+
+const { topoTheme } = useDemoTheme();
 
 function generateScaleDoc(nodeCount: number): TopoDocument {
   const cols = Math.ceil(Math.sqrt(nodeCount * 1.4));
@@ -89,7 +92,7 @@ function generateScaleDoc(nodeCount: number): TopoDocument {
       },
     },
     styles: { classes: [], encodings: itNetPack.encodings ? [...itNetPack.encodings] : [], classAssignments: {}, overrides: {} },
-    theme: { themeId: 'ops-dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
+    theme: { themeId: 'dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
   };
 }
 
@@ -151,6 +154,7 @@ function onViewportChange(vp: ViewportState) {
     </div>
     <div class="stage">
       <TopoView
+        :theme="topoTheme"
         ref="topoRef"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
@@ -165,12 +169,12 @@ function onViewportChange(vp: ViewportState) {
 </template>
 
 <style scoped>
-.scale-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #0f172a; }
-.demo-btn { padding: 4px 9px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; cursor: pointer; font-size: 12px; }
-.demo-btn.active { border-color: #38bdf8; background: #0284c7; }
+.scale-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
+.demo-btn { padding: 4px 9px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
+.demo-btn.active { border-color: #38bdf8; background: #0284c7;  color: var(--tk-demo-accent-text); }
 .sep { color: #334155; }
-.metrics { margin-left: auto; font-size: 12px; color: #94a3b8; }
+.metrics { margin-left: auto; font-size: 12px; color: var(--tk-demo-muted); }
 .metrics strong { color: #38bdf8; }
 .stage { flex: 1; min-height: 0; }
 </style>

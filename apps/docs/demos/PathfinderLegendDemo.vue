@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDemoTheme } from './_theme-helper';
 import { computed, ref, shallowRef } from 'vue';
 import type { ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
 import {
@@ -17,6 +18,8 @@ import {
   getItNetLegendLabels,
   itNetPack,
 } from '@nova-cbb/topo-preset-itnet';
+
+const { topoTheme } = useDemoTheme();
 
 const doc = createItNetDemoDocument();
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
@@ -94,6 +97,7 @@ function clearAnalysis() {
     <div class="body">
       <div class="stage">
         <TopoView
+        :theme="topoTheme"
           :document="doc"
           :engine-options="{ domainPacks: [itNetPack] }"
           :highlighted-ids="pathHighlights"
@@ -120,17 +124,17 @@ function clearAnalysis() {
 </template>
 
 <style scoped>
-.analysis-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #0f172a; }
-.search-input { padding: 4px 8px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 12px; width: 150px; }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; cursor: pointer; font-size: 12px; }
+.analysis-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
+.search-input { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); font-size: 12px; width: 150px; }
+.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
 .demo-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .info { font-size: 12px; color: #38bdf8; }
 .body { display: flex; flex: 1; min-height: 0; }
 .stage { flex: 1; min-width: 0; }
-.legend-panel { width: 188px; padding: 10px; background: #0b1220; border-left: 1px solid #1e293b; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
-.legend-title { font-size: 12px; font-weight: 600; color: #94a3b8; margin-bottom: 2px; }
-.legend-item { display: flex; justify-content: space-between; padding: 5px 8px; border-radius: 6px; border: 1px solid #1e293b; background: #172134; color: #e2e8f0; font-size: 12px; cursor: pointer; }
+.legend-panel { width: 188px; padding: 10px; background: var(--tk-demo-bar-bg); border-left: 1px solid var(--tk-demo-border); display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+.legend-title { font-size: 12px; font-weight: 600; color: var(--tk-demo-muted); margin-bottom: 2px; }
+.legend-item { display: flex; justify-content: space-between; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--tk-demo-border); background: #172134; color: var(--tk-demo-text); font-size: 12px; cursor: pointer; }
 .legend-item.off { opacity: 0.4; text-decoration: line-through; }
 .count { font-weight: 600; color: #38bdf8; }
 </style>

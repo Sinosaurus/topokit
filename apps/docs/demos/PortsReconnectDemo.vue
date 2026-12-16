@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDemoTheme } from './_theme-helper';
 import { ref, shallowRef } from 'vue';
 import {
   TOPO_PROTOCOL_VERSION,
@@ -11,6 +12,8 @@ import {
 } from '@nova-cbb/topo-core';
 import { TopoView } from '@nova-cbb/topo-vue';
 import { itNetPack } from '@nova-cbb/topo-preset-itnet';
+
+const { topoTheme } = useDemoTheme();
 
 const NODE_W = 164;
 const NODE_H = 64;
@@ -193,7 +196,7 @@ const doc: TopoDocument = {
     },
   },
   styles: { classes: [], encodings: itNetPack.encodings ? [...itNetPack.encodings] : [], classAssignments: {}, overrides: {} },
-  theme: { themeId: 'ops-dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
+  theme: { themeId: 'dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
 };
 
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
@@ -320,6 +323,7 @@ function toggleBackupLink() {
     <div class="tip-bar">{{ statusText }}</div>
     <div class="stage">
       <TopoView
+        :theme="topoTheme"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack], plugins: [portPinPlugin] }"
         v-model:selection="selectedIds"
@@ -330,10 +334,10 @@ function toggleBackupLink() {
 </template>
 
 <style scoped>
-.ports-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px; background: #0f172a; }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; cursor: pointer; font-size: 12px; }
-.demo-btn.accent { border-color: #38bdf8; background: #0284c7; }
-.tip-bar { padding: 5px 12px; background: #0b1220; border-top: 1px solid #1e293b; font-size: 12px; color: #38bdf8; }
+.ports-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
+.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
+.demo-btn.accent { border-color: #38bdf8; background: #0284c7;  color: var(--tk-demo-accent-text); }
+.tip-bar { padding: 5px 12px; background: var(--tk-demo-bar-bg); border-top: 1px solid var(--tk-demo-border); font-size: 12px; color: #38bdf8; }
 .stage { flex: 1; min-height: 0; }
 </style>

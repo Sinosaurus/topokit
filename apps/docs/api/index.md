@@ -2,6 +2,21 @@
 
 TopoKit 借鉴了 AntV X6 / G6 的分层 API 设计理念，将**无头图引擎（`@nova-cbb/topo-core`）**、**Vue 3 渲染组件（`@nova-cbb/topo-vue`）**与**算法/插件生态**清晰解耦。阅读本页即可快速建立全局 API 地图，了解从实例化、数据加载、交互变更到销毁的完整生命周期。
 
+## AntV X6 → TopoKit API 快速对照
+
+如果你熟悉 [AntV X6 API](https://x6.antv.antgroup.com/zh/api/graph/graph/)，可以通过下表快速定位 TopoKit 的对应参考页：
+
+| X6 API 分组 / 能力 | TopoKit 对应 API 与参考页 |
+| :--- | :--- |
+| **画布配置（`new Graph(options)`）** | [`<TopoView>` Props / `createTopoEngine(options)`](/api/topo-view) |
+| **平移、缩放、视口变换、坐标系、网格** | [视口变换、平移缩放与坐标系](/api/viewport-and-coordinate) |
+| **节点（`Node`）、连接桩（`Port`）、角标与节点工具** | [节点、连接桩与角标 API](/api/node) |
+| **边（`Edge`）、路由、连线、箭头、标签与流转动画** | [边、路由、箭头与流转动画 API](/api/edge) |
+| **群组（`Group` / `Embedding`）与多维泳道** | [分组、下钻与业务分区 API](/api/group-and-zone) |
+| **样式属性（`Attr`）、高亮与主题** | [样式、主题与数据编码 API](/api/style-and-theme) |
+| **模型（`Model`）、撤销栈（`History`）与事件（`Event`）** | [无头引擎、事务命令与事件](/api/engine-core) |
+| **布局、路径分析、协同与导出插件** | [布局、分析插件、协同与导出](/api/layout-and-plugins) |
+
 ## 引擎与组件生命周期
 
 无论是直接使用 `<TopoView>` 还是无头调用 `createTopoEngine()`，一个拓扑实例都会严格经历 **6 个生命周期阶段**（参考 Vue 官方生命周期图示，主轴自上而下流转，右侧虚线框为对外触发的事件或钩子）：
@@ -27,18 +42,14 @@ TopoKit 借鉴了 AntV X6 / G6 的分层 API 设计理念，将**无头图引擎
 
 | 你想做什么 | 推荐调用的 API | 参考文档 |
 | :--- | :--- | :--- |
-| 控制画布居中、聚焦节点、缩放 | `topoRef.fitView()` / `topoRef.focusNode(id)` / `topoRef.zoomToCenter(factor)` | [`<TopoView>` 实例方法](/api/topo-view#组件实例方法-expose) |
-| 增删改节点、连线或属性 | `engine.execute('graph.applyPatch', ...)` 或 `engine.transaction(label, apply => ...)` | [`engine.execute`](/api/engine-core#engine-execute-同步内置命令) |
-| 批量移动或更新节点坐标 | `engine.execute('node.move', ...)` / `engine.execute('node.setPosition', ...)` | [`node.*` 命令](/api/engine-core#节点定位与钉住) |
-| 创建、折叠、展开、解散分组 | `engine.execute('group.create' \| 'group.toggle' \| 'group.dissolve', ...)` | [`group.*` 命令](/api/engine-core#分组管理) |
-| 修改连线线型（曲线/直线/正交） | `engine.execute('edge.setRoute', ...)` 或 `apply({ op: 'route.set', ... })` | [`edge.*` 命令](/api/engine-core#连线路由与重连) |
-| 切换业务分区维度（安全域/网段） | `<TopoView :zone-dimension="dimId" />` 或 `engine.execute('zone.switchDimension', ...)` | [`zone.*` 命令](/api/engine-core#业务分区与过滤) |
-| 撤销 / 重做 | `engine.history.undo()` / `engine.history.redo()` / `useTopoHistory()` | [`engine.history`](/api/engine-core#engine-history) |
-| 高频刷新 CPU / 告警（不进撤销栈） | `engine.liveMetrics.patch({ nodes, edges })` | [`engine.liveMetrics`](/api/engine-core#engine-livemetrics) |
-| 监听文档变更、选区、视口、事件 | `engine.events.on('change' \| 'selection:change' \| ..., handler)` | [事件系统 `TopoEventMap`](/api/engine-core#事件系统-topoeventmap) |
-| 全图布局 / 子图重排 / 增量加点 | `runDocumentLayout` / `runSubgraphLayout` / `runDocumentIncrementalLayout` | [`@nova-cbb/topo-layout`](/api/layout-and-plugins#nova-cbb-topo-layout-布局引擎) |
-| N 跳邻域、K 最短路、动态图例过滤 | `computeNHopNeighborhood` / `findKShortestPaths` / `buildDynamicLegend` / `evaluateTopologyFilter` | [分析与过滤插件](/api/layout-and-plugins#nova-cbb-topo-plugin-pathfinder-路径与邻域分析) |
-| 多人实时协同与高清 SVG/PNG 导出 | `YjsCollabAdapter` / `attachCollabToEngine` / `exportDocumentToSvg` / `topoRef.exportFullGraphPng()` | [协同与导出 API](/api/layout-and-plugins#nova-cbb-topo-collab-yjs-多人实时协同) |
+| 控制画布居中、聚焦节点、缩放与坐标换算 | `topoRef.fitView()` / `topoRef.focusNode(id)` / `topoRef.zoomToCenter(zoom)` / `setCamera` | [视口变换与坐标系](/api/viewport-and-coordinate) |
+| 增删改节点、尺寸排版、角标与连接桩 | `engine.execute('graph.applyPatch', ...)` / `@node-click` / `@badge-click` | [节点、连接桩与角标](/api/node) |
+| 批量移动或钉住节点坐标 | `engine.execute('node.move', ...)` / `engine.execute('node.setPosition', ...)` / `node.pin` | [节点相关命令](/api/node#节点相关命令速查) |
+| 修改连线路由、双向箭头、全局线宽与流转动画 | `edge.setRoute` / `style.setOverride` / `:edge-width-scale` / `:flow-animation` | [边、路由与箭头 API](/api/edge) |
+| 创建、折叠、下钻分组与切换业务分区 | `group.create` / `group.toggle` / `drillDownGroup` / `zone.switchDimension` | [分组与业务分区 API](/api/group-and-zone) |
+| 自定义样式覆盖、样式类与动态主题 | `style.setOverride` / `style.assignClass` / `engine.theme.register` | [样式与主题 API](/api/style-and-theme) |
+| 撤销 / 重做与高频实时遥测（不进撤销栈） | `engine.history.undo()` / `engine.liveMetrics.patch({ nodes, edges })` | [无头引擎内核 API](/api/engine-core) |
+| 全图布局、子图重排、路径分析、协同与导出 | `runDocumentLayout` / `findKShortestPaths` / `YjsCollabAdapter` / `exportFullGraphPng` | [布局、插件、协同与导出](/api/layout-and-plugins) |
 
 ## 全量 13 包按需安装矩阵
 

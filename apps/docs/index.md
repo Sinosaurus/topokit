@@ -5,6 +5,9 @@ hero:
   name: TopoKit
   text: 面向万级节点的 Vue 3 拓扑引擎
   tagline: 零 DOM 业务无关内核、WebGL2 / Canvas2D 双引擎渲染、按需拆包与声明式领域扩展，从轻量只读展示到企业级运维编排工作台一站覆盖。
+  image:
+    src: /logo-hero.svg
+    alt: TopoKit Logo
   actions:
     - theme: brand
       text: 快速上手
@@ -31,6 +34,23 @@ features:
     details: 统一 PluginHost 支持自定义节点模板、矢量图标、命令、渲染层与右键菜单；官方内置 Yjs CRDT 协同、N 跳寻路、动态图例与分块高清 PNG/SVG 导出。
 ---
 
+## 90 秒了解 TopoKit v3.0
+
+快速浏览 TopoKit 的零 DOM 微内核架构、万级节点 WebGL2 / Canvas2D 双引擎性能、业务分区与分组正交交互，以及多人协同与内网私有 AI 布局能力：
+
+<div style="margin: 20px 0 36px; border-radius: 16px; overflow: hidden; border: 1px solid rgba(56, 189, 248, 0.28); box-shadow: 0 18px 48px rgba(2, 6, 23, 0.35); background: #050a14;">
+  <video
+    controls
+    playsinline
+    preload="metadata"
+    poster="/videos/TopoKit_v3_Intro_poster.jpg"
+    style="display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;"
+  >
+    <source src="/videos/TopoKit_v3_Intro.mp4" type="video/mp4" />
+    您的浏览器暂不支持 HTML5 视频播放，可<a href="/videos/TopoKit_v3_Intro.mp4" download>点击下载介绍视频</a>。
+  </video>
+</div>
+
 ## 5 分钟感受 TopoKit
 
 只需准备一份声明式 `TopoDocument` 并挂载 `<TopoView>`，即可获得缩放、平移、选中、主题切换与语义 LOD 能力：
@@ -51,7 +71,7 @@ const selection = shallowRef<readonly ElementId[]>([]);
     <TopoView
       :document="doc"
       :engine-options="{ domainPacks: [itNetPack] }"
-      theme="ops-dark"
+      theme="dark"
       v-model:selection="selection"
     />
   </div>

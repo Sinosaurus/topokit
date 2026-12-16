@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, shallowRef } from 'vue';
+import { ref, shallowRef, watch } from 'vue';
 import type { ElementId, ThemeDefinition, TopoEngineInstance } from '@nova-cbb/topo-core';
 import { TopoView } from '@nova-cbb/topo-vue';
 import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import { useDemoTheme } from './_theme-helper';
 
 const doc = createItNetDemoDocument();
 // 预置两个声明式样式类，展示 L4 样式类分配能力
@@ -31,7 +32,7 @@ doc.styles.classes.push(
 const cyberOceanTheme: ThemeDefinition = {
   id: 'cyber-ocean',
   name: '深海赛博（自定义）',
-  extends: 'ops-dark',
+  extends: 'dark',
   colorScheme: 'dark',
   primitives: {
     oceanBg: '#04121f',
@@ -50,14 +51,21 @@ const cyberOceanTheme: ThemeDefinition = {
   },
 };
 
+const { topoTheme } = useDemoTheme();
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>([]);
-const currentTheme = ref<'ops-dark' | 'light' | 'cyber-ocean'>('ops-dark');
+const currentTheme = ref<'dark' | 'light' | 'cyber-ocean'>(topoTheme.value);
 const tip = ref('点击按钮体验节点、分组、连线的自定义样式与主题切换（支持 Ctrl+Z 撤销）');
+
+watch(topoTheme, next => {
+  currentTheme.value = next;
+  engineRef.value?.theme.apply(next);
+});
 
 function onReady(engine: TopoEngineInstance) {
   engineRef.value = engine;
   engine.theme.register(cyberOceanTheme);
+  engine.theme.apply(currentTheme.value);
 }
 
 function styleSelectedNode(fill: string, stroke: string, label: string) {
@@ -125,7 +133,7 @@ function stylePrimaryEdges(color: string, width: number, dash?: string) {
   tip.value = `已批量自定义主干连线样式（颜色 ${color} / 线宽 ${width}px）`;
 }
 
-function switchTheme(id: 'ops-dark' | 'light' | 'cyber-ocean') {
+function switchTheme(id: 'dark' | 'light' | 'cyber-ocean') {
   const engine = engineRef.value;
   if (!engine) return;
   currentTheme.value = id;
@@ -166,7 +174,7 @@ function resetAllStyleOverrides() {
       <button class="demo-btn" @click="stylePrimaryEdges('#38bdf8', 2.4, '8,4')">青色虚线链路</button>
 
       <span class="group-label">主题</span>
-      <button class="demo-btn" :class="{ active: currentTheme === 'ops-dark' }" @click="switchTheme('ops-dark')">暗色</button>
+      <button class="demo-btn" :class="{ active: currentTheme === 'dark' }" @click="switchTheme('dark')">暗色</button>
       <button class="demo-btn" :class="{ active: currentTheme === 'light' }" @click="switchTheme('light')">浅色</button>
       <button class="demo-btn" :class="{ active: currentTheme === 'cyber-ocean' }" @click="switchTheme('cyber-ocean')">深海赛博</button>
       <button class="demo-btn ghost" @click="resetAllStyleOverrides">重置样式</button>
@@ -175,6 +183,7 @@ function resetAllStyleOverrides() {
     <div class="stage">
       <TopoView
         :document="doc"
+        :theme="currentTheme"
         :engine-options="{ domainPacks: [itNetPack] }"
         v-model:selection="selectedIds"
         @ready="onReady"
@@ -184,13 +193,13 @@ function resetAllStyleOverrides() {
 </template>
 
 <style scoped>
-.style-demo { display: flex; flex-direction: column; height: 500px; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #0f172a; }
-.group-label { font-size: 11px; font-weight: 600; color: #94a3b8; margin-left: 4px; }
-.demo-btn { padding: 4px 9px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; cursor: pointer; font-size: 12px; }
+.style-demo { display: flex; flex-direction: column; height: 500px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
+.group-label { font-size: 11px; font-weight: 600; color: var(--tk-demo-muted); margin-left: 4px; }
+.demo-btn { padding: 4px 9px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
 .demo-btn:hover { border-color: #38bdf8; }
-.demo-btn.active { border-color: #38bdf8; background: #0284c7; }
-.demo-btn.ghost { border-style: dashed; color: #cbd5e1; }
-.tip-bar { padding: 5px 12px; background: #0b1220; border-top: 1px solid #1e293b; font-size: 12px; color: #38bdf8; }
+.demo-btn.active { border-color: #38bdf8; background: #0284c7;  color: var(--tk-demo-accent-text); }
+.demo-btn.ghost { border-style: dashed; color: var(--tk-demo-muted); }
+.tip-bar { padding: 5px 12px; background: var(--tk-demo-bar-bg); border-top: 1px solid var(--tk-demo-border); font-size: 12px; color: #38bdf8; }
 .stage { flex: 1; min-height: 0; }
 </style>

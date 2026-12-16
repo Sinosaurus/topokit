@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useDemoTheme } from './_theme-helper';
 import { computed, ref, shallowRef } from 'vue';
 import type { ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
 import { TopoView } from '@nova-cbb/topo-vue';
 import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+
+const { topoTheme } = useDemoTheme();
 
 const doc = createItNetDemoDocument();
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
@@ -199,6 +202,7 @@ const serializedPreview = computed(() => {
     <div class="body">
       <div class="stage">
         <TopoView
+        :theme="topoTheme"
           :document="doc"
           :engine-options="{ domainPacks: [itNetPack] }"
           v-model:selection="selectedIds"
@@ -328,20 +332,20 @@ const serializedPreview = computed(() => {
 </template>
 
 <style scoped>
-.inspector-demo { display: flex; flex-direction: column; height: 500px; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #0f172a; }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; cursor: pointer; font-size: 12px; }
+.inspector-demo { display: flex; flex-direction: column; height: 500px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
+.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
 .demo-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.hint { margin-left: auto; font-size: 11px; color: #94a3b8; }
+.hint { margin-left: auto; font-size: 11px; color: var(--tk-demo-muted); }
 .body { display: flex; flex: 1; min-height: 0; }
 .stage { position: relative; flex: 1; min-width: 0; }
-.json-drawer { position: absolute; left: 10px; bottom: 10px; max-width: 340px; max-height: 200px; overflow: auto; margin: 0; padding: 10px; border-radius: 6px; background: rgba(2, 6, 23, 0.94); border: 1px solid #334155; color: #7dd3fc; font-size: 11px; z-index: 20; }
-.panel { width: 236px; padding: 12px; background: #0b1220; border-left: 1px solid #1e293b; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; color: #e2e8f0; font-size: 12px; }
-.panel-title { font-weight: 600; color: #f8fafc; border-bottom: 1px solid #1e293b; padding-bottom: 6px; }
-.badge { display: inline-block; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #38bdf8; font-size: 11px; }
-.meta { font-size: 11px; color: #94a3b8; }
+.json-drawer { position: absolute; left: 10px; bottom: 10px; max-width: 340px; max-height: 200px; overflow: auto; margin: 0; padding: 10px; border-radius: 6px; background: var(--tk-demo-popover-bg); border: 1px solid var(--tk-demo-btn-border); color: #7dd3fc; font-size: 11px; z-index: 20; }
+.panel { width: 236px; padding: 12px; background: var(--tk-demo-bar-bg); border-left: 1px solid var(--tk-demo-border); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; color: var(--tk-demo-text); font-size: 12px; }
+.panel-title { font-weight: 600; color: var(--tk-demo-text); border-bottom: 1px solid var(--tk-demo-border); padding-bottom: 6px; }
+.badge { display: inline-block; padding: 2px 6px; border-radius: 4px; background: var(--tk-demo-btn-bg); color: #38bdf8; font-size: 11px; }
+.meta { font-size: 11px; color: var(--tk-demo-muted); }
 .empty { color: #64748b; line-height: 1.5; }
-.field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #94a3b8; }
-.field input[type="text"], .field input[type="number"], .field input:not([type]), .field select { padding: 5px 7px; border-radius: 5px; border: 1px solid #334155; background: #172134; color: #f8fafc; font-size: 12px; }
-.check-field { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #e2e8f0; cursor: pointer; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--tk-demo-muted); }
+.field input[type="text"], .field input[type="number"], .field input:not([type]), .field select { padding: 5px 7px; border-radius: 5px; border: 1px solid var(--tk-demo-btn-border); background: #172134; color: var(--tk-demo-text); font-size: 12px; }
+.check-field { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--tk-demo-text); cursor: pointer; }
 </style>

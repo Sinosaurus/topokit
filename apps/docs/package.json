@@ -4,13 +4,16 @@
   "version": "3.0.0",
   "type": "module",
   "scripts": {
+    "build:repl-libs": "node scripts/build-repl-libs.mjs",
+    "predev": "node scripts/build-repl-libs.mjs",
+    "prebuild": "node scripts/build-repl-libs.mjs",
     "dev": "vitepress dev",
     "build": "vitepress build",
     "preview": "vitepress preview"
   },
   "devDependencies": {
     "vitepress": "next",
-    "vitepress-theme-nova": "^0.1.2",
+    "vitepress-theme-nova": "^0.1.6",
     "vue": "^3.5.0"
   }
 }

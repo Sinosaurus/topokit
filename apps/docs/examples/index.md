@@ -1,41 +1,59 @@
 # 拓扑场景示例库
 
-参考 AntV G6 / X6 的场景化示例组织方式，这里整理了 **13 大典型业务场景** 的完整 Vue 3 可运行示例。所有代码均基于 TopoKit 真实公开 API 编写，支持页面内直接交互并展开源码复制到你的项目中。
+对标 [AntV X6 官方示例库](https://x6.antv.antgroup.com/zh/examples/) 的 **5 大分类、16 个子类**，并结合 TopoKit 企业级扩展能力，这里提供 **25 个完整可运行的 Vue 3 交互示例**。所有示例均基于 TopoKit 真实公开 API 编写，支持页面内直接操作并展开源码复制。
 
-## 基础与定制
+## 场景案例（Showcase）
 
-| 示例 | 覆盖能力 | 推荐人群 |
+| 对标 X6 子类 | TopoKit 示例 | 覆盖能力 |
 | :--- | :--- | :--- |
-| [最小拓扑与纯展示轻量模式](/examples/basic-topology) | `TopoDocument` 最小构建、`readonly` 只读大屏、Tooltip 悬浮提示、零布局轻量引入 | 需要快速嵌入只读拓扑图的业务页 / 监控大屏 |
-| [自定义设备卡片、图标与多线型路由](/examples/custom-node-edge) | 自定义 `DomainPack`、SVG 矢量图标注入、4 种连线模式（曲线/直线/90° 正交/手工拐点） | 需要定制业务卡片样式与复杂布线的架构师/前端 |
-| [节点、分组与连线自定义样式](/examples/custom-styling) | `style.setOverride`、`styles.classes` + `style.assignClass`、动态注册自定义主题与自动对比度保护 | 需要定制节点/分组/连线配色与品牌主题的业务团队 |
+| 使用场景（DAG / 流程） | [AI 智能体 DAG 流程编排](/examples/showcase-dag-workflow) | 多分支 DAG 编排、Dagre `LR/TB` 排版、`flowAnimation` 流动动画、`focusMode` 链路隔离 |
+| 使用场景（基础拓扑） | [最小拓扑与纯展示轻量模式](/examples/basic-topology) | `TopoDocument` 最小构建、`readonly` 只读大屏、Tooltip 悬浮提示、零布局轻量引入 |
+| 使用场景（大规模性能） | [大规模千级节点与 WebGL2 / LOD](/examples/large-scale-webgl) | 500~5,000 节点生成、`webgl2 / canvas2d` 双后端热切换、4 档语义 LOD 自动降级 |
+| 使用场景（编辑器表单） | [外部属性检查器与双向编辑表单](/examples/inspector-form) | `v-model:selection` 联动表单、`allowMerge` 连续输入合并撤销、`serialize()` 实时快照 |
 
-## 布局与容器
+## 节点（Node）
 
-| 示例 | 覆盖能力 | 推荐人群 |
+| 对标 X6 子类 | TopoKit 示例 | 覆盖能力 |
 | :--- | :--- | :--- |
-| [七大布局、框选子图重排与增量加点](/examples/layout-showcase) | `runDocumentLayout` 全图布局、`runSubgraphLayout` 局部重排、`runDocumentIncrementalLayout` 无重叠增量加点 | 需要自动排版与动态发现设备入图的运维平台 |
-| [嵌套分组折叠与安全域分区泳道](/examples/group-and-zone) | `group.toggle` 折叠/展开、缩放自动折叠、`zoneDimension` 多维泳道切换与跨分区片段 | 数据中心网络、云安全域与机房层级展示 |
+| 内置节点 | [内置节点形态画廊](/examples/node-builtin-shapes) | Rectangle、RoundRect、Pill、Circle、Text、Image Card 多种开箱即用形态与明暗主题切换 |
+| 自定义节点（模板与图标） | [自定义设备卡片、图标与多线型路由](/examples/custom-node-edge) | 自定义 `DomainPack`、SVG 矢量图标注入、4 种连线模式（曲线/直线/90° 正交/手工拐点） |
+| 自定义节点（尺寸与排版） | [节点大小、圆角与文字排版自定义](/examples/node-style-custom) | `attrs.size` 自定义宽高、8 方向缩放、字号/字重/对齐/文字色与卡片圆角实时调整 |
+| 自定义节点（角标与徽章） | [节点角标与聚合徽章展示](/examples/node-badges) | `xs~xl` 及数值半径多尺寸角标、SVG 图片角标、`×N` 聚合徽章、`@node-click` 与 `@badge-click` 区分 |
+| 自定义节点（样式与主题） | [节点、分组与连线自定义样式](/examples/custom-styling) | `style.setOverride`、`styles.classes` + `style.assignClass`、动态主题与自动对比度保护 |
+| 连接桩（Ports） | [自定义端口锚点与连线动态重连](/examples/ports-and-reconnect) | `NodeRecord.ports`、`sourceAnchor/targetAnchor`、`edge.reconnect` 主备倒换与端口绘制层 |
+| 群组（Group） | [嵌套分组折叠与安全域分区泳道](/examples/group-and-zone) | `group.toggle` 折叠/展开、缩放自动折叠、`zoneDimension` 多维泳道切换与跨分区片段 |
+| 节点工具（Node Tools） | [节点工具（悬浮条与缩放手柄）](/examples/node-tools) | 选中悬浮工具条、行内重命名、克隆节点、`element.setZOrder` 置顶、删除与 8 方向缩放 |
 
-## 监控与图分析
+## 边（Edge）
 
-| 示例 | 覆盖能力 | 推荐人群 |
+| 对标 X6 子类 | TopoKit 示例 | 覆盖能力 |
 | :--- | :--- | :--- |
-| [实时告警遥测、链路流转与 Diff 对比](/examples/monitoring-and-flow) | `engine.liveMetrics.patch` 2Hz 零历史刷新、`flowAnimation` 逐跳流转、`diffDocuments` 变更基线高亮 | AIOps 监控、根因定位与变更巡检系统 |
-| [N 跳邻域、K 最短路与动态图例过滤](/examples/pathfinder-and-legend) | `computeNHopNeighborhood`、`findKShortestPaths`、`buildDynamicLegend` + `evaluateTopologyFilter` | 故障影响面分析、路径排查与多维筛选 |
+| 样式 | [边样式与全局线宽](/examples/edge-styling) | 实线/粗红告警线/虚线/点划线、`edgeWidthScale` 全局线宽滑块、`focusMode` 高密连线降噪 |
+| 箭头 | [边箭头与双向标记](/examples/edge-arrows) | `none` / `triangle` / `vee` / `circle` 4 种内置箭头、`arrowSource` + `arrowTarget` 双向实时组合 |
+| 标签 | [边标签与动态数据标注](/examples/edge-labels) | 边标签行内编辑、标签拾取优先命中、批量模拟刷新吞吐与延迟指标标签 |
+| 路由 | [自定义设备卡片、图标与多线型路由](/examples/custom-node-edge) | 4 种路由模式对比（光滑曲线、直线、90° 正交路由、手工拐点） |
+| 连线 | [边连线形态、平行边扇形与锚点](/examples/edge-connectors) | 5 条平行边自动贝塞尔扇形展开、圆角正交/直线切换、贴边 `edge` vs 中心 `center` 锚点 |
+| 辅助工具 | [边辅助工具（拐点、滑块与悬浮条）](/examples/edge-tools) | 手工拐点手柄、正交菱形滑块、端点重连、悬浮工具条（反转方向/重置拐点/删除） |
 
-## 插件、交互与性能
+## 动画（Animation）
 
-| 示例 | 覆盖能力 | 推荐人群 |
+| 对标 X6 子类 | TopoKit 示例 | 覆盖能力 |
 | :--- | :--- | :--- |
-| [微内核插件注入开发](/examples/plugin-development) | `TopoPluginDefinition` 6 大扩展点（图标、模板、自定义绘制层、命令、校验器、右键菜单） | 需要封装团队内部拓扑插件与规范校验的研发 |
-| [上下文右键菜单、悬浮工具栏与鹰眼缩略图](/examples/context-menu-and-overlay) | `@contextmenu` 上下文敏感菜单、`#overlay` 自定义 HUD 工具栏、`@nova-cbb/topo-plugin-minimap` 鹰眼导航 | 构建完整交互式拓扑编辑器的前端团队 |
-| [大规模千级节点与 WebGL2 / LOD 性能体验](/examples/large-scale-webgl) | 500~5,000 节点生成、`webgl2 / canvas2d` 双后端热切换、4 档语义 LOD 自动降级 | 大型资产全景图、云网络监控大屏研发 |
-| [自定义端口锚点与连线动态重连](/examples/ports-and-reconnect) | `NodeRecord.ports`、`sourceAnchor/targetAnchor`、`edge.reconnect` 主备倒换与端口绘制层 | 网络设备端口接线图、工作流多端口编排 |
-| [外部属性检查器与双向编辑表单](/examples/inspector-form) | `v-model:selection` 联动表单、`allowMerge` 连续输入合并撤销、`serialize()` 实时快照 | 需要左侧画布 + 右侧属性面板的企业级编辑器 |
+| 动画使用 | [动画使用（流光、脉冲与步进）](/examples/animation-basics) | 连线流光虚线、节点脉冲光晕、播放/暂停、上下步进控制与光效配色切换 |
+| 动画案例 | [实时告警遥测、链路流转与 Diff 对比](/examples/monitoring-and-flow) | `engine.liveMetrics.patch` 2Hz 零历史刷新、`flowAnimation` 逐跳流转、`diffDocuments` 变更高亮 |
 
-## 协同与导出
+## 布局（Layout）
 
-| 示例 | 覆盖能力 | 推荐人群 |
+| 对标 X6 子类 | TopoKit 示例 | 覆盖能力 |
 | :--- | :--- | :--- |
-| [高清分块 PNG / SVG 导出与双屏协同](/examples/export-and-collab) | `exportDocumentToSvg`、`exportFullGraphPng`、`YjsCollabAdapter` 双屏实时协同 | 团队协作画图、报告归档与大屏高清截图 |
+| 一般布局 | [七大布局、框选子图重排与增量加点](/examples/layout-showcase) | `runDocumentLayout` 七大布局、`runSubgraphLayout` 局部重排、`runDocumentIncrementalLayout` 增量加点 |
+| 树布局 | [树布局（组织架构 / 脑图 / 辐射）](/examples/layout-tree) | 组织架构树（TB）、脑图树（LR）、中心辐射树（Radial）三种经典树形布局一键切换 |
+
+## 企业级高级能力（TopoKit 特色）
+
+| 能力模块 | TopoKit 示例 | 覆盖能力 |
+| :--- | :--- | :--- |
+| 图分析与筛选 | [N 跳邻域、K 最短路与动态图例过滤](/examples/pathfinder-and-legend) | `computeNHopNeighborhood`、`findKShortestPaths`、`buildDynamicLegend` + `evaluateTopologyFilter` |
+| 微内核插件 | [微内核插件注入开发](/examples/plugin-development) | `TopoPluginDefinition` 6 大扩展点（图标、模板、自定义绘制层、命令、校验器、右键菜单） |
+| 交互与 HUD | [上下文右键菜单、悬浮工具栏与鹰眼](/examples/context-menu-and-overlay) | `@contextmenu` 上下文敏感菜单、`#overlay` 自定义 HUD 工具栏、`@nova-cbb/topo-plugin-minimap` |
+| 协同与导出 | [高清分块 PNG / SVG 导出与双屏协同](/examples/export-and-collab) | `exportDocumentToSvg`、`exportFullGraphPng`、`YjsCollabAdapter` 双屏实时协同 |
