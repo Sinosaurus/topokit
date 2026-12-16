@@ -368,6 +368,8 @@ export interface ViewSettings {
   gridSize: number;
   /** 平行边最大展开数，超过后显示为带计数的束 */
   maxParallelEdges: number;
+  /** 视图级持久化的纯 JSON 呈现镜头快照（可选） */
+  savedLenses?: VisualLensSpec[];
 }
 
 export interface EdgeRouteOverride {
@@ -440,7 +442,10 @@ export type SemanticPaintToken =
   | `color.categorical.${number}` | `color.sequential.${number}`
   | 'color.state.hover' | 'color.state.selected' | 'color.state.highlight' | 'opacity.state.dimmed'
   | 'color.accent' | 'color.snapline' | 'color.selection.box.fill' | 'color.selection.box.stroke'
-  | 'color.minimap.viewport' | 'color.presence.cursor';
+  | 'color.minimap.viewport' | 'color.presence.cursor'
+  | 'color.zone.dropTarget.stroke' | 'color.zone.dropTarget.fill'
+  | 'color.group.dropTarget.stroke' | 'color.group.dropTarget.fill'
+  | 'color.bar.track' | 'color.bar.normal' | 'color.bar.warning' | 'color.bar.critical';
 
 export type ColorString = string;
 
@@ -580,10 +585,21 @@ export interface MetricRef { metric: MetricToken }
 /** 盒模型：数值为 wu；'50%' 为相对节点尺寸；负的 w/h 表示距右/下边的内缩量 */
 export interface BoxSpec { x: number | string; y: number | string; w: number | string; h: number | string }
 
+export type BindingTransform =
+  | { op: 'dict-map'; mapping: { [key: string]: AttrPrimitive }; default?: AttrPrimitive }
+  | { op: 'range-map'; breaks: number[]; values: AttrPrimitive[] }
+  | { op: 'number-format'; unit?: 'percent' | 'bps' | 'bytes' | 'ms' | 'count'; decimals?: number; suffix?: string }
+  | { op: 'template'; template: string };
+
+/**
+ * 属性数据绑定：
+ * - 求值流水线顺序（bind 分支）：读取 `bind` 路径值 → 执行纯 JSON `transform` → 执行同构注册函数 `fn`（`map` 为向后兼容别名，推荐统一使用 `fn`）→ 空值回退 `fallback`。
+ */
 export type Binding<T> =
   | T
   | { token: TokenName }
-  | { bind: AttrPath; map?: string; fn?: string; fallback?: T | { token: TokenName } };
+  | { bind: AttrPath; transform?: BindingTransform; /** @deprecated 请使用 fn */ map?: string; fn?: string; args?: AttrValue[]; fallback?: T | { token: TokenName } }
+  | { template: string; fallback?: string };
 
 export interface LodRule {
   /** 图元屏幕高度（CSS px）低于该值时隐藏 */
@@ -596,13 +612,58 @@ export interface LodRule {
 
 export type BadgeSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number;
 
+export interface BarThresholdSpec {
+  warning: number;
+  critical: number;
+  warningFill?: Binding<string>;
+  criticalFill?: Binding<string>;
+}
+
 export type PrimitiveSpec =
   | { kind: 'rect'; id: string; box: BoxSpec; radius?: Binding<number>; fill?: Binding<string>; stroke?: Binding<string>; strokeWidth?: Binding<number>; lod?: LodRule }
   | { kind: 'icon'; id: string; box: BoxSpec; icon: Binding<string>; tint?: Binding<string>; lod?: LodRule }
   | { kind: 'text'; id: string; box: BoxSpec; text: Binding<string>; font: { token: FontToken }; color: Binding<string>; maxLines?: 1 | 2; overflow?: 'ellipsis' | 'clip'; align?: 'left' | 'center' | 'right'; lod?: LodRule }
   | { kind: 'badge'; id: string; anchor: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'; visible?: Binding<boolean>; text?: Binding<string>; image?: Binding<string>; size?: Binding<BadgeSize>; fill: Binding<string>; textColor?: Binding<string>; offset?: Point; lod?: LodRule }
-  | { kind: 'bar'; id: string; box: BoxSpec; value: Binding<number>; max?: number; fill: Binding<string>; track?: Binding<string>; lod?: LodRule }
+  | { kind: 'bar'; id: string; box: BoxSpec; value: Binding<number>; max?: number; fill: Binding<string>; track?: Binding<string>; thresholds?: BarThresholdSpec; lod?: LodRule }
   | { kind: 'custom'; id: string; primitive: string; cost?: number; box: BoxSpec; props: { [key: string]: Binding<AttrValue> }; lod?: LodRule };
+
+export interface LensBadgeAttachment {
+  id: string;
+  anchor: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+  text?: string;
+  fill: StyleValue;
+  textColor?: StyleValue;
+  size?: BadgeSize;
+}
+
+export interface VisualLensNodeRule {
+  id?: string;
+  when: FilterExpr;
+  state?: 'highlight' | 'dim' | 'normal';
+  style?: StyleProps;
+  badges?: LensBadgeAttachment[];
+}
+
+export interface VisualLensEdgeRule {
+  id?: string;
+  when: FilterExpr;
+  state?: 'highlight' | 'dim' | 'normal';
+  style?: StyleProps;
+  flowAnimation?: { enabled: boolean; speed?: number; color?: StyleValue };
+}
+
+/** 纯 JSON 呈现镜头定义：默认作为运行时瞬态合成层，可按需序列化至 ViewSettings.savedLenses */
+export interface VisualLensSpec {
+  id: string;
+  name?: string;
+  enabled?: boolean;
+  /** 优先级（数值越大越后应用） */
+  priority: number;
+  /** 未命中任何 highlight 规则元素的默认处理策略 */
+  unmatchedPolicy?: 'keep' | 'dim';
+  nodeRules?: VisualLensNodeRule[];
+  edgeRules?: VisualLensEdgeRule[];
+}
 
 export interface NodeTemplateDefinition {
   type: string;
@@ -1138,6 +1199,7 @@ export interface TopoEventMap {
   'layout:failed': { jobId: string; error: TopoError };
   'backend:change': { kind: 'webgpu' | 'webgl2' | 'canvas2d'; reason: string };
   'theme:change': { themeId: string; version: number };
+  'lens:change': { activeIds: string[] };
   'collab:status': { status: CollabStatus };
   'presence:change': { clients: ClientId[] };
   'integrity': IntegrityIssue;

@@ -14,13 +14,13 @@ export interface E2EBridgeBindings {
   getEngine: () => TopoEngineInstance | null;
   getActiveBackend: () => ActiveRenderBackend;
   getLocale: () => BuiltinLocaleId;
-  getThemeId: () => 'ops-dark' | 'light';
+  getThemeId: () => 'dark' | 'light';
   getZoneDim: () => string | null;
   getSelection: () => readonly ElementId[];
   getTelemetrySnapshot: () => TelemetrySnapshot | null;
   setRenderer: (pref: RendererPreference) => void;
   setLocale: (loc: BuiltinLocaleId) => void;
-  setTheme: (theme: 'ops-dark' | 'light') => void;
+  setTheme: (theme: 'dark' | 'light') => void;
   setCamera: (next: { tx?: number; ty?: number; zoom?: number }) => void;
   fitView: () => void;
   exportFullGraphPng: (opts?: { scale?: number; bandHeight?: number; maxTileWidth?: number }) => Promise<TiledPngExportResult | null>;
@@ -41,7 +41,7 @@ export interface TopoKitE2EHandle {
   getState(): {
     activeBackend: ActiveRenderBackend;
     locale: BuiltinLocaleId;
-    themeId: 'ops-dark' | 'light';
+    themeId: 'dark' | 'light';
     zoneDim: string | null;
     selectedIds: readonly ElementId[];
     nodeCount: number;
@@ -51,7 +51,7 @@ export interface TopoKitE2EHandle {
   };
   setRenderer(pref: RendererPreference): Promise<ActiveRenderBackend>;
   setLocale(loc: BuiltinLocaleId): Promise<string>;
-  setTheme(theme: 'ops-dark' | 'light'): Promise<string>;
+  setTheme(theme: 'dark' | 'light'): Promise<string>;
   loadSyntheticScale(opts: { nodeCount: number; edgeCount: number; seed?: number }): Promise<{
     loadMs: number;
     nodeCount: number;
@@ -193,7 +193,7 @@ function buildSyntheticStressDoc(nodeCount: number, edgeCount: number, seed = 42
       },
     },
     styles: { classes: [], encodings: [], classAssignments: {}, overrides: {} },
-    theme: { themeId: 'ops-dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
+    theme: { themeId: 'dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
   };
 }
 

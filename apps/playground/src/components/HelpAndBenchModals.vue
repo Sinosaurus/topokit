@@ -9,7 +9,7 @@ const props = defineProps<{
   showBench: boolean;
   light: boolean;
   rendererPref: RendererPreference;
-  themeId: 'ops-dark' | 'light';
+  themeId: 'dark' | 'light';
   locale: BuiltinLocaleId;
   getTelemetrySnapshot: () => TelemetrySnapshot | null;
 }>();

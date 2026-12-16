@@ -1,4 +1,4 @@
-export type ThemeName = 'ops-dark' | 'light';
+export type ThemeName = 'dark' | 'light';
 
 /** 调色板槽位索引（着色器直接通过 uint 槽位采样 256×1 RGBA 纹理，换肤 = 1 次 1KB 纹理上传） */
 export const PaletteSlot = {
@@ -32,7 +32,7 @@ interface ThemeColors {
 }
 
 const THEMES: Record<ThemeName, ThemeColors> = {
-  'ops-dark': {
+  'dark': {
     canvasBgHex: '#0b101b',
     entries: {
       [PaletteSlot.CanvasBg]: [11, 16, 27, 255],

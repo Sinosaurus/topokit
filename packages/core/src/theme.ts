@@ -2,6 +2,7 @@ import { StateBit } from '../../../spec/topo-protocol';
 import type {
   AttrPath,
   ElementId,
+  EncodingRule,
   PaintTokenValue,
   ResolvedTheme,
   StyleProps,
@@ -11,7 +12,7 @@ import type {
   ThemeDefinition,
   TokenName,
 } from '../../../spec/topo-protocol';
-import { evaluateFilterExpr } from './validation';
+import { evaluateFilterExpr, type FilterPredicateLookup } from './validation';
 
 const METRIC_TOKEN_PREFIXES = [
   'node.card.',
@@ -308,11 +309,14 @@ export function resolveElementStyle(input: {
   kind: 'node' | 'edge' | 'group';
   templateDefaults: StyleProps;
   styleSheet: StyleSheetData;
+  /** L2.5 DomainPack 默认编码规则（优先级高于模板默认值，低于文档级 encodings 同优先级后声明项） */
+  packEncodings?: readonly EncodingRule[];
   attrs: Record<string, unknown>;
   ancestorGroupClasses: string[];
   stateBits: number;
   theme: ResolvedTheme;
   overridePolicy: 'keep' | 'auto-contrast';
+  filterFns?: FilterPredicateLookup;
 }): ResolvedElementStyle {
   const merged: Record<string, StyleValue> = {};
 
@@ -325,51 +329,67 @@ export function resolveElementStyle(input: {
 
   applyProps(input.templateDefaults);
 
-  const evalTarget = { id: input.elementId, type: input.kind, attrs: input.attrs };
-  const applicableEncodings = input.styleSheet.encodings
-    .filter(
-      r =>
-        r.appliesTo === input.kind &&
-        (!r.when || evaluateFilterExpr(r.when, evalTarget, { kind: input.kind }))
-    )
-    .sort((a, b) => a.priority - b.priority);
+  const hasPackEnc = Boolean(input.packEncodings && input.packEncodings.length > 0);
+  const hasDocEnc = input.styleSheet.encodings.length > 0;
+  if (hasPackEnc || hasDocEnc) {
+    const evalTarget = { id: input.elementId, type: input.kind, attrs: input.attrs };
+    let combinedEncodings: readonly EncodingRule[];
+    if (!hasPackEnc) {
+      combinedEncodings = input.styleSheet.encodings;
+    } else if (!hasDocEnc) {
+      combinedEncodings = input.packEncodings!;
+    } else {
+      const docEncodingIds = new Set(input.styleSheet.encodings.map(r => r.id));
+      combinedEncodings = [
+        ...input.packEncodings!.filter(r => !docEncodingIds.has(r.id)),
+        ...input.styleSheet.encodings,
+      ];
+    }
+    const applicableEncodings = combinedEncodings
+      .filter(
+        r =>
+          r.appliesTo === input.kind &&
+          (!r.when || evaluateFilterExpr(r.when, evalTarget, { kind: input.kind, filterFns: input.filterFns }))
+      )
+      .sort((a, b) => a.priority - b.priority);
 
-  for (const rule of applicableEncodings) {
-    for (const [prop, channel] of Object.entries(rule.channels)) {
-      if (!channel) continue;
-      if (channel.kind === 'constant') {
-        merged[prop] = channel.value;
-      } else if (channel.kind === 'categorical') {
-        const raw = readRawAttr(input.attrs, channel.path);
-        const key = raw !== undefined && raw !== null ? String(raw) : '';
-        const hit = channel.mapping[key] ?? channel.fallback;
-        if (hit) merged[prop] = hit;
-      } else if (channel.kind === 'threshold') {
-        const raw = readRawAttr(input.attrs, channel.path);
-        if (typeof raw === 'number') {
-          let idx = channel.thresholds.length;
-          for (let i = 0; i < channel.thresholds.length; i++) {
-            if (raw < channel.thresholds[i]!) {
-              idx = i;
-              break;
-            }
-          }
-          const hit = channel.values[idx];
+    for (const rule of applicableEncodings) {
+      for (const [prop, channel] of Object.entries(rule.channels)) {
+        if (!channel) continue;
+        if (channel.kind === 'constant') {
+          merged[prop] = channel.value;
+        } else if (channel.kind === 'categorical') {
+          const raw = readRawAttr(input.attrs, channel.path);
+          const key = raw !== undefined && raw !== null ? String(raw) : '';
+          const hit = channel.mapping[key] ?? channel.fallback;
           if (hit) merged[prop] = hit;
-        }
-      } else if (channel.kind === 'sequential') {
-        const raw = readRawAttr(input.attrs, channel.path);
-        if (typeof raw === 'number' && channel.tokens.length >= 2) {
-          const [d0, d1] = channel.domain;
-          const span = d1 - d0 || 1;
-          let ratio = (raw - d0) / span;
-          if (channel.clamp) ratio = Math.max(0, Math.min(1, ratio));
-          if (ratio >= 0 && ratio <= 1) {
-            const tIdx = Math.min(
-              channel.tokens.length - 1,
-              Math.round(ratio * (channel.tokens.length - 1))
-            );
-            merged[prop] = { token: channel.tokens[tIdx]! };
+        } else if (channel.kind === 'threshold') {
+          const raw = readRawAttr(input.attrs, channel.path);
+          if (typeof raw === 'number') {
+            let idx = channel.thresholds.length;
+            for (let i = 0; i < channel.thresholds.length; i++) {
+              if (raw < channel.thresholds[i]!) {
+                idx = i;
+                break;
+              }
+            }
+            const hit = channel.values[idx];
+            if (hit) merged[prop] = hit;
+          }
+        } else if (channel.kind === 'sequential') {
+          const raw = readRawAttr(input.attrs, channel.path);
+          if (typeof raw === 'number' && channel.tokens.length >= 2) {
+            const [d0, d1] = channel.domain;
+            const span = d1 - d0 || 1;
+            let ratio = (raw - d0) / span;
+            if (channel.clamp) ratio = Math.max(0, Math.min(1, ratio));
+            if (ratio >= 0 && ratio <= 1) {
+              const tIdx = Math.min(
+                channel.tokens.length - 1,
+                Math.round(ratio * (channel.tokens.length - 1))
+              );
+              merged[prop] = { token: channel.tokens[tIdx]! };
+            }
           }
         }
       }

@@ -101,7 +101,8 @@
         "label": { "type": "string" },
         "attrs": { "$ref": "#/$defs/Attrs" },
         "groupId": { "oneOf": [{ "$ref": "#/$defs/ElementId" }, { "type": "null" }] },
-        "ports": { "type": "array", "items": { "$ref": "#/$defs/PortRecord" } }
+        "ports": { "type": "array", "items": { "$ref": "#/$defs/PortRecord" } },
+        "zIndex": { "type": "number" }
       }
     },
     "PortRecord": {
@@ -111,7 +112,8 @@
         "side": { "enum": ["top", "right", "bottom", "left", "auto"] },
         "offset": { "type": "number", "minimum": 0, "maximum": 1 },
         "label": { "type": "string" },
-        "attrs": { "$ref": "#/$defs/Attrs" }
+        "attrs": { "$ref": "#/$defs/Attrs" },
+        "zIndex": { "type": "number" }
       }
     },
     "EdgeRecord": {
@@ -125,7 +127,8 @@
         "targetPort": { "type": "string" },
         "directed": { "type": "boolean" },
         "label": { "type": "string" },
-        "attrs": { "$ref": "#/$defs/Attrs" }
+        "attrs": { "$ref": "#/$defs/Attrs" },
+        "zIndex": { "type": "number" }
       }
     },
 
@@ -256,7 +259,8 @@
         "expandPolicy": { "$ref": "#/$defs/ExpandPolicy" },
         "collapsedTemplate": { "type": "string" },
         "aggregateEdges": { "enum": ["merge-by-type", "merge-all", "none"] },
-        "emptyPolicy": { "enum": ["keep", "auto-remove"] }
+        "emptyPolicy": { "enum": ["keep", "auto-remove"] },
+        "zIndex": { "type": "number" }
       }
     },
 
@@ -292,6 +296,9 @@
       "type": "object", "required": ["mode"], "additionalProperties": false,
       "properties": {
         "mode": { "enum": ["auto-curve", "straight", "orthogonal", "manual-curve", "manual-bends"] },
+        "anchorMode": { "enum": ["edge", "center"] },
+        "sourceAnchor": { "$ref": "#/$defs/Point" },
+        "targetAnchor": { "$ref": "#/$defs/Point" },
         "curvature": { "type": "number", "minimum": -4, "maximum": 4 },
         "orthoOffset": { "type": "number", "minimum": -5000, "maximum": 5000 },
         "cornerRadius": { "type": "number", "minimum": 0, "maximum": 64 },
@@ -320,7 +327,8 @@
         "autoPinOnDrag": { "type": "boolean" },
         "snapToGrid": { "type": "boolean" },
         "gridSize": { "type": "number", "exclusiveMinimum": 0 },
-        "maxParallelEdges": { "type": "integer", "minimum": 1, "maximum": 64 }
+        "maxParallelEdges": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "savedLenses": { "type": "array", "items": { "$ref": "#/$defs/VisualLensSpec" } }
       }
     },
     "ViewState": {
@@ -684,6 +692,62 @@
         "sections": { "type": "array", "items": { "$ref": "#/$defs/LegendSection" } },
         "interaction": { "enum": ["toggle-filter", "highlight", "none"] },
         "position": { "enum": ["top-left", "top-right", "bottom-left", "bottom-right"] }
+      }
+    },
+    "BadgeSize": {
+      "oneOf": [
+        { "enum": ["xs", "sm", "md", "lg", "xl"] },
+        { "type": "number", "exclusiveMinimum": 0 }
+      ]
+    },
+    "LensBadgeAttachment": {
+      "type": "object", "required": ["id", "anchor", "fill"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "anchor": { "enum": ["top-left", "top-right", "bottom-left", "bottom-right"] },
+        "text": { "type": "string" },
+        "fill": { "$ref": "#/$defs/StyleValue" },
+        "textColor": { "$ref": "#/$defs/StyleValue" },
+        "size": { "$ref": "#/$defs/BadgeSize" }
+      }
+    },
+    "VisualLensNodeRule": {
+      "type": "object", "required": ["when"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "when": { "$ref": "#/$defs/FilterExpr" },
+        "state": { "enum": ["highlight", "dim", "normal"] },
+        "style": { "$ref": "#/$defs/StyleProps" },
+        "badges": { "type": "array", "items": { "$ref": "#/$defs/LensBadgeAttachment" } }
+      }
+    },
+    "VisualLensEdgeRule": {
+      "type": "object", "required": ["when"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "when": { "$ref": "#/$defs/FilterExpr" },
+        "state": { "enum": ["highlight", "dim", "normal"] },
+        "style": { "$ref": "#/$defs/StyleProps" },
+        "flowAnimation": {
+          "type": "object", "required": ["enabled"], "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "speed": { "type": "number", "minimum": 0 },
+            "color": { "$ref": "#/$defs/StyleValue" }
+          }
+        }
+      }
+    },
+    "VisualLensSpec": {
+      "type": "object", "required": ["id", "priority"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "priority": { "type": "integer" },
+        "unmatchedPolicy": { "enum": ["keep", "dim"] },
+        "nodeRules": { "type": "array", "items": { "$ref": "#/$defs/VisualLensNodeRule" } },
+        "edgeRules": { "type": "array", "items": { "$ref": "#/$defs/VisualLensEdgeRule" } }
       }
     }
   }

@@ -17,8 +17,8 @@ const LIGHT_THEME: ThemeDefinition = {
 };
 
 const DARK_THEME: ThemeDefinition = {
-  id: 'ops-dark',
-  name: 'Ops Dark',
+  id: 'dark',
+  name: 'Dark',
   colorScheme: 'dark',
   primitives: { bg: '#0B101B', surface: '#151E30', red: '#FF5252', cyan: '#00E5FF' },
   semantic: {

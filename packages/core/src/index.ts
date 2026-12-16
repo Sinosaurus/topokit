@@ -2,12 +2,15 @@ export * from '../../../spec/topo-protocol';
 export { EventBus } from './event-bus';
 export { HistoryStack } from './history';
 export {
+  CommandVetoError,
   PluginHost,
   validateNodeTemplateBudget,
+  type LocalTxHookContext,
   type PluginCommandDefinition,
   type PluginContextMenuContribution,
   type PluginIconDefinition,
   type PluginLayoutRunner,
+  type PluginLocalTxHook,
   type PluginMenuRuntimeContext,
   type PluginMenuTargetKind,
   type PluginRegistration,
@@ -20,14 +23,47 @@ export {
   type TopoPluginDefinition,
 } from './plugin-host';
 export {
+  applyBindingTransform,
+  formatNumberDeclarative,
+  interpolateTemplateString,
+  readBindingTargetPath,
+  type BindingEvalTarget,
+  type BindingMapperFn,
+} from './binding-operators';
+export {
+  composeVisualLenses,
+  createHighlightLens,
+  EMPTY_COMPOSED_LENS_STATE,
+  RuntimeLensManager,
+  type ComposedLensState,
+  type ResolvedLensBadge,
+  type ResolvedLensEdgeFlow,
+} from './lens';
+export {
   createTopoEngine,
   type CreateEngineOptions,
   type DomainPackDefinition,
   type TopoEngineInstance,
 } from './engine';
 export { clonePlain, createTransactionEngine, type TransactionEngine, type TransactionRunContext } from './transaction';
-export { assertSafeRegex, evaluateFilterExpr, validateDocumentSemantic, type SemanticValidationResult } from './validation';
-export { computeZoneProjection, readAttrPath, resolveZoneOverlapsVpsc, type ZonePushResult } from './zone';
+export {
+  assertSafeRegex,
+  evaluateFilterExpr,
+  validateDocumentSemantic,
+  type FilterEvalContext,
+  type FilterPredicateLookup,
+  type PluginFilterPredicateFn,
+  type SemanticValidationResult,
+} from './validation';
+export {
+  computeZoneProjection,
+  readAttrPath,
+  resolveZoneOverlapsVpsc,
+  type PluginZoneResolverFn,
+  type PluginZoneResolverResult,
+  type ZoneProjectionOptions,
+  type ZonePushResult,
+} from './zone';
 export {
   normalizeGroupForest,
   planDropIntoGroup,

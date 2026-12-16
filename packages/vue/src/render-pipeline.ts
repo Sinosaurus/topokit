@@ -8,11 +8,14 @@ import type {
   WebGL2ShapeInstance,
 } from './webgl2-renderer';
 import { C2D_AFFINE_CACHE_MIN_NODES, DRAG_STATIC_CACHE_MIN_NODES } from './geometry-helpers';
+import { normalizeEdgeAnimationConfig, normalizeNodeAnimationConfig } from './animation-helpers';
 import type {
   ActiveRenderBackend,
   DrawSceneOptions,
+  EdgeAnimationConfig,
   FlowAnimationState,
   InteractionMutableState,
+  NodeAnimationConfig,
   RendererPreference,
 } from './types';
 
@@ -30,6 +33,8 @@ export interface RenderPipelineDeps {
   cam: { tx: number; ty: number; zoom: number };
   initialRendererPref: RendererPreference;
   getFlowAnimation: () => FlowAnimationState | null;
+  getNodeAnimations?: () => Readonly<Record<ElementId, NodeAnimationConfig>> | null | undefined;
+  getEdgeAnimations?: () => Readonly<Record<ElementId, EdgeAnimationConfig>> | null | undefined;
   getTelemetry: () => TelemetryCollector;
   drawSceneOnContext: (
     ctx: CanvasRenderingContext2D,
@@ -55,6 +60,8 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
     activeBackendMirror,
     cam,
     getFlowAnimation,
+    getNodeAnimations,
+    getEdgeAnimations,
     getTelemetry,
     drawSceneOnContext,
     drawDragDynamicOverlay,
@@ -253,13 +260,30 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
   const hasActiveFlowAnimation = (): boolean => {
     const fa = getFlowAnimation();
     if (fa?.active && (fa.animated ?? true)) return true;
+    const nodeAnims = getNodeAnimations?.();
+    if (nodeAnims) {
+      for (const key in nodeAnims) {
+        if (normalizeNodeAnimationConfig(nodeAnims[key])?.enabled) return true;
+      }
+    }
+    const edgeAnims = getEdgeAnimations?.();
+    if (edgeAnims) {
+      for (const key in edgeAnims) {
+        if (normalizeEdgeAnimationConfig(edgeAnims[key])?.enabled) return true;
+      }
+    }
     const eng = engineRef.value;
     if (!eng) return false;
+    if (eng.lenses.hasFlowAnimation()) return true;
     if (cachedHasPersistentFlow === null) {
       const doc = eng.getDocument();
       cachedHasPersistentFlow =
-        doc.graph.nodes.some(n => n.attrs?.flowHighlight === true) ||
-        doc.graph.edges.some(e => e.attrs?.flowHighlight === true);
+        doc.graph.nodes.some(
+          n => n.attrs?.flowHighlight === true || Boolean(normalizeNodeAnimationConfig(n.attrs?.animation)?.enabled)
+        ) ||
+        doc.graph.edges.some(
+          e => e.attrs?.flowHighlight === true || Boolean(normalizeEdgeAnimationConfig(e.attrs?.animation)?.enabled)
+        );
     }
     return cachedHasPersistentFlow;
   };

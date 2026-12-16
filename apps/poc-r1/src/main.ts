@@ -32,7 +32,7 @@ let canvas = document.getElementById('stage') as HTMLCanvasElement;
 let backendKind: BackendKind = 'webgl2';
 let renderer: RendererLike;
 let dataset: BenchDataset;
-let theme: ThemeName = 'ops-dark';
+let theme: ThemeName = 'dark';
 let lodEnabled = true;
 let benchmarkRunning = false;
 
@@ -261,13 +261,13 @@ function runPocR5(): { avgMs: number; maxMs: number; pass: boolean } {
   const times: number[] = [];
 
   for (let i = 0; i < 50; i++) {
-    theme = theme === 'ops-dark' ? 'light' : 'ops-dark';
+    theme = theme === 'dark' ? 'light' : 'dark';
     const t0 = performance.now();
     renderer.applyTheme(theme);
     renderer.render(window.innerWidth, window.innerHeight, dpr, cam, lod);
     times.push(performance.now() - t0);
   }
-  elBtnTheme.textContent = `主题: ${theme === 'ops-dark' ? '深色' : '浅色'}`;
+  elBtnTheme.textContent = `主题: ${theme === 'dark' ? '深色' : '浅色'}`;
   const avgMs = times.reduce((s, v) => s + v, 0) / times.length;
   const maxMs = Math.max(...times);
   const threshold = backendKind === 'webgl2' ? 16.7 : 600;
@@ -305,9 +305,9 @@ elBtnLod.addEventListener('click', () => {
   elBtnLod.textContent = `LOD: ${lodEnabled ? '开启' : '关闭'}`;
 });
 elBtnTheme.addEventListener('click', () => {
-  theme = theme === 'ops-dark' ? 'light' : 'ops-dark';
+  theme = theme === 'dark' ? 'light' : 'dark';
   renderer.applyTheme(theme);
-  elBtnTheme.textContent = `主题: ${theme === 'ops-dark' ? '深色' : '浅色'}`;
+  elBtnTheme.textContent = `主题: ${theme === 'dark' ? '深色' : '浅色'}`;
 });
 elBtnFit.addEventListener('click', fitView);
 elBtnR1.addEventListener('click', () => { void runPocR1(); });

@@ -9,7 +9,26 @@ import type {
   ZoneInstance,
   ZoneProjection,
 } from '../../../spec/topo-protocol';
-import { evaluateFilterExpr } from './validation';
+import { evaluateFilterExpr, type FilterPredicateLookup } from './validation';
+
+export type PluginZoneResolverResult =
+  | string
+  | { readonly zoneKey: string; readonly label?: string }
+  | null
+  | undefined;
+
+export type PluginZoneResolverFn = (
+  node: NodeRecord,
+  params: Readonly<Record<string, AttrValue>>,
+  doc: TopoDocument
+) => PluginZoneResolverResult;
+
+export interface ZoneProjectionOptions {
+  readonly zoneResolvers?:
+    | ReadonlyMap<string, PluginZoneResolverFn>
+    | ((name: string) => PluginZoneResolverFn | undefined);
+  readonly filterFns?: FilterPredicateLookup;
+}
 
 export interface ZonePushResult {
   offsets: Map<string, Point>;
@@ -32,7 +51,8 @@ export function readAttrPath(node: NodeRecord, path: AttrPath): AttrValue | unde
 
 export function computeZoneProjection(
   doc: TopoDocument,
-  dimension: ZoneDimensionDefinition
+  dimension: ZoneDimensionDefinition,
+  options?: ZoneProjectionOptions
 ): ZoneProjection {
   const zones = new Map<string, ZoneInstance>();
   const nodeZone = new Map<ElementId, string | null>();
@@ -106,10 +126,25 @@ export function computeZoneProjection(
       }
     } else if (dimension.resolver.resolver === 'expression') {
       for (const rule of dimension.resolver.params.rules) {
-        if (evaluateFilterExpr(rule.when, node, { kind: 'node' })) {
+        if (evaluateFilterExpr(rule.when, node, { kind: 'node', filterFns: options?.filterFns })) {
           matchedKey = rule.zoneKey;
           customLabel = rule.label;
           break;
+        }
+      }
+    } else {
+      const lookup = options?.zoneResolvers;
+      const customFn =
+        typeof lookup === 'function'
+          ? lookup(dimension.resolver.resolver)
+          : lookup?.get(dimension.resolver.resolver);
+      if (customFn) {
+        const res = customFn(node, dimension.resolver.params, doc);
+        if (typeof res === 'string' && res.length > 0) {
+          matchedKey = res;
+        } else if (res && typeof res === 'object' && res.zoneKey) {
+          matchedKey = res.zoneKey;
+          customLabel = res.label;
         }
       }
     }

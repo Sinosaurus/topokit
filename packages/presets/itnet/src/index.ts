@@ -44,6 +44,7 @@ export function createItNetPlugin(): TopoPluginDefinition<void, { icons: readonl
 export const itNetPack: DomainPackDefinition = {
   name: '@nova-cbb/topo-preset-itnet',
   version: '1.0.0',
+  icons: ITNET_ICONS,
   plugins: [createItNetPlugin()],
   nodeTemplates: [
     {
@@ -381,7 +382,7 @@ export function createItNetDemoDocument(): TopoDocument {
       overrides: {},
     },
     theme: {
-      themeId: 'ops-dark',
+      themeId: 'dark',
       densityId: 'comfortable',
       overridePolicy: 'auto-contrast',
     },

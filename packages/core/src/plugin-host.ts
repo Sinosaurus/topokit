@@ -1,13 +1,18 @@
 import type {
+  AtomicOp,
   Disposable,
   EdgeTemplateDefinition,
   ElementId,
+  EngineStateReadonly,
   NodeTemplateDefinition,
   Rect,
   TEMPLATE_BUDGET as TemplateBudgetConst,
   TopoDocument,
 } from '../../../spec/topo-protocol';
 import { TEMPLATE_BUDGET } from '../../../spec/topo-protocol';
+import type { BindingMapperFn } from './binding-operators';
+import type { PluginFilterPredicateFn } from './validation';
+import type { PluginZoneResolverFn } from './zone';
 
 export interface PluginIconDefinition {
   /** 图标唯一名称（不区分大小写匹配，推荐小写 kebab-case） */
@@ -85,6 +90,32 @@ export interface PluginValidationIssue {
 
 export type PluginValidatorFn = (doc: TopoDocument) => readonly PluginValidationIssue[];
 
+export class CommandVetoError extends Error {
+  readonly code = 'E_COMMAND_VETOED' as const;
+  readonly reason: string;
+  readonly hookId?: string;
+
+  constructor(reason: string, hookId?: string) {
+    super(`E_COMMAND_VETOED: ${reason}`);
+    this.name = 'CommandVetoError';
+    this.reason = reason;
+    this.hookId = hookId;
+  }
+}
+
+export interface LocalTxHookContext {
+  readonly label: string;
+  readonly state: EngineStateReadonly;
+  /** 当前本地事务已应用的原子操作快照 */
+  readonly appliedOps: readonly AtomicOp[];
+  /** 在同一本地事务内追加联动原子操作（与原操作共用同一条 Undo 记录） */
+  apply(op: AtomicOp): void;
+  /** 否决当前本地事务并触发 O(k) 逆操作完整回滚 */
+  veto(reason: string): never;
+}
+
+export type PluginLocalTxHook = (ctx: LocalTxHookContext) => void;
+
 export interface TopoPluginDefinition<Options = unknown, Api = unknown> {
   readonly name: string;
   readonly version: string;
@@ -123,6 +154,22 @@ export interface PluginSetupContext {
   };
   readonly validators: {
     register(name: string, fn: PluginValidatorFn): Disposable;
+  };
+  readonly zoneResolvers: {
+    register(name: `${string}/${string}`, fn: PluginZoneResolverFn): Disposable;
+    get(name: string): PluginZoneResolverFn | undefined;
+  };
+  readonly filterFns: {
+    register(name: string, fn: PluginFilterPredicateFn): Disposable;
+    get(name: string): PluginFilterPredicateFn | undefined;
+  };
+  readonly bindingMappers: {
+    register(name: string, fn: BindingMapperFn): Disposable;
+    get(name: string): BindingMapperFn | undefined;
+  };
+  /** 仅针对 origin === 'local' 事务生效的校验拦截与同事务联动增强钩子（不拦截远端 CRDT 与 Undo 回放） */
+  readonly txHooks: {
+    registerLocal(id: string, hook: PluginLocalTxHook): Disposable;
   };
   getEngine<T = unknown>(): T | undefined;
   getPluginApi<T = unknown>(name: string): T | undefined;
@@ -180,6 +227,10 @@ export class PluginHost {
   private renderLayers = new Map<string, PluginRenderLayerDefinition>();
   private menuItems = new Map<string, PluginContextMenuContribution>();
   private validators = new Map<string, PluginValidatorFn>();
+  private zoneResolvers = new Map<string, PluginZoneResolverFn>();
+  private filterFns = new Map<string, PluginFilterPredicateFn>();
+  private bindingMappers = new Map<string, BindingMapperFn>();
+  private localTxHooks = new Map<string, PluginLocalTxHook>();
   private activeApis = new Map<string, unknown>();
   private cleanups = new Map<string, Array<() => void>>();
   private activePlugins = new Map<string, TopoPluginDefinition<any, any>>();
@@ -320,6 +371,45 @@ export class PluginHost {
     return issues;
   }
 
+  registerZoneResolver(name: `${string}/${string}`, fn: PluginZoneResolverFn): Disposable {
+    this.zoneResolvers.set(name, fn);
+    return { dispose: () => { this.zoneResolvers.delete(name); } };
+  }
+
+  getZoneResolver(name: string): PluginZoneResolverFn | undefined {
+    return this.zoneResolvers.get(name);
+  }
+
+  registerFilterFn(name: string, fn: PluginFilterPredicateFn): Disposable {
+    this.filterFns.set(name, fn);
+    return { dispose: () => { this.filterFns.delete(name); } };
+  }
+
+  getFilterFn(name: string): PluginFilterPredicateFn | undefined {
+    return this.filterFns.get(name);
+  }
+
+  registerBindingMapper(name: string, fn: BindingMapperFn): Disposable {
+    this.bindingMappers.set(name, fn);
+    return { dispose: () => { this.bindingMappers.delete(name); } };
+  }
+
+  getBindingMapper(name: string): BindingMapperFn | undefined {
+    return this.bindingMappers.get(name);
+  }
+
+  registerLocalTxHook(id: string, hook: PluginLocalTxHook): Disposable {
+    this.localTxHooks.set(id, hook);
+    return { dispose: () => { this.localTxHooks.delete(id); } };
+  }
+
+  runLocalTxHooks(ctxOrBuilder: LocalTxHookContext | ((hookId: string) => LocalTxHookContext)): void {
+    for (const [hookId, hook] of this.localTxHooks.entries()) {
+      const ctx = typeof ctxOrBuilder === 'function' ? ctxOrBuilder(hookId) : ctxOrBuilder;
+      hook(ctx);
+    }
+  }
+
   loadAll(entries: readonly PluginRegistration[]): void {
     const normalized = entries.map((e, idx) =>
       Array.isArray(e) ? { plugin: e[0], options: e[1], order: idx } : { plugin: e, options: undefined, order: idx }
@@ -419,6 +509,21 @@ export class PluginHost {
         validators: {
           register: (name, fn) => track(this.registerValidator(name, fn)),
         },
+        zoneResolvers: {
+          register: (name, fn) => track(this.registerZoneResolver(name, fn)),
+          get: name => this.getZoneResolver(name),
+        },
+        filterFns: {
+          register: (name, fn) => track(this.registerFilterFn(name, fn)),
+          get: name => this.getFilterFn(name),
+        },
+        bindingMappers: {
+          register: (name, fn) => track(this.registerBindingMapper(name, fn)),
+          get: name => this.getBindingMapper(name),
+        },
+        txHooks: {
+          registerLocal: (id, hook) => track(this.registerLocalTxHook(id, hook)),
+        },
         getEngine: () => this.getEngine(),
         getPluginApi: name => this.getApi(name),
         onDispose: fn => {
@@ -462,6 +567,10 @@ export class PluginHost {
     this.renderLayers.clear();
     this.menuItems.clear();
     this.validators.clear();
+    this.zoneResolvers.clear();
+    this.filterFns.clear();
+    this.bindingMappers.clear();
+    this.localTxHooks.clear();
     this.boundEngine = undefined;
   }
 }

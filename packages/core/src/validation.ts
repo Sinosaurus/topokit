@@ -1,6 +1,7 @@
 import { VIEW_KEY_NONE } from '../../../spec/topo-protocol';
 import type {
   AttrPath,
+  AttrPrimitive,
   Attrs,
   AttrValue,
   ElementId,
@@ -78,11 +79,48 @@ function readTargetPath(
   return cur as AttrValue | undefined;
 }
 
-/** 通用过滤表达式求值器（供分区 expression 解析器、编码规则 when 条件及插件筛选共用） */
+export interface FilterEvalContext {
+  readonly kind?: 'node' | 'edge' | 'group';
+  readonly zoneKey?: string | null;
+  readonly groupAncestors?: ReadonlySet<ElementId>;
+  readonly filterFns?: FilterPredicateLookup;
+}
+
+export type PluginFilterPredicateFn = (
+  target: { id: string; type: string; label?: string; attrs: Attrs | Record<string, unknown> },
+  args: readonly AttrValue[] | undefined,
+  ctx?: FilterEvalContext
+) => boolean;
+
+export type FilterPredicateLookup =
+  | ReadonlyMap<string, PluginFilterPredicateFn>
+  | ((name: string) => PluginFilterPredicateFn | undefined);
+
+function resolveFilterFn(
+  lookup: FilterPredicateLookup | undefined,
+  name: string
+): PluginFilterPredicateFn | undefined {
+  if (!lookup) return undefined;
+  return typeof lookup === 'function' ? lookup(name) : lookup.get(name);
+}
+
+const compiledInSetCache = new WeakMap<readonly AttrPrimitive[], ReadonlySet<AttrPrimitive>>();
+
+function includesPrimitiveFast(values: readonly AttrPrimitive[], candidate: AttrPrimitive): boolean {
+  if (values.length < 16) return values.includes(candidate);
+  let set = compiledInSetCache.get(values);
+  if (!set) {
+    set = new Set(values);
+    compiledInSetCache.set(values, set);
+  }
+  return set.has(candidate);
+}
+
+/** 通用过滤表达式求值器（供分区 expression 解析器、编码规则 when 条件、镜头规则及插件筛选共用） */
 export function evaluateFilterExpr(
   expr: FilterExpr,
   target: { id: string; type: string; label?: string; attrs: Attrs | Record<string, unknown> },
-  ctx?: { kind?: 'node' | 'edge' | 'group'; zoneKey?: string | null; groupAncestors?: ReadonlySet<ElementId> }
+  ctx?: FilterEvalContext
 ): boolean {
   switch (expr.op) {
     case 'and':
@@ -97,11 +135,11 @@ export function evaluateFilterExpr(
       return readTargetPath(target, expr.path) !== expr.value;
     case 'in': {
       const v = readTargetPath(target, expr.path);
-      return !Array.isArray(v) && typeof v !== 'object' && expr.values.includes(v ?? null);
+      return !Array.isArray(v) && typeof v !== 'object' && includesPrimitiveFast(expr.values, v ?? null);
     }
     case 'nin': {
       const v = readTargetPath(target, expr.path);
-      return Array.isArray(v) || typeof v === 'object' || !expr.values.includes(v ?? null);
+      return Array.isArray(v) || typeof v === 'object' || !includesPrimitiveFast(expr.values, v ?? null);
     }
     case 'gt': {
       const v = readTargetPath(target, expr.path);
@@ -156,8 +194,10 @@ export function evaluateFilterExpr(
       return ctx?.zoneKey !== undefined && ctx.zoneKey !== null && expr.zoneKeys.includes(ctx.zoneKey);
     case 'inGroup':
       return Boolean(ctx?.groupAncestors && expr.groupIds.some(gid => ctx.groupAncestors!.has(gid)));
-    case 'fn':
-      return false;
+    case 'fn': {
+      const fn = resolveFilterFn(ctx?.filterFns, expr.name);
+      return fn ? Boolean(fn(target, expr.args, ctx)) : false;
+    }
   }
 }
 

@@ -31,7 +31,7 @@ describe('playground demo-scenarios', () => {
 
   it('loads default itnet scenario without throwing', () => {
     const engine = createTopoEngine({ domainPacks: [itNetPack] });
-    const doc = createDemoDocumentById('itnet');
+    const doc = createDemoDocumentById('itnet-default');
     expect(() => engine.load(doc)).not.toThrow();
     expect(engine.getDocument().graph.nodes.length).toBeGreaterThan(0);
   });

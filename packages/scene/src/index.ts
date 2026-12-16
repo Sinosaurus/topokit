@@ -75,7 +75,9 @@ export {
   resolveNodeTemplateSize,
   resolveSemanticLodLevel,
   resolveTemplateBox,
+  resolveThemeTokenColor,
   rgbaTupleToCss,
+  type BindingMapperLookup,
   type EvaluatedEdgeVisual,
   type EvaluatedNodeVisual,
   type LodThresholdConfig,
@@ -90,3 +92,14 @@ export {
   type FixedNodeDispersion,
   type ScreenSpaceSeparationOptions,
 } from './fixed-node-layout';
+
+export {
+  buildSceneFrameIR,
+  evaluateSceneNodeVisual,
+  type BuildSceneFrameOptions,
+  type IrEdgeItem,
+  type IrGroupItem,
+  type IrNodeItem,
+  type IrZoneItem,
+  type SceneFrameIR,
+} from './scene-frame-ir';

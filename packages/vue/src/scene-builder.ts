@@ -248,6 +248,7 @@ export function buildPickSnapshotForDoc(
       const selectedSet = new Set(selectionMirror.value);
       const theme = engine.theme.getCurrent();
       const hasLiveMetrics = engine.liveMetrics.hasData();
+      const lensState = engine.lenses.compose();
       const nodes: PickableNode[] = [];
       const nodeById = new Map<ElementId, PickableNode>();
       for (const n of doc.graph.nodes) {
@@ -298,6 +299,8 @@ export function buildPickSnapshotForDoc(
           theme,
           zoom: cam.zoom,
           lodThresholds: state.lodThresholds,
+          bindingMappers: name => engine.plugins.getBindingMapper(name),
+          extraBadges: lensState.nodeBadges.get(n.id),
         });
         const pNode: PickableNode = {
           id: n.id,

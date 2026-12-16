@@ -239,7 +239,7 @@ export function migrateDocument(rawInput: unknown): MigrationResult {
     appliedSteps.push('theme:filledDefaults');
   }
   raw.theme = {
-    themeId: typeof rawTheme.themeId === 'string' ? rawTheme.themeId : 'ops-dark',
+    themeId: typeof rawTheme.themeId === 'string' ? rawTheme.themeId : 'dark',
     densityId:
       rawTheme.densityId === 'compact' || rawTheme.densityId === 'dense'
         ? rawTheme.densityId

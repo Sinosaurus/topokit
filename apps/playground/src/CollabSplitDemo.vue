@@ -30,7 +30,7 @@ interface TopoViewExposed {
 }
 
 const props = defineProps<{
-  theme: 'ops-dark' | 'light';
+  theme: 'dark' | 'light';
   renderer: RendererPreference;
   locale: BuiltinLocaleId;
 }>();

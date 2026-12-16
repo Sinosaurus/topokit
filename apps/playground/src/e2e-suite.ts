@@ -14,7 +14,7 @@ export interface StressBenchRow {
 
 export async function runBrowserE2ERegression(defaults: {
   renderer: 'auto' | 'webgl2' | 'canvas2d';
-  theme: 'ops-dark' | 'light';
+  theme: 'dark' | 'light';
   locale: 'zh-CN' | 'en-US';
 }): Promise<E2ECheckRow[]> {
   const api = window.__TOPOKIT_E2E__;
@@ -38,11 +38,11 @@ export async function runBrowserE2ERegression(defaults: {
   });
 
   const lightRes = await api.setTheme('light');
-  const darkRes = await api.setTheme('ops-dark');
+  const darkRes = await api.setTheme('dark');
   await api.setTheme(defaults.theme);
   rows.push({
     name: '主题热切换 (Light ↔ Ops-Dark)',
-    pass: lightRes === 'light' && darkRes === 'ops-dark',
+    pass: lightRes === 'light' && darkRes === 'dark',
     detail: `light=${lightRes}, dark=${darkRes}`,
   });
 

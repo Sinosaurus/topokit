@@ -8,7 +8,9 @@ import {
   type ZoneInstance,
 } from '@nova-cbb/topo-core';
 import {
+  DEFAULT_FONT_SPECS,
   parseCssColorToRgbaFloat,
+  resolveThemeTokenColor,
   type RgbaFloat,
   type SemanticLodLevel,
   type SnapGuide,
@@ -84,10 +86,17 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
     semLod,
   } = args;
       // 1. 业务分区投影框
+      const zoneDropFill = resolveThemeTokenColor(args.theme, 'color.zone.dropTarget.fill', 'rgba(20, 184, 166, 0.14)');
+      const zoneDropStroke = resolveThemeTokenColor(args.theme, 'color.zone.dropTarget.stroke', '#14B8A6');
+      const zoneTitleCss = resolveThemeTokenColor(args.theme, 'color.zone.title', textSec);
+      const zoneFontSpec = DEFAULT_FONT_SPECS['font.zone.title'];
+      const zoneFontCss = zoneFontSpec
+        ? `${zoneFontSpec.weight} ${zoneFontSpec.size}px ${zoneFontSpec.family}`
+        : '600 12px system-ui, sans-serif';
       for (const z of zoneList) {
         const isZoneDropHover = opts.includeOverlays && !dropTargetGroupId && dropTargetZoneKey === z.key;
-        const zFillCss = isZoneDropHover ? 'rgba(20, 184, 166, 0.14)' : zoneBg;
-        const zStrokeCss = isZoneDropHover ? '#14B8A6' : zoneBorder;
+        const zFillCss = isZoneDropHover ? zoneDropFill : zoneBg;
+        const zStrokeCss = isZoneDropHover ? zoneDropStroke : zoneBorder;
         const zLineW = isZoneDropHover ? 2.4 : 1.5;
         if (glCollectors) {
           glCollectors.bgShapes.push({
@@ -111,8 +120,8 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
           ctx.stroke();
         }
 
-        ctx.fillStyle = isZoneDropHover ? '#2DD4BF' : textSec;
-        ctx.font = '600 12px "PingFang SC", system-ui, sans-serif';
+        ctx.fillStyle = isZoneDropHover ? zoneDropStroke : zoneTitleCss;
+        ctx.font = zoneFontCss;
         ctx.fillText(
           i18n.t('canvas.zoneTitle', { label: z.label, count: z.nodeIds.size }),
           z.frame.x + 12,
@@ -149,20 +158,25 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
           grpOv?.strokeWidth && 'literal' in grpOv.strokeWidth && typeof grpOv.strokeWidth.literal === 'number'
             ? grpOv.strokeWidth.literal
             : null;
+        const groupDropFill = resolveThemeTokenColor(args.theme, 'color.group.dropTarget.fill', 'rgba(14, 165, 233, 0.24)');
+        const groupDropStroke = resolveThemeTokenColor(args.theme, 'color.group.dropTarget.stroke', '#0EA5E9');
+        const groupDefaultBg = resolveThemeTokenColor(args.theme, 'color.group.bg', 'rgba(148, 163, 184, 0.07)');
+        const groupDefaultBorder = resolveThemeTokenColor(args.theme, 'color.group.border', zoneBorder);
+        const detachWarnStroke = resolveThemeTokenColor(args.theme, 'color.level.warning', '#F59E0B');
         const grpFillCss = isDropHover
-          ? 'rgba(14, 165, 233, 0.24)'
+          ? groupDropFill
           : customFill
             ? customFill
             : isGrpSelected
               ? 'rgba(56, 189, 248, 0.09)'
-              : 'rgba(148, 163, 184, 0.07)';
+              : groupDefaultBg;
         const grpStrokeCss = isDropHover
-          ? '#0EA5E9'
+          ? groupDropStroke
           : isSourceDetaching
-            ? '#F59E0B'
+            ? detachWarnStroke
             : isGrpSelected
               ? accentCss
-              : (customStroke ?? zoneBorder);
+              : (customStroke ?? groupDefaultBorder);
         const grpLineW = isDropHover ? 3.2 : isSourceDetaching ? 2.0 : isGrpSelected ? 2.2 : (customStrokeW ?? 1.4);
 
         if (glCollectors) {

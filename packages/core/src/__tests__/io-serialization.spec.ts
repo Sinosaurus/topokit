@@ -33,7 +33,7 @@ function makeDoc(): TopoDocument {
     activeView: VIEW_KEY_NONE,
     groups: [],
     styles: { classes: [], encodings: [], classAssignments: {}, overrides: {} },
-    theme: { themeId: 'ops-dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
+    theme: { themeId: 'dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
     views: {
       [VIEW_KEY_NONE]: {
         viewKey: VIEW_KEY_NONE,

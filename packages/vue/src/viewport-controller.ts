@@ -20,9 +20,10 @@ import {
   type SemanticLodLevel,
   type SpatialItem,
 } from '@nova-cbb/topo-scene';
+import { evaluateEasing } from './animation-helpers';
 import { collectGroupDescendantNodes, pointInsideRect } from './geometry-helpers';
 import { computeGroupWorldWidthsForEngine, type PickSnapshotResult } from './scene-builder';
-import type { InteractionMutableState } from './types';
+import type { InteractionMutableState, ViewportTransitionOptions } from './types';
 
 export interface ViewportControllerDeps {
   ix: InteractionMutableState;
@@ -83,8 +84,16 @@ export function createViewportController(deps: ViewportControllerDeps) {
   let cachedZoneOffsets: Record<string, [number, number]> = {};
   let cachedStaticSnap: PickSnapshotResult | null = null;
   let lastFixedHitBoxes: Array<{ id: ElementId; rect: Rect }> = [];
+  let cameraTweenRafId = 0;
   const nodeSpatialIndex = new HybridSpatialIndex();
   const edgeSpatialIndex = new HybridSpatialIndex();
+
+  const cancelCameraTransition = () => {
+    if (cameraTweenRafId) {
+      cancelAnimationFrame(cameraTweenRafId);
+      cameraTweenRafId = 0;
+    }
+  };
 
   const invalidateStaticCache = () => {
     staticCacheKey = '';
@@ -128,7 +137,55 @@ export function createViewportController(deps: ViewportControllerDeps) {
     return clamped;
   };
 
-  const zoomToCenter = (targetZoom: number) => {
+  const applyCameraTarget = (
+    target: { tx: number; ty: number; zoom: number },
+    opts?: ViewportTransitionOptions
+  ) => {
+    cancelCameraTransition();
+    const targetZoom = Math.max(0.08, Math.min(3.5, target.zoom));
+    const shouldAnimate = Boolean(
+      (opts?.animate || (typeof opts?.durationMs === 'number' && opts.durationMs > 0)) &&
+        typeof requestAnimationFrame === 'function'
+    );
+    const durationMs = Math.max(16, Math.min(2000, opts?.durationMs ?? 320));
+    const easing = opts?.easing ?? 'ease-out';
+
+    if (
+      !shouldAnimate ||
+      (Math.abs(target.tx - cam.tx) < 0.25 &&
+        Math.abs(target.ty - cam.ty) < 0.25 &&
+        Math.abs(targetZoom - cam.zoom) < 0.001)
+    ) {
+      cam.tx = target.tx;
+      cam.ty = target.ty;
+      commitViewportZoom(targetZoom);
+      requestRender();
+      return;
+    }
+
+    const startTx = cam.tx;
+    const startTy = cam.ty;
+    const startZoom = cam.zoom;
+    const startTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
+    const step = (now: number) => {
+      const elapsed = Math.max(0, now - startTime);
+      const rawT = Math.min(1, elapsed / durationMs);
+      const eased = evaluateEasing(rawT, easing);
+      cam.tx = startTx + (target.tx - startTx) * eased;
+      cam.ty = startTy + (target.ty - startTy) * eased;
+      commitViewportZoom(startZoom + (targetZoom - startZoom) * eased);
+      requestRender();
+      if (rawT < 1) {
+        cameraTweenRafId = requestAnimationFrame(step);
+      } else {
+        cameraTweenRafId = 0;
+      }
+    };
+    cameraTweenRafId = requestAnimationFrame(step);
+  };
+
+  const zoomToCenter = (targetZoom: number, opts?: ViewportTransitionOptions) => {
     const el = containerRef.value;
     if (!el) return;
     const cw = el.clientWidth || 800;
@@ -137,13 +194,12 @@ export function createViewportController(deps: ViewportControllerDeps) {
     const cy = ch * 0.5;
     const clamped = Math.max(0.08, Math.min(3.5, targetZoom));
     const ratio = clamped / Math.max(cam.zoom, 1e-4);
-    cam.tx = cx - (cx - cam.tx) * ratio;
-    cam.ty = cy - (cy - cam.ty) * ratio;
-    commitViewportZoom(clamped);
-    requestRender();
+    const nextTx = cx - (cx - cam.tx) * ratio;
+    const nextTy = cy - (cy - cam.ty) * ratio;
+    applyCameraTarget({ tx: nextTx, ty: nextTy, zoom: clamped }, opts);
   };
 
-  const fitView = () => {
+  const fitView = (opts?: ViewportTransitionOptions) => {
     const engine = engineRef.value;
     const el = containerRef.value;
     if (!engine || !el) return;
@@ -172,14 +228,12 @@ export function createViewportController(deps: ViewportControllerDeps) {
     const cw = el.clientWidth || 800;
     const ch = el.clientHeight || 600;
     const nextZoom = Math.max(0.08, Math.min(1.5, Math.min((cw - 80) / w, (ch - 80) / hRect)));
-    cam.zoom = nextZoom;
-    cam.tx = (cw - w * nextZoom) * 0.5 - minX * nextZoom;
-    cam.ty = (ch - hRect * nextZoom) * 0.5 - minY * nextZoom;
-    commitViewportZoom(nextZoom);
-    requestRender();
+    const nextTx = (cw - w * nextZoom) * 0.5 - minX * nextZoom;
+    const nextTy = (ch - hRect * nextZoom) * 0.5 - minY * nextZoom;
+    applyCameraTarget({ tx: nextTx, ty: nextTy, zoom: nextZoom }, opts);
   };
 
-  const focusNode = (targetId: ElementId, targetZoom?: number) => {
+  const focusNode = (targetId: ElementId, targetZoom?: number, opts?: ViewportTransitionOptions) => {
     const engine = engineRef.value;
     const el = containerRef.value;
     if (!engine || !el) return;
@@ -194,16 +248,25 @@ export function createViewportController(deps: ViewportControllerDeps) {
     const cw = el.clientWidth || 800;
     const ch = el.clientHeight || 600;
     const nextZoom = targetZoom ?? Math.max(0.9, Math.min(1.35, cam.zoom));
-    cam.zoom = nextZoom;
-    cam.tx = cw * 0.5 - pt[0] * nextZoom;
-    cam.ty = ch * 0.5 - pt[1] * nextZoom;
-    commitViewportZoom(nextZoom);
-    requestRender();
+    const nextTx = cw * 0.5 - pt[0] * nextZoom;
+    const nextTy = ch * 0.5 - pt[1] * nextZoom;
+    applyCameraTarget({ tx: nextTx, ty: nextTy, zoom: nextZoom }, opts);
   };
 
-  const setCamera = (next: { tx?: number; ty?: number; zoom?: number }) => {
-    if (next.tx !== undefined) cam.tx = next.tx;
-    if (next.ty !== undefined) cam.ty = next.ty;
+  const setCamera = (
+    next: { tx?: number; ty?: number; zoom?: number },
+    opts?: ViewportTransitionOptions
+  ) => {
+    const targetTx = next.tx ?? cam.tx;
+    const targetTy = next.ty ?? cam.ty;
+    const targetZoom = next.zoom ?? cam.zoom;
+    if (opts?.animate || (typeof opts?.durationMs === 'number' && opts.durationMs > 0)) {
+      applyCameraTarget({ tx: targetTx, ty: targetTy, zoom: targetZoom }, opts);
+      return;
+    }
+    cancelCameraTransition();
+    cam.tx = targetTx;
+    cam.ty = targetTy;
     if (next.zoom !== undefined) {
       commitViewportZoom(next.zoom);
     } else {
@@ -380,6 +443,7 @@ export function createViewportController(deps: ViewportControllerDeps) {
     getLastSemanticLod,
     setLastSemanticLod,
     syncAutoGroupCollapseIfNeeded,
+    cancelCameraTransition,
     commitViewportZoom,
     zoomToCenter,
     fitView,
@@ -389,5 +453,6 @@ export function createViewportController(deps: ViewportControllerDeps) {
     getSceneMetrics,
     runSpatialHitTest,
     toWorld,
+    dispose: cancelCameraTransition,
   };
 }

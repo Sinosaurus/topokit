@@ -15,6 +15,7 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type ViewportState,
+  type VisualLensSpec,
 } from '@nova-cbb/topo-core';
 import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
 import {
@@ -46,13 +47,17 @@ import {
   type ActiveRenderBackend,
   type BadgeClickPayload,
   type DrawSceneOptions,
+  type EdgeAnimationConfig,
   type ExportFullGraphPngOptions,
   type FlowAnimationState,
   type InteractionMode,
+  type NodeAnimationConfig,
   type NodeClickPayload,
   type RendererPreference,
+  type TopoCameraSnapshot,
   type WheelMode,
 } from './types';
+import { renderWorkbenchSlots } from './workbench-slots';
 import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc } from './scene-builder';
 import { captureViewportRgbaSnapshot, exportTopologyFullGraphPng } from './export-raster';
 import { renderDragDynamicOverlay } from './drag-overlay';
@@ -65,13 +70,21 @@ import { createRenderPipeline } from './render-pipeline';
 export type {
   ActiveRenderBackend,
   BadgeClickPayload,
+  EdgeAnimationConfig,
+  EdgeAnimationDirection,
+  EdgeAnimationEffect,
   ExportFullGraphPngOptions,
   FlowAnimationState,
   FlowAnimationStep,
   InteractionMode,
+  NodeAnimationConfig,
+  NodeAnimationEffect,
   NodeClickPayload,
   RendererPreference,
+  TopoCameraSnapshot,
   TopoProvidedContext,
+  ViewportEasing,
+  ViewportTransitionOptions,
   WheelMode,
 } from './types';
 
@@ -80,16 +93,30 @@ export const TopoView = defineComponent({
   props: {
     document: { type: Object as PropType<TopoDocument>, required: false },
     engineOptions: { type: Object as PropType<CreateEngineOptions>, required: false },
-    theme: { type: [String, Object] as PropType<string | ThemeDefinition>, default: 'ops-dark' },
+    theme: { type: [String, Object] as PropType<string | ThemeDefinition>, default: 'dark' },
     zoneDimension: { type: null as unknown as PropType<string | null>, default: undefined },
     readonly: { type: Boolean, default: false },
     selection: { type: Array as PropType<readonly ElementId[]>, default: () => [] },
+    /** 呈现镜头栈（推荐：支持多专题按 priority 正交叠加，仅管理通过本 prop 传入的镜头，不清除插件命令式注册的镜头） */
+    lenses: { type: Array as PropType<readonly VisualLensSpec[]>, default: undefined },
+    /** @deprecated 向后兼容快捷高亮集合，新需求推荐使用 lenses */
     highlightedIds: { type: Object as PropType<ReadonlySet<ElementId>>, default: undefined },
+    /** @deprecated 向后兼容快捷置灰集合，新需求推荐使用 lenses */
     dimmedIds: { type: Object as PropType<ReadonlySet<ElementId>>, default: undefined },
     edgeAnchorMode: { type: String as PropType<EdgeAnchorMode>, default: 'edge' },
     edgeWidthScale: { type: Number, default: 1 },
     focusMode: { type: Boolean, default: false },
     flowAnimation: { type: Object as PropType<FlowAnimationState | null>, default: null },
+    /** 节点独立动画映射表（支持 pulse / ripple / breathe / shake / rotate-ring） */
+    nodeAnimations: {
+      type: Object as PropType<Readonly<Record<ElementId, NodeAnimationConfig>> | null>,
+      default: null,
+    },
+    /** 连线独立动画映射表（支持 dash-dot / dash / dot / comet / pulse 与正向/反向/双向对流） */
+    edgeAnimations: {
+      type: Object as PropType<Readonly<Record<ElementId, EdgeAnimationConfig>> | null>,
+      default: null,
+    },
     interactionMode: { type: String as PropType<InteractionMode>, default: 'select' },
     wheelMode: { type: String as PropType<WheelMode>, default: 'auto' },
     renderer: { type: String as PropType<RendererPreference>, default: 'auto' },
@@ -124,7 +151,10 @@ export const TopoView = defineComponent({
     const canUndoMirror = shallowRef(false);
     const canRedoMirror = shallowRef(false);
     const zoomMirror = shallowRef(1);
-    const themeIdMirror = shallowRef('ops-dark');
+    const cameraMirror = shallowRef<TopoCameraSnapshot>({ x: 40, y: 40, zoom: 1 });
+    const activeLensIdsMirror = shallowRef<readonly string[]>([]);
+    const slotAnchorTick = shallowRef(0);
+    const themeIdMirror = shallowRef('dark');
     const activeBackendMirror = shallowRef<ActiveRenderBackend>('canvas2d');
     const drillDownGroupIdRef = shallowRef<ElementId | null>(props.drillDownGroupId ?? null);
 
@@ -231,6 +261,8 @@ export const TopoView = defineComponent({
           edgeWidthScale: props.edgeWidthScale,
           focusMode: props.focusMode,
           flowAnimation: props.flowAnimation,
+          nodeAnimations: props.nodeAnimations,
+          edgeAnimations: props.edgeAnimations,
           dragMode: ix.dragMode,
           curDragWorld: ix.curDragWorld,
           draggingIds: ix.draggingIds,
@@ -253,8 +285,32 @@ export const TopoView = defineComponent({
         glCollectors
       );
 
+    const syncedPropLensIds = new Set<string>();
+    const syncPropLenses = (eng: TopoEngineInstance, nextSpecs: readonly VisualLensSpec[] | undefined): void => {
+      if (nextSpecs === undefined) return;
+      const incomingIds = new Set(nextSpecs.map(s => s.id));
+      const toRemove: string[] = [];
+      for (const prevId of syncedPropLensIds) {
+        if (!incomingIds.has(prevId)) toRemove.push(prevId);
+      }
+      syncedPropLensIds.clear();
+      for (const id of incomingIds) syncedPropLensIds.add(id);
+      eng.lenses.syncBatch(nextSpecs, toRemove);
+    };
+
+    const resolveTargetWorld = (id: ElementId): Point | null => {
+      const eng = engineRef.value;
+      if (!eng) return null;
+      const { positions } = computeEffectivePositions(eng.getDocument(), true);
+      const pos = positions[id];
+      return pos ? { x: pos[0], y: pos[1] } : null;
+    };
+
     const drawDragDynamicOverlay = (ctx: CanvasRenderingContext2D, dpr: number): void => {
       if (!engineRef.value) return;
+      if (slots.popover || slots.overlay) {
+        slotAnchorTick.value += 1;
+      }
       renderDragDynamicOverlay(ctx, dpr, {
         engine: engineRef.value,
         cam,
@@ -288,6 +344,8 @@ export const TopoView = defineComponent({
       cam,
       initialRendererPref: props.renderer,
       getFlowAnimation: () => props.flowAnimation,
+      getNodeAnimations: () => props.nodeAnimations,
+      getEdgeAnimations: () => props.edgeAnimations,
       getTelemetry,
       drawSceneOnContext,
       drawDragDynamicOverlay,
@@ -330,12 +388,25 @@ export const TopoView = defineComponent({
     const {
       invalidateC2dCache,
       requestRender,
-      markCameraInteracting,
+      markCameraInteracting: markPipelineCameraInteracting,
       initOrSwitchBackend,
       setElementVisible,
       ensureFlowLoop,
       renderScene,
     } = renderPipeline;
+    const markCameraInteracting = () => {
+      viewportCtrl.cancelCameraTransition();
+      markPipelineCameraInteracting();
+    };
+
+    const worldToScreen = (pt: Point): Point => ({
+      x: pt.x * cam.zoom + cam.tx,
+      y: pt.y * cam.zoom + cam.ty,
+    });
+    const screenToWorld = (pt: Point): Point => {
+      const z = Math.max(cam.zoom, 1e-4);
+      return { x: (pt.x - cam.tx) / z, y: (pt.y - cam.ty) / z };
+    };
 
     provide(TOPO_CTX_KEY, {
       engine: engineRef,
@@ -343,8 +414,14 @@ export const TopoView = defineComponent({
       canUndo: canUndoMirror,
       canRedo: canRedoMirror,
       zoom: zoomMirror,
+      camera: cameraMirror,
+      hoverTarget,
+      activeLensIds: activeLensIdsMirror,
+      drillDownGroupId: drillDownGroupIdRef,
       themeId: themeIdMirror,
       backend: activeBackendMirror,
+      worldToScreen,
+      screenToWorld,
       fitView,
     });
 
@@ -444,8 +521,10 @@ export const TopoView = defineComponent({
     });
 
     const emitSelection = (ids: readonly ElementId[]) => emit('update:selection', ids);
-    const emitViewportChange = () =>
+    const emitViewportChange = () => {
+      cameraMirror.value = { x: cam.tx, y: cam.ty, zoom: cam.zoom };
       emit('viewport-change', { x: cam.tx, y: cam.ty, zoom: cam.zoom, lodLevel: viewportCtrl.getLastSemanticLod() });
+    };
 
     const { cancelActiveDrag, onPointerDown, onPointerMove, onPointerUp } = createPointerController({
       ix,
@@ -541,6 +620,7 @@ export const TopoView = defineComponent({
       engine.events.on('change', cs => {
         invalidateStaticCache();
         invalidateC2dCache();
+        if (slots.popover || slots.overlay) slotAnchorTick.value += 1;
         ensureFlowLoop();
         emit('change', cs);
         requestRender();
@@ -586,7 +666,17 @@ export const TopoView = defineComponent({
         else if (phase === 'collapsed') announceA11y(getI18n().t('a11y.groupCollapsed', { label }));
         requestRender();
       });
-      engine.events.on('viewport:change', vp => emit('viewport-change', vp));
+      engine.events.on('viewport:change', vp => {
+        cameraMirror.value = { x: vp.x, y: vp.y, zoom: vp.zoom };
+        emit('viewport-change', vp);
+      });
+      engine.events.on('lens:change', ({ activeIds }) => {
+        activeLensIdsMirror.value = activeIds;
+        invalidateStaticCache();
+        invalidateC2dCache();
+        ensureFlowLoop();
+        requestRender();
+      });
       engine.events.on('zone:dimension-change', () => {
         invalidateStaticCache();
         invalidateC2dCache();
@@ -613,6 +703,9 @@ export const TopoView = defineComponent({
         readonly: props.readonly,
         selection: props.selection,
       });
+      if (props.lenses !== undefined) {
+        syncPropLenses(engine, props.lenses);
+      }
 
       initOrSwitchBackend(props.renderer, 'init');
 
@@ -646,6 +739,7 @@ export const TopoView = defineComponent({
 
       if (containerRef.value && containerRef.value.clientWidth > 0) initialSized = true;
       fitView();
+      ensureFlowLoop();
       renderScene();
       emit('ready', engine);
     });
@@ -664,6 +758,8 @@ export const TopoView = defineComponent({
           props.edgeWidthScale,
           props.focusMode,
           props.flowAnimation,
+          props.nodeAnimations,
+          props.edgeAnimations,
         ] as const,
       ([doc, th, zd, ro, sel]) => {
         invalidateStaticCache();
@@ -673,6 +769,15 @@ export const TopoView = defineComponent({
         requestRender();
       },
       { deep: true }
+    );
+
+    watch(
+      () => props.lenses,
+      nextLenses => {
+        const eng = engineRef.value;
+        if (!eng || nextLenses === undefined) return;
+        syncPropLenses(eng, nextLenses);
+      }
     );
 
     watch(
@@ -724,6 +829,7 @@ export const TopoView = defineComponent({
         windowResizeFallback = null;
       }
       intersectionObs?.disconnect();
+      viewportCtrl.dispose();
       renderPipeline.dispose();
       i18nUnsub?.dispose();
       liveMetricsUnsub?.();
@@ -732,8 +838,12 @@ export const TopoView = defineComponent({
       engineRef.value?.dispose();
     });
 
-    return () =>
-      h(
+    return () => {
+      if (slots.popover || slots.overlay) {
+        void cameraMirror.value;
+        void slotAnchorTick.value;
+      }
+      return h(
         'div',
         {
           ref: containerRef,
@@ -806,133 +916,22 @@ export const TopoView = defineComponent({
             },
             ariaAnnouncement.value
           ),
-          hoverTarget.value && slots.tooltip
-            ? h(
-                'div',
-                {
-                  style: {
-                    position: 'absolute',
-                    left: `${hoverScreen.value.x + 14}px`,
-                    top: `${hoverScreen.value.y + 14}px`,
-                    pointerEvents: 'none',
-                    zIndex: 20,
-                  },
-                },
-                slots.tooltip({ target: hoverTarget.value, anchor: hoverScreen.value })
-              )
-            : null,
-          drillDownGroupIdRef.value && engineRef.value
-            ? (() => {
-                const eng = engineRef.value!;
-                const i18n = getI18n();
-                const chain: Array<{ id: ElementId; label: string }> = [];
-                let cur: ElementId | null | undefined = drillDownGroupIdRef.value;
-                const seen = new Set<ElementId>();
-                while (cur && !seen.has(cur)) {
-                  seen.add(cur);
-                  const g = eng.state.getGroup(cur);
-                  if (!g) break;
-                  chain.unshift({ id: g.id, label: g.label ?? g.id });
-                  cur = g.parentId;
-                }
-                if (chain.length === 0) return null;
-                return h(
-                  'nav',
-                  {
-                    class: 'topo-drilldown-breadcrumb',
-                    'aria-label': 'Group Drill-Down',
-                    style: {
-                      position: 'absolute',
-                      top: '12px',
-                      left: '12px',
-                      zIndex: 25,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '6px 10px',
-                      borderRadius: '8px',
-                      background: 'rgba(15, 23, 42, 0.88)',
-                      backdropFilter: 'blur(8px)',
-                      border: '1px solid rgba(56, 189, 248, 0.35)',
-                      color: '#E2E8F0',
-                      fontSize: '12px',
-                      boxShadow: '0 4px 16px rgba(2, 6, 23, 0.32)',
-                    },
-                  },
-                  [
-                    h(
-                      'button',
-                      {
-                        type: 'button',
-                        style: {
-                          background: 'transparent',
-                          border: 'none',
-                          color: '#38BDF8',
-                          cursor: 'pointer',
-                          padding: '2px 4px',
-                          fontSize: '12px',
-                          fontWeight: 500,
-                        },
-                        onClick: () => setDrillDownGroup(null),
-                      },
-                      i18n.t('canvas.drillDownRoot')
-                    ),
-                    ...chain.flatMap((item, idx) => {
-                      const isLast = idx === chain.length - 1;
-                      return [
-                        h('span', { style: { color: '#64748B' } }, '/'),
-                        isLast
-                          ? h('span', { style: { fontWeight: 600, color: '#F8FAFC', padding: '0 2px' } }, item.label)
-                          : h(
-                              'button',
-                              {
-                                type: 'button',
-                                style: {
-                                  background: 'transparent',
-                                  border: 'none',
-                                  color: '#7DD3FC',
-                                  cursor: 'pointer',
-                                  padding: '2px 4px',
-                                  fontSize: '12px',
-                                },
-                                onClick: () => setDrillDownGroup(item.id),
-                              },
-                              item.label
-                            ),
-                      ];
-                    }),
-                    h(
-                      'button',
-                      {
-                        type: 'button',
-                        style: {
-                          marginLeft: '6px',
-                          background: 'rgba(56, 189, 248, 0.16)',
-                          border: '1px solid rgba(56, 189, 248, 0.45)',
-                          borderRadius: '5px',
-                          color: '#E0F2FE',
-                          cursor: 'pointer',
-                          padding: '2px 8px',
-                          fontSize: '11px',
-                          fontWeight: 500,
-                        },
-                        onClick: () => setDrillDownGroup(null),
-                      },
-                      i18n.t('canvas.drillDownExit')
-                    ),
-                  ]
-                );
-              })()
-            : null,
-          engineRef.value && slots.overlay
-            ? h(
-                'div',
-                { style: { position: 'absolute', inset: '0', pointerEvents: 'none' } },
-                slots.overlay({ engine: engineRef.value })
-              )
-            : null,
+          ...renderWorkbenchSlots({
+            slots,
+            engine: engineRef.value,
+            i18n: getI18n(),
+            selection: selectionMirror.value,
+            hoverTarget: hoverTarget.value,
+            hoverScreen: hoverScreen.value,
+            drillDownGroupId: drillDownGroupIdRef.value,
+            setDrillDownGroup,
+            resolveTargetWorld,
+            worldToScreen,
+            screenToWorld,
+          }),
         ]
       );
+    };
   },
 });
 
@@ -941,6 +940,7 @@ export {
   useTopoContext,
   useTopoEngine,
   useTopoHistory,
+  useTopoLenses,
   useTopoSelection,
   useTopoTheme,
   useTopoViewport,

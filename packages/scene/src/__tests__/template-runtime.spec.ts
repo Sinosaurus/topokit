@@ -83,7 +83,7 @@ describe('Declarative Node & Edge Template Runtime (@nova-cbb/topo-scene)', () =
   });
 
   it('evaluates full declarative node template with bindings, style overrides, and LOD degradation', () => {
-    const engine = createTopoEngine({ theme: 'ops-dark' });
+    const engine = createTopoEngine({ theme: 'dark' });
     const theme = engine.theme.getCurrent();
     const node = {
       id: 'n-1',
@@ -152,7 +152,7 @@ describe('Declarative Node & Edge Template Runtime (@nova-cbb/topo-scene)', () =
   });
 
   it('supports configurable 4-level semantic LOD thresholds (L0/L1/L2/L3)', () => {
-    const engine = createTopoEngine({ theme: 'ops-dark' });
+    const engine = createTopoEngine({ theme: 'dark' });
     const theme = engine.theme.getCurrent();
     const node = {
       id: 'n-lod',
@@ -183,7 +183,7 @@ describe('Declarative Node & Edge Template Runtime (@nova-cbb/topo-scene)', () =
   });
 
   it('keeps special nodes in full LOD detail when attrs.fixedLod or ignoreLod is enabled', () => {
-    const engine = createTopoEngine({ theme: 'ops-dark' });
+    const engine = createTopoEngine({ theme: 'dark' });
     const theme = engine.theme.getCurrent();
     const fixedNode = {
       id: 'special-1',
@@ -229,7 +229,7 @@ describe('Declarative Node & Edge Template Runtime (@nova-cbb/topo-scene)', () =
     expect(resolveBadgeRadius(2)).toBe(4);
     expect(resolveBadgeRadius(99)).toBe(32);
 
-    const engine = createTopoEngine({ theme: 'ops-dark' });
+    const engine = createTopoEngine({ theme: 'dark' });
     const theme = engine.theme.getCurrent();
     const badgeTemplate: NodeTemplateDefinition = {
       type: 'badge-card',

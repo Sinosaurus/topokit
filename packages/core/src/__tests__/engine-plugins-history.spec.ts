@@ -81,7 +81,7 @@ function makeMinimalDoc(): TopoDocument {
       },
     },
     styles: { classes: [], classAssignments: {}, overrides: {}, encodings: [] },
-    theme: { themeId: 'ops-dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
+    theme: { themeId: 'dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
   };
 }
 

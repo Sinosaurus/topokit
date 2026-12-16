@@ -1,5 +1,5 @@
 import { inject, type ShallowRef } from 'vue';
-import type { ThemeDefinition, TopoEngineInstance } from '@nova-cbb/topo-core';
+import type { ThemeDefinition, TopoEngineInstance, ViewKey, VisualLensSpec } from '@nova-cbb/topo-core';
 import { TOPO_CTX_KEY, type TopoProvidedContext } from './types';
 
 export function useTopoContext(): TopoProvidedContext {
@@ -34,7 +34,23 @@ export function useTopoViewport() {
   const ctx = useTopoContext();
   return {
     zoom: ctx.zoom,
+    camera: ctx.camera,
+    worldToScreen: ctx.worldToScreen,
+    screenToWorld: ctx.screenToWorld,
     fitView: ctx.fitView,
+  };
+}
+
+export function useTopoLenses() {
+  const ctx = useTopoContext();
+  return {
+    activeLensIds: ctx.activeLensIds,
+    set: (spec: VisualLensSpec) => ctx.engine.value?.lenses.set(spec),
+    remove: (id: string) => ctx.engine.value?.lenses.remove(id) ?? false,
+    setEnabled: (id: string, enabled: boolean) => ctx.engine.value?.lenses.setEnabled(id, enabled) ?? false,
+    clear: () => ctx.engine.value?.lenses.clear(),
+    saveToView: (viewKey?: ViewKey) => ctx.engine.value?.lenses.saveToView(viewKey),
+    restoreFromView: (viewKey?: ViewKey) => ctx.engine.value?.lenses.restoreFromView(viewKey),
   };
 }
 

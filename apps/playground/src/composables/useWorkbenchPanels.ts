@@ -17,7 +17,7 @@ export interface WorkbenchPanelsOptions {
   topoViewRef: Ref<TopoViewExposed | null>;
   selectedIds: ShallowRef<readonly ElementId[]>;
   selectedNodeIds: ComputedRef<ElementId[]>;
-  themeId: Ref<'ops-dark' | 'light'>;
+  themeId: Ref<'dark' | 'light'>;
   locale: Ref<BuiltinLocaleId>;
   revisionTick: Ref<number>;
   viewportTick: Ref<number>;
@@ -167,7 +167,7 @@ export function useWorkbenchPanels(opts: WorkbenchPanelsOptions) {
       { id: 'app.fitView', label: '画布自适应居中 (Fit View)', source: 'workbench' },
       {
         id: 'app.toggleTheme',
-        label: themeId.value === 'ops-dark' ? '切换为浅色主题 (Light)' : '切换为深色运维主题 (Ops Dark)',
+        label: themeId.value === 'dark' ? '切换为浅色主题 (Light)' : '切换为深色运维主题 (Dark)',
         source: 'workbench',
       },
     ];
@@ -186,7 +186,7 @@ export function useWorkbenchPanels(opts: WorkbenchPanelsOptions) {
     if (id === 'app.toggleDiffCompare') return toggleDiffCompare();
     if (id === 'app.fitView') return topoViewRef.value?.fitView?.();
     if (id === 'app.toggleTheme') {
-      themeId.value = themeId.value === 'ops-dark' ? 'light' : 'ops-dark';
+      themeId.value = themeId.value === 'dark' ? 'light' : 'dark';
       return;
     }
     if (!eng) return;

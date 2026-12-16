@@ -1,6 +1,10 @@
 import {
+  applyBindingTransform,
+  interpolateTemplateString,
+  type AttrValue,
   type BadgeSize,
   type Binding,
+  type BindingMapperFn,
   type BoxSpec,
   type EdgeRecord,
   type EdgeTemplateDefinition,
@@ -12,6 +16,7 @@ import {
   type NodeTemplateDefinition,
   type Rect,
   type ResolvedElementStyle,
+  type ResolvedLensBadge,
   type ResolvedTheme,
   type TokenName,
 } from '@nova-cbb/topo-core';
@@ -349,23 +354,43 @@ function readRecordPath(record: { id: string; type: string; label?: string; attr
   return walkDotPath(record.attrs, path);
 }
 
-function resolveThemeTokenColor(theme: ResolvedTheme, token: TokenName, fallback = '#64748B'): string {
+export type BindingMapperLookup = (name: string) => BindingMapperFn | undefined;
+
+export function resolveThemeTokenColor(theme: ResolvedTheme, token: TokenName, fallback = '#64748B'): string {
   const rgba = theme.colors.get(token);
   if (rgba) return rgbaTupleToCss(rgba, fallback);
-  if (token === 'color.node.track') {
+  if (token === 'color.node.track' || token === 'color.bar.track') {
+    const alt = theme.colors.get('color.node.track');
+    if (alt) return rgbaTupleToCss(alt, fallback);
     return theme.colorScheme === 'light' ? 'rgba(15,23,42,0.12)' : 'rgba(148,163,184,0.22)';
   }
+  if (token === 'color.bar.normal') return resolveThemeTokenColor(theme, 'color.level.normal', '#34D399');
+  if (token === 'color.bar.warning') return resolveThemeTokenColor(theme, 'color.level.warning', '#FBBF24');
+  if (token === 'color.bar.critical') return resolveThemeTokenColor(theme, 'color.level.critical', '#F87171');
   if (token === 'color.node.icon') {
     return rgbaTupleToCss(theme.colors.get('color.node.border'), '#38BDF8');
   }
   return fallback;
 }
 
+function resolveBindingFallback<T>(
+  fb: T | { token: TokenName } | undefined,
+  theme: ResolvedTheme,
+  defaultFallback: T
+): T {
+  if (fb === undefined) return defaultFallback;
+  if (typeof fb === 'object' && fb !== null && 'token' in fb) {
+    return resolveThemeTokenColor(theme, fb.token, String(defaultFallback ?? '#64748B')) as unknown as T;
+  }
+  return fb as T;
+}
+
 export function resolveBindingValue<T>(
   binding: Binding<T> | undefined,
   record: { id: string; type: string; label?: string; attrs: Record<string, unknown> },
   theme: ResolvedTheme,
-  fallback: T
+  fallback: T,
+  bindingMappers?: BindingMapperLookup
 ): T {
   if (binding === undefined || binding === null) return fallback;
   if (typeof binding !== 'object') return binding;
@@ -378,24 +403,31 @@ export function resolveBindingValue<T>(
     return resolveThemeTokenColor(theme, tokenName, String(fallback ?? '#64748B')) as unknown as T;
   }
 
+  if ('template' in binding) {
+    const text = interpolateTemplateString(binding.template, record).trim();
+    return (text !== '' ? text : (binding.fallback ?? fallback)) as unknown as T;
+  }
+
   if ('bind' in binding) {
-    const raw = readRecordPath(record, binding.bind);
-    if (raw !== undefined && raw !== null && raw !== '') {
-      return raw as T;
+    let cur = readRecordPath(record, binding.bind) as AttrValue | undefined;
+    if (binding.transform) {
+      cur = applyBindingTransform(cur, binding.transform, record);
     }
-    if (binding.fallback !== undefined) {
-      if (typeof binding.fallback === 'object' && binding.fallback !== null && 'token' in binding.fallback) {
-        return resolveThemeTokenColor(theme, binding.fallback.token, String(fallback ?? '#64748B')) as unknown as T;
-      }
-      return binding.fallback as T;
+    const mapperName = binding.fn ?? binding.map;
+    if (mapperName && bindingMappers) {
+      const fn = bindingMappers(mapperName);
+      if (fn) cur = fn(cur, binding.args, record);
     }
-    return fallback;
+    if (cur !== undefined && cur !== null && cur !== '') {
+      return cur as unknown as T;
+    }
+    return resolveBindingFallback(binding.fallback, theme, fallback);
   }
 
   return fallback;
 }
 
-function passesLodRule(lod: LodRule | undefined, screenHeightPx: number, zoom: number): boolean {
+export function passesLodRule(lod: LodRule | undefined, screenHeightPx: number, zoom: number): boolean {
   if (!lod) return true;
   if (lod.minZoom !== undefined && zoom < lod.minZoom) return false;
   if (lod.maxZoom !== undefined && zoom > lod.maxZoom) return false;
@@ -449,8 +481,12 @@ export function evaluateNodeTemplate(params: {
   lodThresholds?: Partial<LodThresholdConfig>;
   /** 免疫 LOD 降级（强制保持 full 完整细节渲染） */
   ignoreLod?: boolean;
+  /** 同构纯函数绑定映射查找表（可选） */
+  bindingMappers?: BindingMapperLookup;
+  /** 呈现镜头（VisualLens）附加角标（可选） */
+  extraBadges?: readonly ResolvedLensBadge[];
 }): EvaluatedNodeVisual {
-  const { node, center, theme } = params;
+  const { node, center, theme, bindingMappers } = params;
   const rawAttrs = node.attrs as Record<string, unknown> | undefined;
   const isLodImmune = Boolean(
     params.ignoreLod || rawAttrs?.fixedLod === true || rawAttrs?.fixedSize === true
@@ -507,11 +543,11 @@ export function evaluateNodeTemplate(params: {
     // 若模板中声明了 essential 徽章且当前有值，在 dot 档位以高亮色保留关键状态
     for (const p of tpl.primitives) {
       if (p.kind === 'badge' && p.lod?.essential) {
-        const badgeText = String(resolveBindingValue(p.text, record, theme, ''));
-        const badgeImg = String(resolveBindingValue(p.image, record, theme, '')).trim();
+        const badgeText = String(resolveBindingValue(p.text, record, theme, '', bindingMappers));
+        const badgeImg = String(resolveBindingValue(p.image, record, theme, '', bindingMappers)).trim();
         const numVal = Number(badgeText);
         if (badgeImg !== '' || (badgeText !== '' && (!Number.isFinite(numVal) || numVal > 0))) {
-          dotFill = String(resolveBindingValue(p.fill, record, theme, '#EF4444'));
+          dotFill = String(resolveBindingValue(p.fill, record, theme, '#EF4444', bindingMappers));
           break;
         }
       }
@@ -569,16 +605,16 @@ export function evaluateNodeTemplate(params: {
       const rawFill =
         primOverride('fill') ??
         (isPrimary && styleProps.fill !== undefined ? styleProps.fill : undefined) ??
-        resolveBindingValue(spec.fill, record, theme, '');
+        resolveBindingValue(spec.fill, record, theme, '', bindingMappers);
       const rawStroke =
         primOverride('stroke') ??
         (isPrimary && styleProps.stroke !== undefined ? styleProps.stroke : undefined) ??
-        resolveBindingValue(spec.stroke, record, theme, '');
+        resolveBindingValue(spec.stroke, record, theme, '', bindingMappers);
       const rawStrokeW =
         primOverride('strokeWidth') ??
         (isPrimary && styleProps.strokeWidth !== undefined ? styleProps.strokeWidth : undefined) ??
-        resolveBindingValue(spec.strokeWidth, record, theme, 1.5);
-      const rawRadius = primOverride('radius') ?? resolveBindingValue(spec.radius, record, theme, 0);
+        resolveBindingValue(spec.strokeWidth, record, theme, 1.5, bindingMappers);
+      const rawRadius = primOverride('radius') ?? resolveBindingValue(spec.radius, record, theme, 0, bindingMappers);
 
       const fillStr = rawFill ? String(rawFill) : null;
       const strokeStr = rawStroke ? String(rawStroke) : null;
@@ -607,11 +643,11 @@ export function evaluateNodeTemplate(params: {
         };
       }
       if (!bypassLod && !passesLodRule(spec.lod, Math.min(rect.width, rect.height) * zoom, zoom)) continue;
-      const iconName = String(primOverride('icon') ?? resolveBindingValue(spec.icon, record, theme, 'generic-box'));
+      const iconName = String(primOverride('icon') ?? resolveBindingValue(spec.icon, record, theme, 'generic-box', bindingMappers));
       const tint = String(
         primOverride('tint') ??
           styleProps.iconTint ??
-          resolveBindingValue(spec.tint, record, theme, resolveThemeTokenColor(theme, 'color.node.icon', '#38BDF8'))
+          resolveBindingValue(spec.tint, record, theme, resolveThemeTokenColor(theme, 'color.node.icon', '#38BDF8'), bindingMappers)
       );
       primitives.push({
         kind: 'icon',
@@ -623,17 +659,43 @@ export function evaluateNodeTemplate(params: {
       });
     } else if (spec.kind === 'text') {
       const rect = resolveTemplateBox(spec.box, originX, originY, width, height);
-      const font = fonts[spec.font.token] ?? DEFAULT_FONT_SPECS['font.node.title']!;
+      const baseFont = fonts[spec.font.token] ?? DEFAULT_FONT_SPECS['font.node.title']!;
+      const rawFontSize = Number(
+        primOverride('fontSize') ?? (spec.id === 'title' ? styleProps.fontSize : undefined)
+      );
+      const rawFontWeight = Number(
+        primOverride('fontWeight') ?? (spec.id === 'title' ? styleProps.fontWeight : undefined)
+      );
+      const font: FontSpec =
+        (Number.isFinite(rawFontSize) && rawFontSize > 0) ||
+        (Number.isFinite(rawFontWeight) && rawFontWeight > 0)
+          ? {
+              ...baseFont,
+              size:
+                Number.isFinite(rawFontSize) && rawFontSize > 0
+                  ? Math.max(8, Math.min(36, rawFontSize))
+                  : baseFont.size,
+              weight:
+                Number.isFinite(rawFontWeight) && rawFontWeight > 0
+                  ? Math.max(100, Math.min(900, rawFontWeight))
+                  : baseFont.weight,
+            }
+          : baseFont;
       const bypassLod = lodMode === 'compact' && (spec.id === 'title' || !primaryTextHandled);
       if (!bypassLod && !passesLodRule(spec.lod, font.size * zoom, zoom)) continue;
-      const text = String(primOverride('text') ?? resolveBindingValue(spec.text, record, theme, '') ?? '');
+      const text = String(primOverride('text') ?? resolveBindingValue(spec.text, record, theme, '', bindingMappers) ?? '');
       if (!text) continue;
       primaryTextHandled = true;
       const color = String(
         primOverride('color') ??
           (spec.id === 'title' && styleProps.textColor !== undefined ? styleProps.textColor : undefined) ??
-          resolveBindingValue(spec.color, record, theme, resolveThemeTokenColor(theme, 'color.text.primary', '#F1F5F9'))
+          resolveBindingValue(spec.color, record, theme, resolveThemeTokenColor(theme, 'color.text.primary', '#F1F5F9'), bindingMappers)
       );
+      const rawAlign = String(
+        primOverride('align') ?? (spec.id === 'title' ? styleProps.textAlign : undefined) ?? spec.align ?? 'left'
+      );
+      const align: 'left' | 'center' | 'right' =
+        rawAlign === 'center' || rawAlign === 'right' ? rawAlign : 'left';
       primitives.push({
         kind: 'text',
         id: spec.id,
@@ -644,28 +706,45 @@ export function evaluateNodeTemplate(params: {
         colorRgba: parseCssColorToRgbaFloat(color),
         maxLines: spec.maxLines ?? 1,
         overflow: spec.overflow ?? 'ellipsis',
-        align: spec.align ?? 'left',
+        align,
       });
     } else if (spec.kind === 'bar') {
       const rect = resolveTemplateBox(spec.box, originX, originY, width, height);
       if (!passesLodRule(spec.lod, rect.height * zoom, zoom)) continue;
-      const rawVal = Number(primOverride('value') ?? resolveBindingValue(spec.value, record, theme, 0));
+      const rawVal = Number(primOverride('value') ?? resolveBindingValue(spec.value, record, theme, 0, bindingMappers));
       if (!Number.isFinite(rawVal)) continue;
       const maxVal = spec.max ?? 100;
       const ratio = maxVal > 0 ? Math.max(0, Math.min(1, rawVal / maxVal)) : 0;
       let fillStr = String(
         primOverride('fill') ??
-          resolveBindingValue(spec.fill, record, theme, resolveThemeTokenColor(theme, 'color.level.normal', '#34D399'))
+          resolveBindingValue(spec.fill, record, theme, resolveThemeTokenColor(theme, 'color.bar.normal', '#34D399'), bindingMappers)
       );
-      // 比例阈值自动语义着色（>80% 告警红，>60% 警告琥珀）
-      if (primOverride('fill') === undefined && ratio > 0.8) {
-        fillStr = resolveThemeTokenColor(theme, 'color.level.critical', '#F87171');
-      } else if (primOverride('fill') === undefined && ratio > 0.6) {
-        fillStr = resolveThemeTokenColor(theme, 'color.level.warning', '#FBBF24');
+      const warnRatio = spec.thresholds?.warning ?? 0.6;
+      const critRatio = spec.thresholds?.critical ?? 0.8;
+      if (primOverride('fill') === undefined && ratio > critRatio) {
+        fillStr = String(
+          resolveBindingValue(
+            spec.thresholds?.criticalFill,
+            record,
+            theme,
+            resolveThemeTokenColor(theme, 'color.bar.critical', '#F87171'),
+            bindingMappers
+          )
+        );
+      } else if (primOverride('fill') === undefined && ratio > warnRatio) {
+        fillStr = String(
+          resolveBindingValue(
+            spec.thresholds?.warningFill,
+            record,
+            theme,
+            resolveThemeTokenColor(theme, 'color.bar.warning', '#FBBF24'),
+            bindingMappers
+          )
+        );
       }
       const trackStr = String(
         primOverride('track') ??
-          resolveBindingValue(spec.track, record, theme, resolveThemeTokenColor(theme, 'color.node.track', 'rgba(148,163,184,0.22)'))
+          resolveBindingValue(spec.track, record, theme, resolveThemeTokenColor(theme, 'color.bar.track', 'rgba(148,163,184,0.22)'), bindingMappers)
       );
       primitives.push({
         kind: 'bar',
@@ -680,24 +759,24 @@ export function evaluateNodeTemplate(params: {
         trackRgba: parseCssColorToRgbaFloat(trackStr),
       });
     } else if (spec.kind === 'badge') {
-      const rawSize = primOverride('size') ?? resolveBindingValue(spec.size, record, theme, 'md');
+      const rawSize = primOverride('size') ?? resolveBindingValue(spec.size, record, theme, 'md', bindingMappers);
       const badgeRadius = resolveBadgeRadius(rawSize);
       const bypassLod = (lodMode === 'shape+icon' || lodMode === 'compact') && Boolean(spec.lod?.essential);
       if (!bypassLod && !passesLodRule(spec.lod, badgeRadius * 2 * zoom, zoom)) continue;
-      const visibleVal = spec.visible !== undefined ? resolveBindingValue(spec.visible, record, theme, true) : true;
+      const visibleVal = spec.visible !== undefined ? resolveBindingValue(spec.visible, record, theme, true, bindingMappers) : true;
       if (!visibleVal) continue;
-      const textVal = primOverride('text') ?? resolveBindingValue(spec.text, record, theme, '');
+      const textVal = primOverride('text') ?? resolveBindingValue(spec.text, record, theme, '', bindingMappers);
       const textStr = textVal === undefined || textVal === null ? '' : String(textVal);
-      const imageVal = primOverride('image') ?? resolveBindingValue(spec.image, record, theme, '');
+      const imageVal = primOverride('image') ?? resolveBindingValue(spec.image, record, theme, '', bindingMappers);
       const imageStr = typeof imageVal === 'string' ? imageVal.trim() : '';
       if (imageStr === '' && (textStr === '' || textStr === '0')) continue;
 
       const fillStr = String(
         primOverride('fill') ??
-          resolveBindingValue(spec.fill, record, theme, resolveThemeTokenColor(theme, 'color.level.critical', '#EF4444'))
+          resolveBindingValue(spec.fill, record, theme, resolveThemeTokenColor(theme, 'color.level.critical', '#EF4444'), bindingMappers)
       );
       const textColorStr = String(
-        primOverride('textColor') ?? resolveBindingValue(spec.textColor, record, theme, '#FFFFFF')
+        primOverride('textColor') ?? resolveBindingValue(spec.textColor, record, theme, '#FFFFFF', bindingMappers)
       );
       const pad = 8;
       const ox = spec.offset?.x ?? 0;
@@ -720,6 +799,26 @@ export function evaluateNodeTemplate(params: {
     }
   }
 
+  if (params.extraBadges && params.extraBadges.length > 0 && lodMode !== 'shape') {
+    const pad = 8;
+    for (const lb of params.extraBadges) {
+      const r = resolveBadgeRadius(lb.size);
+      const cx = lb.anchor.endsWith('right') ? originX + width - pad : originX + pad;
+      const cy = lb.anchor.startsWith('bottom') ? originY + height - pad : originY + pad;
+      primitives.push({
+        kind: 'badge',
+        id: lb.id,
+        cx,
+        cy,
+        radius: r,
+        text: lb.text ?? '',
+        fill: lb.fill,
+        fillRgba: parseCssColorToRgbaFloat(lb.fill),
+        textColor: lb.textColor,
+      });
+    }
+  }
+
   return {
     width,
     height,
@@ -729,151 +828,4 @@ export function evaluateNodeTemplate(params: {
   };
 }
 
-function parseDashArray(raw: string | undefined): number[] {
-  if (!raw) return [];
-  return raw
-    .split(/[\s,]+/)
-    .map(s => Number.parseFloat(s))
-    .filter(n => Number.isFinite(n) && n > 0);
-}
-
-/**
- * 声明式连线模板求值器（零 DOM）
- */
-export function evaluateEdgeTemplate(params: {
-  edge?: Pick<EdgeRecord, 'id' | 'type' | 'label' | 'directed' | 'attrs'>;
-  template?: EdgeTemplateDefinition;
-  style?: ResolvedElementStyle;
-  theme: ResolvedTheme;
-  metrics?: Readonly<Record<string, number>>;
-}): EvaluatedEdgeVisual {
-  const { edge, template, theme } = params;
-  const styleProps = params.style?.props ?? {};
-  const metrics = params.metrics ?? DEFAULT_METRIC_VALUES;
-  const record = edge
-    ? { id: edge.id, type: edge.type, label: edge.label, attrs: edge.attrs as Record<string, unknown> }
-    : { id: '', type: '', label: '', attrs: {} };
-
-  const defaultColor = resolveThemeTokenColor(theme, 'color.edge.default', '#64748B');
-  const color = String(
-    styleProps.edgeColor ??
-      resolveBindingValue(template?.line.color, record, theme, defaultColor)
-  );
-  const width = Number(
-    styleProps.edgeWidth ??
-      resolveBindingValue(template?.line.width, record, theme, resolveMetricSize({ metric: 'edge.width.default' }, 1.2, metrics))
-  );
-  const dashRaw =
-    styleProps.edgeDash !== undefined
-      ? String(styleProps.edgeDash)
-      : template?.line.dash !== undefined
-        ? String(resolveBindingValue(template.line.dash, record, theme, ''))
-        : '';
-
-  const arrowSource = (styleProps.arrowSource as EvaluatedEdgeVisual['arrowSource'] | undefined) ?? template?.arrow?.source ?? 'none';
-  const arrowTarget =
-    (styleProps.arrowTarget as EvaluatedEdgeVisual['arrowTarget'] | undefined) ??
-    (edge?.directed ? (template?.arrow?.target ?? 'triangle') : 'none');
-  const arrowSize = resolveMetricSize(template?.arrow?.size, 6, metrics);
-  const labelText = template?.label
-    ? String(resolveBindingValue(template.label.text, record, theme, edge?.label ?? ''))
-    : (edge?.label ?? '');
-
-  return {
-    width: Number.isFinite(width) && width > 0 ? width : 1.2,
-    color,
-    colorRgba: parseCssColorToRgbaFloat(color),
-    dash: parseDashArray(dashRaw),
-    arrowSource,
-    arrowTarget,
-    arrowSize,
-    labelText,
-  };
-}
-
-/**
- * 轻量级节点角标命中热区求值器（仅遍历模板中的 badge 图元，与 evaluateNodeTemplate 保持完全一致的坐标与尺寸计算）
- */
-export function resolveNodeBadgeHitBoxes(params: {
-  node: Pick<NodeRecord, 'id' | 'type' | 'label' | 'attrs'>;
-  bounds: Rect;
-  template?: NodeTemplateDefinition;
-  style?: ResolvedElementStyle;
-  theme: ResolvedTheme;
-  zoom: number;
-  lodThresholds?: Partial<LodThresholdConfig>;
-  ignoreLod?: boolean;
-}): Array<{ id: string; bounds: Rect }> {
-  const tpl = params.template ?? FALLBACK_NODE_TEMPLATE;
-  const hasBadges = tpl.primitives.some(p => p.kind === 'badge');
-  if (!hasBadges) return [];
-
-  const rawAttrs = params.node.attrs as Record<string, unknown> | undefined;
-  const isLodImmune = Boolean(
-    params.ignoreLod || rawAttrs?.fixedLod === true || rawAttrs?.fixedSize === true
-  );
-  const zoom = isLodImmune ? Math.max(1, params.zoom) : params.zoom;
-  const { bounds, theme } = params;
-  const styleProps = params.style?.props ?? {};
-  const screenSize = Math.max(bounds.width, bounds.height) * zoom;
-
-  let lodMode: EvaluatedNodeVisual['lodMode'] = 'full';
-  if (!isLodImmune) {
-    if (params.lodThresholds !== undefined) {
-      const semLod = resolveSemanticLodLevel(zoom, params.lodThresholds);
-      lodMode = semLod === 0 ? 'dot' : semLod === 1 ? 'shape+icon' : semLod === 2 ? 'compact' : 'full';
-    } else if (tpl.lodFallback && tpl.lodFallback.length > 0) {
-      const sorted = [...tpl.lodFallback].sort((a, b) => a.maxScreenSize - b.maxScreenSize);
-      for (const rule of sorted) {
-        if (screenSize <= rule.maxScreenSize) {
-          lodMode = rule.render;
-          break;
-        }
-      }
-    }
-  }
-  if (lodMode === 'dot' || lodMode === 'shape') return [];
-
-  const record = {
-    id: params.node.id,
-    type: params.node.type,
-    label: params.node.label,
-    attrs: params.node.attrs as Record<string, unknown>,
-  };
-
-  const out: Array<{ id: string; bounds: Rect }> = [];
-  for (const spec of tpl.primitives) {
-    if (spec.kind !== 'badge') continue;
-    if ((lodMode === 'shape+icon' || lodMode === 'compact') && !spec.lod?.essential) continue;
-
-    const primOverride = (prop: string): unknown => styleProps[`primitive.${spec.id}.${prop}`];
-    const rawSize = primOverride('size') ?? resolveBindingValue(spec.size, record, theme, 'md');
-    const badgeRadius = resolveBadgeRadius(rawSize);
-    const bypassLod = (lodMode === 'shape+icon' || lodMode === 'compact') && Boolean(spec.lod?.essential);
-    if (!bypassLod && !passesLodRule(spec.lod, badgeRadius * 2 * zoom, zoom)) continue;
-
-    const visibleVal = spec.visible !== undefined ? resolveBindingValue(spec.visible, record, theme, true) : true;
-    if (!visibleVal) continue;
-    const textVal = primOverride('text') ?? resolveBindingValue(spec.text, record, theme, '');
-    const textStr = textVal === undefined || textVal === null ? '' : String(textVal);
-    const imageVal = primOverride('image') ?? resolveBindingValue(spec.image, record, theme, '');
-    const imageStr = typeof imageVal === 'string' ? imageVal.trim() : '';
-    if (imageStr === '' && (textStr === '' || textStr === '0')) continue;
-
-    const pad = 8;
-    const ox = spec.offset?.x ?? 0;
-    const oy = spec.offset?.y ?? 0;
-    const cx = (spec.anchor.endsWith('right') ? bounds.x + bounds.width - pad : bounds.x + pad) + ox;
-    const cy = (spec.anchor.startsWith('bottom') ? bounds.y + bounds.height - pad : bounds.y + pad) + oy;
-    out.push({
-      id: spec.id,
-      bounds: {
-        x: cx - badgeRadius,
-        y: cy - badgeRadius,
-        width: badgeRadius * 2,
-        height: badgeRadius * 2,
-      },
-    });
-  }
-  return out;
-}
+export { evaluateEdgeTemplate, resolveNodeBadgeHitBoxes } from './template-edge-and-badges';

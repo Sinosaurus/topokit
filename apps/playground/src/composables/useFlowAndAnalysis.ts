@@ -1,11 +1,13 @@
 import { computed, ref, shallowRef, type ComputedRef, type Ref, type ShallowRef } from 'vue';
-import type {
-  BuiltinLocaleId,
-  ElementId,
-  HitTarget,
-  TopoDocument,
-  TopoEngineInstance,
-  TopologyDiffResult,
+import {
+  createHighlightLens,
+  type BuiltinLocaleId,
+  type ElementId,
+  type HitTarget,
+  type TopoDocument,
+  type TopoEngineInstance,
+  type TopologyDiffResult,
+  type VisualLensSpec,
 } from '@nova-cbb/topo-core';
 import {
   computeNHopNeighborhood,
@@ -111,6 +113,55 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
       highlighted: hi.size > 0 ? hi : undefined,
       dimmed: dim.size > 0 ? dim : undefined,
     };
+  });
+
+  /**
+   * 呈现范式 v2.0：将图例过滤与路径追踪/邻域分析解耦为独立的纯 JSON VisualLensSpec 栈，
+   * 由引擎按 priority 正交合成，不再依赖宿主页面手动拼接 highlightedIds / dimmedIds。
+   */
+  const activeLenses = computed<VisualLensSpec[]>(() => {
+    void revisionTick.value;
+    const eng = engineInstance.value;
+    if (!eng) return [];
+    const doc = eng.getDocument();
+    const specs: VisualLensSpec[] = [];
+
+    if (disabledLegendKeys.value.size > 0) {
+      const evalRes = evaluateTopologyFilter(doc, {
+        disabledLegendKeys: disabledLegendKeys.value,
+        unmatchedBehavior: 'dim',
+      });
+      const dimNodeList = Array.from(evalRes.dimmedNodes);
+      const dimEdgeList = Array.from(evalRes.dimmedEdges);
+      if (dimNodeList.length > 0 || dimEdgeList.length > 0) {
+        specs.push({
+          id: 'playground:legend-filter',
+          name: 'Legend Filter Lens',
+          priority: 10,
+          nodeRules:
+            dimNodeList.length > 0
+              ? [{ when: { op: 'in', path: 'id', values: dimNodeList }, state: 'dim' }]
+              : [],
+          edgeRules:
+            dimEdgeList.length > 0
+              ? [{ when: { op: 'in', path: 'id', values: dimEdgeList }, state: 'dim' }]
+              : [],
+        });
+      }
+    }
+
+    const hi = analysisHighlight.value;
+    if (hi.size > 0) {
+      specs.push(
+        createHighlightLens('playground:pathfinder', hi, {
+          name: 'Pathfinder Analysis Lens',
+          priority: 50,
+          unmatchedPolicy: 'dim',
+        })
+      );
+    }
+
+    return specs;
   });
 
   const searchResults = computed<SearchHit[]>(() => {
@@ -428,6 +479,7 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
     legendItems,
     toggleLegendKey,
     mergedVisualSets,
+    activeLenses,
     searchResults,
     handleSelectSearchHit,
     handleRunNHop,

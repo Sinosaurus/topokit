@@ -15,7 +15,7 @@ const INTERACTION_SETTLE_MS = 120;
 export class Canvas2DFallbackRenderer {
   private ctx: CanvasRenderingContext2D;
   private ds: BenchDataset | null = null;
-  private theme: ThemeName = 'ops-dark';
+  private theme: ThemeName = 'dark';
 
   /** key = `${theme}|${zq}|${lod}|${txIdx}|${tyIdx}` -> HTMLCanvasElement (LRU 按插入序) */
   private tileCache = new Map<string, HTMLCanvasElement>();

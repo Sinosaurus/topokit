@@ -93,7 +93,7 @@ function defaultMeta(): DocumentMeta {
 
 function defaultTheme(): ThemeReference {
   return {
-    themeId: 'ops-dark',
+    themeId: 'dark',
     densityId: 'comfortable',
     overridePolicy: 'auto-contrast',
   };

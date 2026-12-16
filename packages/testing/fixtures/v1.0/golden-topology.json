@@ -128,7 +128,7 @@
     }
   },
   "theme": {
-    "themeId": "ops-dark",
+    "themeId": "dark",
     "densityId": "comfortable",
     "overridePolicy": "auto-contrast"
   }

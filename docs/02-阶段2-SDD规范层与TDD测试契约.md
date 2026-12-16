@@ -155,6 +155,8 @@ export interface NodeRecord {
    */
   groupId: ElementId | null;
   ports?: PortRecord[];
+  /** 显式图层层级（数值越大越靠前，用于置顶/置底/上移/下移） */
+  zIndex?: number;
 }
 
 export interface PortRecord {
@@ -178,6 +180,8 @@ export interface EdgeRecord {
   directed: boolean;
   label?: string;
   attrs: Attrs;
+  /** 显式图层层级（数值越大越靠前，用于置顶/置底/上移/下移） */
+  zIndex?: number;
 }
 
 /** 节点/边增量补丁（id 不可变） */
@@ -317,6 +321,8 @@ export interface GroupRecord {
   aggregateEdges: 'merge-by-type' | 'merge-all' | 'none';
   /** 成员为空时：保留占位 / 自动移除 */
   emptyPolicy: 'keep' | 'auto-remove';
+  /** 显式图层层级（同父级分组间数值越大越靠前，用于置顶/置底/上移/下移） */
+  zIndex?: number;
 }
 
 export interface ExpandPolicy {
@@ -414,6 +420,8 @@ export interface ViewSettings {
   gridSize: number;
   /** 平行边最大展开数，超过后显示为带计数的束 */
   maxParallelEdges: number;
+  /** 视图级持久化的纯 JSON 呈现镜头快照（可选） */
+  savedLenses?: VisualLensSpec[];
 }
 ```
 
@@ -429,6 +437,12 @@ export interface EdgeRouteOverride {
    * manual-bends：手动拐点（BendPoint.smooth 控制平滑曲线或尖角折线）
    */
   mode: 'auto-curve' | 'straight' | 'orthogonal' | 'manual-curve' | 'manual-bends';
+  /** 连线起止锚点模式：'edge'（默认，从节点边缘出发，箭头清晰可见）或 'center'（从节点中心出发） */
+  anchorMode?: 'edge' | 'center';
+  /** 源端自定义锚点（相对节点中心的归一化坐标，[-0.5, 0.5] 表示边缘） */
+  sourceAnchor?: Point;
+  /** 目标端自定义锚点（相对节点中心的归一化坐标，[-0.5, 0.5] 表示边缘） */
+  targetAnchor?: Point;
   /** 手动曲率：控制点相对弦长的法向偏移比例，正值偏向源→目标方向左侧 */
   curvature?: number;
   /** 90° 正交模式下中段通道相对默认中点的偏移量（世界单位） */
@@ -488,7 +502,10 @@ export type SemanticPaintToken =
   | `color.categorical.${number}` | `color.sequential.${number}`
   | 'color.state.hover' | 'color.state.selected' | 'color.state.highlight' | 'opacity.state.dimmed'
   | 'color.accent' | 'color.snapline' | 'color.selection.box.fill' | 'color.selection.box.stroke'
-  | 'color.minimap.viewport' | 'color.presence.cursor';
+  | 'color.minimap.viewport' | 'color.presence.cursor'
+  | 'color.zone.dropTarget.stroke' | 'color.zone.dropTarget.fill'
+  | 'color.group.dropTarget.stroke' | 'color.group.dropTarget.fill'
+  | 'color.bar.track' | 'color.bar.normal' | 'color.bar.warning' | 'color.bar.critical';
 
 export type ColorString = string;
 
@@ -632,10 +649,21 @@ export interface MetricRef { metric: MetricToken }
 /** 盒模型：数值为 wu；'50%' 为相对节点尺寸；负的 w/h 表示距右/下边的内缩量 */
 export interface BoxSpec { x: number | string; y: number | string; w: number | string; h: number | string }
 
+export type BindingTransform =
+  | { op: 'dict-map'; mapping: { [key: string]: AttrPrimitive }; default?: AttrPrimitive }
+  | { op: 'range-map'; breaks: number[]; values: AttrPrimitive[] }
+  | { op: 'number-format'; unit?: 'percent' | 'bps' | 'bytes' | 'ms' | 'count'; decimals?: number; suffix?: string }
+  | { op: 'template'; template: string };
+
+/**
+ * 属性数据绑定：
+ * - 求值流水线顺序（bind 分支）：读取 `bind` 路径值 → 执行纯 JSON `transform` → 执行同构注册函数 `fn`（`map` 为向后兼容别名，推荐统一使用 `fn`）→ 空值回退 `fallback`。
+ */
 export type Binding<T> =
   | T
   | { token: TokenName }
-  | { bind: AttrPath; map?: string; fn?: string; fallback?: T | { token: TokenName } };
+  | { bind: AttrPath; transform?: BindingTransform; /** @deprecated 请使用 fn */ map?: string; fn?: string; args?: AttrValue[]; fallback?: T | { token: TokenName } }
+  | { template: string; fallback?: string };
 
 export interface LodRule {
   /** 图元屏幕高度（CSS px）低于该值时隐藏 */
@@ -646,13 +674,60 @@ export interface LodRule {
   essential?: boolean;
 }
 
+export type BadgeSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number;
+
+export interface BarThresholdSpec {
+  warning: number;
+  critical: number;
+  warningFill?: Binding<string>;
+  criticalFill?: Binding<string>;
+}
+
 export type PrimitiveSpec =
   | { kind: 'rect'; id: string; box: BoxSpec; radius?: Binding<number>; fill?: Binding<string>; stroke?: Binding<string>; strokeWidth?: Binding<number>; lod?: LodRule }
   | { kind: 'icon'; id: string; box: BoxSpec; icon: Binding<string>; tint?: Binding<string>; lod?: LodRule }
   | { kind: 'text'; id: string; box: BoxSpec; text: Binding<string>; font: { token: FontToken }; color: Binding<string>; maxLines?: 1 | 2; overflow?: 'ellipsis' | 'clip'; align?: 'left' | 'center' | 'right'; lod?: LodRule }
-  | { kind: 'badge'; id: string; anchor: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'; visible?: Binding<boolean>; text?: Binding<string>; fill: Binding<string>; lod?: LodRule }
-  | { kind: 'bar'; id: string; box: BoxSpec; value: Binding<number>; max?: number; fill: Binding<string>; track?: Binding<string>; lod?: LodRule }
+  | { kind: 'badge'; id: string; anchor: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'; visible?: Binding<boolean>; text?: Binding<string>; image?: Binding<string>; size?: Binding<BadgeSize>; fill: Binding<string>; textColor?: Binding<string>; offset?: Point; lod?: LodRule }
+  | { kind: 'bar'; id: string; box: BoxSpec; value: Binding<number>; max?: number; fill: Binding<string>; track?: Binding<string>; thresholds?: BarThresholdSpec; lod?: LodRule }
   | { kind: 'custom'; id: string; primitive: string; cost?: number; box: BoxSpec; props: { [key: string]: Binding<AttrValue> }; lod?: LodRule };
+
+export interface LensBadgeAttachment {
+  id: string;
+  anchor: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+  text?: string;
+  fill: StyleValue;
+  textColor?: StyleValue;
+  size?: BadgeSize;
+}
+
+export interface VisualLensNodeRule {
+  id?: string;
+  when: FilterExpr;
+  state?: 'highlight' | 'dim' | 'normal';
+  style?: StyleProps;
+  badges?: LensBadgeAttachment[];
+}
+
+export interface VisualLensEdgeRule {
+  id?: string;
+  when: FilterExpr;
+  state?: 'highlight' | 'dim' | 'normal';
+  style?: StyleProps;
+  flowAnimation?: { enabled: boolean; speed?: number; color?: StyleValue };
+}
+
+/** 纯 JSON 呈现镜头定义：默认作为运行时瞬态合成层，可按需序列化至 ViewSettings.savedLenses */
+export interface VisualLensSpec {
+  id: string;
+  name?: string;
+  enabled?: boolean;
+  /** 优先级（数值越大越后应用） */
+  priority: number;
+  /** 未命中任何 highlight 规则元素的默认处理策略 */
+  unmatchedPolicy?: 'keep' | 'dim';
+  nodeRules?: VisualLensNodeRule[];
+  edgeRules?: VisualLensEdgeRule[];
+}
 
 export interface NodeTemplateDefinition {
   type: string;
@@ -993,9 +1068,12 @@ export interface CommandMap {
   'zone.setFrame': { payload: { zoneKey: string; frame: Rect; locked?: boolean }; result: void };
   'layout.run': { payload: { view?: ViewKey; mode: 'full' | 'incremental'; scope?: AiScope }; result: Promise<LayoutResultSummary> };
   'ai.applyPlan': { payload: { plan: AiLayoutPlan; preview: boolean }; result: Promise<AiPlanValidation> };
+  'element.setZOrder': { payload: { ids: ElementId[]; action: ZOrderAction }; result: void };
   'filter.set': { payload: FilterState | null; result: void };
   'theme.set': { payload: Partial<ThemeReference>; result: void };
 }
+
+export type ZOrderAction = 'front' | 'back' | 'forward' | 'backward';
 
 export interface LayoutResultSummary {
   jobId: string;
@@ -1148,7 +1226,7 @@ export interface LayoutResult {
 ### 1.16 事件与错误
 
 ```typescript
-export type HitTargetKind = 'node' | 'edge' | 'edge-bend' | 'edge-endpoint' | 'edge-label' | 'group' | 'group-header' | 'group-toggle' | 'zone' | 'zone-title' | 'canvas' | 'overlay-handle';
+export type HitTargetKind = 'node' | 'edge' | 'edge-bend' | 'edge-endpoint' | 'edge-label' | 'group' | 'group-header' | 'group-toggle' | 'zone' | 'zone-title' | 'canvas' | 'overlay-handle' | 'resize-handle';
 
 export interface HitTarget {
   kind: HitTargetKind;
@@ -1215,6 +1293,7 @@ export interface TopoEventMap {
   'layout:failed': { jobId: string; error: TopoError };
   'backend:change': { kind: 'webgpu' | 'webgl2' | 'canvas2d'; reason: string };
   'theme:change': { themeId: string; version: number };
+  'lens:change': { activeIds: string[] };
   'collab:status': { status: CollabStatus };
   'presence:change': { clients: ClientId[] };
   'integrity': IntegrityIssue;
@@ -1393,7 +1472,7 @@ stateDiagram-v2
 
 - **T-THEME-01（多源样式逐属性合并 + 状态叠加）**
   - **Given** 节点 `N1` 匹配编码规则 `status=down -> stroke: color.level.critical`，所属分组 `G1` 挂载样式类 `{ inherit: true, fill: color.categorical.2 }`，`N1` 自身有手工覆盖 `{ strokeWidth: 4 }`，且当前处于 `Selected` 状态。
-  - **When** 解析 `N1` 的最终渲染样式并切换主题 `light -> ops-dark`。
+  - **When** 解析 `N1` 的最终渲染样式并切换主题 `light -> dark`。
   - **Then** `fill` 取自 `G1` 继承的新主题 `color.categorical.2`，`stroke` 取自编码规则的新主题 `color.level.critical`，`strokeWidth` 保持 `4`，且外围保留 `Selected` 光晕；布局函数未被调用。
 - **T-THEME-02（字面量对比度自动校正）**
   - **Given** `theme.overridePolicy = 'auto-contrast'`，节点 `N1` 手工覆盖 `fill: { literal: '#111111' }`（无 `adaptive`）。
@@ -1615,7 +1694,7 @@ stateDiagram-v2
    - `S1_COLD_LOAD`：载入 `bench-10k-itnet`，记录首屏耗时与字形图集构建耗时。
    - `S2_PAN_ZOOM`：全览 (`zoom=0.15`) -> 中景 (`0.6`) -> 局部 (`1.5`) -> 急速平移 10 秒，采集每帧主线程耗时、长任务 (> 50 ms) 次数与帧时间 p50/p95/p99。
    - `S3_DRAG_BATCH`：框选 50 个节点（跨 2 个分区）连续拖拽 3 秒，校验动态层帧耗时与输入延迟。
-   - `S4_THEME_FLIP`：连续 20 次 `light <-> ops-dark` 切换，采样逐帧截图校验无空白帧与耗时。
+   - `S4_THEME_FLIP`：连续 20 次 `light <-> dark` 切换，采样逐帧截图校验无空白帧与耗时。
    - `S5_SOAK_5MIN`：混合操作（缩放、展开分组、撤销重做、增量补丁）持续 5 分钟，检测 JS Heap 与 GPU 资源句柄是否单调泄漏。
 4. **CI 门禁**：结果输出为 `bench-report.json`，与基线分支对比，任意 SLA 超标或 `p95` 帧时间退化 `> 10%` 时阻断发版。
 

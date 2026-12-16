@@ -89,7 +89,7 @@ function makeBaseDoc(attrsPolicy: 'collab' | 'external' = 'collab'): TopoDocumen
       },
     },
     styles: { classes: [], encodings: [], classAssignments: {}, overrides: {} },
-    theme: { themeId: 'ops-dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
+    theme: { themeId: 'dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
   };
 }
 

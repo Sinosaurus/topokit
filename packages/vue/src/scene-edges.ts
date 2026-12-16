@@ -1,16 +1,17 @@
 import {
   resolveElementStyle,
   StateBit,
+  type ComposedLensState,
   type ElementId,
   type I18nProvider,
   type HitTarget,
+  type StyleScalar,
   type TopoDocument,
   type TopoEngineInstance,
 } from '@nova-cbb/topo-core';
 import {
   evaluateEdgeTemplate,
   parseCssColorToRgbaFloat,
-  sampleEdgePointAtT,
   type EvaluatedEdgeVisual,
   type RgbaFloat,
   type SemanticLodLevel,
@@ -18,13 +19,13 @@ import {
 import { EXTERNAL_STUB_PREFIX, withAlpha } from './geometry-helpers';
 import {
   drawArrowHead,
-  drawCenteredFlowDashes,
   drawRoundedPolyline,
   type resolveFlowPalette,
   trimEdgePath,
 } from './canvas-primitives';
+import { computeGrowProgress, renderEdgeAnimationEffect, resolveEdgeAnimation } from './animation-helpers';
 import type { PickSnapshotResult } from './scene-builder';
-import type { DrawSceneOptions, FlowAnimationState } from './types';
+import type { DrawSceneOptions, EdgeAnimationConfig, FlowAnimationState } from './types';
 import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from './webgl2-renderer';
 
 export interface SceneEdgesRenderArgs {
@@ -39,6 +40,7 @@ export interface SceneEdgesRenderArgs {
   engine: TopoEngineInstance;
   doc: TopoDocument;
   theme: ReturnType<TopoEngineInstance['theme']['getCurrent']>;
+  lensState?: ComposedLensState;
   semLod: SemanticLodLevel;
   snapshot: PickSnapshotResult;
   selectedSet: ReadonlySet<ElementId>;
@@ -49,6 +51,7 @@ export interface SceneEdgesRenderArgs {
   i18n: I18nProvider;
   bgCss: string;
   flowAnim: FlowAnimationState | null;
+  edgeAnimations?: Readonly<Record<ElementId, EdgeAnimationConfig>> | null;
   flowPalette: ReturnType<typeof resolveFlowPalette>;
   flowColor: string;
   flowActiveEdges: ReadonlySet<ElementId>;
@@ -81,6 +84,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
     i18n,
     bgCss,
     flowAnim,
+    edgeAnimations,
     flowPalette,
     flowColor,
     flowActiveEdges,
@@ -116,7 +120,16 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
         if (eMaxX < viewMinX || eMinX > viewMaxX || eMaxY < viewMinY || eMinY > viewMaxY) continue;
         const rawEdge = engine.state.getEdge(e.id);
         const isPersistentFlow = Boolean(rawEdge?.attrs?.flowHighlight === true);
-        const isFlowActive = flowActiveEdges.has(e.id) || isPersistentFlow;
+        const lensFlow = args.lensState?.edgeFlows.get(e.id) ?? null;
+        const baseFlowActive = flowActiveEdges.has(e.id) || isPersistentFlow;
+        const resolvedEdgeAnim = resolveEdgeAnimation({
+          propConfig: edgeAnimations?.[e.id],
+          attrRaw: rawEdge?.attrs?.animation,
+          lensFlow,
+          flowAnim,
+          isFlowActive: baseFlowActive,
+        });
+        const isFlowActive = baseFlowActive || Boolean(resolvedEdgeAnim?.enabled);
         const isFlowDone = !isFlowActive && flowCompletedEdges.has(e.id);
         const isSel = selectedSet.has(e.id);
         const isHi = (hiSet?.has(e.id) ?? false) || isFlowActive || isFlowDone;
@@ -128,7 +141,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
             ? engine.liveMetrics.resolveEdgeAttrs(rawEdge)
             : (rawEdge.attrs as Record<string, unknown>)
           : undefined;
-        const edgeStyle = rawEdge
+        const baseEdgeStyle = rawEdge
           ? resolveElementStyle({
               elementId: rawEdge.id,
               kind: 'edge',
@@ -139,14 +152,24 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
               stateBits: isSel ? StateBit.Selected : 0,
               theme,
               overridePolicy: doc.theme.overridePolicy,
+              filterFns: name => engine.plugins.getFilterFn(name),
             })
           : undefined;
+        const lensEdgeProps = args.lensState?.edgeStyles.get(e.id);
+        const edgeStyle =
+          baseEdgeStyle && lensEdgeProps
+            ? {
+                props: { ...baseEdgeStyle.props, ...(lensEdgeProps as Record<string, StyleScalar>) },
+                modifiers: baseEdgeStyle.modifiers,
+              }
+            : baseEdgeStyle;
 
         const edgeEval: EvaluatedEdgeVisual = evaluateEdgeTemplate({
           edge: (rawEdge && hasLiveMetrics ? { ...rawEdge, attrs: effectiveEdgeAttrs } : rawEdge) as never,
           template: rawEdge ? engine.plugins.getEdgeTemplate(rawEdge.type) : undefined,
           style: edgeStyle,
           theme,
+          bindingMappers: name => engine.plugins.getBindingMapper(name),
         });
 
         const isEdgeHover =
@@ -170,11 +193,14 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
         );
         const isHubFocus = isEndFocused && maxEndDeg >= 4;
         const isHubDeclutter = !isSel && !isHi && !isEdgeHover && !isEndFocused && maxEndDeg >= 6;
-        const strokeColor = isHi
-          ? flowPalette.highlightColor
-          : isSel || isEdgeHover || isHubFocus
-            ? accentCss
-            : edgeEval.color;
+        const lensFlowColor = args.lensState?.edgeFlows.get(e.id)?.color;
+        const strokeColor = lensEdgeProps?.edgeColor
+          ? String(lensEdgeProps.edgeColor)
+          : isHi
+            ? (lensFlowColor ?? flowPalette.highlightColor)
+            : isSel || isEdgeHover || isHubFocus
+              ? accentCss
+              : edgeEval.color;
         const widthScale = Number.isFinite(edgeWidthScale) ? Math.max(0.35, Math.min(3.0, edgeWidthScale)) : 1;
         const scaledEvalWidth = Math.max(0.4, edgeEval.width * widthScale);
         const hubAlphaFactor = isHubDeclutter ? (maxEndDeg >= 12 ? 0.36 : 0.56) : 1;
@@ -194,9 +220,12 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
         const effectiveDash = edgeEval.dash.length > 0 ? edgeEval.dash : isExternalDrillEdge ? [6, 4] : [];
         const dashPeriod = effectiveDash.length >= 2 ? effectiveDash[0]! + effectiveDash[1]! : 0;
         const isFlowStyled = (isFlowActive || isFlowDone) && !isDim;
-        const arrowColor = isFlowActive
-          ? (isPersistentFlow && !flowAnim ? flowPalette.persistentColor : flowColor)
-          : strokeColor;
+        const edgeFlowColor = resolvedEdgeAnim?.color
+          ? resolvedEdgeAnim.color
+          : isPersistentFlow && !flowAnim
+            ? flowPalette.persistentColor
+            : flowColor;
+        const arrowColor = isFlowActive ? edgeFlowColor : strokeColor;
         const scaledArrowBase = Math.max(4, edgeEval.arrowSize * Math.pow(widthScale, 0.5));
         const baseArrowSz = isFlowActive
           ? Math.max(scaledArrowBase + 4, 11)
@@ -286,7 +315,6 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
 
         // 特殊加粗流转连线：仅由 Canvas2D 单通道绘制，并对共线/二次贝塞尔做显式折线采样，避免浏览器 quadraticCurveTo + setLineDash 偏心错位
         if (isFlowStyled) {
-          const edgeFlowColor = isPersistentFlow && !flowAnim ? flowPalette.persistentColor : flowColor;
           const drawPath = () => {
             if (e.curveKind === 1 && drawPts.length >= 6) {
               const x0 = drawPts[0]!, y0 = drawPts[1]!;
@@ -319,41 +347,53 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
           ctx.save();
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
-          // 1) 柔和外发光底轨
-          ctx.strokeStyle = edgeFlowColor;
-          ctx.globalAlpha = isFlowActive ? 0.28 : 0.16;
-          ctx.lineWidth = isFlowActive ? 8.4 : 5.6;
-          drawPath();
-          ctx.stroke();
-          // 2) 加粗核心主线
-          ctx.globalAlpha = isFlowActive ? 0.96 : 0.78;
-          ctx.lineWidth = isFlowActive ? 4.4 : 3.2;
-          drawPath();
-          ctx.stroke();
-          // 3) 居中动画流动光带 + 脉冲光点（改用基于中心线采样的填充胶囊，绕开浏览器 setLineDash 描边偏心）
-          if (isFlowActive && (flowAnim?.animated ?? true)) {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.globalAlpha = 0.92;
-            drawCenteredFlowDashes(ctx, drawPts, e.curveKind, 10, 14, flowPhase * 52, 1.05);
-
-            const packetPt = sampleEdgePointAtT(e.curveKind, drawPts, (flowPhase * 0.72) % 1);
-            if (packetPt) {
-              ctx.fillStyle = edgeFlowColor;
-              ctx.globalAlpha = 0.45;
-              ctx.beginPath();
-              ctx.arc(packetPt.x, packetPt.y, 7, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = '#FFFFFF';
-              ctx.globalAlpha = 1;
-              ctx.beginPath();
-              ctx.arc(packetPt.x, packetPt.y, 3.4, 0, Math.PI * 2);
-              ctx.fill();
-            }
+          const isGrowMode = Boolean(isFlowActive && resolvedEdgeAnim?.enabled && resolvedEdgeAnim.effect === 'grow');
+          if (isGrowMode) {
+            // grow 模式：底层绘制淡色引导虚线轨，由特效层逐步推进高亮主线流向目标节点
+            ctx.strokeStyle = edgeFlowColor;
+            ctx.globalAlpha = 0.2;
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([5, 5]);
+            drawPath();
+            ctx.stroke();
+            ctx.setLineDash([]);
+          } else {
+            // 1) 柔和外发光底轨
+            ctx.strokeStyle = edgeFlowColor;
+            ctx.globalAlpha = isFlowActive ? 0.28 : 0.16;
+            ctx.lineWidth = isFlowActive ? 8.4 : 5.6;
+            drawPath();
+            ctx.stroke();
+            // 2) 加粗核心主线
+            ctx.globalAlpha = isFlowActive ? 0.96 : 0.78;
+            ctx.lineWidth = isFlowActive ? 4.4 : 3.2;
+            drawPath();
+            ctx.stroke();
+          }
+          // 3) 动画特效层（dash-dot / dash / dot / comet / pulse / grow + 正向/反向/双向对流 + 多粒子）
+          if (resolvedEdgeAnim?.enabled) {
+            renderEdgeAnimationEffect(
+              ctx,
+              drawPts,
+              e.curveKind,
+              resolvedEdgeAnim,
+              edgeFlowColor,
+              flowPhase,
+              drawPath
+            );
           }
           ctx.restore();
         }
 
+        const growArrowAlpha =
+          isFlowActive && resolvedEdgeAnim?.enabled && resolvedEdgeAnim.effect === 'grow'
+            ? computeGrowProgress(flowPhase, resolvedEdgeAnim.speed) >= 0.96
+              ? 1
+              : 0.35
+            : 1;
         if (showArrows && meta && edgeEval.arrowTarget !== 'none' && !isDim) {
+          ctx.save();
+          if (growArrowAlpha < 1) ctx.globalAlpha = growArrowAlpha;
           drawArrowHead(
             ctx,
             meta.arrowFrom.x,
@@ -364,8 +404,11 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
             arrowSz,
             edgeEval.arrowTarget
           );
+          ctx.restore();
         }
         if (showArrows && meta && edgeEval.arrowSource !== 'none' && !isDim) {
+          ctx.save();
+          if (growArrowAlpha < 1) ctx.globalAlpha = growArrowAlpha;
           drawArrowHead(
             ctx,
             meta.sourceArrowFrom.x,
@@ -376,6 +419,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
             arrowSz,
             edgeEval.arrowSource
           );
+          ctx.restore();
         }
 
         const labelText = edgeEval.labelText || (e.id.startsWith('agg:') ? i18n.t('canvas.aggregateEdge') : '');

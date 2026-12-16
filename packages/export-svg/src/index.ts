@@ -1,14 +1,20 @@
-import {
-  projectVisibleGraph,
-  resolveElementStyle,
-  type ResolvedTheme,
-  type TopoDocument,
+import type {
+  DomainPackDefinition,
+  EdgeTemplateDefinition,
+  NodeTemplateDefinition,
+  PluginIconDefinition,
+  PluginZoneResolverFn,
+  ResolvedTheme,
+  TopoDocument,
+  TopoEngineInstance,
+  VisualLensSpec,
+  FilterPredicateLookup,
 } from '@nova-cbb/topo-core';
 import {
-  buildOrthogonalSvgPath,
-  resolveBendWorldPoint,
-  routeOrthogonalEdge,
-  routeParallelEdges,
+  buildSceneFrameIR,
+  resolveThemeTokenColor,
+  type BindingMapperLookup,
+  type ResolvedPrimitive,
 } from '@nova-cbb/topo-scene';
 
 /**
@@ -24,26 +30,111 @@ export function escapeXml(raw: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function rgbaToCss(rgba?: readonly [number, number, number, number], fallback = '#64748B'): string {
-  if (!rgba) return fallback;
-  if (rgba[3] >= 255) {
-    const h = (n: number) => n.toString(16).padStart(2, '0').toUpperCase();
-    return `#${h(rgba[0])}${h(rgba[1])}${h(rgba[2])}`;
-  }
-  return `rgba(${rgba[0]},${rgba[1]},${rgba[2]},${(rgba[3] / 255).toFixed(3)})`;
-}
-
 export interface SvgExportOptions {
   padding?: number;
   collapsedGroups?: ReadonlySet<string>;
   watermark?: string;
+  /** 可选传入引擎实例，自动继承已注册模板、图标、解析器与激活镜头栈 */
+  engine?: Pick<TopoEngineInstance, 'plugins' | 'lenses'>;
+  /** 无引擎环境（Worker / Node 服务端）可直接传入零 DOM DomainPack 列表 */
+  domainPacks?: readonly DomainPackDefinition[];
+  /** 显式覆盖呈现镜头栈 */
+  lenses?: readonly VisualLensSpec[];
+  nodeTemplates?:
+    | ReadonlyMap<string, NodeTemplateDefinition>
+    | ((type: string) => NodeTemplateDefinition | undefined);
+  edgeTemplates?:
+    | ReadonlyMap<string, EdgeTemplateDefinition>
+    | ((type: string) => EdgeTemplateDefinition | undefined);
+  icons?:
+    | ReadonlyMap<string, PluginIconDefinition>
+    | ((name: string) => PluginIconDefinition | undefined);
+  zoneResolvers?: (name: string) => PluginZoneResolverFn | undefined;
+  filterFns?: FilterPredicateLookup;
+  bindingMappers?: BindingMapperLookup;
+}
+
+function lookupIcon(
+  opts: SvgExportOptions | undefined,
+  packIcons: ReadonlyMap<string, PluginIconDefinition>,
+  name: string
+): PluginIconDefinition | undefined {
+  const key = name.toLowerCase();
+  if (opts?.icons) {
+    const hit = typeof opts.icons === 'function' ? opts.icons(name) : opts.icons.get(key) ?? opts.icons.get(name);
+    if (hit) return hit;
+  }
+  if (opts?.engine) {
+    const hit = opts.engine.plugins.getIcon(name);
+    if (hit) return hit;
+  }
+  return packIcons.get(key);
+}
+
+function renderPrimitiveToSvg(
+  prim: ResolvedPrimitive,
+  opts: SvgExportOptions | undefined,
+  packIcons: ReadonlyMap<string, PluginIconDefinition>
+): string {
+  switch (prim.kind) {
+    case 'dot':
+      return `<circle data-prim-id="${escapeXml(prim.id)}" cx="${prim.cx.toFixed(1)}" cy="${prim.cy.toFixed(1)}" r="${prim.radius.toFixed(1)}" fill="${escapeXml(prim.fill)}"/>`;
+    case 'rect': {
+      const fillAttr = prim.fill ? ` fill="${escapeXml(prim.fill)}"` : ' fill="none"';
+      const strokeAttr =
+        prim.stroke && prim.strokeWidth > 0
+          ? ` stroke="${escapeXml(prim.stroke)}" stroke-width="${prim.strokeWidth.toFixed(2)}"`
+          : '';
+      const rxAttr = prim.radius > 0 ? ` rx="${prim.radius.toFixed(1)}"` : '';
+      return `<rect data-prim-id="${escapeXml(prim.id)}" x="${prim.rect.x.toFixed(1)}" y="${prim.rect.y.toFixed(1)}" width="${prim.rect.width.toFixed(1)}" height="${prim.rect.height.toFixed(1)}"${rxAttr}${fillAttr}${strokeAttr}/>`;
+    }
+    case 'icon': {
+      const iconDef = lookupIcon(opts, packIcons, prim.icon);
+      if (iconDef?.svgPath) {
+        const vb = iconDef.viewBox ?? 24;
+        const scale = Math.min(prim.rect.width, prim.rect.height) / Math.max(1, vb);
+        return `<g data-prim-id="${escapeXml(prim.id)}" transform="translate(${prim.rect.x.toFixed(1)},${prim.rect.y.toFixed(1)}) scale(${scale.toFixed(4)})"><path d="${escapeXml(iconDef.svgPath)}" fill="none" stroke="${escapeXml(prim.tint)}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+      }
+      const r = Math.min(prim.rect.width, prim.rect.height) * 0.35;
+      const cx = prim.rect.x + prim.rect.width * 0.5;
+      const cy = prim.rect.y + prim.rect.height * 0.5;
+      return `<circle data-prim-id="${escapeXml(prim.id)}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="${escapeXml(prim.tint)}" stroke-width="1.6"/>`;
+    }
+    case 'text': {
+      const anchor = prim.align === 'center' ? 'middle' : prim.align === 'right' ? 'end' : 'start';
+      const tx =
+        prim.align === 'center'
+          ? prim.rect.x + prim.rect.width * 0.5
+          : prim.align === 'right'
+            ? prim.rect.x + prim.rect.width
+            : prim.rect.x;
+      const ty = prim.rect.y + prim.font.size * 0.85;
+      return `<text data-prim-id="${escapeXml(prim.id)}" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="${escapeXml(prim.color)}" font-size="${prim.font.size}" font-weight="${prim.font.weight}" text-anchor="${anchor}" dominant-baseline="central">${escapeXml(prim.text)}</text>`;
+    }
+    case 'bar': {
+      const r = (prim.rect.height * 0.5).toFixed(1);
+      const fillW = Math.max(prim.ratio > 0 ? 3 : 0, prim.rect.width * prim.ratio);
+      const trackSvg = `<rect x="${prim.rect.x.toFixed(1)}" y="${prim.rect.y.toFixed(1)}" width="${prim.rect.width.toFixed(1)}" height="${prim.rect.height.toFixed(1)}" rx="${r}" fill="${escapeXml(prim.track)}"/>`;
+      const valSvg =
+        fillW > 0
+          ? `<rect x="${prim.rect.x.toFixed(1)}" y="${prim.rect.y.toFixed(1)}" width="${fillW.toFixed(1)}" height="${prim.rect.height.toFixed(1)}" rx="${r}" fill="${escapeXml(prim.fill)}"/>`
+          : '';
+      return `<g data-prim-id="${escapeXml(prim.id)}">${trackSvg}${valSvg}</g>`;
+    }
+    case 'badge': {
+      const circle = `<circle cx="${prim.cx.toFixed(1)}" cy="${prim.cy.toFixed(1)}" r="${prim.radius.toFixed(1)}" fill="${escapeXml(prim.fill)}"/>`;
+      const label = prim.text
+        ? `<text x="${prim.cx.toFixed(1)}" y="${prim.cy.toFixed(1)}" fill="${escapeXml(prim.textColor)}" font-size="${Math.max(8, Math.round(prim.radius * 1.1))}" font-weight="700" text-anchor="middle" dominant-baseline="central">${escapeXml(prim.text)}</text>`
+        : '';
+      return `<g data-prim-id="${escapeXml(prim.id)}">${circle}${label}</g>`;
+    }
+  }
 }
 
 /**
- * 阶段 4 §2.2.2：安全可编辑矢量 SVG 导出器（零 DOM 依赖，支持 IO Worker 与 Node 服务端执行）
- * - <defs> 符号与箭头 <marker> 唯一定义，<use> 复用；
- * - 按 Z 序输出 layer-zones / layer-groups / layer-edges / layer-nodes 语义图层；
- * - 二次贝塞尔与手工拐点精确映射，全部动态文本经 escapeXml 转义。
+ * 阶段 4 §2.2.2 & 呈现范式 v2.0：基于统一零 DOM SceneFrameIR 的安全可编辑矢量 SVG 导出器
+ * - 完整消费自定义 NodeTemplate / EdgeTemplate / EncodingRule / ZoneProjection / VisualLens；
+ * - 支持 IO Worker 与 Node 服务端无头执行；全部动态字符串经 escapeXml 严格转义。
  */
 export function exportDocumentToSvg(
   doc: TopoDocument,
@@ -51,177 +142,108 @@ export function exportDocumentToSvg(
   opts?: SvgExportOptions
 ): string {
   const pad = opts?.padding ?? 48;
-  const collapsed = opts?.collapsedGroups ?? new Set<string>();
-  const view = doc.views[doc.activeView];
-  const positions = view?.positions ?? {};
-  const overrides = view?.edgeRoutes ?? {};
-  const vis = projectVisibleGraph(doc, collapsed);
+  const eng = opts?.engine;
 
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-
-  for (const n of doc.graph.nodes) {
-    if (!vis.visibleNodes.has(n.id)) continue;
-    const p = positions[n.id] ?? [0, 0];
-    minX = Math.min(minX, p[0] - 90);
-    minY = Math.min(minY, p[1] - 40);
-    maxX = Math.max(maxX, p[0] + 90);
-    maxY = Math.max(maxY, p[1] + 40);
-  }
-  if (!Number.isFinite(minX)) {
-    minX = 0; minY = 0; maxX = 800; maxY = 600;
+  // 无引擎环境直接读取 DomainPackDefinition.icons 声明式矢量图标，零副作用
+  const packIcons = new Map<string, PluginIconDefinition>();
+  if (opts?.domainPacks) {
+    for (const pack of opts.domainPacks) {
+      for (const ic of pack.icons ?? []) {
+        packIcons.set(ic.name.toLowerCase(), ic);
+      }
+    }
   }
 
-  const vbX = Math.floor(minX - pad);
-  const vbY = Math.floor(minY - pad);
-  const vbW = Math.max(200, Math.ceil(maxX - minX + pad * 2));
-  const vbH = Math.max(150, Math.ceil(maxY - minY + pad * 2));
+  const frame = buildSceneFrameIR(doc, theme, {
+    zoom: 1,
+    ignoreLod: true,
+    collapsedGroups: opts?.collapsedGroups,
+    domainPacks: opts?.domainPacks,
+    lenses: opts?.lenses,
+    precomposedLens: !opts?.lenses && eng ? eng.lenses.compose() : undefined,
+    nodeTemplates: opts?.nodeTemplates ?? (eng ? t => eng.plugins.getNodeTemplate(t) : undefined),
+    edgeTemplates: opts?.edgeTemplates ?? (eng ? t => eng.plugins.getEdgeTemplate(t) : undefined),
+    icons: opts?.icons ?? (eng ? n => eng.plugins.getIcon(n) : undefined),
+    zoneResolvers: opts?.zoneResolvers ?? (eng ? n => eng.plugins.getZoneResolver(n) : undefined),
+    filterFns: opts?.filterFns ?? (eng ? n => eng.plugins.getFilterFn(n) : undefined),
+    bindingMappers: opts?.bindingMappers ?? (eng ? n => eng.plugins.getBindingMapper(n) : undefined),
+  });
 
-  const bgCss = rgbaToCss(theme.colors.get('color.canvas.bg'), '#0B101B');
-  const surfaceCss = rgbaToCss(theme.colors.get('color.node.surface'), '#172134');
-  const borderCss = rgbaToCss(theme.colors.get('color.node.border'), '#38BDF8');
-  const textPrimary = rgbaToCss(theme.colors.get('color.text.primary'), '#F1F5F9');
-  const edgeColor = rgbaToCss(theme.colors.get('color.edge.default'), '#64748B');
-  const groupBorder = rgbaToCss(theme.colors.get('color.zone.border'), '#475569');
-  const groupBg = rgbaToCss(theme.colors.get('color.zone.bg'), 'rgba(20,30,48,0.6)');
+  const vbX = Math.floor(frame.bounds.x - pad);
+  const vbY = Math.floor(frame.bounds.y - pad);
+  const vbW = Math.max(200, Math.ceil(frame.bounds.width + pad * 2));
+  const vbH = Math.max(150, Math.ceil(frame.bounds.height + pad * 2));
+
+  const defaultEdgeColor = resolveThemeTokenColor(theme, 'color.edge.default', '#64748B');
+  const textPrimary = resolveThemeTokenColor(theme, 'color.text.primary', '#F1F5F9');
 
   const lines: string[] = [];
   lines.push(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="${vbW}" height="${vbH}" font-family="&quot;PingFang SC&quot;, &quot;Microsoft YaHei&quot;, system-ui, sans-serif">`
   );
 
-  // <defs> 复用箭头与节点图标符号
   lines.push('  <defs>');
   lines.push(
-    `    <marker id="topo-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${edgeColor}"/></marker>`
+    `    <marker id="topo-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${escapeXml(defaultEdgeColor)}"/></marker>`
   );
   lines.push(
     '    <symbol id="topo-node-badge" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5"/></symbol>'
   );
   lines.push('  </defs>');
 
-  // 背景
-  lines.push(`  <rect x="${vbX}" y="${vbY}" width="${vbW}" height="${vbH}" fill="${bgCss}"/>`);
+  lines.push(`  <rect x="${vbX}" y="${vbY}" width="${vbW}" height="${vbH}" fill="${escapeXml(frame.canvasBg)}"/>`);
 
   // 图层 1: 分区（Zone）
-  lines.push('  <g id="layer-zones"></g>');
+  lines.push('  <g id="layer-zones">');
+  for (const z of frame.zones) {
+    const f = z.frame;
+    const title = `${z.label} (${z.nodeCount})`;
+    lines.push(
+      `    <g data-zone-key="${escapeXml(z.key)}"><rect x="${f.x.toFixed(1)}" y="${f.y.toFixed(1)}" width="${f.width.toFixed(1)}" height="${f.height.toFixed(1)}" rx="6" fill="${escapeXml(z.fill)}" stroke="${escapeXml(z.stroke)}" stroke-width="${z.strokeWidth.toFixed(2)}"/><text x="${(f.x + 12).toFixed(1)}" y="${(f.y + 18).toFixed(1)}" fill="${escapeXml(z.titleColor)}" font-size="${z.titleFont.size}" font-weight="${z.titleFont.weight}" dominant-baseline="central">${escapeXml(title)}</text></g>`
+    );
+  }
+  lines.push('  </g>');
 
   // 图层 2: 分组片段（Group）
   lines.push('  <g id="layer-groups">');
-  const groupById = new Map(doc.groups.map(g => [g.id, g]));
-  for (const frag of vis.groupFragments) {
-    const grp = groupById.get(frag.groupId);
-    const title = grp?.label ?? frag.groupId;
-    const suffix = frag.total > 1 ? ` (${frag.index}/${frag.total})` : '';
-    const f = frag.frame;
+  for (const grp of frame.groups) {
+    const f = grp.frame;
+    const dashAttr = grp.dashed ? ' stroke-dasharray="6,4"' : '';
     lines.push(
-      `    <g data-group-id="${escapeXml(frag.groupId)}"><rect x="${f.x.toFixed(1)}" y="${f.y.toFixed(1)}" width="${f.width.toFixed(1)}" height="${f.height.toFixed(1)}" rx="10" fill="${groupBg}" stroke="${groupBorder}" stroke-dasharray="6,4"/><text x="${(f.x + 12).toFixed(1)}" y="${(f.y + 16).toFixed(1)}" fill="${textPrimary}" font-size="12" font-weight="600" dominant-baseline="central">${escapeXml(title + suffix)}</text></g>`
+      `    <g data-group-id="${escapeXml(grp.groupId)}"><rect x="${f.x.toFixed(1)}" y="${f.y.toFixed(1)}" width="${f.width.toFixed(1)}" height="${f.height.toFixed(1)}" rx="10" fill="${escapeXml(grp.fill)}" stroke="${escapeXml(grp.stroke)}" stroke-width="${grp.strokeWidth.toFixed(2)}"${dashAttr}/><text x="${(f.x + 12).toFixed(1)}" y="${(f.y + 16).toFixed(1)}" fill="${escapeXml(grp.titleColor)}" font-size="${grp.titleFont.size}" font-weight="${grp.titleFont.weight}" dominant-baseline="central">${escapeXml(grp.title)}</text></g>`
     );
   }
   lines.push('  </g>');
 
-  // 图层 3: 连线（平行曲线 + 手工拐点）
+  // 图层 3: 连线
   lines.push('  <g id="layer-edges">');
-  const parallelRouted = routeParallelEdges(doc.graph.edges, positions, overrides, {
-    parallelGap: 24,
-    maxParallelEdges: view?.settings.maxParallelEdges ?? 8,
-  });
-  const routedById = new Map(parallelRouted.map(r => [r.edgeId, r]));
-
-  for (const e of doc.graph.edges) {
-    if (!vis.visibleNodes.has(e.source) || !vis.visibleNodes.has(e.target)) continue;
-    const s = positions[e.source];
-    const t = positions[e.target];
-    if (!s || !t) continue;
-
-    const ov = overrides[e.id];
-    let dPath: string;
-    if (ov?.mode === 'straight') {
-      dPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} L ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
-    } else if (ov?.mode === 'orthogonal') {
-      const pairSiblings = doc.graph.edges.filter(
-        ed =>
-          (ed.source === e.source && ed.target === e.target) ||
-          (ed.source === e.target && ed.target === e.source)
-      );
-      const slotIndex = Math.max(0, pairSiblings.findIndex(ed => ed.id === e.id));
-      const ortho = routeOrthogonalEdge(
-        { x: s[0], y: s[1] },
-        { x: t[0], y: t[1] },
-        {
-          slotIndex,
-          slotCount: pairSiblings.length,
-          orthoOffset: ov.orthoOffset ?? 0,
-        }
-      );
-      dPath = buildOrthogonalSvgPath(ortho.points, ov.cornerRadius ?? 6);
-    } else if (ov?.mode === 'manual-bends' && ov.bends && ov.bends.length > 0) {
-      const pts = ov.bends.map(b => resolveBendWorldPoint({ x: s[0], y: s[1] }, { x: t[0], y: t[1] }, b).pt);
-      const isSmooth = ov.bends[0]?.smooth ?? true;
-      if (pts.length === 1 && isSmooth) {
-        const c = pts[0]!;
-        dPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} Q ${c.x.toFixed(1)} ${c.y.toFixed(1)} ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
-      } else {
-        const segs = pts.map(p => `L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-        dPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} ${segs} L ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
-      }
-    } else {
-      const r = routedById.get(e.id);
-      if (r?.selfLoop) {
-        const lp = r.selfLoop;
-        dPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} C ${lp.cp1.x.toFixed(1)} ${lp.cp1.y.toFixed(1)} ${lp.cp2.x.toFixed(1)} ${lp.cp2.y.toFixed(1)} ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
-      } else if (r) {
-        dPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} Q ${r.controlPoint.x.toFixed(1)} ${r.controlPoint.y.toFixed(1)} ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
-      } else {
-        dPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} L ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
-      }
-    }
-
-    const markerAttr = e.directed ? ' marker-end="url(#topo-arrow)"' : '';
+  for (const e of frame.edges) {
+    const markerEnd = e.visual.arrowTarget !== 'none' ? ' marker-end="url(#topo-arrow)"' : '';
+    const markerStart = e.visual.arrowSource !== 'none' ? ' marker-start="url(#topo-arrow)"' : '';
+    const dashAttr =
+      e.visual.dash.length > 0 ? ` stroke-dasharray="${escapeXml(e.visual.dash.join(','))}"` : '';
+    const opAttr = e.opacity < 1 ? ` opacity="${e.opacity.toFixed(2)}"` : '';
+    const labelSvg = e.visual.labelText
+      ? `<text x="${e.labelPoint.x.toFixed(1)}" y="${(e.labelPoint.y - 6).toFixed(1)}" fill="${escapeXml(textPrimary)}" font-size="10.5" text-anchor="middle">${escapeXml(e.visual.labelText)}</text>`
+      : '';
     lines.push(
-      `    <path data-edge-id="${escapeXml(e.id)}" d="${dPath}" fill="none" stroke="${edgeColor}" stroke-width="1.6"${markerAttr}/>`
+      `    <g data-edge-group="${escapeXml(e.id)}"${opAttr}><path data-edge-id="${escapeXml(e.id)}" d="${e.svgPath}" fill="none" stroke="${escapeXml(e.visual.color)}" stroke-width="${e.visual.width.toFixed(2)}"${dashAttr}${markerStart}${markerEnd}/>${labelSvg}</g>`
     );
   }
   lines.push('  </g>');
 
-  // 图层 4: 节点卡片
+  // 图层 4: 节点卡片（声明式图元流）
   lines.push('  <g id="layer-nodes">');
-  for (const n of doc.graph.nodes) {
-    if (!vis.visibleNodes.has(n.id)) continue;
-    const p = positions[n.id] ?? [0, 0];
-    const x = p[0] - 80;
-    const y = p[1] - 32;
-    const resolved = resolveElementStyle({
-      elementId: n.id,
-      kind: 'node',
-      templateDefaults: {
-        fill: { literal: surfaceCss },
-        stroke: { literal: borderCss },
-        strokeWidth: { literal: 1.5 },
-      },
-      styleSheet: doc.styles,
-      attrs: n.attrs,
-      ancestorGroupClasses: [],
-      stateBits: 0,
-      theme,
-      overridePolicy: doc.theme.overridePolicy,
-    });
-    const fill = escapeXml(String(resolved.props.fill ?? surfaceCss));
-    const stroke = escapeXml(String(resolved.props.stroke ?? borderCss));
-    const sw = Number(resolved.props.strokeWidth ?? 1.5);
-    const title = escapeXml(n.label ?? n.id);
-
-    lines.push(
-      `    <g data-node-id="${escapeXml(n.id)}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><rect width="160" height="64" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><use href="#topo-node-badge" x="142" y="6" width="12" height="12" fill="${stroke}"/><text x="14" y="24" fill="${textPrimary}" font-size="12.5" font-weight="600" dominant-baseline="central">${title}</text></g>`
-    );
+  for (const n of frame.nodes) {
+    const opAttr = n.opacity < 1 ? ` opacity="${n.opacity.toFixed(2)}"` : '';
+    const primsSvg = n.primitives.map(p => renderPrimitiveToSvg(p, opts, packIcons)).join('');
+    lines.push(`    <g data-node-id="${escapeXml(n.id)}"${opAttr}>${primsSvg}</g>`);
   }
   lines.push('  </g>');
 
   if (opts?.watermark) {
     lines.push(
-      `  <text x="${vbX + vbW - 16}" y="${vbY + vbH - 14}" text-anchor="end" fill="${textPrimary}" fill-opacity="0.35" font-size="12">${escapeXml(opts.watermark)}</text>`
+      `  <text x="${vbX + vbW - 16}" y="${vbY + vbH - 14}" text-anchor="end" fill="${escapeXml(textPrimary)}" fill-opacity="0.35" font-size="12">${escapeXml(opts.watermark)}</text>`
     );
   }
 

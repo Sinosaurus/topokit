@@ -98,10 +98,10 @@ export async function runHeadlessBrowserGate(
       });
 
       const lightRes = await api.setTheme('light');
-      const darkRes = await api.setTheme('ops-dark');
+      const darkRes = await api.setTheme('dark');
       rows.push({
         name: 'theme-hot-switch',
-        pass: lightRes === 'light' && darkRes === 'ops-dark',
+        pass: lightRes === 'light' && darkRes === 'dark',
         detail: `light=${lightRes}, dark=${darkRes}`,
       });
 
@@ -131,9 +131,9 @@ export async function runHeadlessBrowserGate(
 
     // 2. 双主题视觉回归截图
     if (options.screenshotDir) {
-      const darkShot = `${options.screenshotDir}/topo-ops-dark.png`;
+      const darkShot = `${options.screenshotDir}/topo-dark.png`;
       const lightShot = `${options.screenshotDir}/topo-light.png`;
-      await page.evaluate(() => (globalThis as unknown as { __TOPOKIT_E2E__: any }).__TOPOKIT_E2E__.setTheme('ops-dark'));
+      await page.evaluate(() => (globalThis as unknown as { __TOPOKIT_E2E__: any }).__TOPOKIT_E2E__.setTheme('dark'));
       await page.screenshot({ path: darkShot });
       screenshots.push(darkShot);
 
@@ -141,7 +141,7 @@ export async function runHeadlessBrowserGate(
       await page.screenshot({ path: lightShot });
       screenshots.push(lightShot);
 
-      await page.evaluate(() => (globalThis as unknown as { __TOPOKIT_E2E__: any }).__TOPOKIT_E2E__.setTheme('ops-dark'));
+      await page.evaluate(() => (globalThis as unknown as { __TOPOKIT_E2E__: any }).__TOPOKIT_E2E__.setTheme('dark'));
     }
 
     // 3. 2x 全图分块高清 PNG 导出检查

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, VIEW_KEY_NONE } from '@nova-cbb/topo-core';
+import { createHighlightLens, createTopoEngine, VIEW_KEY_NONE } from '@nova-cbb/topo-core';
 import {
   evaluateNodeTemplate,
   FALLBACK_NODE_TEMPLATE,
@@ -181,5 +181,54 @@ describe('TopoKit 10k-Node SLA 性能压测套件', () => {
     logInfo(
       `[TopoKit SLA TiledPNG] 2048x1024 (${res.bandCount} bands / ${res.tileCount} tiles) = ${(res.png.byteLength / 1024).toFixed(1)} KB in ${exportMs.toFixed(1)}ms`
     );
+  });
+
+  it('10,000 节点 / 20,000 边 + 2,500 元素双呈现镜头（WeakMap Set 预编译 + 帧间缓存）满足平移/缩放 SLA', () => {
+    const doc = generateSyntheticTopology({
+      nodeCount: NODE_COUNT,
+      edgeCount: EDGE_COUNT,
+      zoneCount: 8,
+      seed: 2027,
+    });
+    const engine = createTopoEngine();
+    engine.load(doc);
+
+    const largeHighlightIds: string[] = [];
+    for (let i = 0; i < 2000; i++) largeHighlightIds.push(`n-${i * 4}`);
+    for (let i = 0; i < 500; i++) largeHighlightIds.push(`e-${i * 10}`);
+
+    engine.lenses.set({
+      id: 'sla:filter-lens',
+      priority: 10,
+      nodeRules: [{ when: { op: 'in', path: 'id', values: largeHighlightIds.slice(0, 1200) }, state: 'dim' }],
+    });
+    engine.lenses.set(
+      createHighlightLens('sla:path-lens', largeHighlightIds, {
+        priority: 50,
+        unmatchedPolicy: 'dim',
+        flowAnimation: { enabled: true, speed: 1.2 },
+      })
+    );
+
+    // 首次冷启动合成（含 WeakMap Set 构建与 30,000 元素求值）
+    const tCold0 = nowMs();
+    const first = engine.lenses.compose();
+    const coldMs = nowMs() - tCold0;
+    expect(first.highlightedIds.size).toBe(2500);
+    expect(engine.lenses.hasFlowAnimation()).toBe(true);
+    expect(coldMs).toBeLessThan(250);
+
+    // 模拟连续 120 帧画布平移/缩放读取 compose() + hasFlowAnimation()（命中单槽记忆化缓存）
+    const tPan0 = nowMs();
+    for (let frame = 0; frame < 120; frame++) {
+      engine.viewport.setState({ x: frame * 4, y: frame * 2, zoom: 0.6 + (frame % 10) * 0.05 });
+      const cached = engine.lenses.compose();
+      const hasFlow = engine.lenses.hasFlowAnimation();
+      if (cached !== first || !hasFlow) throw new Error('Unexpected cache miss during pan/zoom');
+    }
+    const pan120Ms = nowMs() - tPan0;
+    expect(pan120Ms).toBeLessThan(15);
+
+    logInfo(`[TopoKit SLA 10k Lens] coldCompose=${coldMs.toFixed(2)}ms | pan120Frames=${pan120Ms.toFixed(2)}ms`);
   });
 });

@@ -48,7 +48,7 @@ const topoViewRef = ref<TopoViewExposed | null>(null);
 const modalsRef = ref<InstanceType<typeof HelpAndBenchModals> | null>(null);
 
 const selectedIds = shallowRef<readonly ElementId[]>([]);
-const themeId = ref<'ops-dark' | 'light'>('ops-dark');
+const themeId = ref<'dark' | 'light'>('dark');
 const zoneDim = ref<string | null>(null);
 const edgeAnchorMode = ref<'edge' | 'center'>('edge');
 const edgeWidthScale = ref<number>(1);
@@ -141,7 +141,7 @@ const {
   getLegendSwatchColor,
   legendItems,
   toggleLegendKey,
-  mergedVisualSets,
+  activeLenses,
   searchResults,
   handleSelectSearchHit,
   handleRunNHop,
@@ -729,8 +729,8 @@ onBeforeUnmount(() => {
             <div class="menu-divider"></div>
             <div class="menu-section">{{ t('menu.uiMode') }}</div>
             <div class="menu-pills">
-              <button type="button" @click="themeId = themeId === 'ops-dark' ? 'light' : 'ops-dark'">
-                {{ themeId === 'ops-dark' ? t('menu.themeDark') : t('menu.themeLight') }}
+              <button type="button" @click="themeId = themeId === 'dark' ? 'light' : 'dark'">
+                {{ themeId === 'dark' ? t('menu.themeDark') : t('menu.themeLight') }}
               </button>
               <button type="button" @click="locale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'">{{ t('menu.langLabel') }}</button>
             </div>
@@ -782,8 +782,7 @@ onBeforeUnmount(() => {
         :readonly="isReadonly"
         :lod-config="lodConfig"
         :auto-group-collapse-on-zoom="autoGroupCollapseOnZoom"
-        :highlighted-ids="mergedVisualSets.highlighted"
-        :dimmed-ids="mergedVisualSets.dimmed"
+        :lenses="activeLenses"
         v-model:selection="selectedIds"
         @ready="onReady"
         @history-change="onHistoryChange"

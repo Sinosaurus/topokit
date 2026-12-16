@@ -13,7 +13,7 @@ pnpm add @nova-cbb/topo-core
 ```ts
 import { createTopoEngine } from '@nova-cbb/topo-core';
 
-const engine = createTopoEngine({ theme: 'ops-dark' });
+const engine = createTopoEngine({ theme: 'dark' });
 ```
 
 ## 环境要求
