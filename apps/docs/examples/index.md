@@ -1,6 +1,6 @@
 # 拓扑场景示例库
 
-对标 [AntV X6 官方示例库](https://x6.antv.antgroup.com/zh/examples/) 的 **5 大分类、16 个子类**，并结合 TopoKit 企业级扩展能力，这里提供 **25 个完整可运行的 Vue 3 交互示例**。所有示例均基于 TopoKit 真实公开 API 编写，支持页面内直接操作并展开源码复制。
+对标 [AntV X6 官方示例库](https://x6.antv.antgroup.com/zh/examples/) 的 **5 大分类、16 个子类**，并结合 TopoKit 企业级扩展能力，这里提供 **29 个完整可运行的 Vue 3 交互示例**。所有示例均基于 TopoKit 真实公开 API 编写，支持页面内直接操作并展开源码复制。
 
 ## 场景案例（Showcase）
 
@@ -17,8 +17,10 @@
 | :--- | :--- | :--- |
 | 内置节点 | [内置节点形态画廊](/examples/node-builtin-shapes) | Rectangle、RoundRect、Pill、Circle、Text、Image Card 多种开箱即用形态与明暗主题切换 |
 | 自定义节点（模板与图标） | [自定义设备卡片、图标与多线型路由](/examples/custom-node-edge) | 自定义 `DomainPack`、SVG 矢量图标注入、4 种连线模式（曲线/直线/90° 正交/手工拐点） |
+| 自定义节点（图形 + 下方文字） | [图标图形 + 底部文字自定义节点](/examples/node-icon-label-below) | 顶部圆形/方形主体、居中自定义 SVG 图标、底部独立文字底框/无底色纯文字三段式节点 |
 | 自定义节点（尺寸与排版） | [节点大小、圆角与文字排版自定义](/examples/node-style-custom) | `attrs.size` 自定义宽高、8 方向缩放、字号/字重/对齐/文字色与卡片圆角实时调整 |
 | 自定义节点（角标与徽章） | [节点角标与聚合徽章展示](/examples/node-badges) | `xs~xl` 及数值半径多尺寸角标、SVG 图片角标、`×N` 聚合徽章、`@node-click` 与 `@badge-click` 区分 |
+| 自定义节点（角标高级排布） | [节点角标高级排布与自定义样式](/examples/node-badges-layout) | `attrs.badges` 任意数量贴边外排（`margin`/`direction`）、4 种几何形态、描边/字号/图标样式与置底外框联动 |
 | 自定义节点（样式与主题） | [节点、分组与连线自定义样式](/examples/custom-styling) | `style.setOverride`、`styles.classes` + `style.assignClass`、动态主题与自动对比度保护 |
 | 连接桩（Ports） | [自定义端口锚点与连线动态重连](/examples/ports-and-reconnect) | `NodeRecord.ports`、`sourceAnchor/targetAnchor`、`edge.reconnect` 主备倒换与端口绘制层 |
 | 群组（Group） | [嵌套分组折叠与安全域分区泳道](/examples/group-and-zone) | `group.toggle` 折叠/展开、缩放自动折叠、`zoneDimension` 多维泳道切换与跨分区片段 |
@@ -31,6 +33,8 @@
 | 样式 | [边样式与全局线宽](/examples/edge-styling) | 实线/粗红告警线/虚线/点划线、`edgeWidthScale` 全局线宽滑块、`focusMode` 高密连线降噪 |
 | 箭头 | [边箭头与双向标记](/examples/edge-arrows) | `none` / `triangle` / `vee` / `circle` 4 种内置箭头、`arrowSource` + `arrowTarget` 双向实时组合 |
 | 标签 | [边标签与动态数据标注](/examples/edge-labels) | 边标签行内编辑、标签拾取优先命中、批量模拟刷新吞吐与延迟指标标签 |
+| 标签样式与多文案 | [边标签多文案、位置与样式自定义](/examples/edge-label-styling) | `attrs.labelStyle` 与 `attrs.labels` 起/中/终与百分比定位、法向/二维偏移、跟随连线角度自动旋转（`autoRotate`）与胶囊/描边/透明/告警样式 |
+| 手动创建连线 | [手动创建连线（拖拽端口与连线模式）](/examples/edge-connect) | `:connectable="true"` 四侧端口拖拽建边、`interaction-mode="connect"` 整节点连线、`edge.add` 事务与 `@edge-create` 事件 |
 | 路由 | [自定义设备卡片、图标与多线型路由](/examples/custom-node-edge) | 4 种路由模式对比（光滑曲线、直线、90° 正交路由、手工拐点） |
 | 连线 | [边连线形态、平行边扇形与锚点](/examples/edge-connectors) | 5 条平行边自动贝塞尔扇形展开、圆角正交/直线切换、贴边 `edge` vs 中心 `center` 锚点 |
 | 辅助工具 | [边辅助工具（拐点、滑块与悬浮条）](/examples/edge-tools) | 手工拐点手柄、正交菱形滑块、端点重连、悬浮工具条（反转方向/重置拐点/删除） |

@@ -33,8 +33,8 @@ importers:
         specifier: next
         version: 2.0.0-alpha.21(esbuild@0.28.2)(postcss@8.5.34)(typescript@5.9.3)
       vitepress-theme-nova:
-        specifier: ^0.1.6
-        version: 0.1.6(shiki@4.6.1)(vitepress@2.0.0-alpha.21(esbuild@0.28.2)(postcss@8.5.34)(typescript@5.9.3))(vue@3.5.47(typescript@5.9.3))
+        specifier: ^0.1.7
+        version: 0.1.7(shiki@4.6.1)(vitepress@2.0.0-alpha.21(esbuild@0.28.2)(postcss@8.5.34)(typescript@5.9.3))(vue@3.5.47(typescript@5.9.3))
       vue:
         specifier: ^3.5.0
         version: 3.5.47(typescript@5.9.3)
@@ -1738,8 +1738,8 @@ packages:
       vitepress: ^1.6.4 || ^2.0.0-0
       vue: ^3.5.0
 
-  vitepress-theme-nova@0.1.6:
-    resolution: {integrity: sha512-iHz8D7vi29jBdQzbGYlBEYDRyMCZOBNf6fJB9QQHrHrjfc4pe0/rFKcD7g623ISKnZ54PJkfYpwM0Zn86URwSQ==}
+  vitepress-theme-nova@0.1.7:
+    resolution: {integrity: sha512-tKFOetBvRSlAopMamyckcEiPhk+w5esKABD92AQULFfgsw9FkqgnpY24788GbHKa5toSFKwV8dbSVhIBWjSkYw==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       vitepress: ^2.0.0-0
@@ -3207,7 +3207,7 @@ snapshots:
       vitepress: 2.0.0-alpha.21(esbuild@0.28.2)(postcss@8.5.34)(typescript@5.9.3)
       vue: 3.5.47(typescript@5.9.3)
 
-  vitepress-theme-nova@0.1.6(shiki@4.6.1)(vitepress@2.0.0-alpha.21(esbuild@0.28.2)(postcss@8.5.34)(typescript@5.9.3))(vue@3.5.47(typescript@5.9.3)):
+  vitepress-theme-nova@0.1.7(shiki@4.6.1)(vitepress@2.0.0-alpha.21(esbuild@0.28.2)(postcss@8.5.34)(typescript@5.9.3))(vue@3.5.47(typescript@5.9.3)):
     dependencies:
       '@vue/repl': 4.7.2
       es-module-shims: 1.5.18

@@ -301,6 +301,7 @@ export function createInputHandlers(deps: InputHandlersDeps) {
     const computeCursor = (): string => {
       if (ix.dragMode === 'pan') return 'grabbing';
       if (props.interactionMode === 'pan' || spacePanning.value) return 'grab';
+      if (ix.dragMode === 'connect' || props.interactionMode === 'connect') return 'crosshair';
       if (ix.dragMode === 'resize' && ix.resizingState) {
         return RESIZE_CURSORS[ix.resizingState.handleIndex] ?? 'nwse-resize';
       }
@@ -314,6 +315,7 @@ export function createInputHandlers(deps: InputHandlersDeps) {
         return 'move';
       }
       const hk = hoverTarget.value?.kind;
+      if (hk === 'connect-handle') return 'crosshair';
       if (hk === 'resize-handle') {
         return RESIZE_CURSORS[hoverTarget.value?.index ?? 0] ?? 'nwse-resize';
       }

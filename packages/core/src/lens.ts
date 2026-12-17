@@ -1,4 +1,8 @@
 import type {
+  BadgeAnchor,
+  BadgeDirection,
+  BadgePlacement,
+  BadgeShape,
   BadgeSize,
   Disposable,
   ElementId,
@@ -14,7 +18,11 @@ import { evaluateFilterExpr, type FilterPredicateLookup } from './validation';
 
 export interface ResolvedLensBadge {
   readonly id: string;
-  readonly anchor: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+  readonly anchor: BadgeAnchor;
+  readonly placement?: BadgePlacement;
+  readonly direction?: BadgeDirection;
+  readonly gap?: number;
+  readonly shape?: BadgeShape;
   readonly text?: string;
   readonly fill: string;
   readonly textColor: string;
@@ -209,6 +217,10 @@ export function composeVisualLenses(
             const resolvedBadge: ResolvedLensBadge = {
               id: b.id,
               anchor: b.anchor,
+              placement: b.placement,
+              direction: b.direction,
+              gap: b.gap,
+              shape: b.shape,
               text: b.text,
               fill,
               textColor,

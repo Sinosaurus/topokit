@@ -152,8 +152,10 @@ export default defineConfig<ThemeConfig>({
           items: [
             { text: '内置节点形态画廊', link: '/examples/node-builtin-shapes' },
             { text: '自定义设备卡片与多线型路由', link: '/examples/custom-node-edge' },
+            { text: '图标图形 + 底部文字自定义节点', link: '/examples/node-icon-label-below' },
             { text: '节点大小、圆角与文字排版自定义', link: '/examples/node-style-custom' },
             { text: '节点角标与聚合徽章展示', link: '/examples/node-badges' },
+            { text: '节点角标高级排布与自定义样式', link: '/examples/node-badges-layout' },
             { text: '节点、分组与连线自定义样式', link: '/examples/custom-styling' },
             { text: '自定义端口锚点与连线动态重连', link: '/examples/ports-and-reconnect' },
             { text: '嵌套分组折叠与安全域分区泳道', link: '/examples/group-and-zone' },
@@ -166,6 +168,8 @@ export default defineConfig<ThemeConfig>({
             { text: '边样式与全局线宽', link: '/examples/edge-styling' },
             { text: '边箭头与双向标记', link: '/examples/edge-arrows' },
             { text: '边标签与动态数据标注', link: '/examples/edge-labels' },
+            { text: '边标签多文案、位置与样式自定义', link: '/examples/edge-label-styling' },
+            { text: '手动创建连线（拖拽端口与连线模式）', link: '/examples/edge-connect' },
             { text: '边连线形态、平行边扇形与锚点', link: '/examples/edge-connectors' },
             { text: '边辅助工具（拐点、滑块与悬浮条）', link: '/examples/edge-tools' },
           ],
@@ -199,6 +203,7 @@ export default defineConfig<ThemeConfig>({
           text: '总览',
           items: [
             { text: 'API 总览、生命周期与 X6 对照', link: '/api/' },
+            { text: 'AntV X6 兼容层与迁移指南', link: '/api/x6-compat' },
           ],
         },
         {

@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "vitepress": "next",
-    "vitepress-theme-nova": "^0.1.6",
+    "vitepress-theme-nova": "^0.1.7",
     "vue": "^3.5.0"
   }
 }

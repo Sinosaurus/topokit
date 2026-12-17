@@ -2,20 +2,36 @@
 
 TopoKit 借鉴了 AntV X6 / G6 的分层 API 设计理念，将**无头图引擎（`@nova-cbb/topo-core`）**、**Vue 3 渲染组件（`@nova-cbb/topo-vue`）**与**算法/插件生态**清晰解耦。阅读本页即可快速建立全局 API 地图，了解从实例化、数据加载、交互变更到销毁的完整生命周期。
 
-## AntV X6 → TopoKit API 快速对照
+## AntV X6 → TopoKit API 直接兼容与快速对照
 
-如果你熟悉 [AntV X6 API](https://x6.antv.antgroup.com/zh/api/graph/graph/)，可以通过下表快速定位 TopoKit 的对应参考页：
+TopoKit 现已内置 **AntV X6 同名 Graph API 兼容层**、**X6 节点/边协议双向转换（`fromX6JSON` / `toX6JSON`）**与**轻量 Cell/Node/Edge 实例代理（`wrapNode` / `wrapEdge` / `wrapCell`）**，完整原理、性能建议与全量清单请参阅 [AntV X6 兼容层与迁移指南](/api/x6-compat)。可直接以 X6 风格在 `engine` 或 `<TopoView ref="graphRef" />` 上调用同名方法：
 
-| X6 API 分组 / 能力 | TopoKit 对应 API 与参考页 |
-| :--- | :--- |
-| **画布配置（`new Graph(options)`）** | [`<TopoView>` Props / `createTopoEngine(options)`](/api/topo-view) |
-| **平移、缩放、视口变换、坐标系、网格** | [视口变换、平移缩放与坐标系](/api/viewport-and-coordinate) |
-| **节点（`Node`）、连接桩（`Port`）、角标与节点工具** | [节点、连接桩与角标 API](/api/node) |
-| **边（`Edge`）、路由、连线、箭头、标签与流转动画** | [边、路由、箭头与流转动画 API](/api/edge) |
-| **群组（`Group` / `Embedding`）与多维泳道** | [分组、下钻与业务分区 API](/api/group-and-zone) |
-| **样式属性（`Attr`）、高亮与主题** | [样式、主题与数据编码 API](/api/style-and-theme) |
-| **模型（`Model`）、撤销栈（`History`）与事件（`Event`）** | [无头引擎、事务命令与事件](/api/engine-core) |
-| **布局、路径分析、协同与导出插件** | [布局、分析插件、协同与导出](/api/layout-and-plugins) |
+```ts
+// 直接使用 X6 风格的节点/边协议与同名 Graph API
+graph.fromJSON({
+  nodes: [
+    { id: 'n1', shape: 'router', x: 120, y: 200, width: 140, height: 60, label: '核心路由', attrs: { body: { fill: '#1e293b', stroke: '#38bdf8' } } },
+    { id: 'n2', shape: 'switch', x: 420, y: 200, width: 140, height: 60, label: '汇聚交换' },
+  ],
+  edges: [
+    { id: 'e1', source: 'n1', target: 'n2', router: 'manhattan', connector: 'rounded', labels: [{ attrs: { label: { text: '10GE' } }, position: 0.5 }] },
+  ],
+});
+graph.addNode({ id: 'n3', shape: 'server', x: 720, y: 200, label: '应用节点' });
+graph.addEdge({ source: 'n2', target: 'n3' });
+graph.zoomToFit({ padding: 40 });
+```
+
+| X6 API 分组 / 能力 | TopoKit 同名兼容方法 | 详细参考页 |
+| :--- | :--- | :--- |
+| **元素增删改（Cell / Node / Edge）** | `addNode` / `addNodes` / `removeNode` / `addEdge` / `addEdges` / `removeEdge` / `addCell` / `addCells` / `removeCell` / `removeCells` / `clearCells` / `resetCells` | [节点、连接桩与角标 API](/api/node) |
+| **元素查询与空间命中** | `hasCell` / `getCellById` / `getCells` / `getCellCount` / `getNodes` / `getEdges` / `isNode` / `isEdge` / `getNodesInArea` / `getNodesFromPoint` | [无头引擎内核 API](/api/engine-core) |
+| **图遍历与拓扑关系** | `getConnectedEdges` / `getIncomingEdges` / `getOutgoingEdges` / `getNeighbors` / `getPredecessors` / `getSuccessors` / `getRootNodes` / `getLeafNodes` / `isRootNode` / `isLeafNode` / `isNeighbor` / `isPredecessor` / `isSuccessor` / `getShortestPath` | [布局、分析插件、协同与导出](/api/layout-and-plugins) |
+| **序列化与批量事务** | `fromJSON` / `toJSON` / `batchUpdate`（以及纯函数 `fromX6JSON` / `toX6JSON`） | [无头引擎内核 API](/api/engine-core) |
+| **视口缩放、平移、居中与坐标系** | `zoom` / `zoomTo` / `zoomToFit` / `zoomToRect` / `scale` / `translate` / `translateBy` / `center` / `centerContent` / `centerPoint` / `centerCell` / `getGraphArea` / `getContentArea` / `getContentBBox` / `clientToLocal` / `localToClient` / `pageToLocal` / `localToPage` / `graphToLocal` / `localToGraph` | [视口变换、平移缩放与坐标系](/api/viewport-and-coordinate) |
+| **选区、撤销栈、层级与事件** | `select` / `unselect` / `resetSelection` / `cleanSelection` / `isSelected` / `getSelectedCells` / `getSelectedCellCount` / `undo` / `redo` / `canUndo` / `canRedo` / `cleanHistory` / `toFront` / `toBack` / `on` / `off` / `once` | [无头引擎、事务命令与事件](/api/engine-core) |
+| **群组（`Group`）与多维泳道** | `group.create` / `group.toggle` / `drillDownGroup` / `zone.switchDimension` | [分组、下钻与业务分区 API](/api/group-and-zone) |
+| **样式属性（`Attr`）、高亮与主题** | `attrs.body` / `attrs.label` / `attrs.line` 自动映射 + `style.setOverride` / `lenses` | [样式、主题与数据编码 API](/api/style-and-theme) |
 
 ## 引擎与组件生命周期
 

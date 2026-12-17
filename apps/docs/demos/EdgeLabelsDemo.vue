@@ -59,6 +59,45 @@ function randomizeMetrics() {
   });
   tip.value = '已刷新全图连线的吞吐与延迟标签';
 }
+
+function applyMultiLabelsDemo() {
+  const engine = engineRef.value;
+  if (!engine) return;
+  const edgeId = selectedIds.value.find(id => engine.state.getEdge(id)) ?? 'e-2';
+  const curEdge = engine.state.getEdge(edgeId);
+  if (!curEdge) return;
+  engine.transaction('edge:multi-labels', apply => {
+    apply({
+      op: 'edge.update',
+      id: edgeId,
+      patch: {
+        attrs: {
+          ...curEdge.attrs,
+          labels: [
+            {
+              text: '入口 40G',
+              position: 'start',
+              offset: -12,
+              style: { color: '#10B981', background: 'rgba(16, 185, 129, 0.14)', borderColor: '#10B981', borderWidth: 1, borderRadius: 6, fontSize: 10 },
+            },
+            {
+              text: '主干通道',
+              position: 'center',
+              style: { color: '#F8FAFC', background: '#0284C7', borderRadius: 8, fontWeight: 700, fontSize: 11, paddingX: 8 },
+            },
+            {
+              text: 'RTT 2.1ms',
+              position: 'end',
+              offset: 12,
+              style: { color: '#F59E0B', background: 'rgba(245, 158, 11, 0.14)', borderColor: '#F59E0B', borderWidth: 1, borderRadius: 6, fontSize: 10 },
+            },
+          ],
+        },
+      },
+    });
+  });
+  tip.value = `已为连线 ${edgeId} 配置起/中/终多文案及独立样式`;
+}
 </script>
 
 <template>
@@ -67,6 +106,7 @@ function randomizeMetrics() {
       <input v-model="labelInput" class="txt-input" placeholder="输入自定义边标签..." @keyup.enter="applyLabelText" />
       <button class="demo-btn primary" @click="applyLabelText">应用到选中连线</button>
       <button class="demo-btn" @click="randomizeMetrics">刷新吞吐/延迟标签</button>
+      <button class="demo-btn" @click="applyMultiLabelsDemo">多文案与样式示例</button>
     </div>
     <div class="tip-bar">{{ tip }}</div>
     <div class="stage">

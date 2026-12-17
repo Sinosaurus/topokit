@@ -19,6 +19,27 @@ export class EventBus<EventMap extends object> {
     };
   }
 
+  off<K extends keyof EventMap>(event: K, handler?: Handler<EventMap[K]>): void {
+    const set = this.listeners.get(event);
+    if (!set) return;
+    if (!handler) {
+      this.listeners.delete(event);
+      return;
+    }
+    set.delete(handler as Handler<unknown>);
+  }
+
+  once<K extends keyof EventMap>(event: K, handler: Handler<EventMap[K]>): Disposable {
+    let sub: Disposable | null = null;
+    const wrapped: Handler<EventMap[K]> = payload => {
+      sub?.dispose();
+      sub = null;
+      handler(payload);
+    };
+    sub = this.on(event, wrapped);
+    return sub;
+  }
+
   emit<K extends keyof EventMap>(event: K, payload: EventMap[K]): void {
     const set = this.listeners.get(event);
     if (!set) return;

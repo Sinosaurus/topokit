@@ -23,6 +23,11 @@ import {
   type EvaluatedNodeVisual,
   type LodThresholdConfig,
 } from './template-runtime';
+import {
+  layoutNodeBadges,
+  normalizeAttrBadges,
+  type BadgeLayoutInput,
+} from './badge-layout';
 
 function parseDashArray(raw: string | undefined): number[] {
   if (!raw) return [];
@@ -112,10 +117,14 @@ export function resolveNodeBadgeHitBoxes(params: {
   extraBadges?: readonly ResolvedLensBadge[];
 }): Array<{ id: string; bounds: Rect }> {
   const tpl = params.template ?? FALLBACK_NODE_TEMPLATE;
-  const hasBadges = tpl.primitives.some(p => p.kind === 'badge') || Boolean(params.extraBadges?.length);
+  const rawAttrs = params.node.attrs as Record<string, unknown> | undefined;
+  const attrBadges = normalizeAttrBadges(rawAttrs?.badges);
+  const hasBadges =
+    tpl.primitives.some(p => p.kind === 'badge') ||
+    attrBadges.length > 0 ||
+    Boolean(params.extraBadges?.length);
   if (!hasBadges) return [];
 
-  const rawAttrs = params.node.attrs as Record<string, unknown> | undefined;
   const isLodImmune = Boolean(
     params.ignoreLod || rawAttrs?.fixedLod === true || rawAttrs?.fixedSize === true
   );
@@ -148,7 +157,7 @@ export function resolveNodeBadgeHitBoxes(params: {
     attrs: params.node.attrs as Record<string, unknown>,
   };
 
-  const out: Array<{ id: string; bounds: Rect }> = [];
+  const badgeInputs: BadgeLayoutInput[] = [];
   for (const spec of tpl.primitives) {
     if (spec.kind !== 'badge') continue;
     if ((lodMode === 'shape+icon' || lodMode === 'compact') && !spec.lod?.essential) continue;
@@ -168,32 +177,70 @@ export function resolveNodeBadgeHitBoxes(params: {
     const imageStr = typeof imageVal === 'string' ? imageVal.trim() : '';
     if (imageStr === '' && (textStr === '' || textStr === '0')) continue;
 
-    const pad = 8;
-    const ox = spec.offset?.x ?? 0;
-    const oy = spec.offset?.y ?? 0;
-    const cx = (spec.anchor.endsWith('right') ? bounds.x + bounds.width - pad : bounds.x + pad) + ox;
-    const cy = (spec.anchor.startsWith('bottom') ? bounds.y + bounds.height - pad : bounds.y + pad) + oy;
-    out.push({
+    badgeInputs.push({
       id: spec.id,
-      bounds: {
-        x: cx - badgeRadius,
-        y: cy - badgeRadius,
-        width: badgeRadius * 2,
-        height: badgeRadius * 2,
-      },
+      anchor: spec.anchor,
+      placement: spec.placement,
+      direction: spec.direction,
+      gap: spec.gap,
+      shape: spec.shape,
+      radius: badgeRadius,
+      text: textStr,
+      image: imageStr || undefined,
+      fill: '#EF4444',
+      fillRgba: [0.937, 0.267, 0.267, 1],
+      textColor: '#FFFFFF',
+      offset: spec.offset,
     });
   }
+
+  for (const ab of attrBadges) {
+    const r = resolveBadgeRadius(ab.size);
+    badgeInputs.push({
+      id: ab.id ?? 'attr-badge',
+      anchor: ab.anchor ?? 'top-right',
+      placement: ab.placement,
+      direction: ab.direction,
+      gap: ab.gap,
+      shape: ab.shape,
+      radius: r,
+      text: ab.text ?? '',
+      image: ab.image,
+      fill: ab.fill ?? '#EF4444',
+      fillRgba: [0.937, 0.267, 0.267, 1],
+      textColor: ab.textColor ?? '#FFFFFF',
+      offset: ab.offset,
+    });
+  }
+
   if (params.extraBadges && params.extraBadges.length > 0) {
-    const pad = 8;
     for (const lb of params.extraBadges) {
       const r = resolveBadgeRadius(lb.size);
-      const cx = lb.anchor.endsWith('right') ? bounds.x + bounds.width - pad : bounds.x + pad;
-      const cy = lb.anchor.startsWith('bottom') ? bounds.y + bounds.height - pad : bounds.y + pad;
-      out.push({
+      badgeInputs.push({
         id: lb.id,
-        bounds: { x: cx - r, y: cy - r, width: r * 2, height: r * 2 },
+        anchor: lb.anchor,
+        placement: lb.placement,
+        direction: lb.direction,
+        gap: lb.gap,
+        shape: lb.shape,
+        radius: r,
+        text: lb.text ?? '',
+        fill: lb.fill,
+        fillRgba: [0.937, 0.267, 0.267, 1],
+        textColor: lb.textColor,
       });
     }
   }
-  return out;
+
+  if (badgeInputs.length === 0) return [];
+  const placed = layoutNodeBadges(bounds, badgeInputs);
+  return placed.map(pb => ({
+    id: pb.id,
+    bounds: {
+      x: pb.cx - pb.width * 0.5,
+      y: pb.cy - pb.height * 0.5,
+      width: pb.width,
+      height: pb.height,
+    },
+  }));
 }

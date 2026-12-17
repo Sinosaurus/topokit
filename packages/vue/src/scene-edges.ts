@@ -24,6 +24,7 @@ import {
   trimEdgePath,
 } from './canvas-primitives';
 import { computeGrowProgress, renderEdgeAnimationEffect, resolveEdgeAnimation } from './animation-helpers';
+import { collectEdgeLabels, drawEdgeLabels } from './edge-labels';
 import type { PickSnapshotResult } from './scene-builder';
 import type { DrawSceneOptions, EdgeAnimationConfig, FlowAnimationState } from './types';
 import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from './webgl2-renderer';
@@ -37,6 +38,7 @@ export interface SceneEdgesRenderArgs {
     fgShapes: WebGL2ShapeInstance[];
     clearColor: RgbaFloat;
   };
+  underlayNodeIds?: ReadonlySet<ElementId>;
   engine: TopoEngineInstance;
   doc: TopoDocument;
   theme: ReturnType<TopoEngineInstance['theme']['getCurrent']>;
@@ -72,6 +74,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
     ctx,
     opts,
     glCollectors,
+    underlayNodeIds,
     engine,
     doc,
     theme,
@@ -248,8 +251,11 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
             )
           : pts;
 
+        const touchesUnderlayNode = Boolean(
+          underlayNodeIds && ep && (underlayNodeIds.has(ep.source) || underlayNodeIds.has(ep.target))
+        );
         if (!isFlowStyled) {
-          if (glCollectors) {
+          if (glCollectors && !touchesUnderlayNode) {
             if (e.curveKind === 1 && drawPts.length >= 6) {
               glCollectors.edges.push({
                 p0x: drawPts[0]!,
@@ -379,63 +385,64 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
               resolvedEdgeAnim,
               edgeFlowColor,
               flowPhase,
-              drawPath
+              drawPath,
+              isGrowMode
+                ? {
+                    arrowTarget: showArrows ? edgeEval.arrowTarget : 'none',
+                    arrowSource: showArrows ? edgeEval.arrowSource : 'none',
+                    arrowSize: arrowSz,
+                    arrowColor,
+                  }
+                : undefined
             );
           }
           ctx.restore();
         }
 
-        const growArrowAlpha =
+        const isGrowAnimActive = Boolean(
           isFlowActive && resolvedEdgeAnim?.enabled && resolvedEdgeAnim.effect === 'grow'
-            ? computeGrowProgress(flowPhase, resolvedEdgeAnim.speed) >= 0.96
-              ? 1
-              : 0.35
-            : 1;
-        if (showArrows && meta && edgeEval.arrowTarget !== 'none' && !isDim) {
-          ctx.save();
-          if (growArrowAlpha < 1) ctx.globalAlpha = growArrowAlpha;
-          drawArrowHead(
-            ctx,
-            meta.arrowFrom.x,
-            meta.arrowFrom.y,
-            meta.arrowTo.x,
-            meta.arrowTo.y,
-            arrowColor,
-            arrowSz,
-            edgeEval.arrowTarget
-          );
-          ctx.restore();
-        }
-        if (showArrows && meta && edgeEval.arrowSource !== 'none' && !isDim) {
-          ctx.save();
-          if (growArrowAlpha < 1) ctx.globalAlpha = growArrowAlpha;
-          drawArrowHead(
-            ctx,
-            meta.sourceArrowFrom.x,
-            meta.sourceArrowFrom.y,
-            meta.sourceArrowTo.x,
-            meta.sourceArrowTo.y,
-            arrowColor,
-            arrowSz,
-            edgeEval.arrowSource
-          );
-          ctx.restore();
+        );
+        if (showArrows && meta && !isDim && !isGrowAnimActive) {
+          if (edgeEval.arrowTarget !== 'none') {
+            drawArrowHead(
+              ctx,
+              meta.arrowFrom.x,
+              meta.arrowFrom.y,
+              meta.arrowTo.x,
+              meta.arrowTo.y,
+              arrowColor,
+              arrowSz,
+              edgeEval.arrowTarget
+            );
+          }
+          if (edgeEval.arrowSource !== 'none') {
+            drawArrowHead(
+              ctx,
+              meta.sourceArrowFrom.x,
+              meta.sourceArrowFrom.y,
+              meta.sourceArrowTo.x,
+              meta.sourceArrowTo.y,
+              arrowColor,
+              arrowSz,
+              edgeEval.arrowSource
+            );
+          }
         }
 
         const labelText = edgeEval.labelText || (e.id.startsWith('agg:') ? i18n.t('canvas.aggregateEdge') : '');
+        const routeOv = doc.views[doc.activeView]?.edgeRoutes?.[e.id];
+        const edgeLabels = collectEdgeLabels(effectiveEdgeAttrs, labelText, routeOv?.labelPosition);
         const showEdgeLabel = semLod >= 3 || (semLod === 2 && (isEdgeHover || isSel || isHi));
-        if (labelText && meta && showEdgeLabel && !isDim) {
-          const lx = meta.labelPos.x;
-          const ly = meta.labelPos.y;
-          ctx.save();
-          ctx.font = '10px system-ui, sans-serif';
-          const tw = Math.min(110, ctx.measureText(labelText).width + 10);
-          ctx.fillStyle = bgCss;
-          ctx.fillRect(lx - tw * 0.5, ly - 8, tw, 15);
-          ctx.fillStyle = isHi ? '#F59E0B' : isSel ? accentCss : textSec;
-          ctx.textAlign = 'center';
-          ctx.fillText(labelText, lx, ly + 3);
-          ctx.restore();
+        if (edgeLabels.length > 0 && meta && showEdgeLabel && !isDim) {
+          drawEdgeLabels({
+            ctx,
+            pts,
+            curveKind: e.curveKind,
+            defaultLabelPos: meta.labelPos,
+            items: edgeLabels,
+            bgCss,
+            defaultTextColor: isHi ? '#F59E0B' : isSel ? accentCss : textSec,
+          });
         }
       }
 

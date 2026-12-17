@@ -29,7 +29,9 @@ import {
   renderNodeAnimationHalo,
   resolveNodeAnimation,
 } from './animation-helpers';
+import { drawNodeOverlayIcon, drawNodeUnderlay } from './node-decorations';
 import type {
+  ConnectingEdgeState,
   DraggingEndpointState,
   DrawSceneOptions,
   FlowAnimationState,
@@ -57,6 +59,7 @@ export interface NodeRenderSharedContext {
   dimSet: ReadonlySet<ElementId>;
   hoverTarget: HitTarget | null;
   draggingEndpoint: DraggingEndpointState | null;
+  connectingState?: ConnectingEdgeState | null;
   hasLiveMetrics: boolean;
   flowAnim: FlowAnimationState | null;
   nodeAnimations?: Readonly<Record<ElementId, NodeAnimationConfig>> | null;
@@ -99,6 +102,7 @@ export function drawEvaluatedSceneNode(
     dimSet,
     hoverTarget,
     draggingEndpoint,
+    connectingState,
     hasLiveMetrics,
     flowAnim,
     nodeAnimations,
@@ -160,7 +164,9 @@ export function drawEvaluatedSceneNode(
   const isNodePersistentFlow = Boolean(nodeRec.attrs?.flowHighlight === true);
   const isNodeFlowActive = flowActiveNodes.has(pn.id) || isNodePersistentFlow;
   const isNodeFlowDone = !isNodeFlowActive && flowCompletedNodes.has(pn.id);
-  const isEndpointHover = opts.includeOverlays && draggingEndpoint?.hoverNodeId === pn.id;
+  const isEndpointHover =
+    opts.includeOverlays &&
+    (draggingEndpoint?.hoverNodeId === pn.id || connectingState?.hoverNodeId === pn.id);
   const resolvedNodeAnim = isDim
     ? null
     : resolveNodeAnimation({
@@ -171,7 +177,8 @@ export function drawEvaluatedSceneNode(
       });
   const animTransform = computeNodeAnimationTransform(resolvedNodeAnim, flowPhase);
   const hasAnimTransform = animTransform.offsetX !== 0 || animTransform.offsetY !== 0 || animTransform.scale !== 1;
-  const effectiveCollectors = hasAnimTransform || resolvedNodeAnim ? undefined : collectors;
+  const hasUnderlay = Boolean(evaluated.lodMode !== 'dot' && effectiveNodeAttrs?.underlay);
+  const effectiveCollectors = hasAnimTransform || resolvedNodeAnim || hasUnderlay ? undefined : collectors;
 
   if (isSpecialFixed || hasAnimTransform) {
     ctx.save();
@@ -213,15 +220,17 @@ export function drawEvaluatedSceneNode(
             ? 0.45
             : 0.25;
     const haloW = isNodeFlowActive || isNodeFlowDone || isEndpointHover ? 4.5 : isHi ? 4.5 : 4;
+    const isCircleHalo = evaluated.lodMode === 'dot' || evaluated.shape === 'circle';
+    const haloRadius = isCircleHalo ? Math.min(evaluated.width, evaluated.height) * 0.5 + 3 : 11;
     if (effectiveCollectors && !isNodeFlowActive && !isEndpointHover) {
       effectiveCollectors.fgShapes.push({
         cx,
         cy,
         w: evaluated.width + 6,
         h: evaluated.height + 6,
-        radius: 10,
+        radius: isCircleHalo ? haloRadius : 10,
         strokeWidth: haloW,
-        shapeKind: evaluated.lodMode === 'dot' ? 1 : 0,
+        shapeKind: isCircleHalo ? 1 : 0,
         fill: TRANSPARENT_RGBA,
         stroke: withAlpha(parseCssColorToRgbaFloat(haloCss), haloAlpha),
       });
@@ -234,7 +243,7 @@ export function drawEvaluatedSceneNode(
       drawRoundRectPath(
         ctx,
         { x: b.x - 3, y: b.y - 3, width: evaluated.width + 6, height: evaluated.height + 6 },
-        11
+        haloRadius
       );
       ctx.stroke();
       ctx.restore();
@@ -243,6 +252,18 @@ export function drawEvaluatedSceneNode(
 
   ctx.save();
   if (isDim) ctx.globalAlpha = alphaMul;
+
+  if (isSpecialFixed && hasUnderlay) {
+    drawNodeUnderlay(
+      ctx,
+      { x: b.x, y: b.y, width: evaluated.width, height: evaluated.height },
+      effectiveNodeAttrs.underlay,
+      theme,
+      alphaMul,
+      engine,
+      onImageLoaded
+    );
+  }
 
   const rawAggCount =
     typeof effectiveNodeAttrs?.aggregatedCount === 'number'
@@ -289,6 +310,9 @@ export function drawEvaluatedSceneNode(
         ctx.fill();
       }
     } else if (prim.kind === 'rect') {
+      const hasFill = Boolean(prim.fill && prim.fill.trim().toLowerCase() !== 'transparent');
+      const hasStroke = Boolean(prim.stroke && prim.stroke.trim().toLowerCase() !== 'transparent' && prim.strokeWidth > 0);
+      if (!hasFill && !hasStroke) continue;
       if (effectiveCollectors) {
         effectiveCollectors.fgShapes.push({
           cx: prim.rect.x + prim.rect.width * 0.5,
@@ -296,18 +320,18 @@ export function drawEvaluatedSceneNode(
           w: prim.rect.width,
           h: prim.rect.height,
           radius: prim.radius,
-          strokeWidth: prim.strokeWidth,
+          strokeWidth: hasStroke ? prim.strokeWidth : 0,
           shapeKind: 0,
-          fill: prim.fillRgba ? withAlpha(prim.fillRgba, alphaMul) : withAlpha(surfaceRgba, alphaMul),
-          stroke: prim.strokeRgba ? withAlpha(prim.strokeRgba, alphaMul) : withAlpha(borderDefaultRgba, alphaMul),
+          fill: hasFill ? (prim.fillRgba ? withAlpha(prim.fillRgba, alphaMul) : withAlpha(surfaceRgba, alphaMul)) : TRANSPARENT_RGBA,
+          stroke: hasStroke ? (prim.strokeRgba ? withAlpha(prim.strokeRgba, alphaMul) : withAlpha(borderDefaultRgba, alphaMul)) : TRANSPARENT_RGBA,
         });
       } else {
         drawRoundRectPath(ctx, prim.rect, prim.radius);
-        if (prim.fill) {
+        if (hasFill && prim.fill) {
           ctx.fillStyle = prim.fill;
           ctx.fill();
         }
-        if (prim.stroke && prim.strokeWidth > 0) {
+        if (hasStroke && prim.stroke) {
           ctx.strokeStyle = prim.stroke;
           ctx.lineWidth = prim.strokeWidth;
           ctx.stroke();
@@ -356,7 +380,15 @@ export function drawEvaluatedSceneNode(
         hoverTarget?.kind === 'node' &&
         hoverTarget?.id === pn.id &&
         hoverTarget?.primitiveId === prim.id;
-      const useGlCircle = Boolean(effectiveCollectors && !prim.image);
+      const badgeShape = prim.shape ?? 'circle';
+      const useGlCircle = Boolean(
+        effectiveCollectors &&
+          !prim.image &&
+          !prim.icon &&
+          !prim.stroke &&
+          prim.opacity === undefined &&
+          badgeShape === 'circle'
+      );
       if (useGlCircle && effectiveCollectors) {
         effectiveCollectors.fgShapes.push({
           cx: prim.cx,
@@ -374,10 +406,22 @@ export function drawEvaluatedSceneNode(
         cx: prim.cx,
         cy: prim.cy,
         radius: prim.radius,
+        width: prim.width,
+        height: prim.height,
+        shape: badgeShape,
         text: prim.text,
         image: prim.image,
+        icon: prim.icon,
         fill: prim.fill,
         textColor: prim.textColor,
+        stroke: prim.stroke,
+        strokeWidth: prim.strokeWidth,
+        borderRadius: prim.borderRadius,
+        fontSize: prim.fontSize,
+        fontWeight: prim.fontWeight,
+        fontFamily: prim.fontFamily,
+        opacity: prim.opacity,
+        engine,
         skipFillCircle: useGlCircle,
         isHover: isBadgeHover,
         hoverRingColor: accentCss,
@@ -399,6 +443,16 @@ export function drawEvaluatedSceneNode(
       ctx.fillText(drawText, txPos, prim.rect.y + prim.font.size);
       ctx.textAlign = 'left';
     }
+  }
+
+  if (evaluated.lodMode !== 'dot' && effectiveNodeAttrs?.overlayIcon) {
+    drawNodeOverlayIcon(
+      ctx,
+      { x: b.x, y: b.y, width: evaluated.width, height: evaluated.height },
+      effectiveNodeAttrs.overlayIcon,
+      theme,
+      alphaMul
+    );
   }
 
   if (isAggregatedNode) {
@@ -434,6 +488,9 @@ export function drawEvaluatedSceneNode(
         k === 'position' ||
         k === 'aggregatedCount' ||
         k === 'aggregatedNodeIds' ||
+        k === 'badges' ||
+        k === 'underlay' ||
+        k === 'overlayIcon' ||
         v === null ||
         v === undefined
       ) {

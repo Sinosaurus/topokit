@@ -18,6 +18,7 @@ import {
 import { drawRoundRectPath, type resolveFlowPalette } from './canvas-primitives';
 import type { PickSnapshotResult } from './scene-builder';
 import type {
+  ConnectingEdgeState,
   DragMode,
   DraggingEndpointState,
   DrawSceneOptions,
@@ -317,6 +318,7 @@ export interface SceneOverlaysRenderArgs {
   dragMode: DragMode;
   curDragWorld: { x: number; y: number };
   draggingEndpoint: DraggingEndpointState | null;
+  connectingState?: ConnectingEdgeState | null;
   resizingState: ResizingState | null;
   groupById: ReadonlyMap<ElementId, TopoDocument['groups'][number]>;
   activeSnapGuides: readonly SnapGuide[];
@@ -398,6 +400,23 @@ export function renderSceneOverlaysAndWatermark(args: SceneOverlaysRenderArgs): 
         }
 
         for (const hPt of snapshot.handles) {
+          if (hPt.kind === 'connect-handle') {
+            const isConnHover =
+              args.hoverTarget?.kind === 'connect-handle' &&
+              args.hoverTarget?.id === hPt.id &&
+              args.hoverTarget?.index === hPt.index;
+            const r = (isConnHover ? 6 : 4.5) / opts.zoom;
+            ctx.save();
+            ctx.fillStyle = isConnHover ? '#10B981' : flowPalette.handleFill;
+            ctx.strokeStyle = isConnHover ? '#FFFFFF' : '#10B981';
+            ctx.lineWidth = 1.8 / opts.zoom;
+            ctx.beginPath();
+            ctx.arc(hPt.pos.x, hPt.pos.y, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+            continue;
+          }
           if (hPt.kind === 'resize-handle') {
             const half = 4 / opts.zoom;
             ctx.save();
@@ -447,6 +466,45 @@ export function renderSceneOverlaysAndWatermark(args: SceneOverlaysRenderArgs): 
             ctx.stroke();
           }
           ctx.restore();
+        }
+
+        if (dragMode === 'connect' && args.connectingState) {
+          const cs = args.connectingState;
+          const sPos = cs.sourceWorld;
+          let tPos = cs.previewWorld;
+          if (cs.hoverNodeId) {
+            const targetPn = snapshot.nodeById.get(cs.hoverNodeId);
+            if (targetPn) {
+              tPos = {
+                x: targetPn.bounds.x + targetPn.bounds.width * 0.5,
+                y: targetPn.bounds.y + targetPn.bounds.height * 0.5,
+              };
+            }
+          }
+          const dx = tPos.x - sPos.x;
+          const dy = tPos.y - sPos.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 2) {
+            ctx.save();
+            ctx.strokeStyle = cs.hoverNodeId ? '#10B981' : accentCss;
+            ctx.fillStyle = cs.hoverNodeId ? '#10B981' : accentCss;
+            ctx.lineWidth = 2.2 / opts.zoom;
+            ctx.setLineDash([6 / opts.zoom, 4 / opts.zoom]);
+            ctx.beginPath();
+            ctx.moveTo(sPos.x, sPos.y);
+            ctx.lineTo(tPos.x, tPos.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            const ang = Math.atan2(dy, dx);
+            const hl = 10 / opts.zoom;
+            ctx.beginPath();
+            ctx.moveTo(tPos.x, tPos.y);
+            ctx.lineTo(tPos.x - hl * Math.cos(ang - 0.42), tPos.y - hl * Math.sin(ang - 0.42));
+            ctx.lineTo(tPos.x - hl * Math.cos(ang + 0.42), tPos.y - hl * Math.sin(ang + 0.42));
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
         }
 
         if (dragMode === 'resize' && resizingState) {

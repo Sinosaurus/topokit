@@ -1,4 +1,4 @@
-import type { Rect, ResolvedTheme, TopoEngineInstance } from '@nova-cbb/topo-core';
+import type { BadgeShape, Rect, ResolvedTheme, TopoEngineInstance } from '@nova-cbb/topo-core';
 
 export interface FlowOverlayPalette {
   /** 流式激活主色 */
@@ -349,16 +349,16 @@ export function drawTemplateIcon(
   ctx.restore();
 }
 
-interface BadgeImageCacheEntry {
+export interface CanvasImageCacheEntry {
   status: 'loading' | 'loaded' | 'error';
   img: HTMLImageElement;
   listeners: Set<() => void>;
 }
 
 const MAX_BADGE_IMAGE_CACHE = 256;
-const BADGE_IMAGE_CACHE = new Map<string, BadgeImageCacheEntry>();
+const BADGE_IMAGE_CACHE = new Map<string, CanvasImageCacheEntry>();
 
-function getOrLoadBadgeImage(src: string, onLoaded?: () => void): BadgeImageCacheEntry | null {
+export function getOrLoadCanvasImage(src: string, onLoaded?: () => void): CanvasImageCacheEntry | null {
   if (!src || typeof Image === 'undefined') return null;
   let entry = BADGE_IMAGE_CACHE.get(src);
   if (!entry) {
@@ -395,10 +395,22 @@ export interface DrawBadgeOptions {
   cx: number;
   cy: number;
   radius: number;
+  width?: number;
+  height?: number;
+  shape?: BadgeShape;
   text: string;
   image?: string;
+  icon?: string;
   fill: string;
   textColor: string;
+  stroke?: string;
+  strokeWidth?: number;
+  borderRadius?: number;
+  fontSize?: number;
+  fontWeight?: number | string;
+  fontFamily?: string;
+  opacity?: number;
+  engine?: TopoEngineInstance;
   /** true 时表示底圆已由 WebGL2 绘制，仅绘制图片/文字/悬停环 */
   skipFillCircle?: boolean;
   isHover?: boolean;
@@ -406,58 +418,141 @@ export interface DrawBadgeOptions {
   onImageLoaded?: () => void;
 }
 
+function traceBadgeShapePath(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  w: number,
+  h: number,
+  shape: BadgeShape,
+  borderRadius?: number
+): void {
+  if (shape === 'circle') {
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.min(w, h) * 0.5, 0, Math.PI * 2);
+    return;
+  }
+  const rect: Rect = { x: cx - w * 0.5, y: cy - h * 0.5, width: w, height: h };
+  const rad =
+    typeof borderRadius === 'number' && Number.isFinite(borderRadius)
+      ? Math.max(0, borderRadius)
+      : shape === 'pill'
+        ? h * 0.5
+        : shape === 'square'
+          ? 2
+          : Math.min(6, h * 0.28);
+  drawRoundRectPath(ctx, rect, rad);
+}
+
 /**
- * 节点角标渲染器：支持多尺寸自适应字号、圆形裁切图片渲染（异步缓存与回退）以及悬停态高亮环。
+ * 节点角标渲染器：支持 circle / rounded / pill / square 四种形态、自定义边框/字号/透明度/图标、
+ * 图片裁切渲染（异步缓存与回退）以及悬停态高亮环。
  */
 export function drawBadgePrimitive(ctx: CanvasRenderingContext2D, opts: DrawBadgeOptions): void {
-  const { cx, cy, radius, text, image, fill, textColor, skipFillCircle, isHover, hoverRingColor, onImageLoaded } = opts;
-  const imgEntry = image ? getOrLoadBadgeImage(image, onImageLoaded) : null;
+  const {
+    cx,
+    cy,
+    radius,
+    text,
+    image,
+    icon,
+    fill,
+    textColor,
+    stroke,
+    strokeWidth,
+    borderRadius,
+    fontSize: customFontSize,
+    fontWeight,
+    fontFamily,
+    opacity,
+    engine,
+    skipFillCircle,
+    isHover,
+    hoverRingColor,
+    onImageLoaded,
+  } = opts;
+  const shape: BadgeShape = opts.shape ?? 'circle';
+  const w = typeof opts.width === 'number' && Number.isFinite(opts.width) && opts.width > 0 ? opts.width : radius * 2;
+  const h = typeof opts.height === 'number' && Number.isFinite(opts.height) && opts.height > 0 ? opts.height : radius * 2;
+
+  const imgEntry = image ? getOrLoadCanvasImage(image, onImageLoaded) : null;
   const hasLoadedImage = Boolean(
     imgEntry && imgEntry.status === 'loaded' && imgEntry.img.naturalWidth > 0 && imgEntry.img.naturalHeight > 0
   );
 
   ctx.save();
-  if (!skipFillCircle || hasLoadedImage) {
+  if (typeof opacity === 'number' && Number.isFinite(opacity)) {
+    ctx.globalAlpha *= Math.max(0, Math.min(1, opacity));
+  }
+
+  if (!skipFillCircle || hasLoadedImage || shape !== 'circle') {
     ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    traceBadgeShapePath(ctx, cx, cy, w, h, shape, borderRadius);
     ctx.fill();
   }
 
   if (hasLoadedImage && imgEntry) {
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    traceBadgeShapePath(ctx, cx, cy, w, h, shape, borderRadius);
     ctx.clip();
     const iw = imgEntry.img.naturalWidth;
     const ih = imgEntry.img.naturalHeight;
-    const dia = radius * 2;
-    const scale = Math.max(dia / iw, dia / ih);
+    const scale = Math.max(w / iw, h / ih);
     const dw = iw * scale;
     const dh = ih * scale;
     ctx.drawImage(imgEntry.img, cx - dw * 0.5, cy - dh * 0.5, dw, dh);
     ctx.restore();
 
-    ctx.strokeStyle = isHover ? (hoverRingColor ?? '#38BDF8') : 'rgba(255, 255, 255, 0.72)';
-    ctx.lineWidth = isHover ? 2 : 1.2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = isHover ? (hoverRingColor ?? '#38BDF8') : (stroke ?? 'rgba(255, 255, 255, 0.72)');
+    ctx.lineWidth = isHover ? 2 : (strokeWidth ?? 1.2);
+    traceBadgeShapePath(ctx, cx, cy, w, h, shape, borderRadius);
     ctx.stroke();
-  } else if (text) {
+  } else {
+    if (stroke && (strokeWidth ?? 1.2) > 0) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = strokeWidth ?? 1.2;
+      traceBadgeShapePath(ctx, cx, cy, w, h, shape, borderRadius);
+      ctx.stroke();
+    }
+
     const fontScale = text.length >= 3 ? 0.88 : text.length === 2 ? 1.02 : 1.16;
-    const fontSize = Math.max(7.5, Math.min(15, radius * fontScale));
-    ctx.fillStyle = textColor;
-    ctx.font = `700 ${fontSize.toFixed(1)}px system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, cx, cy + 0.5);
+    const fontSize =
+      typeof customFontSize === 'number' && Number.isFinite(customFontSize) && customFontSize > 0
+        ? customFontSize
+        : Math.max(7.5, Math.min(15, radius * fontScale));
+
+    if (icon && text) {
+      const iconSz = Math.min(h - 4, fontSize + 2);
+      const totalGap = 3;
+      const iconX = cx - w * 0.5 + 5;
+      drawTemplateIcon(ctx, { x: iconX, y: cy - iconSz * 0.5, width: iconSz, height: iconSz }, icon, textColor, engine);
+      ctx.fillStyle = textColor;
+      ctx.font = `${fontWeight ?? 700} ${fontSize.toFixed(1)}px ${fontFamily ?? 'system-ui, sans-serif'}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, iconX + iconSz + totalGap, cy + 0.5);
+    } else if (icon) {
+      const iconSz = Math.min(w, h) * 0.68;
+      drawTemplateIcon(
+        ctx,
+        { x: cx - iconSz * 0.5, y: cy - iconSz * 0.5, width: iconSz, height: iconSz },
+        icon,
+        textColor,
+        engine
+      );
+    } else if (text) {
+      ctx.fillStyle = textColor;
+      ctx.font = `${fontWeight ?? 700} ${fontSize.toFixed(1)}px ${fontFamily ?? 'system-ui, sans-serif'}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, cx, cy + 0.5);
+    }
   }
 
   if (isHover) {
     ctx.strokeStyle = hoverRingColor ?? '#38BDF8';
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius + 2.2, 0, Math.PI * 2);
+    traceBadgeShapePath(ctx, cx, cy, w + 4.4, h + 4.4, shape, borderRadius !== undefined ? borderRadius + 2 : undefined);
     ctx.stroke();
   }
   ctx.restore();

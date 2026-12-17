@@ -7,7 +7,7 @@ import type {
 } from '@nova-cbb/topo-core';
 
 export interface HitHandle {
-  kind: Extract<HitTargetKind, 'overlay-handle' | 'edge-bend' | 'edge-endpoint' | 'resize-handle'>;
+  kind: Extract<HitTargetKind, 'overlay-handle' | 'edge-bend' | 'edge-endpoint' | 'resize-handle' | 'connect-handle'>;
   id: ElementId;
   index?: number;
   pos: Point;
@@ -68,7 +68,8 @@ export interface PickableSceneSnapshot {
 }
 
 const HANDLE_PRIORITY: Record<HitHandle['kind'], number> = {
-  'resize-handle': 4,
+  'resize-handle': 5,
+  'connect-handle': 4,
   'overlay-handle': 3,
   'edge-bend': 2,
   'edge-endpoint': 1,

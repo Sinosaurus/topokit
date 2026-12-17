@@ -15,3 +15,4 @@
   - `@badge-click`：仅在点击角标时触发，载荷 `BadgeClickPayload` 直接携带 `nodeId` 与 `badgeId`。
   - 溢出节点边角的大尺寸角标（如 `lg` / `xl` / 自定义数值）同样会被空间索引与命中测试完整覆盖。
 - **聚合数量徽章**：为节点设置 `attrs.aggregatedCount > 1`（或 `attrs.aggregatedNodeIds`）即可自动渲染叠层底卡与右上角 `×N` 数量徽章。
+- **进阶排布与自定义样式**：如需在节点外侧自由排布任意数量角标、控制贴边间距（`margin`）、切换 `circle / rounded / pill / square` 形态或定制描边与字号，请前往专题章节 [节点角标高级排布与自定义样式](/examples/node-badges-layout)。

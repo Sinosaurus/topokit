@@ -204,7 +204,8 @@ const selectedIds = shallowRef<readonly ElementId[]>([]);
 const activeSourcePort = ref<'eth0-1' | 'eth0-2'>('eth0-1');
 const activeDbTarget = ref<'db-primary' | 'db-standby'>('db-primary');
 const hasBackupLink = ref(false);
-const statusText = ref('提示：点击按钮切换端口/主备重连，或直接选中连线后拖动端点圆柄手动重连');
+const connectMode = ref(false);
+const statusText = ref('提示：悬停节点可从四侧绿点端口拖出创建连线，或点击“连线模式”直接从任意节点拖拽连线');
 
 function toggleSourcePort() {
   const engine = engineRef.value;
@@ -305,11 +306,18 @@ function toggleBackupLink() {
   hasBackupLink.value = true;
   statusText.value = '已新增绑定 Eth0/2 → Up1 端口的冗余虚线链路';
 }
+
+function onEdgeCreate(payload: { sourceNodeId: ElementId; targetNodeId: ElementId; edge: { id: ElementId } }) {
+  statusText.value = `已手动创建连线 ${payload.edge.id}（${payload.sourceNodeId} → ${payload.targetNodeId}）`;
+}
 </script>
 
 <template>
   <div class="ports-demo">
     <div class="bar">
+      <button class="demo-btn" :class="{ accent: connectMode }" @click="connectMode = !connectMode">
+        {{ connectMode ? '退出连线模式 (connect)' : '进入连线模式 (connect)' }}
+      </button>
       <button class="demo-btn" @click="toggleSourcePort">
         切换出口端口 (当前: {{ activeSourcePort }})
       </button>
@@ -325,9 +333,12 @@ function toggleBackupLink() {
       <TopoView
         :theme="topoTheme"
         :document="doc"
+        :connectable="true"
+        :interaction-mode="connectMode ? 'connect' : 'select'"
         :engine-options="{ domainPacks: [itNetPack], plugins: [portPinPlugin] }"
         v-model:selection="selectedIds"
         @ready="e => (engineRef = e)"
+        @edge-create="onEdgeCreate"
       />
     </div>
   </div>

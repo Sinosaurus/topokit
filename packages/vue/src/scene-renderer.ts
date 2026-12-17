@@ -28,10 +28,12 @@ import {
   drawEvaluatedSceneNode,
   type NodeRenderSharedContext,
 } from './scene-node-primitives';
+import { drawNodeUnderlay } from './node-decorations';
 import { computeGrowProgress, resolveEdgeAnimation } from './animation-helpers';
 import { renderSceneOverlaysAndWatermark, renderZonesAndGroups } from './scene-overlays';
 import { renderSceneEdges } from './scene-edges';
 import type {
+  ConnectingEdgeState,
   DragMode,
   DraggingEndpointState,
   DrawSceneOptions,
@@ -77,6 +79,7 @@ export interface SceneRendererDeps {
   detachFromGroup: boolean;
   detachFromZone: boolean;
   draggingEndpoint: DraggingEndpointState | null;
+  connectingState?: ConnectingEdgeState | null;
   resizingState: ResizingState | null;
   preDragZoneFrames: readonly { zoneKey: string; label: string; frame: Rect }[];
   brushRect: Rect | null;
@@ -121,6 +124,7 @@ export function renderSceneOnContext(
     detachFromGroup,
     detachFromZone,
     draggingEndpoint,
+    connectingState,
     resizingState,
     preDragZoneFrames,
     brushRect,
@@ -339,12 +343,57 @@ export function renderSceneOnContext(
           }
         }
       };
+      const excludeNodes = opts.excludeNodeIds;
+      const excludeEdges = opts.excludeEdgeIds;
+      const keepFlowFixed = flowAnim ? (flowAnim.keepNodesFixedSize ?? true) : false;
+      const expandAllStepNodes = flowAnim ? (flowAnim.expandAllStepNodes ?? true) : false;
+      const fixedScale = Math.max(1, 1 / Math.max(opts.zoom, 0.08));
+      const specialFixedIds = new Set<ElementId>();
+      const specialFixedQueue: Array<{ pn: PickableNode; nodeRec: NonNullable<ReturnType<typeof engine.state.getNode>> }> = [];
+
+      const isSpecialFixedNode = (
+        nodeRec: NonNullable<ReturnType<typeof engine.state.getNode>>,
+        nodeId: ElementId
+      ): boolean =>
+        Boolean(
+          nodeRec.attrs?.fixedLod === true ||
+            nodeRec.attrs?.fixedSize === true ||
+            nodeRec.attrs?.flowHighlight === true ||
+            (keepFlowFixed &&
+              (flowActiveNodes.has(nodeId) ||
+                flowCompletedNodes.has(nodeId) ||
+                (expandAllStepNodes && flowStepBadgeByNode.has(nodeId))))
+        );
+
+      // 2.5 节点底部衬底置底层（在连线与节点卡片之前绘制，绝不遮挡连线、节点边框或角标）
+      const underlayNodeIds = new Set<ElementId>();
+      if (semLod > 0) {
+        for (const pn of snapshot.nodes) {
+          if (pn.isExternalStub || pn.isCollapsedGroup) continue;
+          if (excludeNodes && excludeNodes.has(pn.id)) continue;
+          const b = pn.bounds;
+          if (b.x + b.width < viewMinX || b.x > viewMaxX || b.y + b.height < viewMinY || b.y > viewMaxY) continue;
+          const nodeRec = engine.state.getNode(pn.id);
+          if (!nodeRec || isSpecialFixedNode(nodeRec, pn.id)) continue;
+          const effectiveAttrs = hasLiveMetrics
+            ? engine.liveMetrics.resolveNodeAttrs(nodeRec)
+            : (nodeRec.attrs as Record<string, unknown>);
+          if (!effectiveAttrs?.underlay) continue;
+          const isSel = selectedSet.has(pn.id);
+          const isHi = hiSet.has(pn.id);
+          const isDim = !isSel && !isHi && dimSet.has(pn.id);
+          underlayNodeIds.add(pn.id);
+          drawNodeUnderlay(ctx, b, effectiveAttrs.underlay, theme, isDim ? 0.2 : 1, engine, deps.onImageLoaded);
+        }
+      }
+
       runPluginRenderStage('beforeEdges');
 
       renderSceneEdges({
         ctx,
         opts,
         glCollectors,
+        underlayNodeIds: underlayNodeIds.size > 0 ? underlayNodeIds : undefined,
         engine,
         doc,
         theme,
@@ -376,27 +425,6 @@ export function renderSceneOnContext(
       });
 
       // 4. 节点卡片（声明式 NodeTemplate 求值）与折叠分组聚合卡片（含 CPU 视口裁剪）
-      const excludeNodes = opts.excludeNodeIds;
-      const excludeEdges = opts.excludeEdgeIds;
-      const keepFlowFixed = flowAnim ? (flowAnim.keepNodesFixedSize ?? true) : false;
-      const expandAllStepNodes = flowAnim ? (flowAnim.expandAllStepNodes ?? true) : false;
-      const fixedScale = Math.max(1, 1 / Math.max(opts.zoom, 0.08));
-      const specialFixedIds = new Set<ElementId>();
-      const specialFixedQueue: Array<{ pn: PickableNode; nodeRec: NonNullable<ReturnType<typeof engine.state.getNode>> }> = [];
-
-      const isSpecialFixedNode = (
-        nodeRec: NonNullable<ReturnType<typeof engine.state.getNode>>,
-        nodeId: ElementId
-      ): boolean =>
-        Boolean(
-          nodeRec.attrs?.fixedLod === true ||
-            nodeRec.attrs?.fixedSize === true ||
-            nodeRec.attrs?.flowHighlight === true ||
-            (keepFlowFixed &&
-              (flowActiveNodes.has(nodeId) ||
-                flowCompletedNodes.has(nodeId) ||
-                (expandAllStepNodes && flowStepBadgeByNode.has(nodeId))))
-        );
 
       const nodeShared: NodeRenderSharedContext = {
         ctx,
@@ -413,6 +441,7 @@ export function renderSceneOnContext(
         dimSet,
         hoverTarget: deps.hoverTarget,
         draggingEndpoint,
+        connectingState,
         hasLiveMetrics,
         flowAnim,
         nodeAnimations: deps.nodeAnimations,
@@ -583,8 +612,8 @@ export function renderSceneOnContext(
               ctx.stroke();
               ctx.setLineDash([]);
               // 逐步延伸高亮段
-              const gx = sx + (lx - sx) * prog;
-              const gy = sy + (ly - sy) * prog;
+              const gx = sx + (tx - sx) * prog;
+              const gy = sy + (ty - sy) * prog;
               ctx.globalAlpha = 0.96;
               ctx.lineWidth = 3.4 * fixedScale;
               ctx.beginPath();
@@ -602,8 +631,21 @@ export function renderSceneOnContext(
               ctx.beginPath();
               ctx.arc(gx, gy, 2.6 * fixedScale, 0, Math.PI * 2);
               ctx.fill();
-              ctx.fillStyle = lineColor;
-              ctx.globalAlpha = prog >= 0.96 ? 1 : 0.35;
+              // 随动箭头（从无到有流向目标节点）
+              if (prog > 0.03) {
+                const growScale = Math.min(1, prog / 0.14);
+                const ghl = hl * growScale;
+                const ang = Math.atan2(ty - sy, tx - sx);
+                ctx.fillStyle = lineColor;
+                ctx.globalAlpha = Math.min(1, prog / 0.12);
+                ctx.beginPath();
+                ctx.moveTo(gx, gy);
+                ctx.lineTo(gx - ghl * Math.cos(ang - 0.44), gy - ghl * Math.sin(ang - 0.44));
+                ctx.lineTo(gx - ghl * Math.cos(ang + 0.44), gy - ghl * Math.sin(ang + 0.44));
+                ctx.closePath();
+                ctx.fill();
+              }
+              ctx.globalAlpha = 1;
             } else {
               ctx.globalAlpha = 1;
               ctx.lineWidth = (act ? 3.2 : done ? 2.4 : 1.8) * fixedScale;
@@ -614,15 +656,15 @@ export function renderSceneOnContext(
               ctx.lineTo(lx, ly);
               ctx.stroke();
               ctx.setLineDash([]);
+              const ang = Math.atan2(ty - sy, tx - sx);
+              ctx.beginPath();
+              ctx.moveTo(tx, ty);
+              ctx.lineTo(tx - hl * Math.cos(ang - 0.44), ty - hl * Math.sin(ang - 0.44));
+              ctx.lineTo(tx - hl * Math.cos(ang + 0.44), ty - hl * Math.sin(ang + 0.44));
+              ctx.closePath();
+              ctx.fill();
+              ctx.globalAlpha = 1;
             }
-            const ang = Math.atan2(ty - sy, tx - sx);
-            ctx.beginPath();
-            ctx.moveTo(tx, ty);
-            ctx.lineTo(tx - hl * Math.cos(ang - 0.44), ty - hl * Math.sin(ang - 0.44));
-            ctx.lineTo(tx - hl * Math.cos(ang + 0.44), ty - hl * Math.sin(ang + 0.44));
-            ctx.closePath();
-            ctx.fill();
-            ctx.globalAlpha = 1;
           }
         }
         ctx.restore();
@@ -679,6 +721,7 @@ export function renderSceneOnContext(
         dragMode,
         curDragWorld,
         draggingEndpoint,
+        connectingState,
         resizingState,
         groupById,
         activeSnapGuides,

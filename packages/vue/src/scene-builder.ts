@@ -35,6 +35,7 @@ import type {
   DraggingBendState,
   DraggingEndpointState,
   DraggingOrthoState,
+  InteractionMode,
   RenderedEdgeMeta,
   ResizingState,
 } from './types';
@@ -54,6 +55,9 @@ export interface SceneDragViewState {
   edgeAnchorMode: EdgeAnchorMode;
   lodThresholds?: Partial<LodThresholdConfig>;
   drillDownGroupId?: ElementId | null;
+  connectable?: boolean;
+  interactionMode?: InteractionMode;
+  hoverNodeId?: ElementId | null;
 }
 
 export function getNodeBoxSize(
@@ -932,6 +936,26 @@ export function buildPickSnapshotForDoc(
         zIndex: groupRecById.get(frag.groupId)?.zIndex ?? 0,
         pickable: true,
       }));
+
+      // 启用连线创建时，为悬停节点或单选节点发射四侧连接端口（connect-handle，0=上,1=右,2=下,3=左）
+      if (!engine.isReadonly() && (state.connectable || state.interactionMode === 'connect')) {
+        const portNodeIds = new Set<ElementId>();
+        if (state.hoverNodeId) portNodeIds.add(state.hoverNodeId);
+        if (selectionMirror.value.length === 1) portNodeIds.add(selectionMirror.value[0]!);
+        for (const pid of portNodeIds) {
+          const pn = nodes.find(n => n.id === pid && !n.isCollapsedGroup && !n.isExternalStub);
+          if (!pn) continue;
+          if (pn.bounds.width * cam.zoom < 32 || pn.bounds.height * cam.zoom < 24) continue;
+          const cx = pn.bounds.x + pn.bounds.width * 0.5;
+          const cy = pn.bounds.y + pn.bounds.height * 0.5;
+          handles.push(
+            { kind: 'connect-handle', id: pn.id, index: 0, pos: { x: cx, y: pn.bounds.y } },
+            { kind: 'connect-handle', id: pn.id, index: 1, pos: { x: pn.bounds.x + pn.bounds.width, y: cy } },
+            { kind: 'connect-handle', id: pn.id, index: 2, pos: { x: cx, y: pn.bounds.y + pn.bounds.height } },
+            { kind: 'connect-handle', id: pn.id, index: 3, pos: { x: pn.bounds.x, y: cy } }
+          );
+        }
+      }
 
       // 单选节点或单选已展开分组时发射 8 方向缩放手柄（低缩放比元素过小时自动隐藏防遮挡）
       if (!engine.isReadonly() && selectionMirror.value.length === 1) {

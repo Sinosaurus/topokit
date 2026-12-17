@@ -2,6 +2,7 @@ import {
   applyBindingTransform,
   interpolateTemplateString,
   type AttrValue,
+  type BadgeShape,
   type BadgeSize,
   type Binding,
   type BindingMapperFn,
@@ -20,6 +21,11 @@ import {
   type ResolvedTheme,
   type TokenName,
 } from '@nova-cbb/topo-core';
+import {
+  layoutNodeBadges,
+  normalizeAttrBadges,
+  type BadgeLayoutInput,
+} from './badge-layout';
 
 export type RgbaFloat = readonly [number, number, number, number];
 
@@ -202,11 +208,24 @@ export type ResolvedPrimitive =
       cx: number;
       cy: number;
       radius: number;
+      width?: number;
+      height?: number;
+      shape?: BadgeShape;
       text: string;
       image?: string;
+      icon?: string;
       fill: string;
       fillRgba: RgbaFloat;
       textColor: string;
+      stroke?: string;
+      strokeWidth?: number;
+      borderRadius?: number;
+      fontSize?: number;
+      fontWeight?: number | string;
+      fontFamily?: string;
+      paddingX?: number;
+      paddingY?: number;
+      opacity?: number;
     };
 
 export const BADGE_SIZE_RADIUS: Readonly<Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', number>> = {
@@ -260,6 +279,7 @@ export function parseCssColorToRgbaFloat(
 ): RgbaFloat {
   if (!css) return fallback;
   const s = css.trim();
+  if (s.toLowerCase() === 'transparent') return [0, 0, 0, 0];
   if (s.startsWith('#')) {
     const hex = s.slice(1);
     if (hex.length === 3) {
@@ -302,11 +322,19 @@ export function resolveMetricSize(
 export function resolveTemplateBox(box: BoxSpec, originX: number, originY: number, parentW: number, parentH: number): Rect {
   const resolveCoord = (val: number | string, span: number): number => {
     if (typeof val === 'number') return val;
-    if (val.endsWith('%')) {
-      const pct = Number.parseFloat(val.slice(0, -1));
+    const trimmed = val.trim();
+    const exprMatch = trimmed.match(/^(-?[\d.]+)%\s*([+-])\s*([\d.]+)$/);
+    if (exprMatch) {
+      const pct = Number.parseFloat(exprMatch[1]!);
+      const sign = exprMatch[2] === '-' ? -1 : 1;
+      const offset = Number.parseFloat(exprMatch[3]!);
+      return Number.isFinite(pct) && Number.isFinite(offset) ? (span * pct) / 100 + sign * offset : 0;
+    }
+    if (trimmed.endsWith('%')) {
+      const pct = Number.parseFloat(trimmed.slice(0, -1));
       return Number.isFinite(pct) ? (span * pct) / 100 : 0;
     }
-    const num = Number.parseFloat(val);
+    const num = Number.parseFloat(trimmed);
     return Number.isFinite(num) ? num : 0;
   };
 
@@ -500,13 +528,15 @@ export function evaluateNodeTemplate(params: {
   const attrSize = extractNodeSizeOverride(node.attrs as Record<string, unknown>);
   const baseWidth = resolveMetricSize(tpl.size.width, 164, metrics);
   const baseHeight = resolveMetricSize(tpl.size.height, 64, metrics);
+  const minW = Math.min(MIN_NODE_WIDTH, baseWidth);
+  const minH = Math.min(MIN_NODE_HEIGHT, baseHeight);
   const width =
     params.sizeOverride?.width !== undefined && Number.isFinite(params.sizeOverride.width)
-      ? Math.max(MIN_NODE_WIDTH, params.sizeOverride.width)
+      ? Math.max(minW, params.sizeOverride.width)
       : (attrSize?.width ?? baseWidth);
   const height =
     params.sizeOverride?.height !== undefined && Number.isFinite(params.sizeOverride.height)
-      ? Math.max(MIN_NODE_HEIGHT, params.sizeOverride.height)
+      ? Math.max(minH, params.sizeOverride.height)
       : (attrSize?.height ?? baseHeight);
   const originX = center[0] - width * 0.5;
   const originY = center[1] - height * 0.5;
@@ -576,6 +606,7 @@ export function evaluateNodeTemplate(params: {
   }
 
   const primitives: ResolvedPrimitive[] = [];
+  const badgeInputs: BadgeLayoutInput[] = [];
   let primaryRectHandled = false;
   let primaryTextHandled = false;
 
@@ -778,43 +809,105 @@ export function evaluateNodeTemplate(params: {
       const textColorStr = String(
         primOverride('textColor') ?? resolveBindingValue(spec.textColor, record, theme, '#FFFFFF', bindingMappers)
       );
-      const pad = 8;
-      const ox = spec.offset?.x ?? 0;
-      const oy = spec.offset?.y ?? 0;
-      const cx = (spec.anchor.endsWith('right') ? originX + width - pad : originX + pad) + ox;
-      const cy = (spec.anchor.startsWith('bottom') ? originY + height - pad : originY + pad) + oy;
 
-      primitives.push({
-        kind: 'badge',
+      badgeInputs.push({
         id: spec.id,
-        cx,
-        cy,
+        anchor: spec.anchor,
+        placement: spec.placement,
+        direction: spec.direction,
+        gap: spec.gap,
+        shape: spec.shape,
         radius: badgeRadius,
         text: textStr,
         image: imageStr || undefined,
         fill: fillStr,
         fillRgba: parseCssColorToRgbaFloat(fillStr),
         textColor: textColorStr,
+        offset: spec.offset,
+      });
+    }
+  }
+
+  if (lodMode !== 'shape') {
+    const attrBadges = normalizeAttrBadges(rawAttrs?.badges);
+    for (const ab of attrBadges) {
+      const r = resolveBadgeRadius(ab.size);
+      const fillStr = ab.fill ?? resolveThemeTokenColor(theme, 'color.level.critical', '#EF4444');
+      badgeInputs.push({
+        id: ab.id ?? 'attr-badge',
+        anchor: ab.anchor ?? 'top-right',
+        placement: ab.placement,
+        direction: ab.direction,
+        gap: ab.gap,
+        margin: ab.margin,
+        shape: ab.shape,
+        radius: r,
+        text: ab.text ?? '',
+        image: ab.image,
+        icon: ab.icon,
+        fill: fillStr,
+        fillRgba: parseCssColorToRgbaFloat(fillStr),
+        textColor: ab.textColor ?? '#FFFFFF',
+        stroke: ab.stroke,
+        strokeWidth: ab.strokeWidth,
+        borderRadius: ab.borderRadius,
+        fontSize: ab.fontSize,
+        fontWeight: ab.fontWeight,
+        fontFamily: ab.fontFamily,
+        paddingX: ab.paddingX,
+        paddingY: ab.paddingY,
+        opacity: ab.opacity,
+        offset: ab.offset,
       });
     }
   }
 
   if (params.extraBadges && params.extraBadges.length > 0 && lodMode !== 'shape') {
-    const pad = 8;
     for (const lb of params.extraBadges) {
       const r = resolveBadgeRadius(lb.size);
-      const cx = lb.anchor.endsWith('right') ? originX + width - pad : originX + pad;
-      const cy = lb.anchor.startsWith('bottom') ? originY + height - pad : originY + pad;
-      primitives.push({
-        kind: 'badge',
+      badgeInputs.push({
         id: lb.id,
-        cx,
-        cy,
+        anchor: lb.anchor,
+        placement: lb.placement,
+        direction: lb.direction,
+        gap: lb.gap,
+        shape: lb.shape,
         radius: r,
         text: lb.text ?? '',
         fill: lb.fill,
         fillRgba: parseCssColorToRgbaFloat(lb.fill),
         textColor: lb.textColor,
+      });
+    }
+  }
+
+  if (badgeInputs.length > 0) {
+    const placedBadges = layoutNodeBadges({ x: originX, y: originY, width, height }, badgeInputs);
+    for (const pb of placedBadges) {
+      primitives.push({
+        kind: 'badge',
+        id: pb.id,
+        cx: pb.cx,
+        cy: pb.cy,
+        radius: pb.radius,
+        width: pb.width,
+        height: pb.height,
+        shape: pb.shape,
+        text: pb.text,
+        image: pb.image,
+        icon: pb.icon,
+        fill: pb.fill,
+        fillRgba: pb.fillRgba,
+        textColor: pb.textColor,
+        stroke: pb.stroke,
+        strokeWidth: pb.strokeWidth,
+        borderRadius: pb.borderRadius,
+        fontSize: pb.fontSize,
+        fontWeight: pb.fontWeight,
+        fontFamily: pb.fontFamily,
+        paddingX: pb.paddingX,
+        paddingY: pb.paddingY,
+        opacity: pb.opacity,
       });
     }
   }

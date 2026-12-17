@@ -103,3 +103,12 @@ export {
   type IrZoneItem,
   type SceneFrameIR,
 } from './scene-frame-ir';
+
+export {
+  layoutNodeBadges,
+  normalizeAttrBadges,
+  resolveEffectiveDirection,
+  resolveEffectivePlacement,
+  type BadgeLayoutInput,
+  type PlacedBadgeResult,
+} from './badge-layout';

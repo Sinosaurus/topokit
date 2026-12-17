@@ -23,7 +23,7 @@ export default ({ mode = 'production' }: RootBuildEnv = {}) => {
       target: 'es2020',
       sourcemap: true,
       // 库产物默认保留可读性；如需压缩可改为 'oxc'（Vite 8 原生 Oxc 压缩器，无需 esbuild）
-      minify: false,
+      minify: 'oxc',
       rolldownOptions: {
         // 可在此追加自定义 external；构建脚本会自动与内置外部依赖（vue / yjs / node:* / @nova-cbb/topo-*）合并
         external: [] as Array<string | RegExp>,

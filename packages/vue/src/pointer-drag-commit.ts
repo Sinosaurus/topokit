@@ -1,7 +1,9 @@
 import {
   clonePlain,
   type BendPoint,
+  type EdgeRecord,
   type ElementId,
+  type Point,
   type TopoDocument,
   type TopoEngineInstance,
 } from '@nova-cbb/topo-core';
@@ -17,10 +19,13 @@ import {
   pointInsideRect,
   setAttrByPath,
 } from './geometry-helpers';
-import type { InteractionMutableState } from './types';
+import type { EdgeCreatePayload, InteractionMutableState } from './types';
 
 export interface CommitPointerDragDeps {
   getEdgeAnchorMode: () => EdgeAnchorMode;
+  getDefaultEdgeType?: () => string;
+  getDefaultEdgeDirected?: () => boolean;
+  emitEdgeCreate?: (payload: EdgeCreatePayload) => void;
   computeEffectivePositions: (
     doc: TopoDocument,
     includeDragDelta?: boolean
@@ -270,6 +275,78 @@ export function commitActiveDragOnPointerUp(
           }
         }
       );
+    }
+    return;
+  }
+
+  if (ix.dragMode === 'connect' && ix.connectingState) {
+    const cs = ix.connectingState;
+    const targetNodeId = cs.hoverNodeId;
+    if (targetNodeId && targetNodeId !== cs.sourceNodeId) {
+      const srcNode = engine.state.getNode(cs.sourceNodeId);
+      const tgtNode = engine.state.getNode(targetNodeId);
+      if (srcNode && tgtNode) {
+        const doc = engine.getDocument();
+        const { positions } = deps.computeEffectivePositions(doc, false);
+        const viewKey = engine.state.activeView;
+        const anchorMode: EdgeAnchorMode = deps.getEdgeAnchorMode() ?? 'edge';
+        const edgeId = `e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+        const edgeRec: EdgeRecord = {
+          id: edgeId,
+          type: deps.getDefaultEdgeType?.() ?? 'physical-link',
+          source: cs.sourceNodeId,
+          target: targetNodeId,
+          directed: deps.getDefaultEdgeDirected?.() ?? true,
+          attrs: {},
+        };
+
+        const handleAnchors: readonly Point[] = [
+          { x: 0, y: -0.5 },
+          { x: 0.5, y: 0 },
+          { x: 0, y: 0.5 },
+          { x: -0.5, y: 0 },
+        ];
+        const sourceAnchor =
+          cs.sourceHandleIndex !== null && handleAnchors[cs.sourceHandleIndex]
+            ? handleAnchors[cs.sourceHandleIndex]
+            : undefined;
+        let targetAnchor: Point | undefined;
+        const tPos = positions[targetNodeId];
+        if (tPos) {
+          const tpl = engine.plugins.getNodeTemplate(tgtNode.type);
+          const sz = resolveNodeTemplateSize(tpl, undefined, tgtNode.attrs as Record<string, unknown>);
+          const shape = tpl?.shape === 'circle' ? 'circle' : tpl?.shape === 'diamond' ? 'diamond' : 'round-rect';
+          targetAnchor = projectWorldToNodeAnchor(
+            { x: tPos[0], y: tPos[1] },
+            sz,
+            shape,
+            cs.previewWorld,
+            anchorMode === 'edge'
+          );
+        }
+
+        engine.transaction('edge.create', apply => {
+          apply({ op: 'edge.add', edge: edgeRec });
+          if (sourceAnchor || targetAnchor) {
+            apply({
+              op: 'route.set',
+              view: viewKey,
+              id: edgeId,
+              value: {
+                mode: 'auto-curve',
+                ...(sourceAnchor ? { sourceAnchor } : {}),
+                ...(targetAnchor ? { targetAnchor } : {}),
+              },
+            });
+          }
+        });
+        engine.selection.set([edgeId]);
+        deps.emitEdgeCreate?.({
+          edge: edgeRec,
+          sourceNodeId: cs.sourceNodeId,
+          targetNodeId,
+        });
+      }
     }
     return;
   }

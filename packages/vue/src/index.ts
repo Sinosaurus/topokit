@@ -48,6 +48,7 @@ import {
   type BadgeClickPayload,
   type DrawSceneOptions,
   type EdgeAnimationConfig,
+  type EdgeCreatePayload,
   type ExportFullGraphPngOptions,
   type FlowAnimationState,
   type InteractionMode,
@@ -66,6 +67,7 @@ import { createPointerController } from './pointer-controller';
 import { createInputHandlers } from './input-handlers';
 import { createViewportController } from './viewport-controller';
 import { createRenderPipeline } from './render-pipeline';
+import { createX6ViewMethods } from './x6-view-methods';
 
 export type {
   ActiveRenderBackend,
@@ -118,6 +120,12 @@ export const TopoView = defineComponent({
       default: null,
     },
     interactionMode: { type: String as PropType<InteractionMode>, default: 'select' },
+    /** 是否启用手动创建连线（悬停/选中节点时显示四侧连接端口） */
+    connectable: { type: Boolean, default: false },
+    /** 手动创建连线时使用的默认边类型 */
+    defaultEdgeType: { type: String, default: 'physical-link' },
+    /** 手动创建连线时默认是否为有向边 */
+    defaultEdgeDirected: { type: Boolean, default: true },
     wheelMode: { type: String as PropType<WheelMode>, default: 'auto' },
     renderer: { type: String as PropType<RendererPreference>, default: 'auto' },
     locale: { type: String as PropType<BuiltinLocaleId | string>, default: 'zh-CN' },
@@ -139,6 +147,7 @@ export const TopoView = defineComponent({
     contextmenu: (_payload: { target: HitTarget; world: Point; screen: Point; client: Point }) => true,
     'node-click': (_payload: NodeClickPayload) => true,
     'badge-click': (_payload: BadgeClickPayload) => true,
+    'edge-create': (_payload: EdgeCreatePayload) => true,
   },
   setup(props, { emit, slots, expose }) {
     const containerRef = ref<HTMLDivElement | null>(null);
@@ -229,6 +238,9 @@ export const TopoView = defineComponent({
         edgeAnchorMode: props.edgeAnchorMode,
         lodThresholds: getEffectiveLodConfig(),
         drillDownGroupId: drillDownGroupIdRef.value,
+        connectable: props.connectable,
+        interactionMode: props.interactionMode,
+        hoverNodeId: hoverTarget.value?.kind === 'node' || hoverTarget.value?.kind === 'connect-handle' ? (hoverTarget.value.id ?? null) : null,
       });
 
     // eslint-disable-next-line prefer-const
@@ -271,6 +283,7 @@ export const TopoView = defineComponent({
           detachFromGroup: ix.detachFromGroup,
           detachFromZone: ix.detachFromZone,
           draggingEndpoint: ix.draggingEndpoint,
+          connectingState: ix.connectingState,
           resizingState: ix.resizingState,
           preDragZoneFrames: ix.preDragZoneFrames,
           brushRect: ix.brushRect,
@@ -493,7 +506,23 @@ export const TopoView = defineComponent({
       }
     };
 
+    const x6ViewMethods = createX6ViewMethods({
+      engineRef,
+      containerRef,
+      canvasRef,
+      cam,
+      setCamera,
+      zoomToCenter,
+      fitView,
+      focusNode,
+      worldToScreen,
+      screenToWorld,
+      getStaticScene,
+      nodeSpatialIndex,
+    });
+
     expose({
+      ...x6ViewMethods,
       get engine() {
         return engineRef.value;
       },
@@ -555,6 +584,9 @@ export const TopoView = defineComponent({
       emitViewportChange,
       emitNodeClick: payload => emit('node-click', payload),
       emitBadgeClick: payload => emit('badge-click', payload),
+      getDefaultEdgeType: () => props.defaultEdgeType,
+      getDefaultEdgeDirected: () => props.defaultEdgeDirected,
+      emitEdgeCreate: payload => emit('edge-create', payload),
     });
 
     const { onKeyDown, onDblClick, onWheel, onContextmenu, computeCursor } = createInputHandlers({
@@ -935,6 +967,7 @@ export const TopoView = defineComponent({
   },
 });
 
+export type { TopoX6ViewMethods, X6ZoomOptions, X6ZoomToFitOptions } from './x6-view-methods';
 export {
   useTopoBackend,
   useTopoContext,

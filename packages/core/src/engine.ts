@@ -36,6 +36,7 @@ import { validateDocumentSemantic } from './validation';
 import { computeZoneProjection } from './zone';
 import { BUILTIN_DARK_THEME, BUILTIN_LIGHT_THEME, createEmptyDocument } from './engine-defaults';
 import { executeEngineCommand } from './engine-commands';
+import { createX6GraphMethods, type TopoX6GraphMethods } from './x6-graph-methods';
 
 export interface DomainPackDefinition {
   readonly name: string;
@@ -61,7 +62,7 @@ export interface CreateEngineOptions {
   now?: () => number;
 }
 
-export interface TopoEngineInstance extends Disposable {
+export interface TopoEngineInstance extends Disposable, TopoX6GraphMethods {
   readonly id: string;
   readonly state: EngineStateReadonly;
   readonly events: EventBus<TopoEventMap>;
@@ -350,7 +351,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
     opts?: ExecuteOptions & { allowMerge?: boolean }
   ): CommandMap[K]['result'] => executeEngineCommand(commandCtx, type, payload, opts);
 
-  const engine: TopoEngineInstance = {
+  const engineBase: Omit<TopoEngineInstance, keyof TopoX6GraphMethods> = {
     id: engineId,
     get state() {
       return txEngine.state;
@@ -628,6 +629,8 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
       events.clear();
     },
   };
+
+  const engine: TopoEngineInstance = Object.assign(engineBase, createX6GraphMethods(engineBase as TopoEngineInstance));
 
   plugins.bindEngine(engine);
   if (pendingPlugins.length > 0) {

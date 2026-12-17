@@ -1,6 +1,6 @@
 import type { Rect } from '@nova-cbb/topo-core';
 import { sampleEdgePointAtT } from '@nova-cbb/topo-scene';
-import { drawCenteredFlowDashes, drawRoundRectPath } from './canvas-primitives';
+import { drawArrowHead, drawCenteredFlowDashes, drawRoundRectPath } from './canvas-primitives';
 import type {
   EdgeAnimationConfig,
   EdgeAnimationDirection,
@@ -254,6 +254,15 @@ export function samplePartialEdgePolyline(
   return out;
 }
 
+export type GrowArrowStyle = 'none' | 'triangle' | 'vee' | 'circle';
+
+export interface EdgeGrowArrowOptions {
+  arrowTarget?: GrowArrowStyle;
+  arrowSource?: GrowArrowStyle;
+  arrowSize?: number;
+  arrowColor?: string;
+}
+
 /**
  * 渲染多种连线动画特效（dash-dot / dash / dot / comet / pulse / grow），支持正向、反向、双向对流与多粒子。
  */
@@ -264,14 +273,20 @@ export function renderEdgeAnimationEffect(
   anim: ResolvedEdgeAnimation,
   edgeFlowColor: string,
   flowPhase: number,
-  tracePath: () => void
+  tracePath: () => void,
+  arrowOpts?: EdgeGrowArrowOptions
 ): void {
   const dirSign = anim.direction === 'reverse' ? -1 : 1;
   const speed = anim.speed;
 
   if (anim.effect === 'grow') {
     const progress = computeGrowProgress(flowPhase, speed);
-    const drawSegment = (tStart: number, tEnd: number, headAtEnd: boolean) => {
+    const drawSegment = (
+      tStart: number,
+      tEnd: number,
+      headAtEnd: boolean,
+      arrowStyle: GrowArrowStyle = 'none'
+    ) => {
       const segPts = samplePartialEdgePolyline(drawPts, curveKind, tStart, tEnd);
       if (segPts.length < 2) return;
       const traceSeg = () => {
@@ -298,8 +313,9 @@ export function renderEdgeAnimationEffect(
       ctx.lineWidth = 1.5;
       traceSeg();
       ctx.stroke();
-      // 4) 前沿推进先锋光头
+      // 4) 前沿推进先锋光头 + 随动生长箭头（连线与箭头从无到有一并流向目标节点）
       const tip = headAtEnd ? segPts[segPts.length - 1]! : segPts[0]!;
+      const prevTip = headAtEnd ? segPts[segPts.length - 2]! : segPts[1]!;
       const arrivedBoost = progress >= 0.99 ? 1.2 : 1;
       ctx.fillStyle = edgeFlowColor;
       ctx.globalAlpha = 0.55;
@@ -311,16 +327,42 @@ export function renderEdgeAnimationEffect(
       ctx.beginPath();
       ctx.arc(tip[0], tip[1], 3.6 * arrivedBoost, 0, Math.PI * 2);
       ctx.fill();
+
+      if (arrowStyle !== 'none' && progress > 0.03) {
+        const growScale = Math.min(1, progress / 0.14);
+        const aSize = Math.max(4, (arrowOpts?.arrowSize ?? 11) * growScale);
+        ctx.globalAlpha = Math.min(1, progress / 0.12);
+        drawArrowHead(
+          ctx,
+          prevTip[0],
+          prevTip[1],
+          tip[0],
+          tip[1],
+          arrowOpts?.arrowColor ?? edgeFlowColor,
+          aSize,
+          arrowStyle
+        );
+      }
     };
 
     if (anim.direction === 'bidirectional') {
       const halfP = progress * 0.5;
-      drawSegment(0, halfP, true);
-      drawSegment(1 - halfP, 1, false);
+      drawSegment(0, halfP, true, arrowOpts?.arrowTarget ?? 'none');
+      drawSegment(
+        1 - halfP,
+        1,
+        false,
+        arrowOpts?.arrowSource !== 'none' ? (arrowOpts?.arrowSource ?? 'none') : (arrowOpts?.arrowTarget ?? 'none')
+      );
     } else if (anim.direction === 'reverse') {
-      drawSegment(1 - progress, 1, false);
+      drawSegment(
+        1 - progress,
+        1,
+        false,
+        arrowOpts?.arrowSource !== 'none' ? (arrowOpts?.arrowSource ?? 'none') : (arrowOpts?.arrowTarget ?? 'none')
+      );
     } else {
-      drawSegment(0, progress, true);
+      drawSegment(0, progress, true, arrowOpts?.arrowTarget ?? 'none');
     }
     return;
   }

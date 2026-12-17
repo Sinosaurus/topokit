@@ -206,6 +206,136 @@ function bumpAlarm(delta: number) {
   });
   clickLog.value = `节点 ${id} 告警角标数值更新为 ${next}${next === 0 ? '（自动隐藏）' : ''}`;
 }
+
+const customOutsideCount = ref(3);
+
+function applyOutsideMultiBadges(count = customOutsideCount.value) {
+  const engine = engineRef.value;
+  if (!engine) return;
+  const id = getTargetNodeId();
+  const node = engine.state.getNode(id);
+  if (!node) return;
+  const clamped = Math.max(1, Math.min(6, count));
+  customOutsideCount.value = clamped;
+  const leftTopPool = [
+    { id: 'ext-lt-1', text: '主', fill: '#10B981', stroke: '#047857', shape: 'rounded' as const },
+    { id: 'ext-lt-2', text: '备', fill: '#0284C7', stroke: '#0369A1', shape: 'rounded' as const },
+    { id: 'ext-lt-3', text: 'HA', fill: '#7C3AED', stroke: '#5B21B6', shape: 'pill' as const },
+    { id: 'ext-lt-4', text: 'SSL', fill: '#EA580C', stroke: '#C2410C', shape: 'pill' as const },
+    { id: 'ext-lt-5', text: 'DMZ', fill: '#0891B2', stroke: '#0E7490', shape: 'square' as const },
+    { id: 'ext-lt-6', text: 'WAF', fill: '#E11D48', stroke: '#BE123C', shape: 'rounded' as const },
+  ];
+  const badges = [
+    ...leftTopPool.slice(0, clamped).map(item => ({
+      ...item,
+      anchor: 'left-top' as const,
+      placement: 'outside' as const,
+      direction: 'row' as const,
+      margin: 2,
+      gap: 3,
+      strokeWidth: 1.4,
+      fontSize: 10,
+      paddingX: 5,
+    })),
+    {
+      id: 'ext-lb-1',
+      text: 'L3',
+      anchor: 'left-bottom' as const,
+      placement: 'outside' as const,
+      margin: 2,
+      shape: 'rounded' as const,
+      fill: '#16A34A',
+      stroke: '#DCFCE7',
+      strokeWidth: 1.2,
+    },
+    {
+      id: 'ext-rt-1',
+      text: 'VIP',
+      anchor: 'right' as const,
+      placement: 'outside' as const,
+      margin: 2,
+      shape: 'pill' as const,
+      fill: '#22C55E',
+      textColor: '#052E16',
+      stroke: '#15803D',
+      strokeWidth: 1.4,
+      fontWeight: 800,
+    },
+  ];
+  engine.transaction('badge:outside-multi', apply => {
+    apply({
+      op: 'node.update',
+      id,
+      patch: {
+        attrs: {
+          ...node.attrs,
+          badges,
+        },
+      },
+    });
+  });
+  clickLog.value = `已为节点 ${id} 紧贴边缘外排 ${clamped} 个左上角标 + 左下/右侧自定义样式角标`;
+}
+
+function cycleOverlayIcon() {
+  const engine = engineRef.value;
+  if (!engine) return;
+  const id = getTargetNodeId();
+  const node = engine.state.getNode(id);
+  if (!node) return;
+  const order = ['cross', 'check', 'warning', undefined] as const;
+  const cur = typeof node.attrs.overlayIcon === 'string' ? node.attrs.overlayIcon : undefined;
+  const next = order[(order.indexOf(cur as (typeof order)[number]) + 1) % order.length];
+  const nextAttrs = { ...node.attrs };
+  if (next) nextAttrs.overlayIcon = next;
+  else delete nextAttrs.overlayIcon;
+  engine.transaction('node:overlay-icon', apply => {
+    apply({ op: 'node.update', id, patch: { attrs: nextAttrs } });
+  });
+  clickLog.value = next ? `节点 ${id} 覆盖状态图标切换为「${next}」` : `已清除节点 ${id} 的覆盖状态图标`;
+}
+
+const UNDERLAY_PRESETS = [
+  { label: '六边形', spec: { shape: 'hexagon', stroke: '#10B981', strokeWidth: 2, padding: 14 } },
+  { label: '五边形', spec: { shape: 'pentagon', stroke: '#0EA5E9', strokeWidth: 2, padding: 14 } },
+  { label: '八边形', spec: { shape: 'octagon', stroke: '#8B5CF6', strokeWidth: 2, padding: 14 } },
+  { label: '护盾图标', spec: { shape: 'shield', stroke: '#0284C7', fill: 'rgba(2, 132, 199, 0.10)', strokeWidth: 2, padding: 16 } },
+  { label: '云朵图标', spec: { shape: 'cloud', stroke: '#059669', fill: 'rgba(5, 150, 105, 0.10)', strokeWidth: 2, padding: 18 } },
+  { label: '星形底托', spec: { shape: 'star', stroke: '#F59E0B', fill: 'rgba(245, 158, 11, 0.10)', strokeWidth: 2, padding: 18 } },
+  {
+    label: '自定义 SVG 菱冠',
+    spec: {
+      svgPath: 'M12 1L22 8L18 22H6L2 8L12 1Z',
+      viewBox: 24,
+      stroke: '#EC4899',
+      fill: 'rgba(236, 72, 153, 0.10)',
+      strokeWidth: 2,
+      padding: 18,
+    },
+  },
+] as const;
+const underlayIdx = ref(-1);
+
+function cycleUnderlayShape() {
+  const engine = engineRef.value;
+  if (!engine) return;
+  const id = getTargetNodeId();
+  const node = engine.state.getNode(id);
+  if (!node) return;
+  underlayIdx.value = (underlayIdx.value + 1) % (UNDERLAY_PRESETS.length + 1);
+  const nextAttrs = { ...node.attrs };
+  if (underlayIdx.value < UNDERLAY_PRESETS.length) {
+    const preset = UNDERLAY_PRESETS[underlayIdx.value]!;
+    nextAttrs.underlay = preset.spec;
+    clickLog.value = `节点 ${id} 置底大外框切换为「${preset.label}」`;
+  } else {
+    delete nextAttrs.underlay;
+    clickLog.value = `已清除节点 ${id} 的置底大外框`;
+  }
+  engine.transaction('node:underlay', apply => {
+    apply({ op: 'node.update', id, patch: { attrs: nextAttrs } });
+  });
+}
 </script>
 
 <template>
@@ -228,6 +358,13 @@ function bumpAlarm(delta: number) {
       <span class="grp-label">告警数</span>
       <button class="demo-btn" @click="bumpAlarm(1)">+1</button>
       <button class="demo-btn ghost" @click="bumpAlarm(-999)">清零</button>
+
+      <span class="grp-label">扩展能力</span>
+      <button class="demo-btn" @click="applyOutsideMultiBadges(customOutsideCount)">贴边外排 ({{ customOutsideCount }}个)</button>
+      <button class="demo-btn" @click="applyOutsideMultiBadges(customOutsideCount + 1)">+角标</button>
+      <button class="demo-btn" @click="applyOutsideMultiBadges(customOutsideCount - 1)">-角标</button>
+      <button class="demo-btn" @click="cycleOverlayIcon">覆盖图标 (❌/✓/⚠)</button>
+      <button class="demo-btn" @click="cycleUnderlayShape">置底大外框 (多边形/自定义图标)</button>
     </div>
 
     <div class="event-bar">{{ clickLog }}</div>

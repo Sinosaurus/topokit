@@ -27,7 +27,7 @@ export interface BadgeClickPayload {
 
 export type RendererPreference = 'auto' | 'webgl2' | 'canvas2d';
 export type ActiveRenderBackend = 'webgl2' | 'canvas2d';
-export type InteractionMode = 'select' | 'pan';
+export type InteractionMode = 'select' | 'pan' | 'connect';
 export type WheelMode = 'auto' | 'zoom' | 'pan';
 
 export type EdgeAnimationEffect = 'dash-dot' | 'dash' | 'dot' | 'comet' | 'pulse' | 'grow';
@@ -169,8 +169,23 @@ export type DragMode =
   | 'bend'
   | 'ortho'
   | 'endpoint'
+  | 'connect'
   | 'resize'
   | 'brush';
+
+export interface ConnectingEdgeState {
+  sourceNodeId: ElementId;
+  sourceHandleIndex: number | null;
+  sourceWorld: Point;
+  previewWorld: Point;
+  hoverNodeId: ElementId | null;
+}
+
+export interface EdgeCreatePayload {
+  edge: import('@nova-cbb/topo-core').EdgeRecord;
+  sourceNodeId: ElementId;
+  targetNodeId: ElementId;
+}
 
 export interface DraggingBendState {
   edgeId: ElementId;
@@ -232,6 +247,7 @@ export interface InteractionMutableState {
   draggingBend: DraggingBendState | null;
   draggingOrtho: DraggingOrthoState | null;
   draggingEndpoint: DraggingEndpointState | null;
+  connectingState: ConnectingEdgeState | null;
   resizingState: ResizingState | null;
   brushRect: Rect | null;
   activeSnapGuides: import('@nova-cbb/topo-scene').SnapGuide[];
@@ -265,6 +281,7 @@ export function createInteractionState(): InteractionMutableState {
     draggingBend: null,
     draggingOrtho: null,
     draggingEndpoint: null,
+    connectingState: null,
     resizingState: null,
     brushRect: null,
     activeSnapGuides: [],
