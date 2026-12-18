@@ -244,7 +244,7 @@ function patchLabelStyle(patch: Partial<EdgeLabelStyle>, offset?: number) {
     nextAttrs.labels = (edge.attrs.labels as EdgeLabelSpec[]).map(item => ({
       ...item,
       ...(offset !== undefined ? { offset } : {}),
-      style: { ...(item.style ?? {}), ...patch },
+      style: { ...item.style, ...patch },
     }));
   } else if (offset !== undefined) {
     nextAttrs.labels = [

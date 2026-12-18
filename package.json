@@ -3,9 +3,10 @@
   "private": true,
   "version": "3.0.0",
   "type": "module",
+  "packageManager": "pnpm@10.21.0",
   "engines": {
     "node": ">=20.0.0",
-    "pnpm": ">=9.0.0"
+    "pnpm": ">=10.0.0"
   },
   "browserslist": [
     "chrome >= 90"
@@ -14,19 +15,24 @@
     "protocol:extract": "node tooling/extract-protocol.mjs",
     "protocol:validate": "node tooling/validate-schema.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "typecheck:dom": "tsc -p packages/vue/tsconfig.json --noEmit && tsc -p apps/poc-r1/tsconfig.json --noEmit && tsc -p apps/playground/tsconfig.json --noEmit",
+    "typecheck:dom": "tsc -p packages/vue/tsconfig.json --noEmit && tsc -p apps/poc-r1/tsconfig.json --noEmit && vue-tsc -p apps/playground/tsconfig.json --noEmit",
+    "lint": "oxlint --deny-warnings --format unix packages apps tooling spec",
     "check:deps": "node tooling/check-deps.mjs",
     "check:domain-leak": "node tooling/check-domain-leak.mjs",
     "check:size": "node tooling/check-file-size.mjs",
     "check:publish": "node tooling/check-publish.mjs",
     "build:packages": "node tooling/build-packages.mjs",
-    "release:check": "pnpm run ci:gate && pnpm run build:packages && pnpm run check:publish",
-    "test:ff": "pnpm run protocol:validate && pnpm run check:deps && pnpm run check:domain-leak && pnpm run check:size && pnpm run typecheck",
+    "check:ff": "pnpm run lint && pnpm run protocol:validate && pnpm run check:deps && pnpm run check:domain-leak && pnpm run check:size",
+    "test:ff": "pnpm run check:ff && pnpm run typecheck",
+    "release:check": "pnpm run ci:gate",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm run release:check && changeset publish",
     "test": "vitest run",
     "test:watch": "vitest",
-    "bench:sla": "vitest run packages/testing/src/__tests__/perf-sla.spec.ts",
+    "bench:sla": "SLA_VERBOSE=1 vitest run --reporter=verbose packages/testing/src/__tests__/perf-sla.spec.ts",
     "test:e2e:headless": "vitest run packages/testing/src/__tests__/ci-gate.spec.ts packages/testing/src/__tests__/perf-sla.spec.ts",
-    "ci:gate": "pnpm run protocol:validate && pnpm run check:deps && pnpm run check:domain-leak && pnpm run check:size && pnpm run typecheck && pnpm run typecheck:dom && pnpm run build:packages && pnpm run check:publish && pnpm run playground:build && pnpm run test",
+    "ci:gate": "pnpm run test:ff && pnpm run typecheck:dom && pnpm run test && pnpm run build:packages && pnpm run check:publish && pnpm run playground:build && pnpm run docs:build",
     "poc:r1": "pnpm --filter @nova-cbb/topo-poc-r1 dev",
     "poc:r1:build": "pnpm --filter @nova-cbb/topo-poc-r1 build",
     "playground": "pnpm --filter @nova-cbb/topo-playground dev",
@@ -36,11 +42,14 @@
     "docs:preview": "pnpm --filter @nova-cbb/topo-docs preview"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.2.0",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
     "fast-check": "^3.23.2",
+    "oxlint": "^1.98.0",
     "typescript": "^5.7.3",
     "vite": "^8.4.2",
-    "vitest": "^3.0.5"
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.3"
   }
 }

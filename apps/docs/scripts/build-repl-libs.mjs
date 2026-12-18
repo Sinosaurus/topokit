@@ -2,32 +2,22 @@ import { copyFileSync, existsSync, readdirSync, readFileSync, realpathSync, rmSy
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { listPublishablePackages, ROOT_DIR as REPO_ROOT } from '../../../tooling/workspace-packages.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DOCS_DIR = resolve(__dirname, '..');
-const REPO_ROOT = resolve(DOCS_DIR, '../..');
 const OUT_DIR = resolve(DOCS_DIR, 'public/repl-libs');
 
 /**
- * 全部 13 个 @nova-cbb/topo-* 工作区包的源码入口映射。
+ * 全部可发布 @nova-cbb/topo-* 工作区包的源码入口映射（由 tooling/workspace-packages.mjs 自动派生）。
  * 通过单次多入口 ESM 构建输出到 public/repl-libs/*.js，
  * 让 @vue/repl 在线调试沙盒共享同一份公共 chunk（避免 Symbol / 单例重复实例化）并保持零外网依赖。
  */
-export const REPL_PACKAGES = [
-  { pkg: '@nova-cbb/topo-core', file: 'topo-core', entry: 'packages/core/src/index.ts' },
-  { pkg: '@nova-cbb/topo-scene', file: 'topo-scene', entry: 'packages/scene/src/index.ts' },
-  { pkg: '@nova-cbb/topo-layout', file: 'topo-layout', entry: 'packages/layout/src/index.ts' },
-  { pkg: '@nova-cbb/topo-adapter-kit', file: 'topo-adapter-kit', entry: 'packages/adapter-kit/src/index.ts' },
-  { pkg: '@nova-cbb/topo-preset-itnet', file: 'topo-preset-itnet', entry: 'packages/presets/itnet/src/index.ts' },
-  { pkg: '@nova-cbb/topo-export-svg', file: 'topo-export-svg', entry: 'packages/export-svg/src/index.ts' },
-  { pkg: '@nova-cbb/topo-export-png', file: 'topo-export-png', entry: 'packages/export-png/src/index.ts' },
-  { pkg: '@nova-cbb/topo-plugin-pathfinder', file: 'topo-plugin-pathfinder', entry: 'packages/plugins/pathfinder/src/index.ts' },
-  { pkg: '@nova-cbb/topo-plugin-legend-filter', file: 'topo-plugin-legend-filter', entry: 'packages/plugins/legend-filter/src/index.ts' },
-  { pkg: '@nova-cbb/topo-plugin-minimap', file: 'topo-plugin-minimap', entry: 'packages/plugins/minimap/src/index.ts' },
-  { pkg: '@nova-cbb/topo-plugin-ai-layout', file: 'topo-plugin-ai-layout', entry: 'packages/plugins/ai-layout/src/index.ts' },
-  { pkg: '@nova-cbb/topo-collab-yjs', file: 'topo-collab-yjs', entry: 'packages/collab-yjs/src/index.ts' },
-  { pkg: '@nova-cbb/topo-vue', file: 'topo-vue', entry: 'packages/vue/src/index.ts' },
-];
+export const REPL_PACKAGES = listPublishablePackages().map(p => ({
+  pkg: p.name,
+  file: p.name.replace('@nova-cbb/', ''),
+  entry: p.entry,
+}));
 
 function findPnpmVite8Entry() {
   const pnpmDir = resolve(REPO_ROOT, 'node_modules/.pnpm');
@@ -88,12 +78,8 @@ async function main() {
 
   rmSync(OUT_DIR, { recursive: true, force: true });
 
-  const input = Object.fromEntries(
-    REPL_PACKAGES.map(item => [item.file, resolve(REPO_ROOT, item.entry)])
-  );
-  const alias = Object.fromEntries(
-    REPL_PACKAGES.map(item => [item.pkg, resolve(REPO_ROOT, item.entry)])
-  );
+  const input = Object.fromEntries(REPL_PACKAGES.map(item => [item.file, item.entry]));
+  const alias = Object.fromEntries(REPL_PACKAGES.map(item => [item.pkg, item.entry]));
 
   await viteBuild({
     root: DOCS_DIR,

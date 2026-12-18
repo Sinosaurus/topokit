@@ -18,6 +18,7 @@
       "@nova-cbb/topo-layout": ["packages/layout/src/index.ts"],
       "@nova-cbb/topo-testing": ["packages/testing/src/index.ts"],
       "@nova-cbb/topo-adapter-kit": ["packages/adapter-kit/src/index.ts"],
+      "@nova-cbb/topo-adapter-x6": ["packages/adapter-x6/src/index.ts"],
       "@nova-cbb/topo-preset-itnet": ["packages/presets/itnet/src/index.ts"],
       "@nova-cbb/topo-export-svg": ["packages/export-svg/src/index.ts"],
       "@nova-cbb/topo-export-png": ["packages/export-png/src/index.ts"],

@@ -181,3 +181,39 @@ export function setAttrByPath(
   cur[parts[parts.length - 1]!] = value;
   return clone;
 }
+
+/** 计算折叠分组卡片中心点（空分组时回退至 groupFrames 或默认空分组坐标，确保空分组折叠后仍可见可展开） */
+export function resolveCollapsedGroupCenter(params: {
+  descIds: readonly ElementId[];
+  positions: Record<string, [number, number]>;
+  groupFrame?: { offset?: Point; manualSize?: { width: number; height: number } };
+  dragOffset?: Point | null;
+}): Point {
+  const { descIds, positions, groupFrame, dragOffset } = params;
+  let cx: number;
+  let cy: number;
+  if (descIds.length > 0) {
+    let sx = 0;
+    let sy = 0;
+    for (const mid of descIds) {
+      const mp = positions[mid] ?? [0, 0];
+      sx += mp[0];
+      sy += mp[1];
+    }
+    cx = sx / descIds.length;
+    cy = sy / descIds.length;
+  } else {
+    const fx = groupFrame?.offset?.x ?? 120;
+    const fy = groupFrame?.offset?.y ?? 120;
+    const fw = Math.max(MIN_GROUP_W, groupFrame?.manualSize?.width ?? 220);
+    const fh = Math.max(MIN_GROUP_H, groupFrame?.manualSize?.height ?? 120);
+    cx = fx + fw * 0.5;
+    cy = fy + fh * 0.5;
+  }
+  if (dragOffset) {
+    cx += dragOffset.x;
+    cy += dragOffset.y;
+  }
+  return { x: cx, y: cy };
+}
+

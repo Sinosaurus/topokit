@@ -23,7 +23,7 @@ import {
   type resolveFlowPalette,
   trimEdgePath,
 } from './canvas-primitives';
-import { computeGrowProgress, renderEdgeAnimationEffect, resolveEdgeAnimation } from './animation-helpers';
+import { drawEdgeOrderLabel, renderEdgeAnimationEffect, resolveEdgeAnimation } from './animation-helpers';
 import { collectEdgeLabels, drawEdgeLabels } from './edge-labels';
 import type { PickSnapshotResult } from './scene-builder';
 import type { DrawSceneOptions, EdgeAnimationConfig, FlowAnimationState } from './types';
@@ -126,6 +126,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
         const lensFlow = args.lensState?.edgeFlows.get(e.id) ?? null;
         const baseFlowActive = flowActiveEdges.has(e.id) || isPersistentFlow;
         const resolvedEdgeAnim = resolveEdgeAnimation({
+          edgeId: e.id,
           propConfig: edgeAnimations?.[e.id],
           attrRaw: rawEdge?.attrs?.animation,
           lensFlow,
@@ -443,6 +444,9 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
             bgCss,
             defaultTextColor: isHi ? '#F59E0B' : isSel ? accentCss : textSec,
           });
+        }
+        if (isFlowStyled && resolvedEdgeAnim?.orderLabel && meta) {
+          drawEdgeOrderLabel(ctx, pts, e.curveKind, meta.labelPos, resolvedEdgeAnim.orderLabel, edgeFlowColor);
         }
       }
 

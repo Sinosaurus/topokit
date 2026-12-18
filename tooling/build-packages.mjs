@@ -1,12 +1,10 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join, relative, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = resolve(__dirname, '..');
+import { listPublishablePackages, ROOT_DIR } from './workspace-packages.mjs';
 
 const VITE_CONFIG_CANDIDATES = [
   'vite.config.ts',
@@ -80,24 +78,10 @@ const { viteBuild, loadConfigFromFile, mergeConfig, viteVersion, isVite8 } = awa
 const TSC_BIN = resolve(ROOT_DIR, 'node_modules/.bin/tsc');
 
 /**
- * 严格按拓扑依赖顺序构建全部可发布子包。
+ * 严格按拓扑依赖顺序构建全部可发布子包（由 tooling/workspace-packages.mjs 自动发现与拓扑排序）。
  * @nova-cbb/topo-testing 为内部测试与压测基座（private: true），不纳入对外发包列表。
  */
-export const PUBLISHABLE_PACKAGES = [
-  { name: '@nova-cbb/topo-core', dir: 'packages/core', dom: false, hasSpecImport: true },
-  { name: '@nova-cbb/topo-layout', dir: 'packages/layout', dom: false },
-  { name: '@nova-cbb/topo-scene', dir: 'packages/scene', dom: false },
-  { name: '@nova-cbb/topo-adapter-kit', dir: 'packages/adapter-kit', dom: false },
-  { name: '@nova-cbb/topo-export-png', dir: 'packages/export-png', dom: false },
-  { name: '@nova-cbb/topo-export-svg', dir: 'packages/export-svg', dom: false },
-  { name: '@nova-cbb/topo-preset-itnet', dir: 'packages/presets/itnet', dom: false },
-  { name: '@nova-cbb/topo-plugin-pathfinder', dir: 'packages/plugins/pathfinder', dom: false },
-  { name: '@nova-cbb/topo-plugin-legend-filter', dir: 'packages/plugins/legend-filter', dom: false },
-  { name: '@nova-cbb/topo-plugin-minimap', dir: 'packages/plugins/minimap', dom: false },
-  { name: '@nova-cbb/topo-plugin-ai-layout', dir: 'packages/plugins/ai-layout', dom: false },
-  { name: '@nova-cbb/topo-collab-yjs', dir: 'packages/collab-yjs', dom: false },
-  { name: '@nova-cbb/topo-vue', dir: 'packages/vue', dom: true },
-];
+export const PUBLISHABLE_PACKAGES = listPublishablePackages();
 
 const BUILT_DTS_PATHS = Object.fromEntries(
   PUBLISHABLE_PACKAGES.map(pkg => [pkg.name, [resolve(ROOT_DIR, pkg.dir, 'dist/index.d.ts')]])
@@ -177,8 +161,8 @@ function normalizeBundlerOptions(cfg) {
   }
   const { rolldownOptions, rollupOptions, ...restBuild } = cfg.build;
   const mergedBundler = {
-    ...(rollupOptions ?? {}),
-    ...(rolldownOptions ?? {}),
+    ...rollupOptions,
+    ...rolldownOptions,
   };
   const { external, ...restBundler } = mergedBundler;
   const bundlerKey = isVite8 ? 'rolldownOptions' : 'rollupOptions';
@@ -279,7 +263,7 @@ function emitDeclarations(pkg) {
     });
   } catch (err) {
     const stderr = err.stderr?.toString() || err.stdout?.toString() || String(err);
-    throw new Error(`[build-packages] tsc declaration emit failed for ${pkg.name}:\n${stderr}`);
+    throw new Error(`[build-packages] tsc declaration emit failed for ${pkg.name}:\n${stderr}`, { cause: err });
   }
 
   if (pkg.hasSpecImport) {
@@ -349,7 +333,7 @@ async function buildJs(pkg, rootConfigFile, mode) {
   merged.root = pkgAbs;
   merged.build = merged.build ?? {};
   merged.build[bundlerKey] = {
-    ...(merged.build[bundlerKey] ?? {}),
+    ...merged.build[bundlerKey],
     external: composeExternals(isExternalImport, rootNorm.external, pkgNorm.external),
   };
 

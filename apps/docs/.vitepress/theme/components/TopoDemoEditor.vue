@@ -17,21 +17,9 @@ const dialog = ref<HTMLDialogElement | null>(null);
 const ready = ref(false);
 const failed = ref(false);
 
-const REPL_PACKAGE_MAP: Record<string, string> = {
-  '@nova-cbb/topo-core': '/repl-libs/topo-core.js',
-  '@nova-cbb/topo-scene': '/repl-libs/topo-scene.js',
-  '@nova-cbb/topo-layout': '/repl-libs/topo-layout.js',
-  '@nova-cbb/topo-adapter-kit': '/repl-libs/topo-adapter-kit.js',
-  '@nova-cbb/topo-preset-itnet': '/repl-libs/topo-preset-itnet.js',
-  '@nova-cbb/topo-export-svg': '/repl-libs/topo-export-svg.js',
-  '@nova-cbb/topo-export-png': '/repl-libs/topo-export-png.js',
-  '@nova-cbb/topo-plugin-pathfinder': '/repl-libs/topo-plugin-pathfinder.js',
-  '@nova-cbb/topo-plugin-legend-filter': '/repl-libs/topo-plugin-legend-filter.js',
-  '@nova-cbb/topo-plugin-minimap': '/repl-libs/topo-plugin-minimap.js',
-  '@nova-cbb/topo-plugin-ai-layout': '/repl-libs/topo-plugin-ai-layout.js',
-  '@nova-cbb/topo-collab-yjs': '/repl-libs/topo-collab-yjs.js',
-  '@nova-cbb/topo-vue': '/repl-libs/topo-vue.js',
-};
+declare const __TOPO_REPL_IMPORT_MAP__: Record<string, string>;
+
+const REPL_PACKAGE_MAP: Record<string, string> = __TOPO_REPL_IMPORT_MAP__;
 
 function toAbsoluteUrl(path: string): string {
   const based = withBase(path);

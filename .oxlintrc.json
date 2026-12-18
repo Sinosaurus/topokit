@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn"],
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/coverage/**",
+    "**/.vitepress/cache/**",
+    "**/.vitepress/dist/**",
+    "apps/docs/public/repl-libs/**"
+  ],
+  "rules": {
+    "unicorn/no-new-array": "off",
+    "eslint/no-control-regex": "off"
+  }
+}

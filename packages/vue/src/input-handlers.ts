@@ -42,6 +42,7 @@ export interface InputHandlersDeps {
   announceA11y: (msg: string) => void;
   emitSelection: (ids: readonly ElementId[]) => void;
   emitViewportChange: () => void;
+  requestDelete?: (ids?: readonly ElementId[]) => Promise<boolean>;
 }
 
 export function createInputHandlers(deps: InputHandlersDeps) {
@@ -144,20 +145,27 @@ export function createInputHandlers(deps: InputHandlersDeps) {
         return;
       }
 
-      // Delete / Backspace 删除选中的节点与连线
+      // Delete / Backspace 删除选中的节点与连线（支持二次确认弹框）
       if ((e.key === 'Delete' || e.key === 'Backspace') && !isEditableEventTarget(e.target)) {
         if (engine.isReadonly() || selectionMirror.value.length === 0) return;
-        const removeNodes = selectionMirror.value.filter(id => engine.state.getNode(id) !== undefined);
-        const removeEdges = selectionMirror.value.filter(id => engine.state.getEdge(id) !== undefined);
-        if (removeNodes.length > 0 || removeEdges.length > 0) {
+        const removeIds = selectionMirror.value.filter(
+          id => engine.state.getNode(id) !== undefined || engine.state.getEdge(id) !== undefined
+        );
+        if (removeIds.length > 0) {
           e.preventDefault();
-          engine.execute('graph.applyPatch', {
-            removeNodes,
-            removeEdges,
-            cascade: 'remove-edges',
-            attrsMerge: 'shallow-merge',
-          });
-          engine.selection.clear();
+          if (deps.requestDelete) {
+            void deps.requestDelete(removeIds);
+          } else {
+            const removeNodes = removeIds.filter(id => engine.state.getNode(id) !== undefined);
+            const removeEdges = removeIds.filter(id => engine.state.getEdge(id) !== undefined);
+            engine.execute('graph.applyPatch', {
+              removeNodes,
+              removeEdges,
+              cascade: 'remove-edges',
+              attrsMerge: 'shallow-merge',
+            });
+            engine.selection.clear();
+          }
         }
         return;
       }

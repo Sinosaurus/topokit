@@ -13,7 +13,12 @@ function nowMs(): number {
   return perf ? perf.now() : Date.now();
 }
 
+// 仅在 SLA_VERBOSE=1 时输出性能明细（bench:sla 默认开启），避免常规测试日志噪音
+const SLA_VERBOSE =
+  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.['SLA_VERBOSE'] === '1';
+
 function logInfo(msg: string): void {
+  if (!SLA_VERBOSE) return;
   const con = (globalThis as { console?: { info(s: string): void } }).console;
   con?.info(msg);
 }

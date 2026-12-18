@@ -33,6 +33,29 @@ export type WheelMode = 'auto' | 'zoom' | 'pan';
 export type EdgeAnimationEffect = 'dash-dot' | 'dash' | 'dot' | 'comet' | 'pulse' | 'grow';
 export type EdgeAnimationDirection = 'forward' | 'reverse' | 'bidirectional';
 
+export interface EdgeAnimationOrderLabelConfig {
+  /** 序号文本（如 1 / "01" / "步骤1"） */
+  text: number | string;
+  /** 沿连线的相对位置：0..1 或 'start' | 'center' | 'end'（默认 0.5） */
+  position?: number | 'start' | 'center' | 'end';
+  /** 法向偏移（px）或 { x, y } 偏移 */
+  offset?: number | Point;
+  /** 背景色（默认继承动画主色） */
+  background?: string;
+  /** 文字颜色（默认 #FFFFFF） */
+  color?: string;
+  /** 边框颜色（默认 #FFFFFF） */
+  borderColor?: string;
+  /** 边框宽度（默认 1.5） */
+  borderWidth?: number;
+  /** 字号（默认 11） */
+  fontSize?: number;
+  /** 形状：circle（默认圆形）| pill（胶囊）| rounded（圆角矩形） */
+  shape?: 'circle' | 'pill' | 'rounded';
+  /** 圆形半径 / 最小高度半值（默认 10） */
+  radius?: number;
+}
+
 export interface EdgeAnimationConfig {
   /** 是否启用动画（默认 true） */
   enabled?: boolean;
@@ -46,7 +69,34 @@ export interface EdgeAnimationConfig {
   packetCount?: number;
   /** 自定义流光主色（省略时继承主题/流转配色） */
   color?: string;
+  /** 动画线序号（快捷写法，如 1 / "01"） */
+  order?: number | string;
+  /** 动画线序号标签（支持数字/字符串或完整样式与位置配置） */
+  orderLabel?: number | string | EdgeAnimationOrderLabelConfig;
 }
+
+export interface DeleteConfirmPayload {
+  ids: readonly ElementId[];
+  nodeIds: readonly ElementId[];
+  edgeIds: readonly ElementId[];
+  groupIds: readonly ElementId[];
+}
+
+export interface DeleteConfirmConfig {
+  /** 是否启用二次确认弹框（默认 true） */
+  enabled?: boolean;
+  /** 弹框标题 */
+  title?: string;
+  /** 弹框提示文案或动态生成函数 */
+  message?: string | ((payload: DeleteConfirmPayload) => string);
+  /** 确认按钮文案 */
+  confirmText?: string;
+  /** 取消按钮文案 */
+  cancelText?: string;
+}
+
+export type ConfirmDeleteHandler = (payload: DeleteConfirmPayload) => boolean | Promise<boolean>;
+export type ConfirmDeleteProp = boolean | DeleteConfirmConfig | ConfirmDeleteHandler;
 
 export type NodeAnimationEffect = 'pulse' | 'ripple' | 'breathe' | 'shake' | 'rotate-ring';
 
@@ -78,6 +128,10 @@ export interface FlowAnimationStep {
   nodeIds: readonly ElementId[];
   edgeIds: readonly ElementId[];
   label?: string;
+  /** 该步骤下连线默认显示的序号文案（省略且启用 showEdgeOrder 时自动使用 1-based 步骤号） */
+  orderLabel?: number | string;
+  /** 按边 ID 覆盖单条连线的序号标签配置 */
+  edgeOrderLabels?: Readonly<Record<ElementId, number | string | EdgeAnimationOrderLabelConfig>>;
 }
 
 export interface FlowAnimationState {
@@ -89,6 +143,8 @@ export interface FlowAnimationState {
   color?: string;
   /** 是否启用流动虚线 + 光点脉冲动画（默认 true） */
   animated?: boolean;
+  /** 是否在流转步骤连线上自动显示序号标签（默认 false） */
+  showEdgeOrder?: boolean;
   /** 动画节点是否免疫 LOD 并保持屏幕固定大小（默认 true） */
   keepNodesFixedSize?: boolean;
   /** 开启流转动画时是否立即放大所有参与步骤的节点（默认 true；false 时仅放大当前步与已完成步） */

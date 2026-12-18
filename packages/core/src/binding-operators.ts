@@ -43,7 +43,7 @@ function compileTemplateSegments(template: string): readonly TemplateSegment[] {
   const hit = compiledTemplateCache.get(template);
   if (hit) return hit;
   const segments: TemplateSegment[] = [];
-  const re = /\{([A-Za-z0-9_.\-]+)\}/g;
+  const re = /\{([A-Za-z0-9_.-]+)\}/g;
   let lastIdx = 0;
   let match: RegExpExecArray | null;
   while ((match = re.exec(template)) !== null) {

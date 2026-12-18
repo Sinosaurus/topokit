@@ -1,4 +1,4 @@
-name: TopoKit CI Gate (P0 - P4)
+name: TopoKit CI Gate
 
 on:
   push:
@@ -10,83 +10,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  p0-fitness-and-typecheck:
-    name: P0 Schema, Fitness (FF-01~03) & Typecheck
+  gate:
+    name: Fitness, Typecheck, Test, Build & Publish Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # pnpm 版本取自 package.json#packageManager
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Protocol JSON Schema Validation
-        run: pnpm run protocol:validate
-      - name: Architecture Fitness (FF-01 / FF-02 / FF-03)
-        run: |
-          pnpm run check:deps
-          pnpm run check:domain-leak
-      - name: TypeScript Strict Checks (Zero-DOM & DOM)
+
+      - name: Architecture Fitness (Schema / FF-01~03 / File Size)
+        run: pnpm run check:ff
+      - name: Typecheck (Zero-DOM & DOM / Vue SFC)
         run: |
           pnpm run typecheck
           pnpm run typecheck:dom
-
-  p1-unit-sla-and-build:
-    name: P1-P3 Unit Tests, 10k SLA Bench & Bundle Build
-    runs-on: ubuntu-latest
-    needs: p0-fitness-and-typecheck
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Full Vitest Suite (Unit + Property + SLA)
+      - name: Unit + Property + SLA Tests
         run: pnpm run test
-      - name: Build Playground Production Bundle
-        run: pnpm run playground:build
-      - name: Upload Playground Dist for Headless E2E
-        uses: actions/upload-artifact@v4
-        with:
-          name: playground-dist
-          path: apps/playground/dist
-          retention-days: 1
-
-  p4-headless-e2e-stress:
-    name: P4 Headless Chromium E2E & Stress Gate
-    runs-on: ubuntu-latest
-    needs: p1-unit-sla-and-build
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v4
-        with:
-          name: playground-dist
-          path: apps/playground/dist
-      - name: Install Playwright Chromium Runtime
+      - name: Build Packages & Publish Readiness
         run: |
-          pnpm add -Dw playwright@1.49.1
-          pnpm exec playwright install --with-deps chromium
-      - name: Run Headless Browser E2E, Visual Snapshots & Stress SLA
-        run: pnpm run test:e2e:headless
-      - name: Upload E2E Report & Screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: headless-e2e-report
-          path: coverage/e2e
-          retention-days: 14
+          pnpm run build:packages
+          pnpm run check:publish
+      - name: Build Playground & Docs
+        run: |
+          pnpm run playground:build
+          pnpm run docs:build

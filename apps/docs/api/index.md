@@ -2,25 +2,9 @@
 
 TopoKit 借鉴了 AntV X6 / G6 的分层 API 设计理念，将**无头图引擎（`@nova-cbb/topo-core`）**、**Vue 3 渲染组件（`@nova-cbb/topo-vue`）**与**算法/插件生态**清晰解耦。阅读本页即可快速建立全局 API 地图，了解从实例化、数据加载、交互变更到销毁的完整生命周期。
 
-## AntV X6 → TopoKit API 直接兼容与快速对照
+## 外部协议接入与 AntV X6 独立适配器
 
-TopoKit 现已内置 **AntV X6 同名 Graph API 兼容层**、**X6 节点/边协议双向转换（`fromX6JSON` / `toX6JSON`）**与**轻量 Cell/Node/Edge 实例代理（`wrapNode` / `wrapEdge` / `wrapCell`）**，完整原理、性能建议与全量清单请参阅 [AntV X6 兼容层与迁移指南](/api/x6-compat)。可直接以 X6 风格在 `engine` 或 `<TopoView ref="graphRef" />` 上调用同名方法：
-
-```ts
-// 直接使用 X6 风格的节点/边协议与同名 Graph API
-graph.fromJSON({
-  nodes: [
-    { id: 'n1', shape: 'router', x: 120, y: 200, width: 140, height: 60, label: '核心路由', attrs: { body: { fill: '#1e293b', stroke: '#38bdf8' } } },
-    { id: 'n2', shape: 'switch', x: 420, y: 200, width: 140, height: 60, label: '汇聚交换' },
-  ],
-  edges: [
-    { id: 'e1', source: 'n1', target: 'n2', router: 'manhattan', connector: 'rounded', labels: [{ attrs: { label: { text: '10GE' } }, position: 0.5 }] },
-  ],
-});
-graph.addNode({ id: 'n3', shape: 'server', x: 720, y: 200, label: '应用节点' });
-graph.addEdge({ source: 'n2', target: 'n3' });
-graph.zoomToFit({ padding: 40 });
-```
+TopoKit 将外部图协议与内核解耦，提供独立可发布适配器包 **`@nova-cbb/topo-adapter-x6`**（内置 `x6ProtocolAdapter`、`createX6GraphAdapter`、`createX6ViewAdapter` 与轻量 Cell/Node/Edge 代理）以及通用协议契约 `TopoProtocolAdapter`，支持零侵入接入 AntV X6、G6、Cytoscape 或业务私有 JSON 协议。完整说明请参阅独立章节：[外部协议接入总览](/protocols/) 与 [AntV X6 适配器文档](/protocols/antv-x6)。
 
 | X6 API 分组 / 能力 | TopoKit 同名兼容方法 | 详细参考页 |
 | :--- | :--- | :--- |
@@ -67,7 +51,7 @@ graph.zoomToFit({ padding: 40 });
 | 撤销 / 重做与高频实时遥测（不进撤销栈） | `engine.history.undo()` / `engine.liveMetrics.patch({ nodes, edges })` | [无头引擎内核 API](/api/engine-core) |
 | 全图布局、子图重排、路径分析、协同与导出 | `runDocumentLayout` / `findKShortestPaths` / `YjsCollabAdapter` / `exportFullGraphPng` | [布局、插件、协同与导出](/api/layout-and-plugins) |
 
-## 全量 13 包按需安装矩阵
+## 全量 14 包按需安装矩阵
 
 TopoKit 采用 Monorepo 分包发布，核心与渲染零冗余，所有能力按需引入：
 
@@ -76,6 +60,7 @@ TopoKit 采用 Monorepo 分包发布，核心与渲染零冗余，所有能力�
 | **`@nova-cbb/topo-core`** | 引擎微内核 | 文档协议、事务、撤销栈、样式引擎、分组/分区、Diff、LiveMetrics、i18n | 零 DOM 依赖，可运行于浏览器/Worker/Node |
 | **`@nova-cbb/topo-scene`** | 几何与场景图 | 平行边/正交折线/拐点路由、空间索引、语义 LOD、图元绘制原语 | 零框架依赖，纯 TS 数学与 2D/WebGL2 辅助 |
 | **`@nova-cbb/topo-adapter-kit`** | 框架桥接层 | 统一 Props 同步、受控选区与外部事件防循环桥接 | 供 Vue/React 适配层复用 |
+| **`@nova-cbb/topo-adapter-x6`** | X6 协议与 API 适配器 | 独立 AntV X6 双向协议转换、Graph/View 适配与通用 `TopoProtocolAdapter` 契约 | 零 Vue 依赖，仅依赖 `@nova-cbb/topo-core`，按需引入 |
 | **`@nova-cbb/topo-vue`** | Vue 3 渲染组件 | `<TopoView>`、双后端渲染管线、全套交互手势、7 个 `useTopo*` Composables | 仅 peer 依赖 `vue >= 3.4` |
 | **`@nova-cbb/topo-layout`** | 确定性布局引擎 | `dagre` / `elk-layered` / `grid` / `force` / `circular` / `concentric` / `radial`、子图与增量布局 | 零 DOM，可放 Web Worker |
 | **`@nova-cbb/topo-preset-itnet`** | IT 运维领域包 | 设备卡片模板、矢量图标集、安全域/网段/设备类型三维度与双语词典 | 开箱即用演示与生产模板 |

@@ -428,7 +428,7 @@ export function drawEvaluatedSceneNode(
         onImageLoaded,
       });
     } else if (prim.kind === 'icon') {
-      drawTemplateIcon(ctx, prim.rect, prim.icon, prim.tint, engine);
+      drawTemplateIcon(ctx, prim.rect, prim.icon, prim.tint, engine, onImageLoaded);
     } else if (prim.kind === 'text') {
       ctx.fillStyle = prim.color;
       ctx.font = `${prim.font.weight} ${prim.font.size}px ${prim.font.family}`;

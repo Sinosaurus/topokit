@@ -12,8 +12,8 @@ import type {
   Rect,
   Size,
   StyleProps,
-} from '../../../spec/topo-protocol';
-import type { TopoEngineInstance } from './engine';
+  TopoEngineInstance,
+} from '@nova-cbb/topo-core';
 import {
   edgeRecordToX6,
   nodeRecordToX6,
@@ -296,16 +296,16 @@ export function createX6NodeProxy(engine: TopoEngineInstance, id: ElementId): X6
       return proxy;
     },
     toFront() {
-      engine.toFront(id);
+      engine.execute('element.setZOrder', { ids: [id], action: 'front' });
       return proxy;
     },
     toBack() {
-      engine.toBack(id);
+      engine.execute('element.setZOrder', { ids: [id], action: 'back' });
       return proxy;
     },
     getParentId: () => getRecord().groupId,
     remove() {
-      engine.removeNode(id);
+      engine.execute('graph.applyPatch', { removeNodes: [id], cascade: 'remove-edges', attrsMerge: 'shallow-merge' });
     },
     position,
     getPosition,
@@ -519,16 +519,16 @@ export function createX6EdgeProxy(engine: TopoEngineInstance, id: ElementId): X6
       return proxy;
     },
     toFront() {
-      engine.toFront(id);
+      engine.execute('element.setZOrder', { ids: [id], action: 'front' });
       return proxy;
     },
     toBack() {
-      engine.toBack(id);
+      engine.execute('element.setZOrder', { ids: [id], action: 'back' });
       return proxy;
     },
     getParentId: () => null,
     remove() {
-      engine.removeEdge(id);
+      engine.execute('graph.applyPatch', { removeEdges: [id], cascade: 'remove-edges', attrsMerge: 'shallow-merge' });
     },
     getSource() {
       const e = getRecord();

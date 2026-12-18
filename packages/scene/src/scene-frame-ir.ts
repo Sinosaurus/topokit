@@ -242,7 +242,7 @@ export function buildSceneFrameIR(
   const basePositions = view?.positions ?? {};
   const positions: Record<ElementId, readonly [number, number]> = {
     ...basePositions,
-    ...(opts?.positionsOverride ?? {}),
+    ...opts?.positionsOverride,
   };
   const routeOverrides = view?.edgeRoutes ?? {};
 

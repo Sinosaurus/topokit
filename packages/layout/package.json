@@ -35,5 +35,13 @@
   "publishConfig": {
     "access": "public"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "peerDependencies": {
+    "@nova-cbb/topo-core": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@nova-cbb/topo-core": {
+      "optional": true
+    }
+  }
 }

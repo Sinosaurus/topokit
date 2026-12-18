@@ -22,7 +22,7 @@ import {
   type EvaluatedEdgeVisual,
   type EvaluatedNodeVisual,
   type LodThresholdConfig,
-} from './template-runtime';
+} from './template-primitives';
 import {
   layoutNodeBadges,
   normalizeAttrBadges,

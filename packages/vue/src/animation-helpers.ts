@@ -1,15 +1,30 @@
-import type { Rect } from '@nova-cbb/topo-core';
+import type { ElementId, Point, Rect } from '@nova-cbb/topo-core';
 import { sampleEdgePointAtT } from '@nova-cbb/topo-scene';
 import { drawArrowHead, drawCenteredFlowDashes, drawRoundRectPath } from './canvas-primitives';
+import { sampleEdgePointAndNormalAtT } from './edge-labels';
 import type {
   EdgeAnimationConfig,
   EdgeAnimationDirection,
   EdgeAnimationEffect,
+  EdgeAnimationOrderLabelConfig,
   FlowAnimationState,
   NodeAnimationConfig,
   NodeAnimationEffect,
   ViewportEasing,
 } from './types';
+
+export interface ResolvedEdgeOrderLabel {
+  text: string;
+  position: number;
+  offset?: number | Point;
+  background?: string;
+  color: string;
+  borderColor: string;
+  borderWidth: number;
+  fontSize: number;
+  shape: 'circle' | 'pill' | 'rounded';
+  radius: number;
+}
 
 export interface ResolvedEdgeAnimation {
   enabled: boolean;
@@ -18,6 +33,7 @@ export interface ResolvedEdgeAnimation {
   speed: number;
   packetCount: number;
   color?: string;
+  orderLabel?: ResolvedEdgeOrderLabel;
 }
 
 export interface ResolvedNodeAnimation {
@@ -43,6 +59,71 @@ function asObject(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+function isObjectPoint(v: unknown): v is Point {
+  return Boolean(
+    v &&
+      typeof v === 'object' &&
+      !Array.isArray(v) &&
+      typeof (v as Point).x === 'number' &&
+      Number.isFinite((v as Point).x) &&
+      typeof (v as Point).y === 'number' &&
+      Number.isFinite((v as Point).y)
+  );
+}
+
+export function normalizeEdgeOrderLabel(
+  raw: number | string | EdgeAnimationOrderLabelConfig | undefined | null
+): ResolvedEdgeOrderLabel | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw === 'number' || typeof raw === 'string') {
+    const text = String(raw).trim();
+    if (!text) return null;
+    return {
+      text,
+      position: 0.5,
+      color: '#FFFFFF',
+      borderColor: '#FFFFFF',
+      borderWidth: 1.5,
+      fontSize: 11,
+      shape: 'circle',
+      radius: 10,
+    };
+  }
+  const obj = asObject(raw);
+  if (!obj) return null;
+  const rawText = obj.text;
+  if (rawText === undefined || rawText === null) return null;
+  const text = String(rawText).trim();
+  if (!text) return null;
+  let position = 0.5;
+  if (obj.position === 'start') position = 0.2;
+  else if (obj.position === 'center') position = 0.5;
+  else if (obj.position === 'end') position = 0.8;
+  else if (typeof obj.position === 'number' && Number.isFinite(obj.position)) {
+    position = Math.max(0.06, Math.min(0.94, obj.position));
+  }
+  let offset: number | Point | undefined;
+  if (typeof obj.offset === 'number' && Number.isFinite(obj.offset)) {
+    offset = obj.offset;
+  } else if (isObjectPoint(obj.offset)) {
+    offset = { x: obj.offset.x, y: obj.offset.y };
+  }
+  const shape =
+    obj.shape === 'pill' || obj.shape === 'rounded' || obj.shape === 'circle' ? obj.shape : 'circle';
+  return {
+    text,
+    position,
+    offset,
+    background: typeof obj.background === 'string' && obj.background.trim() ? obj.background.trim() : undefined,
+    color: typeof obj.color === 'string' && obj.color.trim() ? obj.color.trim() : '#FFFFFF',
+    borderColor: typeof obj.borderColor === 'string' && obj.borderColor.trim() ? obj.borderColor.trim() : '#FFFFFF',
+    borderWidth: clampNumber(obj.borderWidth, 1.5, 0, 4),
+    fontSize: clampNumber(obj.fontSize, 11, 8, 20),
+    shape,
+    radius: clampNumber(obj.radius, 10, 7, 24),
+  };
+}
+
 export function normalizeEdgeAnimationConfig(raw: unknown): EdgeAnimationConfig | null {
   if (raw === true) return { enabled: true };
   if (typeof raw === 'string' && VALID_EDGE_EFFECTS.has(raw as EdgeAnimationEffect)) {
@@ -57,6 +138,12 @@ export function normalizeEdgeAnimationConfig(raw: unknown): EdgeAnimationConfig 
   const direction = VALID_EDGE_DIRECTIONS.has(obj.direction as EdgeAnimationDirection)
     ? (obj.direction as EdgeAnimationDirection)
     : undefined;
+  const order =
+    typeof obj.order === 'number' || typeof obj.order === 'string' ? obj.order : undefined;
+  const orderLabel =
+    obj.orderLabel !== undefined && obj.orderLabel !== null
+      ? (obj.orderLabel as EdgeAnimationConfig['orderLabel'])
+      : undefined;
   return {
     enabled: obj.enabled !== false,
     effect,
@@ -64,6 +151,8 @@ export function normalizeEdgeAnimationConfig(raw: unknown): EdgeAnimationConfig 
     speed: typeof obj.speed === 'number' ? obj.speed : undefined,
     packetCount: typeof obj.packetCount === 'number' ? obj.packetCount : undefined,
     color: typeof obj.color === 'string' && obj.color.trim() ? obj.color.trim() : undefined,
+    order,
+    orderLabel,
   };
 }
 
@@ -91,6 +180,7 @@ export function normalizeNodeAnimationConfig(raw: unknown): NodeAnimationConfig 
  * 解析最终生效的边动画配置（优先级：单边 prop > 单边 attrs.animation > Lens edgeFlow > FlowAnimationState）。
  */
 export function resolveEdgeAnimation(params: {
+  edgeId?: ElementId;
   propConfig?: EdgeAnimationConfig | null;
   attrRaw?: unknown;
   lensFlow?: { enabled: boolean; speed?: number; color?: string } | null;
@@ -123,6 +213,27 @@ export function resolveEdgeAnimation(params: {
   );
   const color = propCfg?.color ?? attrCfg?.color ?? params.lensFlow?.color ?? params.flowAnim?.color;
 
+  let flowOrderRaw: number | string | EdgeAnimationOrderLabelConfig | undefined;
+  if (params.flowAnim?.active && params.edgeId) {
+    for (let i = 0; i < params.flowAnim.steps.length; i++) {
+      const st = params.flowAnim.steps[i]!;
+      if (!st.edgeIds.includes(params.edgeId)) continue;
+      if (st.edgeOrderLabels && st.edgeOrderLabels[params.edgeId] !== undefined) {
+        flowOrderRaw = st.edgeOrderLabels[params.edgeId];
+      } else if (st.orderLabel !== undefined) {
+        flowOrderRaw = st.orderLabel;
+      } else if (params.flowAnim.showEdgeOrder) {
+        flowOrderRaw = i + 1;
+      }
+      break;
+    }
+  }
+  const orderLabel =
+    normalizeEdgeOrderLabel(propCfg?.orderLabel ?? propCfg?.order) ??
+    normalizeEdgeOrderLabel(attrCfg?.orderLabel ?? attrCfg?.order) ??
+    normalizeEdgeOrderLabel(flowOrderRaw) ??
+    undefined;
+
   return {
     enabled: true,
     effect,
@@ -130,7 +241,68 @@ export function resolveEdgeAnimation(params: {
     speed,
     packetCount,
     color,
+    orderLabel,
   };
+}
+
+/** 在动画连线上绘制醒目的序号标签（圆形 / 胶囊 / 圆角矩形，长文本自动扩展为胶囊不裁切） */
+export function drawEdgeOrderLabel(
+  ctx: CanvasRenderingContext2D,
+  pts: Float32Array,
+  curveKind: 0 | 1 | 2,
+  defaultPos: Point,
+  orderLabel: ResolvedEdgeOrderLabel,
+  fallbackBg: string
+): void {
+  const sampled = sampleEdgePointAndNormalAtT(pts, curveKind, orderLabel.position);
+  let lx = sampled ? sampled.point.x : defaultPos.x;
+  let ly = sampled ? sampled.point.y : defaultPos.y;
+  if (typeof orderLabel.offset === 'number') {
+    const nx = sampled ? sampled.normal.x : 0;
+    const ny = sampled ? sampled.normal.y : -1;
+    lx += nx * orderLabel.offset;
+    ly += ny * orderLabel.offset;
+  } else if (orderLabel.offset) {
+    lx += orderLabel.offset.x;
+    ly += orderLabel.offset.y;
+  }
+
+  ctx.save();
+  ctx.font = `700 ${orderLabel.fontSize}px system-ui, -apple-system, sans-serif`;
+  const textW = ctx.measureText(orderLabel.text).width;
+  const minH = Math.max(orderLabel.radius * 2, orderLabel.fontSize + 6);
+  const isWideText = textW + 10 > minH;
+  const boxW = isWideText ? textW + 12 : minH;
+  const boxH = minH;
+  const bg = orderLabel.background ?? fallbackBg;
+  const rad = orderLabel.shape === 'rounded' ? 5 : boxH * 0.5;
+
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.25)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 1;
+  ctx.fillStyle = bg;
+  if (orderLabel.shape === 'circle' && !isWideText) {
+    ctx.beginPath();
+    ctx.arc(lx, ly, boxH * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    drawRoundRectPath(ctx, { x: lx - boxW * 0.5, y: ly - boxH * 0.5, width: boxW, height: boxH }, rad);
+    ctx.fill();
+  }
+
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  if (orderLabel.borderWidth > 0) {
+    ctx.strokeStyle = orderLabel.borderColor;
+    ctx.lineWidth = orderLabel.borderWidth;
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = orderLabel.color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(orderLabel.text, lx, ly + 0.5);
+  ctx.restore();
 }
 
 /**

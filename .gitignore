@@ -2,6 +2,11 @@ node_modules/
 dist/
 coverage/
 **/.vitepress/cache/
+**/.vitepress/*.zip
 apps/docs/public/repl-libs/
 .DS_Store
 *.log
+# 大体积媒体：仅允许文档站点 public/videos 下的视频入库
+*.mp4
+*.mov
+!apps/docs/public/videos/*.mp4

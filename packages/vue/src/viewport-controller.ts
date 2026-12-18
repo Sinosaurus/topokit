@@ -396,10 +396,16 @@ export function createViewportController(deps: ViewportControllerDeps) {
       const n = snap.nodeById.get(nodeCandsRaw[i]!.id);
       if (n) candNodes.push(n);
     }
+    if (candNodes.length > 1) {
+      candNodes.sort((a, b) => (snap.nodeOrder.get(a.id) ?? 0) - (snap.nodeOrder.get(b.id) ?? 0));
+    }
     const candEdges: PickableEdge[] = [];
     for (let i = 0; i < edgeCandsRaw.length; i++) {
       const e = snap.edgeByIdPick.get(edgeCandsRaw[i]!.id);
       if (e) candEdges.push(e);
+    }
+    if (candEdges.length > 1) {
+      candEdges.sort((a, b) => (snap.edgeOrder.get(a.id) ?? 0) - (snap.edgeOrder.get(b.id) ?? 0));
     }
     let fixedHitId: ElementId | null = null;
     if (cam.zoom < 0.999 && lastFixedHitBoxes.length > 0) {

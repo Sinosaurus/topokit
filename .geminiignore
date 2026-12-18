@@ -1,0 +1,13 @@
+# AI 编码代理忽略清单（减少无效上下文 / token 消耗）
+# 语法同 .gitignore；.gitignore 中已忽略的 node_modules / dist / coverage 等同样不会被读取
+node_modules/
+**/dist/
+coverage/
+**/.vitepress/cache/
+apps/docs/public/repl-libs/
+apps/docs/public/videos/
+pnpm-lock.yaml
+*.mp4
+*.jpg
+*.png
+*.map

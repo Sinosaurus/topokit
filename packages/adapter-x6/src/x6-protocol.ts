@@ -1,20 +1,62 @@
-import type {
-  Attrs,
-  AttrValue,
-  BendPoint,
-  EdgeLabelSpec,
-  EdgeLabelStyle,
-  EdgeRecord,
-  EdgeRouteOverride,
-  ElementId,
-  NodeRecord,
-  Point,
-  PortRecord,
-  StyleProps,
-  TopoDocument,
-  Vec2,
-} from '../../../spec/topo-protocol';
-import { createEmptyDocument } from './engine-defaults';
+import {
+  TOPO_PROTOCOL_VERSION,
+  type Attrs,
+  type AttrValue,
+  type BendPoint,
+  type EdgeLabelSpec,
+  type EdgeLabelStyle,
+  type EdgeRecord,
+  type EdgeRouteOverride,
+  type ElementId,
+  type NodeRecord,
+  type Point,
+  type PortRecord,
+  type StyleProps,
+  type TopoDocument,
+  type Vec2,
+} from '@nova-cbb/topo-core';
+
+function createEmptyDocument(): TopoDocument {
+  const now = new Date().toISOString();
+  return {
+    protocolVersion: TOPO_PROTOCOL_VERSION,
+    id: 'topo-x6-doc',
+    meta: { title: 'Untitled Topology', createdAt: now, updatedAt: now, domainPacks: [], revision: 0 },
+    graph: { attrsPolicy: 'collab', nodes: [], edges: [] },
+    groups: [],
+    zoneDimensions: [],
+    activeView: 'default',
+    views: {
+      default: {
+        viewKey: 'default',
+        positions: {},
+        pinned: {},
+        edgeRoutes: {},
+        layoutSpec: {
+          root: { algorithm: 'dagre' },
+          incremental: {
+            neighborhoodHops: 1,
+            maxDisplacement: 120,
+            stability: 0.85,
+            fullRelayoutRatio: 0.3,
+            compactOnRemove: false,
+          },
+        },
+        layoutSeed: 1,
+        settings: {
+          crossZoneGroup: 'fragment',
+          zoneDropPolicy: 'clamp',
+          autoPinOnDrag: false,
+          snapToGrid: false,
+          gridSize: 10,
+          maxParallelEdges: 6,
+        },
+      },
+    },
+    styles: { classes: [], classAssignments: {}, encodings: [], overrides: {} },
+    theme: { themeId: 'dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
+  };
+}
 
 export interface X6PortItem {
   id: string;
@@ -196,7 +238,7 @@ function normalizeX6Label(raw: string | X6EdgeLabelMetadata): EdgeLabelSpec | nu
     if (meta.position.offset !== undefined) offset = meta.position.offset as number | Point;
   }
 
-  const style: EdgeLabelStyle = { ...(meta.style ?? {}) };
+  const style: EdgeLabelStyle = { ...meta.style };
   if (typeof textNode?.fill === 'string' && !style.color) style.color = textNode.fill;
   if (typeof textNode?.fontSize === 'number' && style.fontSize === undefined) style.fontSize = textNode.fontSize;
   if ((typeof textNode?.fontWeight === 'number' || typeof textNode?.fontWeight === 'string') && style.fontWeight === undefined) {

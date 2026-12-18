@@ -92,6 +92,29 @@ TopoKit 支持三层连线动画配置（优先级从高到低）：
 内置 6 种连线动效：`'grow'`（一步步延伸流向目标节点）、`'dash-dot'`（虚线+光点）、`'dash'`（蚂蚁虚线）、`'dot'`（多粒子）、`'comet'`（彗星拖尾）、`'pulse'`（链路呼吸脉冲），均支持 `'forward' | 'reverse' | 'bidirectional'` 方向与 `speed` / `packetCount` 调节（参见 [动画使用示例](/examples/animation-basics)）：
 
 ```ts
+export interface EdgeAnimationOrderLabelConfig {
+  /** 序号文本（如 1 / '01' / '步骤1'） */
+  text: number | string;
+  /** 沿连线的相对位置：0..1 或 'start' | 'center' | 'end'（默认 0.5） */
+  position?: number | 'start' | 'center' | 'end';
+  /** 法向偏移（px）或 { x, y } 偏移 */
+  offset?: number | Point;
+  /** 背景色（默认继承动画主色） */
+  background?: string;
+  /** 文字颜色（默认 #FFFFFF） */
+  color?: string;
+  /** 边框颜色（默认 #FFFFFF） */
+  borderColor?: string;
+  /** 边框宽度（默认 1.5） */
+  borderWidth?: number;
+  /** 字号（默认 11） */
+  fontSize?: number;
+  /** 形状：circle（默认圆形）| pill（胶囊）| rounded（圆角矩形） */
+  shape?: 'circle' | 'pill' | 'rounded';
+  /** 圆形半径 / 最小高度半值（默认 10） */
+  radius?: number;
+}
+
 export interface EdgeAnimationConfig {
   enabled?: boolean;
   effect?: 'dash-dot' | 'dash' | 'dot' | 'comet' | 'pulse' | 'grow';
@@ -99,14 +122,26 @@ export interface EdgeAnimationConfig {
   speed?: number;        // 默认 1（0.1 ~ 6）
   packetCount?: number;  // 默认 1（1 ~ 6）
   color?: string;
+  /** 动画线序号快捷写法（如 1 / '01'） */
+  order?: number | string;
+  /** 动画线序号标签（支持数字/字符串或完整样式与位置配置） */
+  orderLabel?: number | string | EdgeAnimationOrderLabelConfig;
 }
 
 export interface FlowAnimationState {
   readonly active: boolean;
-  readonly steps: readonly { readonly nodeIds: readonly ElementId[]; readonly edgeIds: readonly ElementId[]; readonly label?: string }[];
+  readonly steps: readonly {
+    readonly nodeIds: readonly ElementId[];
+    readonly edgeIds: readonly ElementId[];
+    readonly label?: string;
+    readonly orderLabel?: number | string;
+    readonly edgeOrderLabels?: Readonly<Record<ElementId, number | string | EdgeAnimationOrderLabelConfig>>;
+  }[];
   readonly currentStep: number; // -1 表示全链路同时流转
   readonly color?: string;
   readonly animated?: boolean;
+  /** 是否在流转步骤连线上自动显示序号标签（默认 false） */
+  readonly showEdgeOrder?: boolean;
   readonly keepNodesFixedSize?: boolean;
   readonly expandAllStepNodes?: boolean; // 默认 true：开启动画时立即放大所有参与步骤的节点
   readonly effect?: EdgeAnimationConfig['effect'];
@@ -115,6 +150,61 @@ export interface FlowAnimationState {
   readonly packetCount?: number;
   readonly nodeEffect?: 'pulse' | 'ripple' | 'breathe' | 'shake' | 'rotate-ring';
 }
+```
+
+### 动画线序号 Label 示例
+
+```vue
+<!-- 方式一：通过 :edge-animations 为单条动画线配置序号标签 -->
+<TopoView
+  ref="topoRef"
+  :document="doc"
+  :edge-animations="{
+    e1: { effect: 'comet', order: 1, color: '#0ea5e9' },
+    e2: {
+      effect: 'dash-dot',
+      orderLabel: { text: 'Step 2', shape: 'pill', position: 0.45, background: '#f59e0b', color: '#fff' },
+    },
+  }"
+/>
+
+<!-- 方式二：在多步骤流转动画中开启 showEdgeOrder 自动编号 -->
+<TopoView
+  :document="doc"
+  :flow-animation="{
+    active: true,
+    currentStep: -1,
+    showEdgeOrder: true,
+    steps: [
+      { nodeIds: ['n1', 'n2'], edgeIds: ['e1'] },                              // 自动显示序号 1
+      { nodeIds: ['n2', 'n3'], edgeIds: ['e2'], orderLabel: '02' },            // 自定义步骤序号
+      { nodeIds: ['n3', 'n4'], edgeIds: ['e3'], edgeOrderLabels: { e3: { text: '核心', shape: 'rounded' } } },
+    ],
+  }"
+/>
+```
+
+### 批量去除与管理动画线
+
+通过 `<TopoView>` 实例方法或 `@nova-cbb/topo-vue` 导出的无头辅助函数，可一键批量去除指定动画线或清空全图动画线（单事务提交、支持撤销）：
+
+```ts
+import {
+  removeEdgeAnimationsFromEngine,
+  setEdgeAnimationsOnEngine,
+} from '@nova-cbb/topo-vue';
+
+// 组件实例方法（同时清理文档 attrs、prop edgeAnimations 与 flowAnimation）
+const currentAnimated = topoRef.value?.getAnimatedEdgeIds(); // ['e1', 'e2', 'e3']
+topoRef.value?.removeAnimatedEdges(['e1', 'e2']);             // 批量去除指定连线动画
+topoRef.value?.clearAnimatedEdges();                          // 清空画布所有动画连线
+
+// 无头引擎辅助函数（直接修改文档 attrs.animation，单事务可撤销）
+setEdgeAnimationsOnEngine(engine, {
+  e1: { effect: 'comet', order: 1 },
+  e2: { effect: 'dash-dot', order: 2 },
+});
+removeEdgeAnimationsFromEngine(engine, ['e1', 'e2']); // 省略第二参数则清空全部
 ```
 
 ## 边相关命令速查

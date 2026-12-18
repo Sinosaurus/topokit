@@ -1,4 +1,5 @@
 import type { BadgeShape, Rect, ResolvedTheme, TopoEngineInstance } from '@nova-cbb/topo-core';
+import { drawSvgIconOnCanvas } from './svg-icon-cache';
 
 export interface FlowOverlayPalette {
   /** 流式激活主色 */
@@ -299,8 +300,12 @@ export function drawTemplateIcon(
   rect: Rect,
   iconName: string,
   tint: string,
-  engine?: TopoEngineInstance
+  engine?: TopoEngineInstance,
+  onImageLoaded?: () => void
 ): void {
+  if (drawSvgIconOnCanvas(ctx, rect, iconName, tint, onImageLoaded)) {
+    return;
+  }
   const registered = engine?.plugins.getIcon(iconName);
   if (registered?.draw) {
     ctx.save();
@@ -525,7 +530,7 @@ export function drawBadgePrimitive(ctx: CanvasRenderingContext2D, opts: DrawBadg
       const iconSz = Math.min(h - 4, fontSize + 2);
       const totalGap = 3;
       const iconX = cx - w * 0.5 + 5;
-      drawTemplateIcon(ctx, { x: iconX, y: cy - iconSz * 0.5, width: iconSz, height: iconSz }, icon, textColor, engine);
+      drawTemplateIcon(ctx, { x: iconX, y: cy - iconSz * 0.5, width: iconSz, height: iconSz }, icon, textColor, engine, onImageLoaded);
       ctx.fillStyle = textColor;
       ctx.font = `${fontWeight ?? 700} ${fontSize.toFixed(1)}px ${fontFamily ?? 'system-ui, sans-serif'}`;
       ctx.textAlign = 'left';
@@ -538,7 +543,8 @@ export function drawBadgePrimitive(ctx: CanvasRenderingContext2D, opts: DrawBadg
         { x: cx - iconSz * 0.5, y: cy - iconSz * 0.5, width: iconSz, height: iconSz },
         icon,
         textColor,
-        engine
+        engine,
+        onImageLoaded
       );
     } else if (text) {
       ctx.fillStyle = textColor;

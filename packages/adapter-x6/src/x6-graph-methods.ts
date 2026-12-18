@@ -7,9 +7,9 @@ import type {
   Point,
   Rect,
   TopoDocument,
+  TopoEngineInstance,
   TopoEventMap,
-} from '../../../spec/topo-protocol';
-import type { TopoEngineInstance } from './engine';
+} from '@nova-cbb/topo-core';
 import {
   fromX6JSON,
   isX6EdgeMetadata,

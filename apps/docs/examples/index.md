@@ -1,6 +1,6 @@
 # 拓扑场景示例库
 
-对标 [AntV X6 官方示例库](https://x6.antv.antgroup.com/zh/examples/) 的 **5 大分类、16 个子类**，并结合 TopoKit 企业级扩展能力，这里提供 **29 个完整可运行的 Vue 3 交互示例**。所有示例均基于 TopoKit 真实公开 API 编写，支持页面内直接操作并展开源码复制。
+对标 [AntV X6 官方示例库](https://x6.antv.antgroup.com/zh/examples/) 的 **5 大分类、16 个子类**，并结合 TopoKit 企业级扩展能力，这里提供 **32 个完整可运行的 Vue 3 交互示例**。所有示例均基于 TopoKit 真实公开 API 编写，支持页面内直接操作并展开源码复制。
 
 ## 场景案例（Showcase）
 
@@ -18,6 +18,7 @@
 | 内置节点 | [内置节点形态画廊](/examples/node-builtin-shapes) | Rectangle、RoundRect、Pill、Circle、Text、Image Card 多种开箱即用形态与明暗主题切换 |
 | 自定义节点（模板与图标） | [自定义设备卡片、图标与多线型路由](/examples/custom-node-edge) | 自定义 `DomainPack`、SVG 矢量图标注入、4 种连线模式（曲线/直线/90° 正交/手工拐点） |
 | 自定义节点（图形 + 下方文字） | [图标图形 + 底部文字自定义节点](/examples/node-icon-label-below) | 顶部圆形/方形主体、居中自定义 SVG 图标、底部独立文字底框/无底色纯文字三段式节点 |
+| 自定义节点（SVG 图标着色） | [节点 SVG 图标与动态着色](/examples/node-svg-icon-color) | 内联 `<svg>` / `data:image/svg+xml` / `.svg` 图标直出，通过 `attrs.iconColor` 实时修改 SVG 颜色 |
 | 自定义节点（尺寸与排版） | [节点大小、圆角与文字排版自定义](/examples/node-style-custom) | `attrs.size` 自定义宽高、8 方向缩放、字号/字重/对齐/文字色与卡片圆角实时调整 |
 | 自定义节点（角标与徽章） | [节点角标与聚合徽章展示](/examples/node-badges) | `xs~xl` 及数值半径多尺寸角标、SVG 图片角标、`×N` 聚合徽章、`@node-click` 与 `@badge-click` 区分 |
 | 自定义节点（角标高级排布） | [节点角标高级排布与自定义样式](/examples/node-badges-layout) | `attrs.badges` 任意数量贴边外排（`margin`/`direction`）、4 种几何形态、描边/字号/图标样式与置底外框联动 |
@@ -44,6 +45,7 @@
 | 对标 X6 子类 | TopoKit 示例 | 覆盖能力 |
 | :--- | :--- | :--- |
 | 动画使用 | [动画使用（流光、脉冲与步进）](/examples/animation-basics) | 连线流光虚线、节点脉冲光晕、播放/暂停、上下步进控制与光效配色切换 |
+| 动画序号与批量控制 | [动画线序号 Label 与批量去除动画线](/examples/animation-order-batch) | 动画线圆形/胶囊/圆角矩形序号标签、`showEdgeOrder` 自动编号、`removeAnimatedEdges` / `clearAnimatedEdges` 批量去除与清空 |
 | 动画案例 | [实时告警遥测、链路流转与 Diff 对比](/examples/monitoring-and-flow) | `engine.liveMetrics.patch` 2Hz 零历史刷新、`flowAnimation` 逐跳流转、`diffDocuments` 变更高亮 |
 
 ## 布局（Layout）
@@ -60,4 +62,5 @@
 | 图分析与筛选 | [N 跳邻域、K 最短路与动态图例过滤](/examples/pathfinder-and-legend) | `computeNHopNeighborhood`、`findKShortestPaths`、`buildDynamicLegend` + `evaluateTopologyFilter` |
 | 微内核插件 | [微内核插件注入开发](/examples/plugin-development) | `TopoPluginDefinition` 6 大扩展点（图标、模板、自定义绘制层、命令、校验器、右键菜单） |
 | 交互与 HUD | [上下文右键菜单、悬浮工具栏与鹰眼](/examples/context-menu-and-overlay) | `@contextmenu` 上下文敏感菜单、`#overlay` 自定义 HUD 工具栏、`@nova-cbb/topo-plugin-minimap` |
+| 删除安全确认 | [删除节点与连线前二次确认弹框](/examples/delete-confirm) | `confirmDelete` 内置弹框/自定义动态文案/外部异步确认回调、`requestDelete()`、`@before-delete` 与 `@delete-cancel` |
 | 协同与导出 | [高清分块 PNG / SVG 导出与双屏协同](/examples/export-and-collab) | `exportDocumentToSvg`、`exportFullGraphPng`、`YjsCollabAdapter` 双屏实时协同 |

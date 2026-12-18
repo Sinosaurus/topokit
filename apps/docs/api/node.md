@@ -110,6 +110,57 @@ engine.transaction('customize-node-card', apply => {
 | `autoSize` | `{ textPrimitive: string; minWidth: number; maxWidth: number }` | - | 根据文本图元确定性估算自适应宽度 |
 | `states` | `Record<'hover' \| 'selected' \| 'highlighted' \| 'dimmed', StateModifier[]>` | - | 交互状态叠加修饰器 |
 
+## 节点 SVG 图标与动态着色
+
+节点图标图元（`kind: 'icon'`）与角标图元（`kind: 'badge'` 的 `image` 字段）均原生支持 **SVG 格式**，并支持运行时动态修改 SVG 颜色：
+
+- **支持的 SVG 来源**：
+  1. 内联 SVG 源码：`'<svg viewBox="0 0 24 24">...</svg>'`
+  2. SVG Data URI：`'data:image/svg+xml;utf8,...'` 或 `'data:image/svg+xml;base64,...'`
+  3. 外部或本地 `.svg` 资源路径：`'/icons/router.svg'`、`'/assets/switch.svg'`
+- **动态修改颜色方式**（优先级从高到低）：
+  1. 节点业务属性：`node.attrs.iconColor` 或 `node.attrs.iconTint`
+  2. 样式覆写：`styles.overrides[id].iconTint`
+  3. 模板图元绑定：`primitive.tint`
+- **着色机制**：内联 SVG 与 Data URI 在内存中直接改写非 `none` / `transparent` / `url(...)` 的 `fill`、`stroke` 与根 `color`（使 `currentColor` 自动生效），无损矢量缩放；外部 `.svg` 路径通过离屏 Canvas `source-in` 着色缓存渲染（受 CORS 限制时自动回退原图）。
+
+```ts
+// 1. 直接在节点 attrs 中传入 SVG 图标并动态着色
+const svgNode = {
+  id: 'gw-01',
+  type: 'device-card',
+  label: '边缘网关',
+  groupId: null,
+  attrs: {
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>',
+    iconColor: '#38bdf8', // 动态着色为天蓝色；运行时更新即可实时变色
+  },
+};
+
+// 2. 运行时通过事务动态切换节点 SVG 颜色（如故障告警变红）
+engine.transaction('tint-svg-icon', apply => {
+  apply({
+    op: 'node.update',
+    id: 'gw-01',
+    patch: { attrs: { ...svgNode.attrs, iconColor: '#ef4444' } },
+  });
+});
+```
+
+`@nova-cbb/topo-vue` 同时导出 3 个纯工具函数，便于在自定义渲染或业务预览中复用：
+
+```ts
+import {
+  isSvgIconSource,
+  recolorSvgMarkup,
+  buildTintedSvgDataUri,
+} from '@nova-cbb/topo-vue';
+
+isSvgIconSource('<svg viewBox="0 0 24 24"><path d="M2 2h20v20H2z"/></svg>'); // true
+const coloredSvg = recolorSvgMarkup('<svg viewBox="0 0 24 24"><path fill="#000" d="M2 2h20"/></svg>', '#10b981');
+const dataUri = buildTintedSvgDataUri(coloredSvg, '#f59e0b');
+```
+
 ## 节点动效（`NodeAnimationConfig`）
 
 支持 5 种独立节点动效，既可通过 `<TopoView :node-animations="..." />` 运行时绑定，也可声明式写入 `node.attrs.animation`（参见 [动画使用示例](/examples/animation-basics)）：

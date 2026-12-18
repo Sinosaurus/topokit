@@ -1,25 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { listLibraryPackages, listPublishablePackages, ROOT_DIR } from './workspace-packages.mjs';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = resolve(__dirname, '..');
-
-const PUBLISHABLE_DIRS = [
-  'packages/core',
-  'packages/layout',
-  'packages/scene',
-  'packages/adapter-kit',
-  'packages/export-png',
-  'packages/export-svg',
-  'packages/presets/itnet',
-  'packages/plugins/pathfinder',
-  'packages/plugins/legend-filter',
-  'packages/plugins/minimap',
-  'packages/plugins/ai-layout',
-  'packages/collab-yjs',
-  'packages/vue',
-];
+const PUBLISHABLE_DIRS = listPublishablePackages().map(p => p.dir);
 
 function collectFiles(dir, out = []) {
   if (!existsSync(dir)) return out;
@@ -33,10 +17,21 @@ function collectFiles(dir, out = []) {
 
 const errors = [];
 
-// 1. 确认内部测试包标记为 private
+// 1. 确认内部测试包标记为 private，且根/应用 tsconfig paths 未遗漏新包
 const testingPkg = JSON.parse(readFileSync(resolve(ROOT_DIR, 'packages/testing/package.json'), 'utf8'));
 if (!testingPkg.private) {
   errors.push('packages/testing/package.json must set "private": true to avoid accidental publish.');
+}
+
+const rootTsPaths = JSON.parse(readFileSync(resolve(ROOT_DIR, 'tsconfig.json'), 'utf8')).compilerOptions?.paths ?? {};
+const playgroundTsPaths = JSON.parse(readFileSync(resolve(ROOT_DIR, 'apps/playground/tsconfig.json'), 'utf8')).compilerOptions?.paths ?? {};
+for (const p of listLibraryPackages()) {
+  if (!p.dom && !rootTsPaths[p.name]) {
+    errors.push(`tsconfig.json compilerOptions.paths missing "${p.name}" -> ["${p.dir}/src/index.ts"]`);
+  }
+  if (!p.private && !playgroundTsPaths[p.name]) {
+    errors.push(`apps/playground/tsconfig.json compilerOptions.paths missing "${p.name}" -> ["${p.dir}/src/index.ts"]`);
+  }
 }
 
 // 2. 校验所有对外发布子包的 package.json 与 dist 产物

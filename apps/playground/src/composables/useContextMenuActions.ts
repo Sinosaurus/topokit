@@ -1,14 +1,16 @@
 import { ref, type ComputedRef, type Ref, type ShallowRef } from 'vue';
-import type {
-  EdgeRouteOverride,
-  ElementId,
-  HitTarget,
-  LayoutAlgorithmName,
-  PluginContextMenuContribution,
-  PluginMenuRuntimeContext,
-  Point,
-  StyleValue,
-  TopoEngineInstance,
+import {
+  clonePlain,
+  type EdgeRouteOverride,
+  type ElementId,
+  type HitTarget,
+  type LayoutAlgorithmName,
+  type NodeRecord,
+  type PluginContextMenuContribution,
+  type PluginMenuRuntimeContext,
+  type Point,
+  type StyleValue,
+  type TopoEngineInstance,
 } from '@nova-cbb/topo-core';
 import { runSubgraphLayout } from '@nova-cbb/topo-layout';
 import type { ContextMenuActionPayload, ContextMenuState, TopoViewExposed, UiEdgeStyle } from '../types';
@@ -234,7 +236,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
         apply({
           op: 'node.add',
           node: {
-            ...JSON.parse(JSON.stringify(src)),
+            ...clonePlain(src as NodeRecord),
             id: newId,
             label: `${src.label ?? src.id} (副本)`,
           },
@@ -331,7 +333,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
         for (const nid of nodeTargets) {
           const n = eng.state.getNode(nid);
           if (!n) continue;
-          const nextAttrs = JSON.parse(JSON.stringify(n.attrs ?? {})) as Record<string, unknown>;
+          const nextAttrs = clonePlain((n.attrs ?? {}) as Record<string, unknown>);
           delete nextAttrs.size;
           apply({ op: 'node.update', id: nid, patch: { attrs: nextAttrs as never } });
         }

@@ -5,9 +5,9 @@ import type { ThemeConfig } from 'vitepress-theme-nova';
 import { themeMarkdown, themeViteConfig } from 'vitepress-theme-nova/node';
 
 import { fileURLToPath } from 'node:url';
+import { listPublishablePackages, replImportMap, sourceAliases } from '../../../tooling/workspace-packages.mjs';
 
 const DOCS_DIR = resolve(import.meta.dirname, '..');
-const REPO_ROOT = resolve(DOCS_DIR, '../..');
 const novaVite = themeViteConfig();
 
 // 在 pnpm 严格隔离下，vitepress-demo-plugin / @vue/repl / es-module-shims 作为 vitepress-theme-nova 的间接依赖存在，
@@ -39,24 +39,15 @@ export default defineConfig<ThemeConfig>({
     },
   },
   vite: {
+    define: {
+      __TOPO_REPL_IMPORT_MAP__: JSON.stringify(replImportMap()),
+    },
     optimizeDeps: novaVite.optimizeDeps,
     ssr: {
       noExternal: [
         ...(novaVite.ssr.noExternal ?? []),
         'vitepress-demo-plugin',
-        '@nova-cbb/topo-core',
-        '@nova-cbb/topo-scene',
-        '@nova-cbb/topo-layout',
-        '@nova-cbb/topo-adapter-kit',
-        '@nova-cbb/topo-preset-itnet',
-        '@nova-cbb/topo-export-svg',
-        '@nova-cbb/topo-export-png',
-        '@nova-cbb/topo-plugin-pathfinder',
-        '@nova-cbb/topo-plugin-legend-filter',
-        '@nova-cbb/topo-plugin-minimap',
-        '@nova-cbb/topo-plugin-ai-layout',
-        '@nova-cbb/topo-collab-yjs',
-        '@nova-cbb/topo-vue',
+        ...listPublishablePackages().map(p => p.name),
       ],
     },
     resolve: {
@@ -65,19 +56,7 @@ export default defineConfig<ThemeConfig>({
         'vitepress-demo-plugin/client': demoPluginClient,
         '@vue/repl/codemirror-editor': vueReplCodemirror,
         '@vue/repl': vueReplEntry,
-        '@nova-cbb/topo-core': resolve(REPO_ROOT, 'packages/core/src/index.ts'),
-        '@nova-cbb/topo-scene': resolve(REPO_ROOT, 'packages/scene/src/index.ts'),
-        '@nova-cbb/topo-layout': resolve(REPO_ROOT, 'packages/layout/src/index.ts'),
-        '@nova-cbb/topo-adapter-kit': resolve(REPO_ROOT, 'packages/adapter-kit/src/index.ts'),
-        '@nova-cbb/topo-preset-itnet': resolve(REPO_ROOT, 'packages/presets/itnet/src/index.ts'),
-        '@nova-cbb/topo-export-svg': resolve(REPO_ROOT, 'packages/export-svg/src/index.ts'),
-        '@nova-cbb/topo-export-png': resolve(REPO_ROOT, 'packages/export-png/src/index.ts'),
-        '@nova-cbb/topo-plugin-pathfinder': resolve(REPO_ROOT, 'packages/plugins/pathfinder/src/index.ts'),
-        '@nova-cbb/topo-plugin-legend-filter': resolve(REPO_ROOT, 'packages/plugins/legend-filter/src/index.ts'),
-        '@nova-cbb/topo-plugin-minimap': resolve(REPO_ROOT, 'packages/plugins/minimap/src/index.ts'),
-        '@nova-cbb/topo-plugin-ai-layout': resolve(REPO_ROOT, 'packages/plugins/ai-layout/src/index.ts'),
-        '@nova-cbb/topo-collab-yjs': resolve(REPO_ROOT, 'packages/collab-yjs/src/index.ts'),
-        '@nova-cbb/topo-vue': resolve(REPO_ROOT, 'packages/vue/src/index.ts'),
+        ...sourceAliases({ includePrivate: false }),
       },
     },
   },
@@ -92,12 +71,14 @@ export default defineConfig<ThemeConfig>({
       { text: '指南', link: '/guide/introduction', activeMatch: '/guide/' },
       { text: '示例', link: '/examples/', activeMatch: '/examples/' },
       { text: 'API', link: '/api/', activeMatch: '/api/' },
+      { text: '协议接入', link: '/protocols/', activeMatch: '/protocols/' },
       {
         text: '生态包',
         items: [
           { text: '@nova-cbb/topo-vue 组件层', link: '/api/topo-view' },
           { text: '@nova-cbb/topo-core 引擎内核', link: '/api/engine-core' },
-          { text: '全量 13 包按需矩阵', link: '/api/' },
+          { text: '@nova-cbb/topo-adapter-x6 X6 适配器', link: '/protocols/antv-x6' },
+          { text: '全量 14 包按需矩阵', link: '/api/' },
         ],
       },
     ],
@@ -153,6 +134,7 @@ export default defineConfig<ThemeConfig>({
             { text: '内置节点形态画廊', link: '/examples/node-builtin-shapes' },
             { text: '自定义设备卡片与多线型路由', link: '/examples/custom-node-edge' },
             { text: '图标图形 + 底部文字自定义节点', link: '/examples/node-icon-label-below' },
+            { text: '节点 SVG 图标与动态着色', link: '/examples/node-svg-icon-color' },
             { text: '节点大小、圆角与文字排版自定义', link: '/examples/node-style-custom' },
             { text: '节点角标与聚合徽章展示', link: '/examples/node-badges' },
             { text: '节点角标高级排布与自定义样式', link: '/examples/node-badges-layout' },
@@ -178,6 +160,7 @@ export default defineConfig<ThemeConfig>({
           text: '动画（Animation）',
           items: [
             { text: '动画使用（流光、脉冲与步进）', link: '/examples/animation-basics' },
+            { text: '动画线序号与批量去除动画线', link: '/examples/animation-order-batch' },
             { text: '动画案例（实时遥测、流转与 Diff）', link: '/examples/monitoring-and-flow' },
           ],
         },
@@ -194,7 +177,17 @@ export default defineConfig<ThemeConfig>({
             { text: 'N 跳邻域、K 最短路与动态图例过滤', link: '/examples/pathfinder-and-legend' },
             { text: '微内核插件注入开发', link: '/examples/plugin-development' },
             { text: '上下文右键菜单、工具栏与鹰眼', link: '/examples/context-menu-and-overlay' },
+            { text: '删除节点与连线前二次确认弹框', link: '/examples/delete-confirm' },
             { text: '高清分块 PNG / SVG 导出与双屏协同', link: '/examples/export-and-collab' },
+          ],
+        },
+      ],
+      '/protocols/': [
+        {
+          text: '外部协议接入',
+          items: [
+            { text: '协议接入架构与自定义 Adapter', link: '/protocols/' },
+            { text: 'AntV X6 适配器 (@nova-cbb/topo-adapter-x6)', link: '/protocols/antv-x6' },
           ],
         },
       ],
@@ -202,8 +195,7 @@ export default defineConfig<ThemeConfig>({
         {
           text: '总览',
           items: [
-            { text: 'API 总览、生命周期与 X6 对照', link: '/api/' },
-            { text: 'AntV X6 兼容层与迁移指南', link: '/api/x6-compat' },
+            { text: 'API 总览与生命周期', link: '/api/' },
           ],
         },
         {

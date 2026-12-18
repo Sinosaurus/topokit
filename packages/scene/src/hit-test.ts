@@ -214,8 +214,8 @@ export function hitTest(worldPt: Point, zoom: number, scene: PickableSceneSnapsh
     }
   }
 
-  // 2. 节点（含子图元 primitiveId）与折叠态分组卡片（优先检测右上角展开图标与角标子图元热区）
-  const sortedNodes = [...scene.nodes].sort((a, b) => b.zIndex - a.zIndex);
+  // 2. 节点（含子图元 primitiveId）与折叠态分组卡片（同 zIndex 时后绘制者位于顶层，优先命中）
+  const sortedNodes = [...scene.nodes].reverse().sort((a, b) => b.zIndex - a.zIndex);
   for (const n of sortedNodes) {
     if (!n.pickable) continue;
     if (n.isCollapsedGroup && n.toggleRect && pointInRect(worldPt, n.toggleRect)) {
@@ -243,8 +243,8 @@ export function hitTest(worldPt: Point, zoom: number, scene: PickableSceneSnapsh
     }
   }
 
-  // 3. 边标签（INV-HIT-01: edge-label > edge）
-  const sortedEdges = [...scene.edges].sort((a, b) => b.zIndex - a.zIndex);
+  // 3. 边标签（INV-HIT-01: edge-label > edge；同 zIndex 后绘制者优先）
+  const sortedEdges = [...scene.edges].reverse().sort((a, b) => b.zIndex - a.zIndex);
   for (const e of sortedEdges) {
     if (!e.pickable || !e.labelBounds) continue;
     if (pointInRect(worldPt, e.labelBounds)) {
@@ -261,11 +261,11 @@ export function hitTest(worldPt: Point, zoom: number, scene: PickableSceneSnapsh
     }
   }
 
-  // 5. 已展开分组（按嵌套深度 depth 降序、同层按 zIndex 降序：内层及置顶分组优先；toggle > header > frame）
+  // 5. 已展开分组（按嵌套深度 depth 降序、同层按 zIndex 降序，同层同 zIndex 后绘制者优先）
   if (scene.groups && scene.groups.length > 0) {
-    const sortedGroups = [...scene.groups].sort(
-      (a, b) => b.depth - a.depth || (b.zIndex ?? 0) - (a.zIndex ?? 0)
-    );
+    const sortedGroups = [...scene.groups]
+      .reverse()
+      .sort((a, b) => b.depth - a.depth || (b.zIndex ?? 0) - (a.zIndex ?? 0));
     for (const g of sortedGroups) {
       if (!g.pickable) continue;
       if (pointInRect(worldPt, g.toggleRect)) return { kind: 'group-toggle', id: g.id, world: worldPt };

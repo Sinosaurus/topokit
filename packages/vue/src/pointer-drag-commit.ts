@@ -98,16 +98,24 @@ export function commitActiveDragOnPointerUp(
         targetGrp ? 'drop-into-group' : shouldDetach ? 'detach-from-group' : 'group.moveEmpty',
         apply => {
           const viewKey = engine.state.activeView;
+          const curFrames = engine.getDocument().views[viewKey]?.groupFrames;
           for (const gid of allMovedGroups) {
             const pf = ix.preDragGroupFrames.find(f => f.groupId === gid);
-            if (!pf) continue;
+            const existing = curFrames?.[gid];
+            if (!pf && !existing) continue;
+            const baseX = existing?.offset?.x ?? pf?.frame.x ?? 120;
+            const baseY = existing?.offset?.y ?? pf?.frame.y ?? 120;
+            const manualSize = existing?.manualSize ?? {
+              width: Math.max(140, pf?.frame.width ?? 220),
+              height: Math.max(80, pf?.frame.height ?? 120),
+            };
             apply({
               op: 'groupFrame.set',
               view: viewKey,
               id: gid,
               value: {
-                offset: { x: Math.round(pf.frame.x + delta.x), y: Math.round(pf.frame.y + delta.y) },
-                manualSize: { width: pf.frame.width, height: pf.frame.height },
+                offset: { x: Math.round(baseX + delta.x), y: Math.round(baseY + delta.y) },
+                manualSize,
               },
             });
           }
@@ -145,6 +153,45 @@ export function commitActiveDragOnPointerUp(
     const curNodeZoneMap = engine.zones.getProjection().nodeZone;
 
     if (moved || targetGrp || targetZoneKey || shouldDetach || shouldDetachZone) {
+      // 节点拖拽落点与其他节点重叠时，自动抬升被拖拽节点 zIndex 置顶，确保叠放与再次分离顺序稳定
+      const draggedSet = new Set(ids);
+      let nextFrontZ: number | null = null;
+      if (mode === 'node' && moved) {
+        const viewPositions = doc.views[doc.activeView]?.positions ?? {};
+        const nodeBounds = (nid: ElementId, pos: readonly [number, number]) => {
+          const rec = engine.state.getNode(nid);
+          const tpl = rec ? engine.plugins.getNodeTemplate(rec.type) : undefined;
+          const sz = resolveNodeTemplateSize(tpl, undefined, rec?.attrs as Record<string, unknown>);
+          return { x: pos[0] - sz.width * 0.5, y: pos[1] - sz.height * 0.5, width: sz.width, height: sz.height };
+        };
+        let maxOverlappedZ = -Infinity;
+        for (const id of ids) {
+          const start = ix.preDragPositions[id] ?? viewPositions[id];
+          if (!start) continue;
+          const movedRect = nodeBounds(id, [start[0] + delta.x, start[1] + delta.y]);
+          for (const other of doc.graph.nodes) {
+            if (draggedSet.has(other.id)) continue;
+            const op = ix.preDragPositions[other.id] ?? viewPositions[other.id];
+            if (!op) continue;
+            const otherRect = nodeBounds(other.id, op);
+            if (
+              movedRect.x < otherRect.x + otherRect.width &&
+              movedRect.x + movedRect.width > otherRect.x &&
+              movedRect.y < otherRect.y + otherRect.height &&
+              movedRect.y + movedRect.height > otherRect.y
+            ) {
+              maxOverlappedZ = Math.max(maxOverlappedZ, other.zIndex ?? 0);
+            }
+          }
+        }
+        if (maxOverlappedZ > -Infinity) {
+          const minDraggedZ = Math.min(...ids.map(id => engine.state.getNode(id)?.zIndex ?? 0));
+          if (minDraggedZ <= maxOverlappedZ) {
+            nextFrontZ = maxOverlappedZ + 1;
+          }
+        }
+      }
+
       engine.transaction(
         targetGrp
           ? 'drop-into-group'
@@ -175,7 +222,10 @@ export function commitActiveDragOnPointerUp(
               const nodeRec = engine.state.getNode(id);
               if (!nodeRec) continue;
               const prevGid = nodeRec.groupId;
-              const patch: { groupId?: ElementId | null; attrs?: Record<string, unknown> } = {};
+              const patch: { groupId?: ElementId | null; zIndex?: number; attrs?: Record<string, unknown> } = {};
+              if (nextFrontZ !== null && (nodeRec.zIndex ?? 0) < nextFrontZ) {
+                patch.zIndex = nextFrontZ;
+              }
               if (targetGrp) {
                 patch.groupId = targetGrp;
                 if (prevGid && prevGid !== targetGrp) vacatedGroups.add(prevGid);

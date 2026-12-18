@@ -17,3 +17,59 @@
 - **三层连线动画配置优先级**：单边 `:edge-animations` prop > 边数据 `edge.attrs.animation` > Visual Lens `edgeFlows` > 全局 `:flow-animation`。
 - **独立节点动画与流转解耦**：即使未开启 `:flow-animation`，也可以通过 `:node-animations="{ n3: { effect: 'shake', color: '#f43f5e' } }"` 或在文档节点上声明 `attrs: { animation: { effect: 'ripple', color: '#f59e0b' } }` 单独驱动节点动效，渲染管线会自动按需启停 `requestAnimationFrame`。
 - **平滑相机过渡（不抢占交互）**：调用 `topoRef.value?.focusNode('n3', 1.22, { animate: true, durationMs: 420, easing: 'ease-in-out' })` 可实现平滑聚焦；过渡期间一旦检测到用户拖拽或滚轮缩放，立即取消过渡动画。
+
+## 动画线序号 Label 与批量去除动画线
+
+### 1. 为动画线添加序号标签
+
+无论是单条连线的 `:edge-animations`（或 `edge.attrs.animation`），还是多阶段流转动画 `:flow-animation`，均可直接在动画线上渲染圆形/胶囊/圆角矩形序号标签：
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { TopoView, type EdgeAnimationConfig } from '@nova-cbb/topo-vue';
+
+const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
+const edgeAnimations = ref<Record<string, EdgeAnimationConfig>>({
+  e1: { effect: 'comet', order: 1, color: '#38bdf8' },
+  e2: { effect: 'comet', orderLabel: { text: '02', shape: 'pill', position: 0.45, background: '#f59e0b' } },
+  e3: { effect: 'dash-dot', orderLabel: { text: '核心', shape: 'rounded', background: '#10b981' } },
+});
+
+// 批量去除指定动画线
+function removeSelectedAnimations() {
+  topoRef.value?.removeAnimatedEdges(['e1', 'e2']);
+}
+
+// 一键清空全部动画线
+function clearAllAnimations() {
+  topoRef.value?.clearAnimatedEdges();
+}
+</script>
+
+<template>
+  <TopoView
+    ref="topoRef"
+    :document="doc"
+    v-model:edge-animations="edgeAnimations"
+    @animations-removed="({ edgeIds }) => console.log('已移除动画线:', edgeIds)"
+  />
+</template>
+```
+
+### 2. 流转步骤自动编号
+
+在 `:flow-animation` 中设置 `showEdgeOrder: true`，系统会自动为每一步骤中的连线标注 1-based 步骤序号，并支持通过 `step.orderLabel` 或 `step.edgeOrderLabels` 细粒度覆盖：
+
+```ts
+const flowAnimation = {
+  active: true,
+  currentStep: -1,
+  showEdgeOrder: true,
+  steps: [
+    { nodeIds: ['n1', 'n2'], edgeIds: ['e1'] },
+    { nodeIds: ['n2', 'n3'], edgeIds: ['e2'], orderLabel: '②' },
+    { nodeIds: ['n3', 'n4'], edgeIds: ['e3'], edgeOrderLabels: { e3: { text: '出口', shape: 'pill' } } },
+  ],
+};
+```

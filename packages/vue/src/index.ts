@@ -1,64 +1,11 @@
-import {
-  createI18nProvider,
-  createTopoEngine,
-  TelemetryCollector,
-  type BuiltinLocaleId,
-  type ChangeSet,
-  type CreateEngineOptions,
-  type Disposable,
-  type ElementId,
-  type HitTarget,
-  type I18nProvider,
-  type Point,
-  type TelemetrySnapshot,
-  type ThemeDefinition,
-  type TopoDocument,
-  type TopoEngineInstance,
-  type ViewportState,
-  type VisualLensSpec,
-} from '@nova-cbb/topo-core';
+import { createI18nProvider, createTopoEngine, TelemetryCollector, type Disposable, type ElementId, type HitTarget, type I18nProvider, type Point, type TelemetrySnapshot, type TopoDocument, type TopoEngineInstance } from '@nova-cbb/topo-core';
 import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
-import {
-  normalizeLodThresholds,
-  resolveNodeTemplateSize,
-  resolveSemanticLodLevel,
-  type EdgeAnchorMode,
-  type LodThresholdConfig,
-  type RgbaFloat,
-} from '@nova-cbb/topo-scene';
+import { normalizeLodThresholds, resolveNodeTemplateSize, resolveSemanticLodLevel, type LodThresholdConfig, type RgbaFloat } from '@nova-cbb/topo-scene';
 import { FrameworkAdapterBridge } from '@nova-cbb/topo-adapter-kit';
-import {
-  defineComponent,
-  h,
-  markRaw,
-  onBeforeUnmount,
-  onMounted,
-  provide,
-  ref,
-  shallowRef,
-  watch,
-  type PropType,
-} from 'vue';
+import { defineComponent, markRaw, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from './webgl2-renderer';
 import { isEditableEventTarget } from './geometry-helpers';
-import {
-  createInteractionState,
-  TOPO_CTX_KEY,
-  type ActiveRenderBackend,
-  type BadgeClickPayload,
-  type DrawSceneOptions,
-  type EdgeAnimationConfig,
-  type EdgeCreatePayload,
-  type ExportFullGraphPngOptions,
-  type FlowAnimationState,
-  type InteractionMode,
-  type NodeAnimationConfig,
-  type NodeClickPayload,
-  type RendererPreference,
-  type TopoCameraSnapshot,
-  type WheelMode,
-} from './types';
-import { renderWorkbenchSlots } from './workbench-slots';
+import { createInteractionState, TOPO_CTX_KEY, type ActiveRenderBackend, type DrawSceneOptions, type ExportFullGraphPngOptions, type RendererPreference, type TopoCameraSnapshot } from './types';
 import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc } from './scene-builder';
 import { captureViewportRgbaSnapshot, exportTopologyFullGraphPng } from './export-raster';
 import { renderDragDynamicOverlay } from './drag-overlay';
@@ -67,88 +14,16 @@ import { createPointerController } from './pointer-controller';
 import { createInputHandlers } from './input-handlers';
 import { createViewportController } from './viewport-controller';
 import { createRenderPipeline } from './render-pipeline';
-import { createX6ViewMethods } from './x6-view-methods';
+import { createEdgeAnimationController } from './edge-animation-controller';
+import { createDeleteConfirmController } from './delete-confirm-modal';
+import { createPropLensSyncer, dispatchContextMenuAtClientPoint, renderTopoViewRoot, topoViewEmits, topoViewProps } from './topo-view-vnode';
 
-export type {
-  ActiveRenderBackend,
-  BadgeClickPayload,
-  EdgeAnimationConfig,
-  EdgeAnimationDirection,
-  EdgeAnimationEffect,
-  ExportFullGraphPngOptions,
-  FlowAnimationState,
-  FlowAnimationStep,
-  InteractionMode,
-  NodeAnimationConfig,
-  NodeAnimationEffect,
-  NodeClickPayload,
-  RendererPreference,
-  TopoCameraSnapshot,
-  TopoProvidedContext,
-  ViewportEasing,
-  ViewportTransitionOptions,
-  WheelMode,
-} from './types';
+export type { ActiveRenderBackend, BadgeClickPayload, ConfirmDeleteHandler, ConfirmDeleteProp, DeleteConfirmConfig, DeleteConfirmPayload, EdgeAnimationConfig, EdgeAnimationDirection, EdgeAnimationEffect, EdgeAnimationOrderLabelConfig, ExportFullGraphPngOptions, FlowAnimationState, FlowAnimationStep, InteractionMode, NodeAnimationConfig, NodeAnimationEffect, NodeClickPayload, RendererPreference, TopoCameraSnapshot, TopoProvidedContext, ViewportEasing, ViewportTransitionOptions, WheelMode } from './types';
 
 export const TopoView = defineComponent({
   name: 'TopoView',
-  props: {
-    document: { type: Object as PropType<TopoDocument>, required: false },
-    engineOptions: { type: Object as PropType<CreateEngineOptions>, required: false },
-    theme: { type: [String, Object] as PropType<string | ThemeDefinition>, default: 'dark' },
-    zoneDimension: { type: null as unknown as PropType<string | null>, default: undefined },
-    readonly: { type: Boolean, default: false },
-    selection: { type: Array as PropType<readonly ElementId[]>, default: () => [] },
-    /** 呈现镜头栈（推荐：支持多专题按 priority 正交叠加，仅管理通过本 prop 传入的镜头，不清除插件命令式注册的镜头） */
-    lenses: { type: Array as PropType<readonly VisualLensSpec[]>, default: undefined },
-    /** @deprecated 向后兼容快捷高亮集合，新需求推荐使用 lenses */
-    highlightedIds: { type: Object as PropType<ReadonlySet<ElementId>>, default: undefined },
-    /** @deprecated 向后兼容快捷置灰集合，新需求推荐使用 lenses */
-    dimmedIds: { type: Object as PropType<ReadonlySet<ElementId>>, default: undefined },
-    edgeAnchorMode: { type: String as PropType<EdgeAnchorMode>, default: 'edge' },
-    edgeWidthScale: { type: Number, default: 1 },
-    focusMode: { type: Boolean, default: false },
-    flowAnimation: { type: Object as PropType<FlowAnimationState | null>, default: null },
-    /** 节点独立动画映射表（支持 pulse / ripple / breathe / shake / rotate-ring） */
-    nodeAnimations: {
-      type: Object as PropType<Readonly<Record<ElementId, NodeAnimationConfig>> | null>,
-      default: null,
-    },
-    /** 连线独立动画映射表（支持 dash-dot / dash / dot / comet / pulse 与正向/反向/双向对流） */
-    edgeAnimations: {
-      type: Object as PropType<Readonly<Record<ElementId, EdgeAnimationConfig>> | null>,
-      default: null,
-    },
-    interactionMode: { type: String as PropType<InteractionMode>, default: 'select' },
-    /** 是否启用手动创建连线（悬停/选中节点时显示四侧连接端口） */
-    connectable: { type: Boolean, default: false },
-    /** 手动创建连线时使用的默认边类型 */
-    defaultEdgeType: { type: String, default: 'physical-link' },
-    /** 手动创建连线时默认是否为有向边 */
-    defaultEdgeDirected: { type: Boolean, default: true },
-    wheelMode: { type: String as PropType<WheelMode>, default: 'auto' },
-    renderer: { type: String as PropType<RendererPreference>, default: 'auto' },
-    locale: { type: String as PropType<BuiltinLocaleId | string>, default: 'zh-CN' },
-    i18n: { type: Object as PropType<I18nProvider>, default: undefined },
-    telemetry: { type: Object as PropType<TelemetryCollector>, default: undefined },
-    lodConfig: { type: Object as PropType<Partial<LodThresholdConfig>>, default: undefined },
-    autoGroupCollapseOnZoom: { type: Boolean, default: false },
-    drillDownGroupId: { type: null as unknown as PropType<ElementId | null>, default: undefined },
-  },
-  emits: {
-    ready: (_engine: TopoEngineInstance) => true,
-    'update:selection': (_ids: readonly ElementId[]) => true,
-    'update:drillDownGroupId': (_groupId: ElementId | null) => true,
-    'drill-down-change': (_groupId: ElementId | null) => true,
-    change: (_cs: ChangeSet) => true,
-    'viewport-change': (_vp: ViewportState) => true,
-    'history-change': (_h: { canUndo: boolean; canRedo: boolean; label?: string }) => true,
-    'backend-change': (_b: { kind: ActiveRenderBackend; reason: string }) => true,
-    contextmenu: (_payload: { target: HitTarget; world: Point; screen: Point; client: Point }) => true,
-    'node-click': (_payload: NodeClickPayload) => true,
-    'badge-click': (_payload: BadgeClickPayload) => true,
-    'edge-create': (_payload: EdgeCreatePayload) => true,
-  },
+  props: topoViewProps,
+  emits: topoViewEmits,
   setup(props, { emit, slots, expose }) {
     const containerRef = ref<HTMLDivElement | null>(null);
     const glCanvasRef = ref<HTMLCanvasElement | null>(null);
@@ -246,6 +121,19 @@ export const TopoView = defineComponent({
     // eslint-disable-next-line prefer-const
     let viewportCtrl: ReturnType<typeof createViewportController>;
 
+    const edgeAnimCtrl = createEdgeAnimationController({
+      getEngine: () => engineRef.value,
+      getPropEdgeAnimations: () => props.edgeAnimations,
+      getPropFlowAnimation: () => props.flowAnimation,
+      invalidateFlowCache: () => renderPipeline.invalidateFlowCache(),
+      invalidateC2dCache: () => renderPipeline.invalidateC2dCache(),
+      ensureFlowLoop: () => renderPipeline.ensureFlowLoop(),
+      requestRender: () => renderPipeline.requestRender(),
+      emitUpdateEdgeAnimations: next => emit('update:edgeAnimations', next),
+      emitUpdateFlowAnimation: next => emit('update:flowAnimation', next),
+      emitAnimationsRemoved: payload => emit('animations-removed', payload),
+    });
+
     const drawSceneOnContext = (
       ctx: CanvasRenderingContext2D,
       opts: DrawSceneOptions,
@@ -272,9 +160,9 @@ export const TopoView = defineComponent({
           dimmedIds: props.dimmedIds,
           edgeWidthScale: props.edgeWidthScale,
           focusMode: props.focusMode,
-          flowAnimation: props.flowAnimation,
+          flowAnimation: edgeAnimCtrl.getEffectiveFlowAnimation(),
           nodeAnimations: props.nodeAnimations,
-          edgeAnimations: props.edgeAnimations,
+          edgeAnimations: edgeAnimCtrl.getEffectiveEdgeAnimations(),
           dragMode: ix.dragMode,
           curDragWorld: ix.curDragWorld,
           draggingIds: ix.draggingIds,
@@ -298,18 +186,7 @@ export const TopoView = defineComponent({
         glCollectors
       );
 
-    const syncedPropLensIds = new Set<string>();
-    const syncPropLenses = (eng: TopoEngineInstance, nextSpecs: readonly VisualLensSpec[] | undefined): void => {
-      if (nextSpecs === undefined) return;
-      const incomingIds = new Set(nextSpecs.map(s => s.id));
-      const toRemove: string[] = [];
-      for (const prevId of syncedPropLensIds) {
-        if (!incomingIds.has(prevId)) toRemove.push(prevId);
-      }
-      syncedPropLensIds.clear();
-      for (const id of incomingIds) syncedPropLensIds.add(id);
-      eng.lenses.syncBatch(nextSpecs, toRemove);
-    };
+    const syncPropLenses = createPropLensSyncer();
 
     const resolveTargetWorld = (id: ElementId): Point | null => {
       const eng = engineRef.value;
@@ -356,9 +233,9 @@ export const TopoView = defineComponent({
       activeBackendMirror,
       cam,
       initialRendererPref: props.renderer,
-      getFlowAnimation: () => props.flowAnimation,
+      getFlowAnimation: () => edgeAnimCtrl.getEffectiveFlowAnimation(),
       getNodeAnimations: () => props.nodeAnimations,
-      getEdgeAnimations: () => props.edgeAnimations,
+      getEdgeAnimations: () => edgeAnimCtrl.getEffectiveEdgeAnimations(),
       getTelemetry,
       drawSceneOnContext,
       drawDragDynamicOverlay,
@@ -455,37 +332,17 @@ export const TopoView = defineComponent({
     const getTelemetrySnapshot = (): TelemetrySnapshot => getTelemetry().snapshot();
     const setRenderer = (pref: RendererPreference) => initOrSwitchBackend(pref, 'user-switch');
 
-    const openContextMenuAt = (clientX: number, clientY: number) => {
-      const engine = engineRef.value;
-      const canvas = canvasRef.value;
-      if (!engine || !canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      const screen = { x: clientX - rect.left, y: clientY - rect.top };
-      const world = toWorld(clientX, clientY);
-      const { snap } = getStaticScene(engine);
-      const hit = runSpatialHitTest(world, snap);
-
-      if (
-        hit.id &&
-        !hit.id.startsWith('agg:') &&
-        (hit.kind === 'node' ||
-          hit.kind === 'edge' ||
-          hit.kind === 'edge-label' ||
-          hit.kind === 'group' ||
-          hit.kind === 'group-header')
-      ) {
-        if (!selectionMirror.value.includes(hit.id)) {
-          engine.selection.set([hit.id]);
-        }
-      }
-
-      emit('contextmenu', {
-        target: hit,
-        world,
-        screen,
-        client: { x: clientX, y: clientY },
+    const openContextMenuAt = (clientX: number, clientY: number) =>
+      dispatchContextMenuAtClientPoint({
+        clientX,
+        clientY,
+        engine: engineRef.value,
+        canvas: canvasRef.value,
+        selection: selectionMirror.value,
+        toWorld,
+        hitTestAtWorld: (eng, world) => runSpatialHitTest(world, getStaticScene(eng).snap),
+        emitContextmenu: payload => emit('contextmenu', payload),
       });
-    };
 
     const setDrillDownGroup = (nextId: ElementId | null, emitEvents = true) => {
       const engine = engineRef.value;
@@ -506,23 +363,18 @@ export const TopoView = defineComponent({
       }
     };
 
-    const x6ViewMethods = createX6ViewMethods({
-      engineRef,
-      containerRef,
-      canvasRef,
-      cam,
-      setCamera,
-      zoomToCenter,
-      fitView,
-      focusNode,
-      worldToScreen,
-      screenToWorld,
-      getStaticScene,
-      nodeSpatialIndex,
+    const emitSelection = (ids: readonly ElementId[]) => emit('update:selection', ids);
+    const deleteConfirmCtrl = createDeleteConfirmController({
+      getEngine: () => engineRef.value,
+      getSelection: () => selectionMirror.value,
+      getConfirmDelete: () => props.confirmDelete,
+      getLocale: () => props.locale,
+      emitSelection,
+      emitBeforeDelete: payload => emit('before-delete', payload),
+      emitDeleteCancel: payload => emit('delete-cancel', payload),
     });
 
     expose({
-      ...x6ViewMethods,
       get engine() {
         return engineRef.value;
       },
@@ -537,6 +389,13 @@ export const TopoView = defineComponent({
       },
       drillDownGroup: (groupId: ElementId | null) => setDrillDownGroup(groupId),
       exitDrillDown: () => setDrillDownGroup(null),
+      removeAnimatedEdges: edgeAnimCtrl.removeAnimatedEdges,
+      clearAnimatedEdges: edgeAnimCtrl.clearAnimatedEdges,
+      setAnimatedEdges: edgeAnimCtrl.setAnimatedEdges,
+      getAnimatedEdgeIds: edgeAnimCtrl.getAnimatedEdgeIds,
+      requestDelete: deleteConfirmCtrl.requestDelete,
+      worldToScreen,
+      screenToWorld,
       fitView,
       focusNode,
       setCamera,
@@ -548,8 +407,6 @@ export const TopoView = defineComponent({
       captureRgbaSnapshot,
       exportFullGraphPng,
     });
-
-    const emitSelection = (ids: readonly ElementId[]) => emit('update:selection', ids);
     const emitViewportChange = () => {
       cameraMirror.value = { x: cam.tx, y: cam.ty, zoom: cam.zoom };
       emit('viewport-change', { x: cam.tx, y: cam.ty, zoom: cam.zoom, lodLevel: viewportCtrl.getLastSemanticLod() });
@@ -615,6 +472,7 @@ export const TopoView = defineComponent({
       announceA11y,
       emitSelection,
       emitViewportChange,
+      requestDelete: deleteConfirmCtrl.requestDelete,
     });
 
     const onWindowKeyDown = (e: KeyboardEvent) => {
@@ -802,6 +660,8 @@ export const TopoView = defineComponent({
       },
       { deep: true }
     );
+    watch(() => props.edgeAnimations, () => edgeAnimCtrl.resetEdgeSuppression(), { deep: true });
+    watch(() => props.flowAnimation, () => edgeAnimCtrl.resetFlowSuppression(), { deep: true });
 
     watch(
       () => props.lenses,
@@ -875,114 +735,44 @@ export const TopoView = defineComponent({
         void cameraMirror.value;
         void slotAnchorTick.value;
       }
-      return h(
-        'div',
-        {
-          ref: containerRef,
-          class: 'topo-view-root',
-          role: 'region',
-          tabindex: 0,
-          'aria-label': getI18n().t('canvas.ariaRegionLabel'),
-          'data-render-backend': activeBackendMirror.value,
-          style: {
-            position: 'relative',
-            width: '100%',
-            height: '100%',
-            overflow: 'hidden',
-            userSelect: 'none',
-            outline: 'none',
-          },
-          onKeydown: onKeyDown,
+      return renderTopoViewRoot({
+        containerRef,
+        glCanvasRef,
+        canvasRef,
+        slots,
+        engine: engineRef.value,
+        i18n: getI18n(),
+        activeBackend: activeBackendMirror.value,
+        cursor: computeCursor(),
+        ariaAnnouncement: ariaAnnouncement.value,
+        selection: selectionMirror.value,
+        hoverTarget: hoverTarget.value,
+        hoverScreen: hoverScreen.value,
+        drillDownGroupId: drillDownGroupIdRef.value,
+        setDrillDownGroup,
+        resolveTargetWorld,
+        worldToScreen,
+        screenToWorld,
+        pendingDeleteDialog: deleteConfirmCtrl.pendingDialog.value,
+        onConfirmDelete: deleteConfirmCtrl.confirmPendingDelete,
+        onCancelDelete: deleteConfirmCtrl.cancelPendingDelete,
+        onKeyDown,
+        onPointerDown,
+        onPointerMove,
+        onPointerUp,
+        onPointerCancel: cancelActiveDrag,
+        onLostPointerCapture: () => {
+          if (ix.dragMode !== 'none' || ix.readonlyPanCandidate) cancelActiveDrag();
         },
-        [
-          h('canvas', {
-            ref: glCanvasRef,
-            'aria-hidden': 'true',
-            style: {
-              position: 'absolute',
-              inset: '0',
-              display: activeBackendMirror.value === 'webgl2' ? 'block' : 'none',
-              width: '100%',
-              height: '100%',
-              pointerEvents: 'none',
-            },
-          }),
-          h('canvas', {
-            ref: canvasRef,
-            'aria-hidden': 'true',
-            style: {
-              position: 'relative',
-              display: 'block',
-              width: '100%',
-              height: '100%',
-              cursor: computeCursor(),
-            },
-            onPointerdown: onPointerDown,
-            onPointermove: onPointerMove,
-            onPointerup: onPointerUp,
-            onPointercancel: cancelActiveDrag,
-            onLostpointercapture: () => {
-              if (ix.dragMode !== 'none' || ix.readonlyPanCandidate) cancelActiveDrag();
-            },
-            onDblclick: onDblClick,
-            onContextmenu: onContextmenu,
-            onWheel,
-          }),
-          h(
-            'div',
-            {
-              role: 'status',
-              'aria-live': 'polite',
-              'aria-atomic': 'true',
-              style: {
-                position: 'absolute',
-                width: '1px',
-                height: '1px',
-                padding: '0',
-                margin: '-1px',
-                overflow: 'hidden',
-                clipPath: 'inset(50%)',
-                whiteSpace: 'nowrap',
-                border: '0',
-              },
-            },
-            ariaAnnouncement.value
-          ),
-          ...renderWorkbenchSlots({
-            slots,
-            engine: engineRef.value,
-            i18n: getI18n(),
-            selection: selectionMirror.value,
-            hoverTarget: hoverTarget.value,
-            hoverScreen: hoverScreen.value,
-            drillDownGroupId: drillDownGroupIdRef.value,
-            setDrillDownGroup,
-            resolveTargetWorld,
-            worldToScreen,
-            screenToWorld,
-          }),
-        ]
-      );
+        onDblClick,
+        onContextmenu,
+        onWheel,
+      });
     };
   },
 });
 
-export type { TopoX6ViewMethods, X6ZoomOptions, X6ZoomToFitOptions } from './x6-view-methods';
-export {
-  useTopoBackend,
-  useTopoContext,
-  useTopoEngine,
-  useTopoHistory,
-  useTopoLenses,
-  useTopoSelection,
-  useTopoTheme,
-  useTopoViewport,
-} from './composables';
-
-export {
-  DEFAULT_LOD_THRESHOLDS,
-  normalizeLodThresholds,
-  resolveSemanticLodLevel,
-  type LodThresholdConfig,
-  type SemanticLodLevel,
-} from '@nova-cbb/topo-scene';
+export { removeEdgeAnimationsFromEngine, setEdgeAnimationsOnEngine } from './edge-animation-controller';
+export { isSvgIconSource, recolorSvgMarkup, buildTintedSvgDataUri } from './svg-icon-cache';
+export { useTopoBackend, useTopoContext, useTopoEngine, useTopoHistory, useTopoLenses, useTopoSelection, useTopoTheme, useTopoViewport } from './composables';
+export { DEFAULT_LOD_THRESHOLDS, normalizeLodThresholds, resolveSemanticLodLevel, type LodThresholdConfig, type SemanticLodLevel } from '@nova-cbb/topo-scene';

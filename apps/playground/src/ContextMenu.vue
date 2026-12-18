@@ -1,41 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
-import type { BuiltinLocaleId, ElementId } from '@nova-cbb/topo-core';
+import type { BuiltinLocaleId } from '@nova-cbb/topo-core';
 import { createPlaygroundI18n } from './i18n';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
+import type { ContextMenuState } from './types';
 
-export type ContextMenuKind = 'node' | 'edge' | 'group' | 'canvas';
-
-export interface ContextMenuGroupOption {
-  id: ElementId;
-  label: string;
-}
-
-export interface ContextMenuState {
-  visible: boolean;
-  kind: ContextMenuKind;
-  targetId: ElementId | null;
-  targetLabel: string;
-  clientX: number;
-  clientY: number;
-  worldX: number;
-  worldY: number;
-  selectedNodeCount: number;
-  isPinned: boolean;
-  hasGroup: boolean;
-  isGroupCollapsed: boolean;
-  hasParentGroup: boolean;
-  edgeMode: string;
-  edgeAnchorMode: 'edge' | 'center';
-  isFlowHighlighted: boolean;
-  isFixedLod: boolean;
-  snapToGrid: boolean;
-  canUndo: boolean;
-  canRedo: boolean;
-  readonly: boolean;
-  availableGroups: ContextMenuGroupOption[];
-  pluginItems?: Array<{ id: string; label: string; icon?: UiIconName; disabled?: boolean }>;
-}
+export type { ContextMenuGroupOption, ContextMenuKind, ContextMenuState } from './types';
 
 function resolvePluginIcon(id: string, explicit?: UiIconName): UiIconName {
   if (explicit) return explicit;

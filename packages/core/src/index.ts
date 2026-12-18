@@ -115,40 +115,6 @@ export {
   serializeDocumentCanonical,
   supportsGzipStream,
 } from './io';
-export {
-  edgeRecordToX6,
-  fromX6JSON,
-  isX6EdgeMetadata,
-  nodeRecordToX6,
-  normalizeX6Edge,
-  normalizeX6Node,
-  toX6JSON,
-  type NormalizedX6EdgeResult,
-  type NormalizedX6NodeResult,
-  type X6CellMetadata,
-  type X6EdgeEndpoint,
-  type X6EdgeLabelMetadata,
-  type X6EdgeMetadata,
-  type X6GraphData,
-  type X6NodeMetadata,
-  type X6PortItem,
-  type X6PortsConfig,
-} from './x6-protocol';
-export {
-  createX6GraphMethods,
-  type ConnectedEdgesOptions,
-  type TopoCellRecord,
-  type TopoX6GraphMethods,
-} from './x6-graph-methods';
-export {
-  createX6CellProxy,
-  createX6EdgeProxy,
-  createX6NodeProxy,
-  type X6CellProxy,
-  type X6EdgeProxy,
-  type X6NodeProxy,
-} from './x6-cell-proxy';
-
 export class NotImplementedError extends Error {
   constructor(symbol: string) {
     super(`[TDD-RED] ${symbol} is not implemented yet`);

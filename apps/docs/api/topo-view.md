@@ -22,7 +22,11 @@
 | `flowAnimation` | `FlowAnimationState \| null` | `null` | 多阶段链路流转动画状态配置（见下方类型说明） |
 | `nodeAnimations` | `Readonly<Record<ElementId, NodeAnimationConfig>> \| null` | `null` | 独立节点动画映射表（支持 `pulse` / `ripple` / `breathe` / `shake` / `rotate-ring`） |
 | `edgeAnimations` | `Readonly<Record<ElementId, EdgeAnimationConfig>> \| null` | `null` | 独立连线动画映射表（支持 `dash-dot` / `dash` / `dot` / `comet` / `pulse` 及双向对流） |
-| `interactionMode` | `'select' \| 'pan'` | `'select'` | 左键默认交互模式：`'select'` 框选/拖拽，`'pan'` 拖动画布（按住空格键可临时切为平移） |
+| `interactionMode` | `'select' \| 'pan' \| 'connect'` | `'select'` | 左键默认交互模式：`'select'` 框选/拖拽，`'pan'` 拖动画布，`'connect'` 拖拽创建连线（按住空格键可临时切为平移） |
+| `connectable` | `boolean` | `false` | 开启后节点悬浮自动展示四向端口手柄，允许直接拖拽创建连线 |
+| `defaultEdgeType` | `string` | `'physical-link'` | 手动拖拽创建连线时的默认边模板类型 |
+| `defaultEdgeDirected` | `boolean` | `true` | 手动拖拽创建连线时默认是否有向边 |
+| `confirmDelete` | `boolean \| DeleteConfirmConfig \| ConfirmDeleteHandler` | `false` | 删除节点/连线前的二次确认配置：传 `true` 启用内置确认弹框，传对象自定义标题/文案/按钮，传函数（支持异步 `Promise<boolean>`）接入自定义 UI 弹框 |
 | `wheelMode` | `'auto' \| 'zoom' \| 'pan'` | `'auto'` | 滚轮行为：`'auto'` 自动识别触控板双指平移与滚轮缩放，`'zoom'` 始终缩放，`'pan'` 始终平移 |
 | `renderer` | `'auto' \| 'webgl2' \| 'canvas2d'` | `'auto'` | 渲染后端偏好：`'auto'` 优先 WebGL2 并在不支持或上下文丢失时平滑降级到 Canvas2D |
 | `locale` | `'zh-CN' \| 'en-US' \| string` | `'zh-CN'` | 内置国际化语言标识（当未传入自定义 `i18n` 时生效） |
@@ -38,6 +42,29 @@ export type EdgeAnimationEffect = 'dash-dot' | 'dash' | 'dot' | 'comet' | 'pulse
 export type EdgeAnimationDirection = 'forward' | 'reverse' | 'bidirectional';
 export type NodeAnimationEffect = 'pulse' | 'ripple' | 'breathe' | 'shake' | 'rotate-ring';
 
+export interface EdgeAnimationOrderLabelConfig {
+  /** 序号文本（如 1 / '01' / '步骤1'） */
+  text: number | string;
+  /** 沿连线的相对位置：0..1 或 'start' | 'center' | 'end'（默认 0.5） */
+  position?: number | 'start' | 'center' | 'end';
+  /** 法向偏移（px）或 { x, y } 偏移 */
+  offset?: number | Point;
+  /** 背景色（默认继承动画主色） */
+  background?: string;
+  /** 文字颜色（默认 #FFFFFF） */
+  color?: string;
+  /** 边框颜色（默认 #FFFFFF） */
+  borderColor?: string;
+  /** 边框宽度（默认 1.5） */
+  borderWidth?: number;
+  /** 字号（默认 11） */
+  fontSize?: number;
+  /** 形状：circle（默认圆形）| pill（胶囊）| rounded（圆角矩形） */
+  shape?: 'circle' | 'pill' | 'rounded';
+  /** 圆形半径 / 最小高度半值（默认 10） */
+  radius?: number;
+}
+
 export interface EdgeAnimationConfig {
   enabled?: boolean;
   effect?: EdgeAnimationEffect;       // 默认 'dash-dot'，'grow' 为逐步延伸流向目标节点
@@ -45,6 +72,10 @@ export interface EdgeAnimationConfig {
   speed?: number;                     // 默认 1（范围 0.1 ~ 6）
   packetCount?: number;               // 默认 1（范围 1 ~ 6）
   color?: string;
+  /** 动画线序号快捷写法（如 1 / '01'） */
+  order?: number | string;
+  /** 动画线序号标签（支持数字/字符串或完整样式与位置配置） */
+  orderLabel?: number | string | EdgeAnimationOrderLabelConfig;
 }
 
 export interface NodeAnimationConfig {
@@ -59,6 +90,10 @@ export interface FlowAnimationStep {
   readonly nodeIds: readonly ElementId[];
   readonly edgeIds: readonly ElementId[];
   readonly label?: string;
+  /** 该步骤下连线默认显示的序号文案（省略且启用 showEdgeOrder 时自动使用 1-based 步骤号） */
+  readonly orderLabel?: number | string;
+  /** 按边 ID 覆盖单条连线的序号标签配置 */
+  readonly edgeOrderLabels?: Readonly<Record<ElementId, number | string | EdgeAnimationOrderLabelConfig>>;
 }
 
 export interface FlowAnimationState {
@@ -70,6 +105,8 @@ export interface FlowAnimationState {
   readonly color?: string;
   /** 是否开启动画，默认 true */
   readonly animated?: boolean;
+  /** 是否在流转步骤连线上自动显示序号标签（默认 false） */
+  readonly showEdgeOrder?: boolean;
   /** 缩小时是否保持参与节点固定视觉尺寸，默认 true */
   readonly keepNodesFixedSize?: boolean;
   /** 开启动画时是否立即放大所有参与步骤的节点，默认 true */
@@ -102,6 +139,12 @@ export interface FlowAnimationState {
 | `history-change` | `(state: { canUndo: boolean; canRedo: boolean; label?: string }) => void` | 撤销栈或重做栈状态发生变化时触发 |
 | `backend-change` | `(info: { kind: 'webgl2' \| 'canvas2d'; reason: string }) => void` | 渲染后端初始化、用户手动切换或 WebGL2 异常降级时触发 |
 | `contextmenu` | `(payload: { target: HitTarget; world: Point; screen: Point; client: Point }) => void` | 在画布或元素上右键点击（或调用 `openContextMenuAt`）时触发 |
+| `edge-create` | `(payload: EdgeCreatePayload) => void` | 在 `connectable` 或 `interactionMode='connect'` 下手动拖拽完成新连线创建时触发 |
+| `update:edgeAnimations` | `(next: Readonly<Record<ElementId, EdgeAnimationConfig>>) => void` | 调用 `removeAnimatedEdges` / `clearAnimatedEdges` 后同步更新受控 `:edge-animations`（支持 `v-model:edgeAnimations`） |
+| `update:flowAnimation` | `(next: FlowAnimationState \| null) => void` | 调用 `removeAnimatedEdges` / `clearAnimatedEdges` 后同步更新受控 `:flow-animation`（支持 `v-model:flowAnimation`） |
+| `animations-removed` | `(payload: { edgeIds: readonly ElementId[] }) => void` | 批量去除或清空动画连线后触发，携带实际移除动画的边 ID 列表 |
+| `before-delete` | `(payload: DeleteConfirmPayload) => void` | 触发键盘 `Delete`/`Backspace` 或 `requestDelete()` 删除前触发，包含待删 `ids`/`nodeIds`/`edgeIds`/`groupIds` |
+| `delete-cancel` | `(payload: DeleteConfirmPayload) => void` | 用户在二次确认弹框中点击取消（或自定义确认回调返回 `false`）时触发 |
 
 ### `NodeClickPayload` 与 `BadgeClickPayload` 类型定义
 
@@ -255,6 +298,87 @@ setRenderer(pref: 'auto' | 'webgl2' | 'canvas2d'): void
 
 ```ts
 topoRef.value?.setRenderer('canvas2d');
+```
+
+### `requestDelete(ids?)`（删除前二次确认）
+
+按 `confirmDelete` 配置触发删除流程：未传入 `ids` 时删除当前选中元素；返回 `Promise<boolean>` 表示是否真正执行了删除。键盘 `Delete` / `Backspace` 内部同样走此流程。
+
+```ts
+requestDelete(ids?: readonly ElementId[]): Promise<boolean>
+```
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import { TopoView, type DeleteConfirmPayload } from '@nova-cbb/topo-vue';
+
+const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
+
+// 方式一：启用内置二次确认弹框（可自定义标题/文案/按钮）
+const confirmConfig = {
+  title: '确认删除拓扑元素',
+  message: (p: DeleteConfirmPayload) => `将删除 ${p.nodeIds.length} 个节点、${p.edgeIds.length} 条连线，确认继续？`,
+  confirmText: '确认删除',
+  cancelText: '再想想',
+};
+
+// 方式二：接入第三方 UI 弹框（如 Element Plus / Ant Design Vue）
+const customConfirm = async (payload: DeleteConfirmPayload) => {
+  return window.confirm(`确定删除 ${payload.ids.length} 个元素吗？`);
+};
+
+async function onClickToolbarDelete() {
+  const deleted = await topoRef.value?.requestDelete();
+  console.log('是否已删除:', deleted);
+}
+</script>
+
+<template>
+  <TopoView
+    ref="topoRef"
+    :document="doc"
+    :confirm-delete="confirmConfig"
+    @before-delete="p => console.log('准备删除', p)"
+    @delete-cancel="p => console.log('已取消删除', p)"
+  />
+</template>
+```
+
+### 批量管理连线动画（`removeAnimatedEdges` / `clearAnimatedEdges` / `setAnimatedEdges` / `getAnimatedEdgeIds`）
+
+支持批量去除、清空、设置与查询当前所有动画连线（同时覆盖文档 `edge.attrs.animation`、`:edge-animations` prop 与 `:flow-animation`）：
+
+```ts
+removeAnimatedEdges(edgeIds: readonly ElementId[]): ElementId[]
+clearAnimatedEdges(): ElementId[]
+setAnimatedEdges(configs: Readonly<Record<ElementId, EdgeAnimationConfig | boolean>>): ElementId[]
+getAnimatedEdgeIds(): ElementId[]
+```
+
+```ts
+// 1. 批量为多条连线开启动画并携带序号标签
+topoRef.value?.setAnimatedEdges({
+  'e-1': { effect: 'comet', order: 1, color: '#38bdf8' },
+  'e-2': { effect: 'comet', orderLabel: { text: '02', shape: 'pill', position: 0.45 } },
+});
+
+// 2. 批量去除指定连线动画
+const removed = topoRef.value?.removeAnimatedEdges(['e-1', 'e-2']);
+
+// 3. 一键清空画布全部动画连线
+topoRef.value?.clearAnimatedEdges();
+```
+
+> 在无头引擎侧也可直接导入纯函数 `removeEdgeAnimationsFromEngine(engine, edgeIds?)` 与 `setEdgeAnimationsOnEngine(engine, configs)`，单事务提交并支持 `Ctrl/Cmd + Z` 一键撤销。
+
+### `worldToScreen(pt)` / `screenToWorld(pt)`
+
+在世界坐标与画布局部屏幕坐标之间进行实时换算：
+
+```ts
+worldToScreen(world: Point): Point
+screenToWorld(screen: Point): Point
 ```
 
 ### `openContextMenuAt(clientX, clientY)`
