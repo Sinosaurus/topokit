@@ -7,10 +7,11 @@ import type {
   TopoDocument,
   TopoEngineInstance,
 } from '@nova-cbb/topo-core';
-import { worldToBendRelative } from '@nova-cbb/topo-scene';
+import { worldToBendRelative, type LodThresholdConfig } from '@nova-cbb/topo-scene';
 import { EXTERNAL_STUB_PREFIX, isEditableEventTarget, isOnGroupBorder, RESIZE_CURSORS } from './geometry-helpers';
+import { computeMacroLodState, hitTestMacroClusterBubble, normalizeMacroConstellationConfig } from './macro-constellation';
 import type { PickSnapshotResult } from './scene-builder';
-import type { InteractionMode, InteractionMutableState, WheelMode } from './types';
+import type { InteractionMode, InteractionMutableState, MacroConstellationConfig, WheelMode } from './types';
 
 export interface InputHandlersDeps {
   ix: InteractionMutableState;
@@ -25,6 +26,8 @@ export interface InputHandlersDeps {
   getI18n: () => I18nProvider;
   getDrillDownGroupId?: () => ElementId | null;
   onDrillDownGroup?: (groupId: ElementId | null) => void;
+  getMacroConstellation?: () => boolean | MacroConstellationConfig | undefined;
+  getEffectiveLodConfig?: () => LodThresholdConfig;
   getStaticScene: (engine: TopoEngineInstance) => {
     doc: TopoDocument;
     baseResolved: Record<string, [number, number]>;
@@ -33,6 +36,7 @@ export interface InputHandlersDeps {
   runSpatialHitTest: (worldPt: Point, snap: PickSnapshotResult) => HitTarget;
   toWorld: (clientX: number, clientY: number) => Point;
   cancelActiveDrag: () => void;
+  getZoomBounds?: () => { min: number; max: number };
   commitViewportZoom: (nextZoom: number) => number;
   zoomToCenter: (targetZoom: number) => void;
   fitView: () => void;
@@ -189,6 +193,31 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       if (!engine) return;
       const wPt = toWorld(e.clientX, e.clientY);
       const { doc, baseResolved: positions, snap } = getStaticScene(engine);
+
+      // 宏观星图 L0 阶段：优先检测是否双击了聚簇气泡中心，直接下钻展开该分组
+      const rawMacro = deps.getMacroConstellation?.();
+      const lodCfg = deps.getEffectiveLodConfig?.();
+      const canvas = canvasRef.value;
+      if (rawMacro && lodCfg && canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const bubbleGroupId = hitTestMacroClusterBubble({
+          screenX: e.clientX - rect.left,
+          screenY: e.clientY - rect.top,
+          zoom: cam.zoom,
+          tx: cam.tx,
+          ty: cam.ty,
+          rawConfig: rawMacro,
+          lodCfg,
+          doc,
+          engine,
+          snapshot: snap,
+        });
+        if (bubbleGroupId) {
+          deps.onDrillDownGroup?.(bubbleGroupId);
+          return;
+        }
+      }
+
       const hit = runSpatialHitTest(wPt, snap);
 
       // 双击下钻视图中的外部连接代理节点：退出下钻并聚焦对应外部节点
@@ -201,10 +230,26 @@ export function createInputHandlers(deps: InputHandlersDeps) {
         return;
       }
 
-      // 双击分组（标题栏/边框/折叠态卡片）：下钻到仅展示该分组内部的视图（展开/收起统一由右上角图标控制）
+      // 宏观星图 L0 阶段若双击到被气泡覆盖的簇内节点或分组内部区域，同样直接下钻该分组
+      const macroCfg = normalizeMacroConstellationConfig(rawMacro);
+      const isMacroL0Active = Boolean(
+        macroCfg &&
+          lodCfg &&
+          doc.graph.nodes.length >= macroCfg.minNodeCount &&
+          computeMacroLodState(cam.zoom, lodCfg, macroCfg).clusterMix > 0.12
+      );
+      if (isMacroL0Active && hit.kind === 'node' && hit.id) {
+        const gid = engine.state.getNode(hit.id)?.groupId;
+        if (gid && gid !== (deps.getDrillDownGroupId?.() ?? null)) {
+          deps.onDrillDownGroup?.(gid);
+          return;
+        }
+      }
+
+      // 双击分组（标题栏/边框/折叠态卡片，或宏观星图 L0 任意簇内区域）：下钻到仅展示该分组内部的视图
       if ((hit.kind === 'group' || hit.kind === 'group-header') && hit.id) {
         const isCollapsed = engine.groups.getCollapsedIds().has(hit.id);
-        let allowDrillDown = hit.kind === 'group-header' || isCollapsed;
+        let allowDrillDown = hit.kind === 'group-header' || isCollapsed || isMacroL0Active;
         if (!allowDrillDown) {
           const grp = snap.groups.find(g => g.id === hit.id);
           allowDrillDown = Boolean(grp && isOnGroupBorder(wPt, grp.frame, 10 / Math.max(cam.zoom, 1e-4)));
@@ -293,7 +338,8 @@ export function createInputHandlers(deps: InputHandlersDeps) {
         : e.deltaY < 0
           ? 1.14
           : 1 / 1.14;
-      const nextZoom = Math.max(0.08, Math.min(3.5, cam.zoom * factor));
+      const zoomBounds = deps.getZoomBounds?.() ?? { min: 0.08, max: 3.5 };
+      const nextZoom = Math.max(zoomBounds.min, Math.min(zoomBounds.max, cam.zoom * factor));
       const ratio = nextZoom / cam.zoom;
       cam.tx = sx - (sx - cam.tx) * ratio;
       cam.ty = sy - (sy - cam.ty) * ratio;

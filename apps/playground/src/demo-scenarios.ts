@@ -1,7 +1,8 @@
 import { VIEW_KEY_NONE, type EdgeRecord, type NodeRecord, type TopoDocument } from '@nova-cbb/topo-core';
 import { createItNetDemoDocument } from '@nova-cbb/topo-preset-itnet';
+import { createMacroConstellationDemoDocument } from './macro-constellation-scenario';
 
-export type DemoScenarioId = 'itnet-default' | 'advanced-features';
+export type DemoScenarioId = 'itnet-default' | 'advanced-features' | 'macro-constellation';
 
 export interface DemoScenarioMeta {
   id: DemoScenarioId;
@@ -19,6 +20,11 @@ export const DEMO_SCENARIOS: DemoScenarioMeta[] = [
     id: 'advanced-features',
     label: '高级交互与聚合演示',
     description: '分组下钻 · 18连线高扇出 · 多尺寸与图片角标 · 嵌套拖动 · 聚合数量',
+  },
+  {
+    id: 'macro-constellation',
+    label: '宏观星图 (2,400+ 节点)',
+    description: '大规模渲染 · L0 星云聚簇气泡 · 跨簇边捆绑 · 视觉逃逸 · L0~L3 平滑 LOD',
   },
 ];
 
@@ -430,5 +436,6 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
 }
 
 export function createDemoDocumentById(id: DemoScenarioId): TopoDocument {
+  if (id === 'macro-constellation') return createMacroConstellationDemoDocument();
   return id === 'advanced-features' ? createAdvancedFeaturesDemoDocument() : createItNetDemoDocument();
 }

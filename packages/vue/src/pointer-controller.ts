@@ -11,12 +11,14 @@ import type {
 import type {
   EdgeAnchorMode,
   HybridSpatialIndex,
+  LodThresholdConfig,
 } from '@nova-cbb/topo-scene';
 import {
   collectGroupDescendantNodes,
   EXTERNAL_STUB_PREFIX,
   isOnGroupBorder,
 } from './geometry-helpers';
+import { hitTestMacroClusterBubble } from './macro-constellation';
 import { commitActiveDragOnPointerUp } from './pointer-drag-commit';
 import { updateActiveDragOnPointerMove } from './pointer-drag-move';
 import type { PickSnapshotResult } from './scene-builder';
@@ -25,6 +27,7 @@ import type {
   EdgeCreatePayload,
   InteractionMode,
   InteractionMutableState,
+  MacroConstellationConfig,
   NodeClickPayload,
 } from './types';
 
@@ -78,6 +81,8 @@ export interface PointerControllerDeps {
   getDefaultEdgeType?: () => string;
   getDefaultEdgeDirected?: () => boolean;
   emitEdgeCreate?: (payload: EdgeCreatePayload) => void;
+  getMacroConstellation?: () => boolean | MacroConstellationConfig | undefined;
+  getEffectiveLodConfig?: () => LodThresholdConfig;
 }
 
 export function createPointerController(deps: PointerControllerDeps) {
@@ -186,6 +191,35 @@ export function createPointerController(deps: PointerControllerDeps) {
       }
 
       const { doc, baseResolved, zones, zoneOffsets, snap } = getStaticScene(engine);
+      const macroCfg = deps.getMacroConstellation?.();
+      if (macroCfg && deps.getEffectiveLodConfig) {
+        const bubbleGroupId = hitTestMacroClusterBubble({
+          screenX: ix.downScreen.x,
+          screenY: ix.downScreen.y,
+          zoom: cam.zoom,
+          tx: cam.tx,
+          ty: cam.ty,
+          rawConfig: macroCfg,
+          lodCfg: deps.getEffectiveLodConfig(),
+          doc,
+          engine,
+          snapshot: snap,
+        });
+        if (bubbleGroupId) {
+          ix.downHit = { kind: 'group-header', id: bubbleGroupId, world: ix.downWorld, index: -1 };
+          const curSel = selectionMirror.value;
+          if (e.shiftKey) {
+            engine.selection.set(
+              curSel.includes(bubbleGroupId) ? curSel.filter(id => id !== bubbleGroupId) : [...curSel, bubbleGroupId]
+            );
+          } else {
+            engine.selection.set([bubbleGroupId]);
+          }
+          // 在 L0 聚簇气泡上按住拖动 ≥4px 转为平移画布，避免误拖 100+ 成员节点
+          ix.readonlyPanCandidate = true;
+          return;
+        }
+      }
       const hit = runSpatialHitTest(ix.downWorld, snap);
       ix.downHit = hit;
 
@@ -463,8 +497,26 @@ export function createPointerController(deps: PointerControllerDeps) {
         return;
       }
 
-      const { snap } = getStaticScene(engine);
-      const hit = runSpatialHitTest(curWorld, snap);
+      const { doc, snap } = getStaticScene(engine);
+      const macroCfg = deps.getMacroConstellation?.();
+      let bubbleHoverId: ElementId | null = null;
+      if (macroCfg && deps.getEffectiveLodConfig) {
+        bubbleHoverId = hitTestMacroClusterBubble({
+          screenX: curScreen.x,
+          screenY: curScreen.y,
+          zoom: cam.zoom,
+          tx: cam.tx,
+          ty: cam.ty,
+          rawConfig: macroCfg,
+          lodCfg: deps.getEffectiveLodConfig(),
+          doc,
+          engine,
+          snapshot: snap,
+        });
+      }
+      const hit = bubbleHoverId
+        ? ({ kind: 'group-header', id: bubbleHoverId, world: curWorld, index: -1 } satisfies HitTarget)
+        : runSpatialHitTest(curWorld, snap);
       const nextHover = hit.kind === 'canvas' ? null : hit;
       const prevHover = hoverTarget.value;
       const hoverChanged =

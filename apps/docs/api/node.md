@@ -63,12 +63,40 @@ engine.transaction('customize-node-card', apply => {
 | `id` | `string` | ✓ | 角标图元唯一 ID，点击角标时会作为 `badgeId` 透传 |
 | `anchor` | `'top-left' \| 'top-right' \| 'bottom-left' \| 'bottom-right'` | ✓ | 锚定在节点的四个角 |
 | `size` | `Binding<'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| number>` | - | 预设尺寸档（对应半径 `6 / 8 / 10 / 13 / 16 wu`）或直接传入数值半径 |
-| `text` | `Binding<string>` | - | 角标文字（如 `'3'`、`'×6'`、`'NEW'`），文字较长时自动展开为胶囊形态 |
-| `image` | `Binding<string>` | - | 图片角标资源（支持内联 SVG Data URI、已注册图标名或图片 URL） |
+| `text` | `Binding<string>` | - | 角标文字（如 `'3'`、`'×6'`、`'NEW'`），在 `pill` / `rounded` / `square` 形态下支持与 `image` 并排展示 |
+| `image` | `Binding<string>` | - | 图片角标资源（支持 PNG/JPG/WebP URL、Data URI、内联 `<svg>` 源码或 `.svg` 路径） |
+| `imageFit` | `Binding<'cover' \| 'contain'>` | - | 图片填充方式：`'cover'`（默认裁切填满）或 `'contain'`（完整居中） |
+| `imageTint` | `Binding<string>` | - | SVG 图片动态着色颜色（对内联 SVG 与 SVG Data URI 自动重着色） |
 | `fill` | `Binding<string>` | ✓ | 角标背景填充色 |
 | `textColor` | `Binding<string>` | - | 角标文字颜色 |
 | `visible` | `Binding<boolean>` | - | 条件显隐绑定 |
 | `offset` | `{ x: number; y: number }` | - | 相对角点锚点的微调偏移量 |
+
+### 聚合徽章支持图片（节点与折叠分组）
+
+节点设置 `attrs.aggregatedCount > 1`（或 `attrs.aggregatedNodeIds`）以及折叠分组展示聚合计数徽章时，支持通过 `attrs.aggregatedBadgeImage` 或 `attrs.aggregatedBadge` 配置图片（支持 PNG/WebP URL、Data URI、内联 `<svg>` 源码，支持纯图或图文并排）：
+
+```ts
+// 方式一：快捷图片字段（自动图文并排：左侧缩略图 + 右侧 ×6）
+node.attrs = {
+  aggregatedCount: 6,
+  aggregatedBadgeImage: '/icons/cluster.png',
+};
+
+// 方式二：完整 AggregatedBadgeConfig（支持内联 SVG 着色、imageFit 与纯图显示）
+node.attrs = {
+  aggregatedCount: 12,
+  aggregatedBadge: {
+    image: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#fff"/></svg>',
+    imageFit: 'contain',
+    imageTint: '#38bdf8',
+    text: '×12',        // 传入 '' 时仅展示纯图片圆形/圆角徽章
+    shape: 'pill',      // 'circle' | 'rounded' | 'pill' | 'square'
+    fill: '#0f172a',
+    size: 20,
+  },
+};
+```
 
 ### 区分节点本体与角标点击事件
 

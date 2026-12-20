@@ -1,5 +1,6 @@
-import type { BadgeShape, Rect, ResolvedTheme, TopoEngineInstance } from '@nova-cbb/topo-core';
-import { drawSvgIconOnCanvas } from './svg-icon-cache';
+import type { BadgeImageFit, BadgeShape, Rect, ResolvedTheme, TopoEngineInstance } from '@nova-cbb/topo-core';
+import { buildTintedSvgDataUri, drawSvgIconOnCanvas, isSvgIconSource } from './svg-icon-cache';
+import type { AggregatedBadgeConfig } from './types';
 
 export interface FlowOverlayPalette {
   /** 流式激活主色 */
@@ -396,6 +397,16 @@ export function getOrLoadCanvasImage(src: string, onLoaded?: () => void): Canvas
   return entry;
 }
 
+/** 将角标/徽章图片源（PNG/JPG/WebP URL、Data URI、内联 <svg> 源码）统一解析为可供 Canvas Image 加载的地址 */
+export function resolveBadgeImageSource(image: string, imageTint?: string): string {
+  const trimmed = image.trim();
+  if (!trimmed) return '';
+  if (isSvgIconSource(trimmed)) {
+    return buildTintedSvgDataUri(trimmed, imageTint) ?? trimmed;
+  }
+  return trimmed;
+}
+
 export interface DrawBadgeOptions {
   cx: number;
   cy: number;
@@ -405,6 +416,8 @@ export interface DrawBadgeOptions {
   shape?: BadgeShape;
   text: string;
   image?: string;
+  imageFit?: BadgeImageFit;
+  imageTint?: string;
   icon?: string;
   fill: string;
   textColor: string;
@@ -460,6 +473,8 @@ export function drawBadgePrimitive(ctx: CanvasRenderingContext2D, opts: DrawBadg
     radius,
     text,
     image,
+    imageFit = 'cover',
+    imageTint,
     icon,
     fill,
     textColor,
@@ -480,7 +495,8 @@ export function drawBadgePrimitive(ctx: CanvasRenderingContext2D, opts: DrawBadg
   const w = typeof opts.width === 'number' && Number.isFinite(opts.width) && opts.width > 0 ? opts.width : radius * 2;
   const h = typeof opts.height === 'number' && Number.isFinite(opts.height) && opts.height > 0 ? opts.height : radius * 2;
 
-  const imgEntry = image ? getOrLoadCanvasImage(image, onImageLoaded) : null;
+  const resolvedImageSrc = image ? resolveBadgeImageSource(image, imageTint) : '';
+  const imgEntry = resolvedImageSrc ? getOrLoadCanvasImage(resolvedImageSrc, onImageLoaded) : null;
   const hasLoadedImage = Boolean(
     imgEntry && imgEntry.status === 'loaded' && imgEntry.img.naturalWidth > 0 && imgEntry.img.naturalHeight > 0
   );
@@ -496,13 +512,45 @@ export function drawBadgePrimitive(ctx: CanvasRenderingContext2D, opts: DrawBadg
     ctx.fill();
   }
 
-  if (hasLoadedImage && imgEntry) {
+  const fontScale = text.length >= 3 ? 0.88 : text.length === 2 ? 1.02 : 1.16;
+  const fontSize =
+    typeof customFontSize === 'number' && Number.isFinite(customFontSize) && customFontSize > 0
+      ? customFontSize
+      : Math.max(7.5, Math.min(15, radius * fontScale));
+
+  if (hasLoadedImage && imgEntry && text && shape !== 'circle') {
+    if (stroke && (strokeWidth ?? 1.2) > 0) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = strokeWidth ?? 1.2;
+      traceBadgeShapePath(ctx, cx, cy, w, h, shape, borderRadius);
+      ctx.stroke();
+    }
+    const thumbSz = Math.max(8, Math.min(h - 4, fontSize + 4));
+    const thumbX = cx - w * 0.5 + 4;
+    const thumbY = cy - thumbSz * 0.5;
+    ctx.save();
+    drawRoundRectPath(ctx, { x: thumbX, y: thumbY, width: thumbSz, height: thumbSz }, thumbSz * 0.5);
+    ctx.clip();
+    const iw = imgEntry.img.naturalWidth;
+    const ih = imgEntry.img.naturalHeight;
+    const scale = imageFit === 'contain' ? Math.min(thumbSz / iw, thumbSz / ih) : Math.max(thumbSz / iw, thumbSz / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    ctx.drawImage(imgEntry.img, thumbX + (thumbSz - dw) * 0.5, thumbY + (thumbSz - dh) * 0.5, dw, dh);
+    ctx.restore();
+
+    ctx.fillStyle = textColor;
+    ctx.font = `${fontWeight ?? 700} ${fontSize.toFixed(1)}px ${fontFamily ?? 'system-ui, sans-serif'}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, thumbX + thumbSz + 3, cy + 0.5);
+  } else if (hasLoadedImage && imgEntry) {
     ctx.save();
     traceBadgeShapePath(ctx, cx, cy, w, h, shape, borderRadius);
     ctx.clip();
     const iw = imgEntry.img.naturalWidth;
     const ih = imgEntry.img.naturalHeight;
-    const scale = Math.max(w / iw, h / ih);
+    const scale = imageFit === 'contain' ? Math.min(w / iw, h / ih) : Math.max(w / iw, h / ih);
     const dw = iw * scale;
     const dh = ih * scale;
     ctx.drawImage(imgEntry.img, cx - dw * 0.5, cy - dh * 0.5, dw, dh);
@@ -519,12 +567,6 @@ export function drawBadgePrimitive(ctx: CanvasRenderingContext2D, opts: DrawBadg
       traceBadgeShapePath(ctx, cx, cy, w, h, shape, borderRadius);
       ctx.stroke();
     }
-
-    const fontScale = text.length >= 3 ? 0.88 : text.length === 2 ? 1.02 : 1.16;
-    const fontSize =
-      typeof customFontSize === 'number' && Number.isFinite(customFontSize) && customFontSize > 0
-        ? customFontSize
-        : Math.max(7.5, Math.min(15, radius * fontScale));
 
     if (icon && text) {
       const iconSz = Math.min(h - 4, fontSize + 2);
@@ -562,4 +604,80 @@ export function drawBadgePrimitive(ctx: CanvasRenderingContext2D, opts: DrawBadg
     ctx.stroke();
   }
   ctx.restore();
+}
+
+/** 从节点或分组 attrs 中提取聚合徽章配置（支持 attrs.aggregatedBadgeImage 与 attrs.aggregatedBadge 对象） */
+export function extractAggregatedBadgeConfig(attrs?: Record<string, unknown> | null): AggregatedBadgeConfig | null {
+  if (!attrs || typeof attrs !== 'object') return null;
+  const rawObj = attrs.aggregatedBadge;
+  const rawImg = typeof attrs.aggregatedBadgeImage === 'string' ? attrs.aggregatedBadgeImage.trim() : '';
+  if (!rawImg && (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj))) return null;
+  const obj = rawObj && typeof rawObj === 'object' && !Array.isArray(rawObj) ? (rawObj as Record<string, unknown>) : {};
+  const image = typeof obj.image === 'string' && obj.image.trim() ? obj.image.trim() : (rawImg || undefined);
+  const shape = obj.shape === 'circle' || obj.shape === 'rounded' || obj.shape === 'pill' || obj.shape === 'square'
+    ? obj.shape
+    : undefined;
+  return {
+    image,
+    imageFit: obj.imageFit === 'contain' || obj.imageFit === 'cover' ? obj.imageFit : undefined,
+    imageTint: typeof obj.imageTint === 'string' && obj.imageTint.trim() ? obj.imageTint.trim() : undefined,
+    text: typeof obj.text === 'string' ? obj.text : undefined,
+    fill: typeof obj.fill === 'string' && obj.fill.trim() ? obj.fill.trim() : undefined,
+    textColor: typeof obj.textColor === 'string' && obj.textColor.trim() ? obj.textColor.trim() : undefined,
+    stroke: typeof obj.stroke === 'string' && obj.stroke.trim() ? obj.stroke.trim() : undefined,
+    shape,
+    size: typeof obj.size === 'number' && Number.isFinite(obj.size) && obj.size > 0 ? obj.size : undefined,
+  };
+}
+
+/** 绘制节点或折叠分组右上角的聚合计数徽章（支持纯图片、图片+计数并排及默认文字胶囊） */
+export function drawAggregatedCountBadge(
+  ctx: CanvasRenderingContext2D,
+  params: {
+    rightX: number;
+    topY: number;
+    count: number;
+    defaultFill: string;
+    defaultStroke?: string;
+    attrs?: Record<string, unknown> | null;
+    onImageLoaded?: () => void;
+  }
+): void {
+  const cfg = extractAggregatedBadgeConfig(params.attrs);
+  const text = cfg?.text !== undefined ? cfg.text : `×${params.count}`;
+  const hasImage = Boolean(cfg?.image);
+  const bh = Math.max(14, Math.min(32, cfg?.size ?? 18));
+  const shape: BadgeShape = cfg?.shape ?? (hasImage && !text ? 'circle' : 'pill');
+
+  ctx.save();
+  ctx.font = '700 10.5px system-ui, sans-serif';
+  const textW = text ? ctx.measureText(text).width : 0;
+  const imageExtra = hasImage && text && shape !== 'circle' ? bh - 2 : 0;
+  const bw =
+    shape === 'circle' || (hasImage && !text)
+      ? bh
+      : Math.max(24, Math.ceil(textW + 10 + imageExtra));
+  const bx = params.rightX - bw;
+  const by = params.topY;
+  ctx.restore();
+
+  drawBadgePrimitive(ctx, {
+    cx: bx + bw * 0.5,
+    cy: by + bh * 0.5,
+    radius: bh * 0.5,
+    width: bw,
+    height: bh,
+    shape,
+    text,
+    image: cfg?.image,
+    imageFit: cfg?.imageFit,
+    imageTint: cfg?.imageTint,
+    fill: cfg?.fill ?? params.defaultFill,
+    textColor: cfg?.textColor ?? '#FFFFFF',
+    stroke: cfg?.stroke ?? params.defaultStroke,
+    strokeWidth: params.defaultStroke || cfg?.stroke ? 1.6 : 0,
+    fontSize: 10.5,
+    fontWeight: 700,
+    onImageLoaded: params.onImageLoaded,
+  });
 }

@@ -1,5 +1,5 @@
 import type { InjectionKey, ShallowRef } from 'vue';
-import type { ElementId, HitTarget, Point, Rect, TopoEngineInstance } from '@nova-cbb/topo-core';
+import type { BadgeImageFit, BadgeShape, ElementId, HitTarget, Point, Rect, TopoEngineInstance } from '@nova-cbb/topo-core';
 import type { OrthogonalRouteResult } from '@nova-cbb/topo-scene';
 
 export interface NodeClickPayload {
@@ -124,6 +124,36 @@ export interface ViewportTransitionOptions {
   easing?: ViewportEasing;
 }
 
+/** 类似地图缩放层级范围：支持 `[min, max]` 元组或 `{ min?, max? }` 对象 */
+export type ZoomRangeConfig = readonly [number, number] | { min?: number; max?: number };
+
+export interface ViewportFitOptions extends ViewportTransitionOptions {
+  /** 自适应视野时的最小缩放下限（受全局 minZoom 约束） */
+  minZoom?: number;
+  /** 自适应视野时的最大缩放上限（受全局 maxZoom 约束） */
+  maxZoom?: number;
+  /** 四周留白（CSS px，默认 40） */
+  padding?: number;
+}
+
+/** 节点/折叠分组聚合徽章配置（支持自定义图片、内联 SVG 与图文并排） */
+export interface AggregatedBadgeConfig {
+  /** 图片源：支持 PNG/JPG/WebP URL、Data URI、内联 <svg> 源码或 .svg 路径 */
+  image?: string;
+  /** 图片填充方式：'cover'（默认）| 'contain' */
+  imageFit?: BadgeImageFit;
+  /** SVG 图片动态着色 */
+  imageTint?: string;
+  /** 自定义文本（默认 `×{count}`；传入 `''` 时可仅展示纯图片徽章） */
+  text?: string;
+  fill?: string;
+  textColor?: string;
+  stroke?: string;
+  shape?: BadgeShape;
+  /** 圆形徽章直径或胶囊高度（默认 18） */
+  size?: number;
+}
+
 export interface FlowAnimationStep {
   nodeIds: readonly ElementId[];
   edgeIds: readonly ElementId[];
@@ -132,6 +162,27 @@ export interface FlowAnimationStep {
   orderLabel?: number | string;
   /** 按边 ID 覆盖单条连线的序号标签配置 */
   edgeOrderLabels?: Readonly<Record<ElementId, number | string | EdgeAnimationOrderLabelConfig>>;
+}
+
+export interface MacroConstellationConfig {
+  /** 是否启用宏观星图渲染模式（默认 true） */
+  enabled?: boolean;
+  /** 自动激活宏观星图的最小节点数阈值（默认 0，开启即生效；可设为如 200 仅在大图时激活） */
+  minNodeCount?: number;
+  /** L0/L1 跨簇连线二次贝塞尔捆绑强度 β（0 ~ 0.9，默认 0.62） */
+  bundleStrength?: number;
+  /** 是否启用按可见边密度自适应透明度衰减（默认 true） */
+  adaptiveEdgeAlpha?: boolean;
+  /** L0 宏观缩放层级是否绘制聚簇气泡与星云密度光晕（默认 true） */
+  showClusterBubbles?: boolean;
+  /** 是否启用视觉逃逸：告警/高连接度核心节点在 L0 阶段穿透聚合保持可见（默认 true） */
+  enableVisualEscape?: boolean;
+  /** L0/L1 屏幕空间防重叠逃逸标签数量上限（默认 18） */
+  maxEscapeLabels?: number;
+  /** 判定异常/告警态逃逸的通用节点属性键列表（默认 ['severity', 'status', 'alertLevel']） */
+  alertAttrKeys?: readonly string[];
+  /** 触发高连接度枢纽逃逸的最小度数阈值（默认 8） */
+  hubMinDegree?: number;
 }
 
 export interface FlowAnimationState {
@@ -181,7 +232,7 @@ export interface TopoProvidedContext {
   backend: ShallowRef<ActiveRenderBackend>;
   worldToScreen: (world: Point) => Point;
   screenToWorld: (screen: Point) => Point;
-  fitView: (opts?: ViewportTransitionOptions) => void;
+  fitView: (opts?: ViewportFitOptions) => void;
 }
 
 export const TOPO_CTX_KEY: InjectionKey<TopoProvidedContext> = Symbol('TopoContext');

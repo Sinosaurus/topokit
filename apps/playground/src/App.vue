@@ -47,6 +47,7 @@ const zoneDim = ref<string | null>(null);
 const edgeAnchorMode = ref<'edge' | 'center'>('edge');
 const edgeWidthScale = ref<number>(1);
 const focusMode = ref<boolean>(false);
+const macroConstellation = ref<boolean>(false);
 const interactionMode = ref<InteractionMode>('select');
 const wheelMode = ref<WheelMode>('auto');
 const rendererPref = ref<RendererPreference>('auto');
@@ -250,6 +251,8 @@ const {
   viewportTick,
   currentZoom,
   lodConfig,
+  focusMode,
+  macroConstellation,
   activeScenario,
   currentDoc,
   openMenu,
@@ -320,6 +323,14 @@ const {
             @click="focusMode = !focusMode; flashToast(focusMode ? '已开启焦点隔离模式：悬停/选中元素可仅聚焦 1 跳链路' : '已关闭焦点隔离模式')"
           >
             <UiIcon name="target" :size="13" /><span>焦点隔离</span>
+          </button>
+          <button
+            type="button"
+            :class="{ accent: macroConstellation }"
+            title="宏观星图模式：L0 聚簇星云气泡 + 跨簇边捆绑 + 密度自适应衰减 + 视觉逃逸（滚轮缩放可平滑过渡至 L1~L3）"
+            @click="macroConstellation = !macroConstellation; flashToast(macroConstellation ? '已开启宏观星图模式：L0 聚簇星云 + 跨簇边捆绑 + 视觉逃逸' : '已切换为标准全量渲染模式')"
+          >
+            <UiIcon name="sparkle" :size="13" /><span>宏观星图</span>
           </button>
         </div>
 
@@ -580,6 +591,7 @@ const {
         :edge-anchor-mode="edgeAnchorMode"
         :edge-width-scale="edgeWidthScale"
         :focus-mode="focusMode"
+        :macro-constellation="macroConstellation"
         :flow-animation="flowAnim"
         :interaction-mode="interactionMode"
         :wheel-mode="wheelMode"
@@ -587,6 +599,7 @@ const {
         :locale="locale"
         :readonly="isReadonly"
         :lod-config="lodConfig"
+        :min-zoom="0.05"
         :auto-group-collapse-on-zoom="autoGroupCollapseOnZoom"
         :lenses="activeLenses"
         v-model:selection="selectedIds"

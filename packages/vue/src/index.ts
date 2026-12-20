@@ -18,7 +18,7 @@ import { createEdgeAnimationController } from './edge-animation-controller';
 import { createDeleteConfirmController } from './delete-confirm-modal';
 import { createPropLensSyncer, dispatchContextMenuAtClientPoint, renderTopoViewRoot, topoViewEmits, topoViewProps } from './topo-view-vnode';
 
-export type { ActiveRenderBackend, BadgeClickPayload, ConfirmDeleteHandler, ConfirmDeleteProp, DeleteConfirmConfig, DeleteConfirmPayload, EdgeAnimationConfig, EdgeAnimationDirection, EdgeAnimationEffect, EdgeAnimationOrderLabelConfig, ExportFullGraphPngOptions, FlowAnimationState, FlowAnimationStep, InteractionMode, NodeAnimationConfig, NodeAnimationEffect, NodeClickPayload, RendererPreference, TopoCameraSnapshot, TopoProvidedContext, ViewportEasing, ViewportTransitionOptions, WheelMode } from './types';
+export type { ActiveRenderBackend, AggregatedBadgeConfig, BadgeClickPayload, ConfirmDeleteHandler, ConfirmDeleteProp, DeleteConfirmConfig, DeleteConfirmPayload, EdgeAnimationConfig, EdgeAnimationDirection, EdgeAnimationEffect, EdgeAnimationOrderLabelConfig, ExportFullGraphPngOptions, FlowAnimationState, FlowAnimationStep, InteractionMode, MacroConstellationConfig, NodeAnimationConfig, NodeAnimationEffect, NodeClickPayload, RendererPreference, TopoCameraSnapshot, TopoProvidedContext, ViewportEasing, ViewportFitOptions, ViewportTransitionOptions, WheelMode, ZoomRangeConfig } from './types';
 
 export const TopoView = defineComponent({
   name: 'TopoView',
@@ -159,7 +159,7 @@ export const TopoView = defineComponent({
           highlightedIds: props.highlightedIds,
           dimmedIds: props.dimmedIds,
           edgeWidthScale: props.edgeWidthScale,
-          focusMode: props.focusMode,
+          focusMode: props.focusMode, macroConstellation: props.macroConstellation,
           flowAnimation: edgeAnimCtrl.getEffectiveFlowAnimation(),
           nodeAnimations: props.nodeAnimations,
           edgeAnimations: edgeAnimCtrl.getEffectiveEdgeAnimations(),
@@ -254,6 +254,10 @@ export const TopoView = defineComponent({
       getEdgeAnchorMode: () => props.edgeAnchorMode,
       getAutoGroupCollapseOnZoom: () => props.autoGroupCollapseOnZoom,
       getDrillDownGroupId: () => drillDownGroupIdRef.value,
+      getMinZoom: () => props.minZoom,
+      getMaxZoom: () => props.maxZoom,
+      getInitialZoomRange: () => props.initialZoomRange,
+      getDefaultZoom: () => props.defaultZoom,
       getTelemetry,
       computeEffectivePositions,
       buildPickSnapshot,
@@ -265,9 +269,11 @@ export const TopoView = defineComponent({
     const {
       nodeSpatialIndex,
       invalidateStaticCache,
+      getZoomBounds,
       commitViewportZoom,
       zoomToCenter,
       fitView,
+      applyInitialViewport,
       focusNode,
       setCamera,
       getStaticScene,
@@ -400,6 +406,7 @@ export const TopoView = defineComponent({
       focusNode,
       setCamera,
       zoomToCenter,
+      getZoomBounds,
       setRenderer,
       openContextMenuAt,
       getSceneMetrics,
@@ -413,32 +420,13 @@ export const TopoView = defineComponent({
     };
 
     const { cancelActiveDrag, onPointerDown, onPointerMove, onPointerUp } = createPointerController({
-      ix,
-      engineRef,
-      containerRef,
-      canvasRef,
-      selectionMirror,
-      hoverTarget,
-      hoverScreen,
-      spacePanning,
-      cam,
-      nodeSpatialIndex,
-      getNodeSize,
+      ix, engineRef, containerRef, canvasRef, selectionMirror, hoverTarget, hoverScreen, spacePanning, cam,
+      nodeSpatialIndex, getNodeSize, getI18n, getStaticScene, computeEffectivePositions, buildPickSnapshot,
+      runSpatialHitTest, toWorld, invalidateStaticCache, invalidateC2dCache, markCameraInteracting, requestRender,
+      announceA11y, emitSelection, emitViewportChange, getEffectiveLodConfig,
       getEdgeAnchorMode: () => props.edgeAnchorMode,
       getInteractionMode: () => props.interactionMode,
-      getI18n,
-      getStaticScene,
-      computeEffectivePositions,
-      buildPickSnapshot,
-      runSpatialHitTest,
-      toWorld,
-      invalidateStaticCache,
-      invalidateC2dCache,
-      markCameraInteracting,
-      requestRender,
-      announceA11y,
-      emitSelection,
-      emitViewportChange,
+      getMacroConstellation: () => props.macroConstellation,
       emitNodeClick: payload => emit('node-click', payload),
       emitBadgeClick: payload => emit('badge-click', payload),
       getDefaultEdgeType: () => props.defaultEdgeType,
@@ -459,10 +447,12 @@ export const TopoView = defineComponent({
       getI18n,
       getDrillDownGroupId: () => drillDownGroupIdRef.value,
       onDrillDownGroup: nextId => setDrillDownGroup(nextId),
+      getMacroConstellation: () => props.macroConstellation, getEffectiveLodConfig,
       getStaticScene,
       runSpatialHitTest,
       toWorld,
       cancelActiveDrag,
+      getZoomBounds,
       commitViewportZoom,
       zoomToCenter,
       fitView,
@@ -606,7 +596,7 @@ export const TopoView = defineComponent({
             const rect = entries[0]?.contentRect;
             if (!initialSized && rect && rect.width > 0 && rect.height > 0) {
               initialSized = true;
-              fitView();
+              applyInitialViewport();
             }
             requestRender();
           });
@@ -628,7 +618,7 @@ export const TopoView = defineComponent({
       }
 
       if (containerRef.value && containerRef.value.clientWidth > 0) initialSized = true;
-      fitView();
+      applyInitialViewport();
       ensureFlowLoop();
       renderScene();
       emit('ready', engine);
@@ -646,7 +636,7 @@ export const TopoView = defineComponent({
           props.dimmedIds,
           props.edgeAnchorMode,
           props.edgeWidthScale,
-          props.focusMode,
+          props.focusMode, props.macroConstellation,
           props.flowAnimation,
           props.nodeAnimations,
           props.edgeAnimations,
@@ -693,6 +683,16 @@ export const TopoView = defineComponent({
       nextId => {
         if (nextId !== undefined && nextId !== drillDownGroupIdRef.value) {
           setDrillDownGroup(nextId ?? null, false);
+        }
+      }
+    );
+
+    watch(
+      () => [props.minZoom, props.maxZoom] as const,
+      () => {
+        const bounds = getZoomBounds();
+        if (cam.zoom < bounds.min || cam.zoom > bounds.max) {
+          zoomToCenter(cam.zoom);
         }
       }
     );
@@ -774,5 +774,8 @@ export const TopoView = defineComponent({
 
 export { removeEdgeAnimationsFromEngine, setEdgeAnimationsOnEngine } from './edge-animation-controller';
 export { isSvgIconSource, recolorSvgMarkup, buildTintedSvgDataUri } from './svg-icon-cache';
+export { resolveBadgeImageSource, extractAggregatedBadgeConfig } from './canvas-primitives';
+export { DEFAULT_FIT_MAX_ZOOM, DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, clampZoom, resolveInitialZoomBounds, resolveZoomBounds, type ResolvedZoomBounds } from './viewport-controller';
 export { useTopoBackend, useTopoContext, useTopoEngine, useTopoHistory, useTopoLenses, useTopoSelection, useTopoTheme, useTopoViewport } from './composables';
 export { DEFAULT_LOD_THRESHOLDS, normalizeLodThresholds, resolveSemanticLodLevel, type LodThresholdConfig, type SemanticLodLevel } from '@nova-cbb/topo-scene';
+export { computeAdaptiveEdgeAlpha, computeBundledControlPoint, computeMacroLodState, normalizeMacroConstellationConfig, ScreenSpaceCollisionGrid, type MacroConstellationFrame, type MacroLodState } from './macro-constellation';

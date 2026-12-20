@@ -23,7 +23,66 @@ import {
 import { evaluateEasing } from './animation-helpers';
 import { collectGroupDescendantNodes, pointInsideRect } from './geometry-helpers';
 import { computeGroupWorldWidthsForEngine, type PickSnapshotResult } from './scene-builder';
-import type { InteractionMutableState, ViewportTransitionOptions } from './types';
+import type {
+  InteractionMutableState,
+  ViewportFitOptions,
+  ViewportTransitionOptions,
+  ZoomRangeConfig,
+} from './types';
+
+export const DEFAULT_MIN_ZOOM = 0.08;
+export const DEFAULT_MAX_ZOOM = 3.5;
+export const DEFAULT_FIT_MAX_ZOOM = 1.5;
+
+export interface ResolvedZoomBounds {
+  min: number;
+  max: number;
+}
+
+/** 解析并规整画布全局缩放边界（类似地图 minZoom / maxZoom） */
+export function resolveZoomBounds(minZoom?: number, maxZoom?: number): ResolvedZoomBounds {
+  const rawMin = typeof minZoom === 'number' && Number.isFinite(minZoom) && minZoom > 0 ? minZoom : DEFAULT_MIN_ZOOM;
+  const rawMax = typeof maxZoom === 'number' && Number.isFinite(maxZoom) && maxZoom > 0 ? maxZoom : DEFAULT_MAX_ZOOM;
+  const min = Math.max(0.01, rawMin);
+  const max = Math.max(min, rawMax);
+  return { min, max };
+}
+
+/** 解析默认进入/自适应视图时的缩放范围，自动收敛在全局 [minZoom, maxZoom] 之内 */
+export function resolveInitialZoomBounds(
+  minZoom?: number,
+  maxZoom?: number,
+  initialZoomRange?: ZoomRangeConfig | null
+): ResolvedZoomBounds {
+  const globalBounds = resolveZoomBounds(minZoom, maxZoom);
+  let rawInitMin: number | undefined;
+  let rawInitMax: number | undefined;
+  if (Array.isArray(initialZoomRange)) {
+    rawInitMin = initialZoomRange[0];
+    rawInitMax = initialZoomRange[1];
+  } else if (initialZoomRange && typeof initialZoomRange === 'object') {
+    const obj = initialZoomRange as { min?: number; max?: number };
+    rawInitMin = obj.min;
+    rawInitMax = obj.max;
+  }
+  const defaultMax = Math.max(globalBounds.min, Math.min(globalBounds.max, DEFAULT_FIT_MAX_ZOOM));
+  const minCandidate =
+    typeof rawInitMin === 'number' && Number.isFinite(rawInitMin) && rawInitMin > 0
+      ? rawInitMin
+      : globalBounds.min;
+  const maxCandidate =
+    typeof rawInitMax === 'number' && Number.isFinite(rawInitMax) && rawInitMax > 0
+      ? rawInitMax
+      : defaultMax;
+  const min = Math.max(globalBounds.min, Math.min(globalBounds.max, minCandidate));
+  const max = Math.max(min, Math.min(globalBounds.max, maxCandidate));
+  return { min, max };
+}
+
+export function clampZoom(zoom: number, bounds: ResolvedZoomBounds): number {
+  if (!Number.isFinite(zoom)) return bounds.min;
+  return Math.max(bounds.min, Math.min(bounds.max, zoom));
+}
 
 export interface ViewportControllerDeps {
   ix: InteractionMutableState;
@@ -37,6 +96,10 @@ export interface ViewportControllerDeps {
   getEdgeAnchorMode: () => EdgeAnchorMode;
   getAutoGroupCollapseOnZoom: () => boolean;
   getDrillDownGroupId?: () => ElementId | null;
+  getMinZoom?: () => number | undefined;
+  getMaxZoom?: () => number | undefined;
+  getInitialZoomRange?: () => ZoomRangeConfig | null | undefined;
+  getDefaultZoom?: () => number | undefined;
   getTelemetry: () => TelemetryCollector;
   computeEffectivePositions: (
     doc: TopoDocument,
@@ -123,8 +186,27 @@ export function createViewportController(deps: ViewportControllerDeps) {
     }
   };
 
+  const getZoomBounds = (): ResolvedZoomBounds =>
+    resolveZoomBounds(deps.getMinZoom?.(), deps.getMaxZoom?.());
+
+  const getInitialZoomBounds = (override?: { minZoom?: number; maxZoom?: number }): ResolvedZoomBounds => {
+    const globalBounds = getZoomBounds();
+    const baseInit = resolveInitialZoomBounds(
+      globalBounds.min,
+      globalBounds.max,
+      deps.getInitialZoomRange?.()
+    );
+    const min = override?.minZoom !== undefined && Number.isFinite(override.minZoom) && override.minZoom > 0
+      ? Math.max(globalBounds.min, Math.min(globalBounds.max, override.minZoom))
+      : baseInit.min;
+    const max = override?.maxZoom !== undefined && Number.isFinite(override.maxZoom) && override.maxZoom > 0
+      ? Math.max(min, Math.min(globalBounds.max, override.maxZoom))
+      : Math.max(min, baseInit.max);
+    return { min, max };
+  };
+
   const commitViewportZoom = (nextZoom: number): number => {
-    const clamped = Math.max(0.08, Math.min(3.5, nextZoom));
+    const clamped = clampZoom(nextZoom, getZoomBounds());
     cam.zoom = clamped;
     if (Math.abs(clamped - zoomMirror.value) >= 0.004) zoomMirror.value = clamped;
     const nextLod = resolveSemanticLodLevel(clamped, getEffectiveLodConfig());
@@ -142,7 +224,7 @@ export function createViewportController(deps: ViewportControllerDeps) {
     opts?: ViewportTransitionOptions
   ) => {
     cancelCameraTransition();
-    const targetZoom = Math.max(0.08, Math.min(3.5, target.zoom));
+    const targetZoom = clampZoom(target.zoom, getZoomBounds());
     const shouldAnimate = Boolean(
       (opts?.animate || (typeof opts?.durationMs === 'number' && opts.durationMs > 0)) &&
         typeof requestAnimationFrame === 'function'
@@ -192,17 +274,14 @@ export function createViewportController(deps: ViewportControllerDeps) {
     const ch = el.clientHeight || 600;
     const cx = cw * 0.5;
     const cy = ch * 0.5;
-    const clamped = Math.max(0.08, Math.min(3.5, targetZoom));
+    const clamped = clampZoom(targetZoom, getZoomBounds());
     const ratio = clamped / Math.max(cam.zoom, 1e-4);
     const nextTx = cx - (cx - cam.tx) * ratio;
     const nextTy = cy - (cy - cam.ty) * ratio;
     applyCameraTarget({ tx: nextTx, ty: nextTy, zoom: clamped }, opts);
   };
 
-  const fitView = (opts?: ViewportTransitionOptions) => {
-    const engine = engineRef.value;
-    const el = containerRef.value;
-    if (!engine || !el) return;
+  const computeContentBounds = (engine: TopoEngineInstance) => {
     const { snap } = getStaticScene(engine);
     let minX = Infinity;
     let minY = Infinity;
@@ -221,16 +300,52 @@ export function createViewportController(deps: ViewportControllerDeps) {
       maxX = Math.max(maxX, g.frame.x + g.frame.width + 24);
       maxY = Math.max(maxY, g.frame.y + g.frame.height + 24);
     }
-    if (!Number.isFinite(minX)) return;
+    if (!Number.isFinite(minX)) return null;
+    return { minX, minY, maxX, maxY };
+  };
 
-    const w = Math.max(200, maxX - minX);
-    const hRect = Math.max(150, maxY - minY);
+  const fitView = (opts?: ViewportFitOptions) => {
+    const engine = engineRef.value;
+    const el = containerRef.value;
+    if (!engine || !el) return;
+    const bounds = computeContentBounds(engine);
+    if (!bounds) return;
+
+    const w = Math.max(200, bounds.maxX - bounds.minX);
+    const hRect = Math.max(150, bounds.maxY - bounds.minY);
     const cw = el.clientWidth || 800;
     const ch = el.clientHeight || 600;
-    const nextZoom = Math.max(0.08, Math.min(1.5, Math.min((cw - 80) / w, (ch - 80) / hRect)));
-    const nextTx = (cw - w * nextZoom) * 0.5 - minX * nextZoom;
-    const nextTy = (ch - hRect * nextZoom) * 0.5 - minY * nextZoom;
+    const pad = typeof opts?.padding === 'number' && Number.isFinite(opts.padding) ? Math.max(0, opts.padding) : 40;
+    const rawFit = Math.min(Math.max(40, cw - pad * 2) / w, Math.max(40, ch - pad * 2) / hRect);
+    const fitBounds = getInitialZoomBounds({ minZoom: opts?.minZoom, maxZoom: opts?.maxZoom });
+    const nextZoom = clampZoom(rawFit, fitBounds);
+    const nextTx = (cw - w * nextZoom) * 0.5 - bounds.minX * nextZoom;
+    const nextTy = (ch - hRect * nextZoom) * 0.5 - bounds.minY * nextZoom;
     applyCameraTarget({ tx: nextTx, ty: nextTy, zoom: nextZoom }, opts);
+  };
+
+  const applyInitialViewport = (opts?: ViewportTransitionOptions) => {
+    const engine = engineRef.value;
+    const el = containerRef.value;
+    if (!engine || !el) return;
+    const rawDefaultZoom = deps.getDefaultZoom?.();
+    if (typeof rawDefaultZoom === 'number' && Number.isFinite(rawDefaultZoom) && rawDefaultZoom > 0) {
+      const bounds = computeContentBounds(engine);
+      const cw = el.clientWidth || 800;
+      const ch = el.clientHeight || 600;
+      const nextZoom = clampZoom(rawDefaultZoom, getZoomBounds());
+      if (!bounds) {
+        applyCameraTarget({ tx: cam.tx, ty: cam.ty, zoom: nextZoom }, opts);
+        return;
+      }
+      const cxWorld = (bounds.minX + bounds.maxX) * 0.5;
+      const cyWorld = (bounds.minY + bounds.maxY) * 0.5;
+      const nextTx = cw * 0.5 - cxWorld * nextZoom;
+      const nextTy = ch * 0.5 - cyWorld * nextZoom;
+      applyCameraTarget({ tx: nextTx, ty: nextTy, zoom: nextZoom }, opts);
+      return;
+    }
+    fitView(opts);
   };
 
   const focusNode = (targetId: ElementId, targetZoom?: number, opts?: ViewportTransitionOptions) => {
@@ -449,10 +564,12 @@ export function createViewportController(deps: ViewportControllerDeps) {
     getLastSemanticLod,
     setLastSemanticLod,
     syncAutoGroupCollapseIfNeeded,
+    getZoomBounds,
     cancelCameraTransition,
     commitViewportZoom,
     zoomToCenter,
     fitView,
+    applyInitialViewport,
     focusNode,
     setCamera,
     getStaticScene,

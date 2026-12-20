@@ -82,6 +82,8 @@ export interface UseWorkbenchRuntimeParams {
   viewportTick: Ref<number>;
   currentZoom: Ref<number>;
   lodConfig: Ref<LodThresholdConfig>;
+  focusMode: Ref<boolean>;
+  macroConstellation: Ref<boolean>;
   activeScenario: Ref<DemoScenarioId>;
   currentDoc: ShallowRef<TopoDocument>;
   openMenu: Ref<ToolbarMenuId | null>;
@@ -112,6 +114,8 @@ export function useWorkbenchRuntime(params: UseWorkbenchRuntimeParams) {
     viewportTick,
     currentZoom,
     lodConfig,
+    focusMode,
+    macroConstellation,
     activeScenario,
     currentDoc,
     openMenu,
@@ -168,14 +172,20 @@ export function useWorkbenchRuntime(params: UseWorkbenchRuntimeParams) {
     stopFlowAnimation();
     topoViewRef.value?.exitDrillDown?.();
     zoneDim.value = null;
+    if (id === 'macro-constellation') {
+      macroConstellation.value = true;
+      focusMode.value = true;
+    }
     currentDoc.value = createDemoDocumentById(id);
     revisionTick.value += 1;
     window.setTimeout(() => topoViewRef.value?.fitView?.(), 32);
     const meta = DEMO_SCENARIOS.find(s => s.id === id);
     flashToast(
-      id === 'advanced-features'
-        ? '已切换至「高级交互与聚合演示」：含 18 连线高扇出交换机、双击下钻、嵌套拖动与聚合徽章'
-        : `已切换至「${meta?.label ?? id}」`
+      id === 'macro-constellation'
+        ? '已切换至「宏观星图 (2,400+ 节点)」：滚轮缩放或点击右下角 LOD 档位可体验 L0→L3 平滑演进'
+        : id === 'advanced-features'
+          ? '已切换至「高级交互与聚合演示」：含 18 连线高扇出交换机、双击下钻、嵌套拖动与聚合徽章'
+          : `已切换至「${meta?.label ?? id}」`
     );
   }
 

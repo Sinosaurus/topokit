@@ -349,6 +349,10 @@ export function evaluateNodeTemplate(params: {
       const textStr = textVal === undefined || textVal === null ? '' : String(textVal);
       const imageVal = primOverride('image') ?? resolveBindingValue(spec.image, record, theme, '', bindingMappers);
       const imageStr = typeof imageVal === 'string' ? imageVal.trim() : '';
+      const rawImageFit = primOverride('imageFit') ?? resolveBindingValue(spec.imageFit, record, theme, 'cover', bindingMappers);
+      const imageFit = rawImageFit === 'contain' || rawImageFit === 'cover' ? rawImageFit : undefined;
+      const rawImageTint = primOverride('imageTint') ?? resolveBindingValue(spec.imageTint, record, theme, '', bindingMappers);
+      const imageTint = typeof rawImageTint === 'string' && rawImageTint.trim() ? rawImageTint.trim() : undefined;
       if (imageStr === '' && (textStr === '' || textStr === '0')) continue;
 
       const fillStr = String(
@@ -369,6 +373,8 @@ export function evaluateNodeTemplate(params: {
         radius: badgeRadius,
         text: textStr,
         image: imageStr || undefined,
+        imageFit,
+        imageTint,
         fill: fillStr,
         fillRgba: parseCssColorToRgbaFloat(fillStr),
         textColor: textColorStr,
@@ -393,6 +399,8 @@ export function evaluateNodeTemplate(params: {
         radius: r,
         text: ab.text ?? '',
         image: ab.image,
+        imageFit: ab.imageFit,
+        imageTint: ab.imageTint,
         icon: ab.icon,
         fill: fillStr,
         fillRgba: parseCssColorToRgbaFloat(fillStr),
@@ -423,6 +431,9 @@ export function evaluateNodeTemplate(params: {
         shape: lb.shape,
         radius: r,
         text: lb.text ?? '',
+        image: lb.image,
+        imageFit: lb.imageFit,
+        imageTint: lb.imageTint,
         fill: lb.fill,
         fillRgba: parseCssColorToRgbaFloat(lb.fill),
         textColor: lb.textColor,
@@ -444,6 +455,8 @@ export function evaluateNodeTemplate(params: {
         shape: pb.shape,
         text: pb.text,
         image: pb.image,
+        imageFit: pb.imageFit,
+        imageTint: pb.imageTint,
         icon: pb.icon,
         fill: pb.fill,
         fillRgba: pb.fillRgba,

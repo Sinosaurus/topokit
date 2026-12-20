@@ -25,6 +25,7 @@ import {
 } from './canvas-primitives';
 import { drawEdgeOrderLabel, renderEdgeAnimationEffect, resolveEdgeAnimation } from './animation-helpers';
 import { collectEdgeLabels, drawEdgeLabels } from './edge-labels';
+import { computeAdaptiveEdgeAlpha, computeBundledControlPoint, type MacroConstellationFrame } from './macro-constellation';
 import type { PickSnapshotResult } from './scene-builder';
 import type { DrawSceneOptions, EdgeAnimationConfig, FlowAnimationState } from './types';
 import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from './webgl2-renderer';
@@ -66,8 +67,12 @@ export interface SceneEdgesRenderArgs {
   viewMinY: number;
   viewMaxX: number;
   viewMaxY: number;
+  macroFrame?: MacroConstellationFrame | null;
   runPluginRenderStage: (stage: 'beforeEdges' | 'afterEdges' | 'afterNodes' | 'afterOverlay') => void;
 }
+
+/** 跨簇二次贝塞尔捆绑复用缓冲，避免每条跨簇边每帧重复分配 Float32Array */
+const BUNDLED_EDGE_PTS = new Float32Array(6);
 
 export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
   const {
@@ -100,12 +105,15 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
     viewMinY,
     viewMaxX,
     viewMaxY,
+    macroFrame,
     runPluginRenderStage,
   } = args;
   const hoverTarget = { value: args.hoverTarget };
       // 3. 连线层（通过声明式 EdgeTemplate 求值 + WebGL2/Canvas2D 渲染，含 CPU 视口裁剪）
       const excludeEdges = opts.excludeEdgeIds;
-      for (const e of snapshot.edges) {
+      const visibleEdges: PickSnapshotResult['edges'] = [];
+      for (let idx = 0; idx < snapshot.edges.length; idx++) {
+        const e = snapshot.edges[idx]!;
         if (excludeEdges && excludeEdges.has(e.id)) continue;
         const pts = e.points;
         let eMinX = Infinity;
@@ -121,6 +129,22 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
           if (py > eMaxY) eMaxY = py;
         }
         if (eMaxX < viewMinX || eMinX > viewMaxX || eMaxY < viewMinY || eMinY > viewMaxY) continue;
+        visibleEdges.push(e);
+      }
+      const macroDensityAlphaMul = macroFrame
+        ? computeAdaptiveEdgeAlpha(visibleEdges.length, semLod, macroFrame.config.adaptiveEdgeAlpha)
+        : 1;
+      const selectedClusterGroupIds = new Set<ElementId>();
+      if (macroFrame && macroFrame.lodState.clusterMix > 0.08 && selectedSet.size > 0) {
+        for (let i = 0; i < macroFrame.clusters.length; i++) {
+          const c = macroFrame.clusters[i]!;
+          if (c.groupId && selectedSet.has(c.groupId)) selectedClusterGroupIds.add(c.groupId);
+        }
+      }
+      const hasClusterSpotlight = selectedClusterGroupIds.size > 0;
+      for (let edgeIdx = 0; edgeIdx < visibleEdges.length; edgeIdx++) {
+        const e = visibleEdges[edgeIdx]!;
+        const pts = e.points;
         const rawEdge = engine.state.getEdge(e.id);
         const isPersistentFlow = Boolean(rawEdge?.attrs?.flowHighlight === true);
         const lensFlow = args.lensState?.edgeFlows.get(e.id) ?? null;
@@ -198,32 +222,61 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
         const isHubFocus = isEndFocused && maxEndDeg >= 4;
         const isHubDeclutter = !isSel && !isHi && !isEdgeHover && !isEndFocused && maxEndDeg >= 6;
         const lensFlowColor = args.lensState?.edgeFlows.get(e.id)?.color;
+        const widthScale = Number.isFinite(edgeWidthScale) ? Math.max(0.35, Math.min(3.0, edgeWidthScale)) : 1;
+        const scaledEvalWidth = Math.max(0.4, edgeEval.width * widthScale);
+        const isFlowStyled = (isFlowActive || isFlowDone) && !isDim;
+        const srcCluster = macroFrame && ep ? macroFrame.nodeClusterMap.get(ep.source) : undefined;
+        const tgtCluster = macroFrame && ep ? macroFrame.nodeClusterMap.get(ep.target) : undefined;
+        const isSameCluster = Boolean(srcCluster && tgtCluster && srcCluster.id === tgtCluster.id);
+        const isClusterSpotlitEdge = Boolean(
+          hasClusterSpotlight &&
+            !isSameCluster &&
+            ((srcCluster?.groupId && selectedClusterGroupIds.has(srcCluster.groupId)) ||
+              (tgtCluster?.groupId && selectedClusterGroupIds.has(tgtCluster.groupId)))
+        );
+        const isProtectedEdge = isSel || isHi || isEdgeHover || isEndFocused || isFlowStyled || isClusterSpotlitEdge;
         const strokeColor = lensEdgeProps?.edgeColor
           ? String(lensEdgeProps.edgeColor)
           : isHi
             ? (lensFlowColor ?? flowPalette.highlightColor)
-            : isSel || isEdgeHover || isHubFocus
+            : isSel || isEdgeHover || isHubFocus || isClusterSpotlitEdge
               ? accentCss
               : edgeEval.color;
-        const widthScale = Number.isFinite(edgeWidthScale) ? Math.max(0.35, Math.min(3.0, edgeWidthScale)) : 1;
-        const scaledEvalWidth = Math.max(0.4, edgeEval.width * widthScale);
-        const hubAlphaFactor = isHubDeclutter ? (maxEndDeg >= 12 ? 0.36 : 0.56) : 1;
-        const baseEdgeAlpha = isDim ? 0.14 : semLod === 0 && !isSel && !isHi ? 0.42 : 1;
-        const edgeAlpha = baseEdgeAlpha * hubAlphaFactor;
+        const isCrossClusterBundled = Boolean(
+          macroFrame &&
+            !isFlowStyled &&
+            !isSameCluster &&
+            srcCluster &&
+            tgtCluster &&
+            macroFrame.lodState.bundleFactor > 0.015 &&
+            pts.length >= 4
+        );
+        const hubAlphaFactor = isHubDeclutter && !isClusterSpotlitEdge ? (maxEndDeg >= 12 ? 0.36 : 0.56) : 1;
+        const baseEdgeAlpha = isDim ? 0.14 : semLod === 0 && !isSel && !isHi && !isClusterSpotlitEdge ? 0.42 : 1;
+        const macroAlphaMul = macroFrame
+          ? isClusterSpotlitEdge
+            ? 0.82
+            : !isProtectedEdge
+              ? macroDensityAlphaMul *
+                (isSameCluster ? macroFrame.lodState.intraEdgeAlphaMul : 1) *
+                (hasClusterSpotlight ? 0.22 : 1)
+              : 1
+          : 1;
+        const edgeAlpha = baseEdgeAlpha * hubAlphaFactor * macroAlphaMul;
+        if (macroFrame && !isProtectedEdge && edgeAlpha < 0.032) continue;
         const strokeRgba = withAlpha(parseCssColorToRgbaFloat(strokeColor), edgeAlpha);
         const baseLineWidth = isHi
           ? Math.max(2.4, scaledEvalWidth + 0.9)
           : isSel
             ? Math.max(2.0, scaledEvalWidth + 0.65)
-            : isEdgeHover || isHubFocus
+            : isEdgeHover || isHubFocus || isClusterSpotlitEdge
               ? Math.max(1.85, scaledEvalWidth + 0.5)
               : isHubDeclutter
                 ? Math.max(0.6, scaledEvalWidth * (maxEndDeg >= 12 ? 0.72 : 0.82))
                 : scaledEvalWidth;
-        const lineWidth = semLod === 0 && !isSel && !isHi ? Math.max(0.55, baseLineWidth * 0.7) : baseLineWidth;
+        const lineWidth = semLod === 0 && !isSel && !isHi && !isClusterSpotlitEdge ? Math.max(0.55, baseLineWidth * 0.7) : baseLineWidth;
         const effectiveDash = edgeEval.dash.length > 0 ? edgeEval.dash : isExternalDrillEdge ? [6, 4] : [];
         const dashPeriod = effectiveDash.length >= 2 ? effectiveDash[0]! + effectiveDash[1]! : 0;
-        const isFlowStyled = (isFlowActive || isFlowDone) && !isDim;
         const edgeFlowColor = resolvedEdgeAnim?.color
           ? resolvedEdgeAnim.color
           : isPersistentFlow && !flowAnim
@@ -241,23 +294,53 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
                 ? Math.max(4, scaledArrowBase * 0.85)
                 : scaledArrowBase;
         const arrowSz = semLod === 1 ? baseArrowSz * 0.75 : baseArrowSz;
-        const showArrows = semLod >= 1 || isSel || isHi;
+        const showArrows = (semLod >= 1 && !isCrossClusterBundled) || isSel || isHi;
         const trimK = isFlowStyled ? 0.85 : 0.72;
-        const drawPts = showArrows && !isDim
-          ? trimEdgePath(
-              pts,
-              e.curveKind,
-              edgeEval.arrowSource !== 'none' ? arrowSz * trimK : 0,
-              edgeEval.arrowTarget !== 'none' ? arrowSz * trimK : 0
-            )
-          : pts;
+        let drawPts: Float32Array;
+        if (isCrossClusterBundled && srcCluster && tgtCluster && macroFrame) {
+          const x0 = pts[0]!;
+          const y0 = pts[1]!;
+          const x2 = pts[pts.length - 2]!;
+          const y2 = pts[pts.length - 1]!;
+          const [bx, by] = computeBundledControlPoint(
+            x0,
+            y0,
+            x2,
+            y2,
+            srcCluster.cx,
+            srcCluster.cy,
+            tgtCluster.cx,
+            tgtCluster.cy,
+            macroFrame.graphCenter.x,
+            macroFrame.graphCenter.y,
+            macroFrame.lodState.bundleFactor
+          );
+          BUNDLED_EDGE_PTS[0] = x0;
+          BUNDLED_EDGE_PTS[1] = y0;
+          BUNDLED_EDGE_PTS[2] = bx;
+          BUNDLED_EDGE_PTS[3] = by;
+          BUNDLED_EDGE_PTS[4] = x2;
+          BUNDLED_EDGE_PTS[5] = y2;
+          drawPts = BUNDLED_EDGE_PTS;
+        } else {
+          drawPts =
+            showArrows && !isDim
+              ? trimEdgePath(
+                  pts,
+                  e.curveKind,
+                  edgeEval.arrowSource !== 'none' ? arrowSz * trimK : 0,
+                  edgeEval.arrowTarget !== 'none' ? arrowSz * trimK : 0
+                )
+              : pts;
+        }
+        const renderCurveKind = isCrossClusterBundled ? 1 : e.curveKind;
 
         const touchesUnderlayNode = Boolean(
           underlayNodeIds && ep && (underlayNodeIds.has(ep.source) || underlayNodeIds.has(ep.target))
         );
         if (!isFlowStyled) {
           if (glCollectors && !touchesUnderlayNode) {
-            if (e.curveKind === 1 && drawPts.length >= 6) {
+            if (renderCurveKind === 1 && drawPts.length >= 6) {
               glCollectors.edges.push({
                 p0x: drawPts[0]!,
                 p0y: drawPts[1]!,
@@ -291,7 +374,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
             }
           } else {
             const tracePath = () => {
-              if (e.curveKind === 1 && drawPts.length >= 6) {
+              if (renderCurveKind === 1 && drawPts.length >= 6) {
                 ctx.beginPath();
                 ctx.moveTo(drawPts[0]!, drawPts[1]!);
                 ctx.quadraticCurveTo(drawPts[2]!, drawPts[3]!, drawPts[4]!, drawPts[5]!);

@@ -625,6 +625,7 @@ export type BadgeAnchor =
 export type BadgePlacement = 'inside' | 'border' | 'outside';
 export type BadgeDirection = 'row' | 'column';
 export type BadgeShape = 'circle' | 'rounded' | 'pill' | 'square';
+export type BadgeImageFit = 'cover' | 'contain';
 
 export interface NodeBadgeSpec {
   id: string;
@@ -635,7 +636,12 @@ export interface NodeBadgeSpec {
   /** 外置排列时与节点边缘的间距（默认 2 wu，设为 0 可紧贴节点边缘） */
   margin?: number;
   text?: string;
+  /** 图片源：支持 PNG/JPG/WebP URL、Data URI、内联 <svg> 源码或 .svg 路径 */
   image?: string;
+  /** 图片填充方式：'cover'（默认裁切填满）| 'contain'（完整居中） */
+  imageFit?: BadgeImageFit;
+  /** SVG 图片动态着色（对内联 SVG / SVG Data URI / 外部 .svg 生效） */
+  imageTint?: string;
   /** 内置或插件注册图标名 */
   icon?: string;
   size?: BadgeSize;
@@ -745,7 +751,7 @@ export type PrimitiveSpec =
   | { kind: 'rect'; id: string; box: BoxSpec; radius?: Binding<number>; fill?: Binding<string>; stroke?: Binding<string>; strokeWidth?: Binding<number>; lod?: LodRule }
   | { kind: 'icon'; id: string; box: BoxSpec; icon: Binding<string>; tint?: Binding<string>; lod?: LodRule }
   | { kind: 'text'; id: string; box: BoxSpec; text: Binding<string>; font: { token: FontToken }; color: Binding<string>; maxLines?: 1 | 2; overflow?: 'ellipsis' | 'clip'; align?: 'left' | 'center' | 'right'; lod?: LodRule }
-  | { kind: 'badge'; id: string; anchor: BadgeAnchor; placement?: BadgePlacement; direction?: BadgeDirection; gap?: number; shape?: BadgeShape; visible?: Binding<boolean>; text?: Binding<string>; image?: Binding<string>; size?: Binding<BadgeSize>; fill: Binding<string>; textColor?: Binding<string>; offset?: Point; lod?: LodRule }
+  | { kind: 'badge'; id: string; anchor: BadgeAnchor; placement?: BadgePlacement; direction?: BadgeDirection; gap?: number; shape?: BadgeShape; visible?: Binding<boolean>; text?: Binding<string>; image?: Binding<string>; imageFit?: Binding<BadgeImageFit>; imageTint?: Binding<string>; size?: Binding<BadgeSize>; fill: Binding<string>; textColor?: Binding<string>; offset?: Point; lod?: LodRule }
   | { kind: 'bar'; id: string; box: BoxSpec; value: Binding<number>; max?: number; fill: Binding<string>; track?: Binding<string>; thresholds?: BarThresholdSpec; lod?: LodRule }
   | { kind: 'custom'; id: string; primitive: string; cost?: number; box: BoxSpec; props: { [key: string]: Binding<AttrValue> }; lod?: LodRule };
 
@@ -757,6 +763,10 @@ export interface LensBadgeAttachment {
   gap?: number;
   shape?: BadgeShape;
   text?: string;
+  /** 图片源：支持 PNG/JPG/WebP URL、Data URI、内联 <svg> 源码或 .svg 路径 */
+  image?: string;
+  imageFit?: BadgeImageFit;
+  imageTint?: string;
   fill: StyleValue;
   textColor?: StyleValue;
   size?: BadgeSize;

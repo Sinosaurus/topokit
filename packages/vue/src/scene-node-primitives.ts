@@ -17,6 +17,7 @@ import {
   type RgbaFloat,
 } from '@nova-cbb/topo-scene';
 import {
+  drawAggregatedCountBadge,
   drawBadgePrimitive,
   drawRoundRectPath,
   drawTemplateIcon,
@@ -70,6 +71,7 @@ export interface NodeRenderSharedContext {
   flowPhase: number;
   fixedScale: number;
   bgCss: string;
+  bgRgba: RgbaFloat;
   surfaceCss: string;
   borderDefault: string;
   textPrim: string;
@@ -80,13 +82,61 @@ export interface NodeRenderSharedContext {
   onImageLoaded?: () => void;
 }
 
+/**
+ * 将半透明前景色预混合到不透明画布背景色上，避免重叠节点在压暗（isDim）状态下透出下层节点颜色。
+ */
+export function blendRgbaOverOpaque(fg: RgbaFloat, bg: RgbaFloat): RgbaFloat {
+  const a = Math.max(0, Math.min(1, fg[3]));
+  const inv = 1 - a;
+  return [fg[0] * a + bg[0] * inv, fg[1] * a + bg[1] * inv, fg[2] * a + bg[2] * inv, 1];
+}
+
+/**
+ * WebGL2 + Canvas2D 双画布叠层模式下，在 Canvas2D 叠加层中按不透明度抠除当前节点主体区域，
+ * 避免下层节点留在 Canvas2D 上的图标、文字、角标或边标签穿透显示到上层节点表面。
+ */
+function punchCanvasOverlayRoundRect(
+  ctx: CanvasRenderingContext2D,
+  rect: { x: number; y: number; width: number; height: number },
+  radius: number,
+  punchAlpha: number
+): void {
+  if (punchAlpha <= 0.01) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.globalAlpha = Math.max(0, Math.min(1, punchAlpha));
+  ctx.fillStyle = '#000000';
+  drawRoundRectPath(ctx, rect, radius);
+  ctx.fill();
+  ctx.restore();
+}
+
+function punchCanvasOverlayCircle(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  punchAlpha: number
+): void {
+  if (punchAlpha <= 0.01 || radius <= 0) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.globalAlpha = Math.max(0, Math.min(1, punchAlpha));
+  ctx.fillStyle = '#000000';
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 export function drawEvaluatedSceneNode(
   shared: NodeRenderSharedContext,
   pn: PickableNode,
   nodeRec: NonNullable<ReturnType<TopoEngineInstance['state']['getNode']>>,
   isSpecialFixed: boolean,
   offsetX = 0,
-  offsetY = 0
+  offsetY = 0,
+  extraAlpha = 1
 ): void {
   const {
     ctx,
@@ -113,6 +163,7 @@ export function drawEvaluatedSceneNode(
     flowPhase,
     fixedScale,
     bgCss,
+    bgRgba,
     surfaceCss,
     borderDefault,
     textSec,
@@ -129,7 +180,8 @@ export function drawEvaluatedSceneNode(
   const isHi = hiSet.has(pn.id);
   const isDim = !isSpecialFixed && !isSel && !isHi && dimSet.has(pn.id);
   const isHover = opts.includeOverlays && hoverTarget?.id === pn.id;
-  const alphaMul = isDim ? 0.2 : 1;
+  const alphaMul = (isDim ? 0.2 : 1) * extraAlpha;
+  const isFaded = alphaMul < 0.99;
   const collectors = isSpecialFixed ? undefined : glCollectors;
 
   let bits = 0;
@@ -251,7 +303,7 @@ export function drawEvaluatedSceneNode(
   }
 
   ctx.save();
-  if (isDim) ctx.globalAlpha = alphaMul;
+  if (isFaded) ctx.globalAlpha = alphaMul;
 
   if (isSpecialFixed && hasUnderlay) {
     drawNodeUnderlay(
@@ -278,11 +330,11 @@ export function drawEvaluatedSceneNode(
     ctx.fillStyle = surfaceCss;
     ctx.strokeStyle = borderDefault;
     ctx.lineWidth = 1.2;
-    ctx.globalAlpha = (isDim ? alphaMul : 1) * 0.45;
+    ctx.globalAlpha = alphaMul * 0.45;
     drawRoundRectPath(ctx, { x: b.x + 5, y: b.y + 5, width: evaluated.width, height: evaluated.height }, 8);
     ctx.fill();
     ctx.stroke();
-    ctx.globalAlpha = (isDim ? alphaMul : 1) * 0.72;
+    ctx.globalAlpha = alphaMul * 0.72;
     drawRoundRectPath(ctx, { x: b.x + 2.5, y: b.y + 2.5, width: evaluated.width, height: evaluated.height }, 8);
     ctx.fill();
     ctx.stroke();
@@ -292,6 +344,9 @@ export function drawEvaluatedSceneNode(
   for (const prim of evaluated.primitives) {
     if (prim.kind === 'dot') {
       if (effectiveCollectors) {
+        const dotFill = isFaded
+          ? blendRgbaOverOpaque(withAlpha(prim.fillRgba, alphaMul), bgRgba)
+          : prim.fillRgba;
         effectiveCollectors.fgShapes.push({
           cx: prim.cx,
           cy: prim.cy,
@@ -300,10 +355,22 @@ export function drawEvaluatedSceneNode(
           radius: prim.radius,
           strokeWidth: 0,
           shapeKind: 1,
-          fill: withAlpha(prim.fillRgba, alphaMul),
+          fill: dotFill,
           stroke: TRANSPARENT_RGBA,
         });
+        if (opts.webglOverlayOnly) {
+          punchCanvasOverlayCircle(ctx, prim.cx, prim.cy, prim.radius, dotFill[3]);
+        }
       } else {
+        if (isDim) {
+          ctx.save();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = bgCss;
+          ctx.beginPath();
+          ctx.arc(prim.cx, prim.cy, prim.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
         ctx.fillStyle = prim.fill;
         ctx.beginPath();
         ctx.arc(prim.cx, prim.cy, prim.radius, 0, Math.PI * 2);
@@ -314,6 +381,12 @@ export function drawEvaluatedSceneNode(
       const hasStroke = Boolean(prim.stroke && prim.stroke.trim().toLowerCase() !== 'transparent' && prim.strokeWidth > 0);
       if (!hasFill && !hasStroke) continue;
       if (effectiveCollectors) {
+        const rawFill = hasFill ? (prim.fillRgba ?? surfaceRgba) : TRANSPARENT_RGBA;
+        const rectFill = hasFill
+          ? isFaded
+            ? blendRgbaOverOpaque(withAlpha(rawFill, alphaMul), bgRgba)
+            : rawFill
+          : TRANSPARENT_RGBA;
         effectiveCollectors.fgShapes.push({
           cx: prim.rect.x + prim.rect.width * 0.5,
           cy: prim.rect.y + prim.rect.height * 0.5,
@@ -322,10 +395,21 @@ export function drawEvaluatedSceneNode(
           radius: prim.radius,
           strokeWidth: hasStroke ? prim.strokeWidth : 0,
           shapeKind: 0,
-          fill: hasFill ? (prim.fillRgba ? withAlpha(prim.fillRgba, alphaMul) : withAlpha(surfaceRgba, alphaMul)) : TRANSPARENT_RGBA,
+          fill: rectFill,
           stroke: hasStroke ? (prim.strokeRgba ? withAlpha(prim.strokeRgba, alphaMul) : withAlpha(borderDefaultRgba, alphaMul)) : TRANSPARENT_RGBA,
         });
+        if (opts.webglOverlayOnly && hasFill) {
+          punchCanvasOverlayRoundRect(ctx, prim.rect, prim.radius, rectFill[3]);
+        }
       } else {
+        if (isDim && hasFill) {
+          ctx.save();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = bgCss;
+          drawRoundRectPath(ctx, prim.rect, prim.radius);
+          ctx.fill();
+          ctx.restore();
+        }
         drawRoundRectPath(ctx, prim.rect, prim.radius);
         if (hasFill && prim.fill) {
           ctx.fillStyle = prim.fill;
@@ -390,6 +474,9 @@ export function drawEvaluatedSceneNode(
           badgeShape === 'circle'
       );
       if (useGlCircle && effectiveCollectors) {
+        const badgeFill = isFaded
+          ? blendRgbaOverOpaque(withAlpha(prim.fillRgba, alphaMul), bgRgba)
+          : prim.fillRgba;
         effectiveCollectors.fgShapes.push({
           cx: prim.cx,
           cy: prim.cy,
@@ -398,9 +485,12 @@ export function drawEvaluatedSceneNode(
           radius: prim.radius,
           strokeWidth: 0,
           shapeKind: 1,
-          fill: withAlpha(prim.fillRgba, alphaMul),
+          fill: badgeFill,
           stroke: TRANSPARENT_RGBA,
         });
+        if (opts.webglOverlayOnly) {
+          punchCanvasOverlayCircle(ctx, prim.cx, prim.cy, prim.radius, badgeFill[3]);
+        }
       }
       drawBadgePrimitive(ctx, {
         cx: prim.cx,
@@ -411,6 +501,8 @@ export function drawEvaluatedSceneNode(
         shape: badgeShape,
         text: prim.text,
         image: prim.image,
+        imageFit: prim.imageFit,
+        imageTint: prim.imageTint,
         icon: prim.icon,
         fill: prim.fill,
         textColor: prim.textColor,
@@ -456,24 +548,15 @@ export function drawEvaluatedSceneNode(
   }
 
   if (isAggregatedNode) {
-    ctx.save();
-    const badgeText = `×${rawAggCount}`;
-    ctx.font = '700 10.5px system-ui, sans-serif';
-    const bw = Math.max(24, ctx.measureText(badgeText).width + 10);
-    const bh = 18;
-    const bx = b.x + evaluated.width - bw + 6;
-    const by = b.y - 7;
-    ctx.fillStyle = resolveThemeTokenColor(theme, 'color.group.dropTarget.stroke', '#0284C7');
-    ctx.strokeStyle = bgCss;
-    ctx.lineWidth = 1.6;
-    drawRoundRectPath(ctx, { x: bx, y: by, width: bw, height: bh }, 9);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.textAlign = 'center';
-    ctx.fillText(badgeText, bx + bw * 0.5, by + 12.5);
-    ctx.textAlign = 'left';
-    ctx.restore();
+    drawAggregatedCountBadge(ctx, {
+      rightX: b.x + evaluated.width + 6,
+      topY: b.y - 7,
+      count: rawAggCount,
+      defaultFill: resolveThemeTokenColor(theme, 'color.group.dropTarget.stroke', '#0284C7'),
+      defaultStroke: bgCss,
+      attrs: effectiveNodeAttrs,
+      onImageLoaded,
+    });
   }
 
   if (opts.zoom >= lodCfg.detailMinZoom && !isDim && evaluated.lodMode === 'full' && nodeRec.attrs) {
@@ -488,6 +571,8 @@ export function drawEvaluatedSceneNode(
         k === 'position' ||
         k === 'aggregatedCount' ||
         k === 'aggregatedNodeIds' ||
+        k === 'aggregatedBadge' ||
+        k === 'aggregatedBadgeImage' ||
         k === 'badges' ||
         k === 'underlay' ||
         k === 'overlayIcon' ||
@@ -551,6 +636,8 @@ export function drawCollapsedGroupNodeCard(
     hiSet,
     dimSet,
     hoverTarget,
+    bgCss,
+    bgRgba,
     surfaceCss,
     borderDefault,
     textPrim,
@@ -599,6 +686,10 @@ export function drawCollapsedGroupNodeCard(
   }
 
   if (glCollectors && !isCollapsedDropHover) {
+    const rawGrpFill = parseCssColorToRgbaFloat(fillCss);
+    const grpFill = isDim
+      ? blendRgbaOverOpaque(withAlpha(rawGrpFill, alphaMul), bgRgba)
+      : rawGrpFill;
     glCollectors.fgShapes.push({
       cx: b.x + b.width * 0.5,
       cy: b.y + b.height * 0.5,
@@ -607,12 +698,21 @@ export function drawCollapsedGroupNodeCard(
       radius: 10,
       strokeWidth: strokeW,
       shapeKind: 0,
-      fill: withAlpha(parseCssColorToRgbaFloat(fillCss), alphaMul),
+      fill: grpFill,
       stroke: withAlpha(parseCssColorToRgbaFloat(strokeCss), alphaMul),
     });
+    if (opts.webglOverlayOnly) {
+      punchCanvasOverlayRoundRect(ctx, b, 10, grpFill[3]);
+    }
   } else {
     ctx.save();
-    if (isDim) ctx.globalAlpha = alphaMul;
+    if (isDim) {
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = bgCss;
+      drawRoundRectPath(ctx, b, 10);
+      ctx.fill();
+      ctx.globalAlpha = alphaMul;
+    }
     if (isCollapsedDropHover) {
       ctx.shadowColor = dropFill;
       ctx.shadowBlur = 18;
@@ -664,19 +764,14 @@ export function drawCollapsedGroupNodeCard(
   ctx.fillText(grpTitle, b.x + 31, b.y + 30);
 
   if (aggCount > 0) {
-    const countText = `×${aggCount}`;
-    ctx.font = '700 10.5px system-ui, sans-serif';
-    const cw = Math.max(24, ctx.measureText(countText).width + 10);
-    const ch = 18;
-    const cxPos = (pn.toggleRect ? pn.toggleRect.x - 6 : b.x + b.width - 10) - cw;
-    const cyPos = b.y + 10;
-    ctx.fillStyle = dropStroke;
-    drawRoundRectPath(ctx, { x: cxPos, y: cyPos, width: cw, height: ch }, 9);
-    ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.textAlign = 'center';
-    ctx.fillText(countText, cxPos + cw * 0.5, cyPos + 12.5);
-    ctx.textAlign = 'left';
+    drawAggregatedCountBadge(ctx, {
+      rightX: pn.toggleRect ? pn.toggleRect.x - 6 : b.x + b.width - 10,
+      topY: b.y + 10,
+      count: aggCount,
+      defaultFill: dropStroke,
+      attrs: grp?.attrs as Record<string, unknown> | undefined,
+      onImageLoaded: shared.onImageLoaded,
+    });
   }
 
   if (pn.toggleRect) {

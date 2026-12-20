@@ -2,6 +2,7 @@ import {
   applyBindingTransform,
   interpolateTemplateString,
   type AttrValue,
+  type BadgeImageFit,
   type BadgeShape,
   type BadgeSize,
   type Binding,
@@ -203,6 +204,8 @@ export type ResolvedPrimitive =
       shape?: BadgeShape;
       text: string;
       image?: string;
+      imageFit?: BadgeImageFit;
+      imageTint?: string;
       icon?: string;
       fill: string;
       fillRgba: RgbaFloat;

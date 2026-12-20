@@ -18,6 +18,7 @@
 | `edgeAnchorMode` | `'edge' \| 'center'` | `'edge'` | 连线端点裁剪策略：`'edge'` 贴节点边框裁剪，`'center'` 连至节点中心 |
 | `edgeWidthScale` | `number` | `1` | 全局连线与箭头粗细比例缩放（推荐 `0.4 ~ 3.0`，不修改文档原始线宽） |
 | `focusMode` | `boolean` | `false` | 焦点隔离模式：悬停或选中元素时自动高亮 1 跳关联节点与连线并压暗其余元素 |
+| `macroConstellation` | `boolean \| MacroConstellationConfig` | `false` | 宏观星图大数据渲染模式：在 L0/L1 缩放态启用密度星云、聚簇气泡、跨簇边捆绑、视觉逃逸信标/防重叠标签与单击聚光灯/双击下钻 |
 | `drillDownGroupId` | `ElementId \| null` | `undefined` | 受控分组下钻目标 ID（支持 `v-model:drillDownGroupId`） |
 | `flowAnimation` | `FlowAnimationState \| null` | `null` | 多阶段链路流转动画状态配置（见下方类型说明） |
 | `nodeAnimations` | `Readonly<Record<ElementId, NodeAnimationConfig>> \| null` | `null` | 独立节点动画映射表（支持 `pulse` / `ripple` / `breathe` / `shake` / `rotate-ring`） |
@@ -34,6 +35,43 @@
 | `telemetry` | `TelemetryCollector` | `undefined` | 外部传入的性能遥测采集器实例 |
 | `lodConfig` | `Partial<LodThresholdConfig>` | `undefined` | 自定义语义 LOD 缩放层级阈值 |
 | `autoGroupCollapseOnZoom` | `boolean` | `false` | 是否启用缩放自动折叠分组（依据各分组 `expandPolicy` 的 `collapsePx` / `expandPx` 滞回阈值） |
+| `minZoom` | `number` | `0.08` | 画布允许的最小缩放层级（类似地图 `minZoom`，滚轮/捏合/API 均严格受限） |
+| `maxZoom` | `number` | `3.5` | 画布允许的最大缩放层级（类似地图 `maxZoom`，滚轮/捏合/API 均严格受限） |
+| `initialZoomRange` | `[number, number] \| { min?: number; max?: number }` | `undefined` | 默认进入（首次自适应视野）时的最小/最大缩放范围，自动收敛在 `[minZoom, maxZoom]` 内（默认 `[minZoom, Math.min(maxZoom, 1.5)]`） |
+| `defaultZoom` | `number` | `undefined` | 默认进入时的初始缩放层级（类似地图默认 zoom；设置后首次进入居中内容并应用该倍率，仍受 `[minZoom, maxZoom]` 约束） |
+
+### 宏观星图配置（`MacroConstellationConfig`）
+
+```ts
+export interface MacroConstellationConfig {
+  /** 是否启用宏观星图模式，默认 true */
+  readonly enabled?: boolean;
+  /** 触发宏观星图的最小节点数阈值（默认 0，传入配置即生效） */
+  readonly minNodeCount?: number;
+  /** L0/L1 跨簇边二次贝塞尔捆绑强度（0 ~ 0.9，默认 0.62） */
+  readonly bundleStrength?: number;
+  /** 是否按视口可见边密度自动衰减背景边透明度（默认 true） */
+  readonly adaptiveEdgeAlpha?: boolean;
+  /** 是否在 L0 阶段绘制星云光晕与聚簇气泡，并平滑吸收普通节点（默认 true） */
+  readonly showClusterBubbles?: boolean;
+  /** 是否启用高告警/核心枢纽节点视觉逃逸与屏幕空间防重叠标签（默认 true） */
+  readonly enableVisualEscape?: boolean;
+  /** 逃逸悬浮标签数量上限（默认 18，最大 80） */
+  readonly maxEscapeLabels?: number;
+  /** 识别告警状态的属性键列表（默认 ['severity', 'status', 'alertLevel']） */
+  readonly alertAttrKeys?: readonly string[];
+  /** 识别核心枢纽节点的最小度数阈值（默认 8） */
+  readonly hubMinDegree?: number;
+}
+```
+
+```vue
+<TopoView
+  :document="largeDoc"
+  :min-zoom="0.05"
+  :macro-constellation="{ bundleStrength: 0.65, maxEscapeLabels: 18, hubMinDegree: 8 }"
+/>
+```
 
 ### 动画类型定义（`FlowAnimationState` / `EdgeAnimationConfig` / `NodeAnimationConfig`）
 
@@ -241,16 +279,20 @@ topoRef.value?.exitDrillDown();
 
 ### `fitView(opts?)`
 
-将当前所有可见节点和分组自动居中并缩放至完整铺满画布容器。支持可选平滑过渡参数 `ViewportTransitionOptions`。
+将当前所有可见节点和分组自动居中并缩放至完整铺满画布容器。支持可选平滑过渡及本次缩放上下限参数 `ViewportFitOptions`（默认遵循 `initialZoomRange` 与全局 `[minZoom, maxZoom]`）。
 
 ```ts
-fitView(opts?: ViewportTransitionOptions): void
+fitView(opts?: ViewportFitOptions): void
 ```
 
 ```ts
 topoRef.value?.fitView();
-topoRef.value?.fitView({ animate: true, durationMs: 360, easing: 'ease-out' });
+topoRef.value?.fitView({ animate: true, durationMs: 360, easing: 'ease-out', minZoom: 0.5, maxZoom: 1.2, padding: 48 });
 ```
+
+### `getZoomBounds()`
+
+返回当前生效的全局缩放层级范围 `{ min: number; max: number }`。
 
 ### `focusNode(nodeId, targetZoom?, opts?)`
 

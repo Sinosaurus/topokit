@@ -1,6 +1,7 @@
 import type {
   BadgeAnchor,
   BadgeDirection,
+  BadgeImageFit,
   BadgePlacement,
   BadgeShape,
   BadgeSize,
@@ -24,6 +25,9 @@ export interface ResolvedLensBadge {
   readonly gap?: number;
   readonly shape?: BadgeShape;
   readonly text?: string;
+  readonly image?: string;
+  readonly imageFit?: BadgeImageFit;
+  readonly imageTint?: string;
   readonly fill: string;
   readonly textColor: string;
   readonly size?: BadgeSize;
@@ -222,6 +226,9 @@ export function composeVisualLenses(
               gap: b.gap,
               shape: b.shape,
               text: b.text,
+              image: b.image,
+              imageFit: b.imageFit,
+              imageTint: b.imageTint,
               fill,
               textColor,
               size: b.size,

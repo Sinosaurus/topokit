@@ -1,6 +1,7 @@
 import type {
   BadgeAnchor,
   BadgeDirection,
+  BadgeImageFit,
   BadgePlacement,
   BadgeShape,
   NodeBadgeSpec,
@@ -20,6 +21,8 @@ export interface BadgeLayoutInput {
   radius: number;
   text: string;
   image?: string;
+  imageFit?: BadgeImageFit;
+  imageTint?: string;
   icon?: string;
   fill: string;
   fillRgba: RgbaFloat;
@@ -46,6 +49,8 @@ export interface PlacedBadgeResult {
   shape: BadgeShape;
   text: string;
   image?: string;
+  imageFit?: BadgeImageFit;
+  imageTint?: string;
   icon?: string;
   fill: string;
   fillRgba: RgbaFloat;
@@ -118,17 +123,17 @@ function estimateBadgeDimensions(
   const padY = typeof paddingY === 'number' && Number.isFinite(paddingY) ? Math.max(0, paddingY) : 2;
   const height = Math.max(dia, effFont + padY * 2);
 
-  if (shape === 'circle' || image) {
+  if (shape === 'circle' || (image && !text)) {
     return { width: dia, height: dia };
   }
   if (!text && icon) {
     return { width: dia, height: dia };
   }
   if ((shape === 'pill' || shape === 'rounded' || shape === 'square') && text.length > 0) {
-    const iconExtra = icon ? effFont + 3 : 0;
+    const mediaExtra = image ? effFont + 5 : icon ? effFont + 3 : 0;
     const textW = estimateCharUnits(text) * effFont;
-    const estW = Math.max(dia, textW + padX * 2 + iconExtra);
-    return { width: Math.min(140, Math.ceil(estW)), height };
+    const estW = Math.max(dia, textW + padX * 2 + mediaExtra);
+    return { width: Math.min(160, Math.ceil(estW)), height };
   }
   return { width: dia, height };
 }
@@ -247,6 +252,8 @@ function buildPlacedResult(
     shape: it.shape,
     text: inp.text,
     image: inp.image,
+    imageFit: inp.imageFit,
+    imageTint: inp.imageTint,
     icon: inp.icon,
     fill: inp.fill,
     fillRgba: inp.fillRgba,
@@ -406,6 +413,8 @@ export function normalizeAttrBadges(raw: unknown): NodeBadgeSpec[] {
       shape: typeof b.shape === 'string' ? (b.shape as BadgeShape) : undefined,
       text,
       image: image || undefined,
+      imageFit: b.imageFit === 'contain' || b.imageFit === 'cover' ? b.imageFit : undefined,
+      imageTint: typeof b.imageTint === 'string' && b.imageTint.trim() ? b.imageTint.trim() : undefined,
       icon: icon || undefined,
       size: (typeof b.size === 'string' || typeof b.size === 'number' ? b.size : 'md') as NodeBadgeSpec['size'],
       fill: typeof b.fill === 'string' && b.fill.trim() ? b.fill : undefined,

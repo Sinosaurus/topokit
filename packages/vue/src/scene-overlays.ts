@@ -57,6 +57,7 @@ export interface ZonesAndGroupsRenderArgs {
   textSec: string;
   accentCss: string;
   semLod: SemanticLodLevel;
+  macroGroupFrameAlpha?: number;
 }
 
 export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
@@ -85,6 +86,7 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
     textSec,
     accentCss,
     semLod,
+    macroGroupFrameAlpha,
   } = args;
       // 1. 业务分区投影框
       const zoneDropFill = resolveThemeTokenColor(args.theme, 'color.zone.dropTarget.fill', 'rgba(20, 184, 166, 0.14)');
@@ -180,7 +182,11 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
               : (customStroke ?? groupDefaultBorder);
         const grpLineW = isDropHover ? 3.2 : isSourceDetaching ? 2.0 : isGrpSelected ? 2.2 : (customStrokeW ?? 1.4);
 
+        const grpAlphaMul =
+          !isDropHover && !isGrpSelected && macroGroupFrameAlpha !== undefined ? macroGroupFrameAlpha : 1;
         if (glCollectors) {
+          const rawFill = parseCssColorToRgbaFloat(grpFillCss);
+          const rawStroke = parseCssColorToRgbaFloat(grpStrokeCss);
           glCollectors.bgShapes.push({
             cx: frag.frame.x + frag.frame.width * 0.5,
             cy: frag.frame.y + frag.frame.height * 0.5,
@@ -190,11 +196,12 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
             strokeWidth: grpLineW,
             shapeKind: 0,
             dashed: isDropHover || isGrpSelected ? 0 : 1,
-            fill: parseCssColorToRgbaFloat(grpFillCss),
-            stroke: parseCssColorToRgbaFloat(grpStrokeCss),
+            fill: [rawFill[0], rawFill[1], rawFill[2], rawFill[3] * grpAlphaMul],
+            stroke: [rawStroke[0], rawStroke[1], rawStroke[2], rawStroke[3] * grpAlphaMul],
           });
         } else {
           ctx.save();
+          if (grpAlphaMul < 0.99) ctx.globalAlpha = grpAlphaMul;
           if (isDropHover) {
             ctx.shadowColor = 'rgba(14, 165, 233, 0.55)';
             ctx.shadowBlur = 18;
@@ -244,10 +251,17 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
         const title = groupById.get(frag.groupId)?.label ?? frag.groupId;
         const suffix = frag.total > 1 ? ` (${frag.index}/${frag.total})` : '';
         if (semLod === 0) {
-          const macroFont = Math.min(22, Math.max(12, 11.5 / Math.max(opts.zoom, 0.14)));
-          ctx.fillStyle = isSourceDetaching ? '#F59E0B' : textPrim;
-          ctx.font = `600 ${macroFont.toFixed(1)}px "PingFang SC", system-ui, sans-serif`;
-          ctx.fillText(`${title}${suffix}`, frag.frame.x + 10, frag.frame.y + macroFont + 4);
+          if (macroGroupFrameAlpha === undefined || macroGroupFrameAlpha >= 0.48) {
+            ctx.save();
+            if (macroGroupFrameAlpha !== undefined && macroGroupFrameAlpha < 0.99) {
+              ctx.globalAlpha = macroGroupFrameAlpha;
+            }
+            const macroFont = Math.min(22, Math.max(12, 11.5 / Math.max(opts.zoom, 0.14)));
+            ctx.fillStyle = isSourceDetaching ? '#F59E0B' : textPrim;
+            ctx.font = `600 ${macroFont.toFixed(1)}px "PingFang SC", system-ui, sans-serif`;
+            ctx.fillText(`${title}${suffix}`, frag.frame.x + 10, frag.frame.y + macroFont + 4);
+            ctx.restore();
+          }
         } else {
           ctx.fillStyle = isDropHover ? '#38BDF8' : isSourceDetaching ? '#F59E0B' : textPrim;
           ctx.font = '600 11.5px "PingFang SC", system-ui, sans-serif';

@@ -25,10 +25,12 @@ import type {
   EdgeCreatePayload,
   FlowAnimationState,
   InteractionMode,
+  MacroConstellationConfig,
   NodeAnimationConfig,
   NodeClickPayload,
   RendererPreference,
   WheelMode,
+  ZoomRangeConfig,
 } from './types';
 import { renderWorkbenchSlots } from './workbench-slots';
 
@@ -72,10 +74,23 @@ export const topoViewProps = {
   i18n: { type: Object as PropType<I18nProvider>, default: undefined },
   telemetry: { type: Object as PropType<TelemetryCollector>, default: undefined },
   lodConfig: { type: Object as PropType<Partial<LodThresholdConfig>>, default: undefined },
+  /** 宏观星图大规模渲染模式（L0 聚簇星云气泡 + 跨簇边捆绑 + 密度衰减 + 视觉逃逸 + L0~L3 平滑 LOD 过渡） */
+  macroConstellation: {
+    type: [Boolean, Object] as PropType<boolean | MacroConstellationConfig>,
+    default: false,
+  },
   autoGroupCollapseOnZoom: { type: Boolean, default: false },
   drillDownGroupId: { type: null as unknown as PropType<ElementId | null>, default: undefined },
   /** 删除节点或连线前是否弹出二次确认框（支持 boolean / 自定义文案对象 / 异步确认回调） */
   confirmDelete: { type: [Boolean, Object, Function] as PropType<ConfirmDeleteProp>, default: false },
+  /** 画布允许的最小缩放层级（类似地图 minZoom，默认 0.08） */
+  minZoom: { type: Number, default: 0.08 },
+  /** 画布允许的最大缩放层级（类似地图 maxZoom，默认 3.5） */
+  maxZoom: { type: Number, default: 3.5 },
+  /** 默认进入（首次自适应视图）时的最小/最大缩放范围，支持 `[min, max]` 或 `{ min?, max? }` */
+  initialZoomRange: { type: [Array, Object] as PropType<ZoomRangeConfig | null>, default: undefined },
+  /** 默认进入时的初始缩放层级（类似地图默认 zoom；设置后首次进入居中画布内容并应用该缩放层级） */
+  defaultZoom: { type: Number as PropType<number | undefined>, default: undefined },
 } as const;
 
 export const topoViewEmits = {

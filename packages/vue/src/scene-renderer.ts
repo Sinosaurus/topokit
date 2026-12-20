@@ -30,6 +30,7 @@ import {
 } from './scene-node-primitives';
 import { drawNodeUnderlay } from './node-decorations';
 import { computeGrowProgress, resolveEdgeAnimation } from './animation-helpers';
+import { prepareMacroConstellationFrame, renderMacroConstellationOverlay } from './macro-constellation';
 import { renderSceneOverlaysAndWatermark, renderZonesAndGroups } from './scene-overlays';
 import { renderSceneEdges } from './scene-edges';
 import type {
@@ -39,6 +40,7 @@ import type {
   DrawSceneOptions,
   EdgeAnimationConfig,
   FlowAnimationState,
+  MacroConstellationConfig,
   NodeAnimationConfig,
   ResizingState,
 } from './types';
@@ -68,6 +70,7 @@ export interface SceneRendererDeps {
   dimmedIds?: ReadonlySet<ElementId> | null;
   edgeWidthScale?: number;
   focusMode?: boolean;
+  macroConstellation?: boolean | MacroConstellationConfig;
   flowAnimation?: FlowAnimationState | null;
   nodeAnimations?: Readonly<Record<ElementId, NodeAnimationConfig>> | null;
   edgeAnimations?: Readonly<Record<ElementId, EdgeAnimationConfig>> | null;
@@ -256,6 +259,21 @@ export function renderSceneOnContext(
       ctx.translate(opts.tx, opts.ty);
       ctx.scale(opts.zoom, opts.zoom);
 
+      const hasLiveMetrics = engine.liveMetrics.hasData();
+      const docGroupById = new Map(doc.groups.map(g => [g.id, g]));
+      const macroFrame = prepareMacroConstellationFrame({
+        rawConfig: deps.macroConstellation,
+        zoom: opts.zoom,
+        lodCfg,
+        doc,
+        engine,
+        zoneList,
+        snapshot,
+        groupById: docGroupById,
+        isLightTheme: theme.colorScheme === 'light',
+        hasLiveMetrics,
+      });
+
       const { groupById } = renderZonesAndGroups({
         ctx,
         opts,
@@ -281,12 +299,12 @@ export function renderSceneOnContext(
         textSec,
         accentCss,
         semLod,
+        macroGroupFrameAlpha: macroFrame ? macroFrame.lodState.groupFrameAlphaMul : undefined,
       });
       // 流转动画状态集合（逐步点亮 + 持续特殊加粗流动样式）与主题自适应叠加层色板
       const flowAnim = opts.includeOverlays && props.flowAnimation?.active ? props.flowAnimation : null;
       const flowPalette = resolveFlowPalette(theme, flowAnim?.color);
       const flowColor = flowPalette.activeColor;
-      const hasLiveMetrics = engine.liveMetrics.hasData();
       const flowActiveNodes = new Set<ElementId>();
       const flowCompletedNodes = new Set<ElementId>();
       const flowActiveEdges = new Set<ElementId>();
@@ -421,6 +439,7 @@ export function renderSceneOnContext(
         viewMinY,
         viewMaxX,
         viewMaxY,
+        macroFrame,
         runPluginRenderStage,
       });
 
@@ -452,6 +471,7 @@ export function renderSceneOnContext(
         flowPhase,
         fixedScale,
         bgCss,
+        bgRgba,
         surfaceCss,
         borderDefault,
         textPrim,
@@ -514,7 +534,22 @@ export function renderSceneOnContext(
           specialFixedQueue.push({ pn, nodeRec });
           continue;
         }
-        drawEvaluatedSceneNode(nodeShared, pn, nodeRec, false);
+        let extraAlpha = 1;
+        if (macroFrame) {
+          const isEscaped = macroFrame.escapedNodeSet.has(pn.id);
+          const isProtectedNode =
+            isSel ||
+            isHi ||
+            isEscaped ||
+            flowActiveNodes.has(pn.id) ||
+            flowCompletedNodes.has(pn.id) ||
+            (opts.includeOverlays && hoverTarget.value?.id === pn.id);
+          if (!isProtectedNode) {
+            if (macroFrame.lodState.ordinaryNodeAlphaMul <= 0.01) continue;
+            extraAlpha = macroFrame.lodState.ordinaryNodeAlphaMul;
+          }
+        }
+        drawEvaluatedSceneNode(nodeShared, pn, nodeRec, false, 0, 0, extraAlpha);
       }
 
       // 4b. 特殊固定大小节点置顶绘制（免疫 LOD + 屏幕空间防重叠分离，避免缩小画布时卡片粘连）
@@ -693,6 +728,20 @@ export function renderSceneOnContext(
       }
       if (opts.includeOverlays) {
         lastFixedHitBoxes = nextFixedHitBoxes;
+      }
+
+      if (macroFrame) {
+        renderMacroConstellationOverlay({
+          ctx,
+          opts,
+          frame: macroFrame,
+          isLightTheme: theme.colorScheme === 'light',
+          flowPhase,
+          selectedSet,
+          dimSet,
+          hoverTarget: deps.hoverTarget,
+          accentCss,
+        });
       }
 
       runPluginRenderStage('afterNodes');
