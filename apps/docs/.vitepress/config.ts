@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { listPublishablePackages, replImportMap, sourceAliases } from '../../../tooling/workspace-packages.mjs';
 
 const DOCS_DIR = resolve(import.meta.dirname, '..');
+const DOCS_BASE = process.env.DOCS_BASE || '/';
 const novaVite = themeViteConfig();
 
 // 在 pnpm 严格隔离下，vitepress-demo-plugin / @vue/repl / es-module-shims 作为 vitepress-theme-nova 的间接依赖存在，
@@ -21,13 +22,14 @@ const vueReplCodemirror = resolve(novaNodeModules, '@vue/repl/dist/codemirror-ed
 const vueReplEntry = resolve(novaNodeModules, '@vue/repl/dist/vue-repl.js');
 
 export default defineConfig<ThemeConfig>({
+  base: DOCS_BASE,
   lang: 'zh-CN',
   title: 'TopoKit',
   description: '面向万级节点的高性能 Vue 3 企业级拓扑引擎，支持 WebGL2/Canvas2D 双后端、微内核插件、多维分区与实时协同。',
   lastUpdated: true,
   cleanUrls: true,
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${DOCS_BASE}logo.svg` }],
     ['meta', { name: 'theme-color', content: '#1d4ed8' }],
   ],
   markdown: {
@@ -72,6 +74,7 @@ export default defineConfig<ThemeConfig>({
       { text: '示例', link: '/examples/', activeMatch: '/examples/' },
       { text: 'API', link: '/api/', activeMatch: '/api/' },
       { text: '协议接入', link: '/protocols/', activeMatch: '/protocols/' },
+      { text: '演练场', link: 'https://sinosaurus.github.io/topokit/playground/', target: '_blank' },
       {
         text: '生态包',
         items: [
@@ -239,6 +242,9 @@ export default defineConfig<ThemeConfig>({
       prev: '上一篇',
       next: '下一篇',
     },
+    socialLinks: [
+      { icon: 'github', link: 'https://github.com/Sinosaurus/topokit' },
+    ],
     footer: {
       message: '基于 VitePress 2 与 vitepress-theme-nova 构建',
       copyright: 'TopoKit Enterprise Topology Engine',

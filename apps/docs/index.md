@@ -16,6 +16,9 @@ hero:
       text: 浏览拓扑示例
       link: /examples/
     - theme: alt
+      text: 在线演练场
+      link: https://sinosaurus.github.io/topokit/playground/
+    - theme: alt
       text: API 参考
       link: /api/
 
@@ -34,6 +37,10 @@ features:
     details: 统一 PluginHost 支持自定义节点模板、矢量图标、命令、渲染层与右键菜单；官方内置 Yjs CRDT 协同、N 跳寻路、动态图例与分块高清 PNG/SVG 导出。
 ---
 
+<script setup>
+import { withBase } from 'vitepress';
+</script>
+
 ## 90 秒了解 TopoKit v3.0
 
 快速浏览 TopoKit 的零 DOM 微内核架构、万级节点 WebGL2 / Canvas2D 双引擎性能、业务分区与分组正交交互，以及多人协同与内网私有 AI 布局能力：
@@ -43,11 +50,11 @@ features:
     controls
     playsinline
     preload="metadata"
-    poster="/videos/TopoKit_v3_Intro_poster.jpg"
+    :poster="withBase('/videos/TopoKit_v3_Intro_poster.jpg')"
     style="display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;"
   >
-    <source src="/videos/TopoKit_v3_Intro.mp4" type="video/mp4" />
-    您的浏览器暂不支持 HTML5 视频播放，可<a href="/videos/TopoKit_v3_Intro.mp4" download>点击下载介绍视频</a>。
+    <source :src="withBase('/videos/TopoKit_v3_Intro.mp4')" type="video/mp4" />
+    您的浏览器暂不支持 HTML5 视频播放，可<a :href="withBase('/videos/TopoKit_v3_Intro.mp4')" download>点击下载介绍视频</a>。
   </video>
 </div>
 
