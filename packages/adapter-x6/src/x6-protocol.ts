@@ -1,5 +1,6 @@
 import {
   TOPO_PROTOCOL_VERSION,
+  VIEW_KEY_NONE,
   type Attrs,
   type AttrValue,
   type BendPoint,
@@ -25,10 +26,10 @@ function createEmptyDocument(): TopoDocument {
     graph: { attrsPolicy: 'collab', nodes: [], edges: [] },
     groups: [],
     zoneDimensions: [],
-    activeView: 'default',
+    activeView: VIEW_KEY_NONE,
     views: {
-      default: {
-        viewKey: 'default',
+      [VIEW_KEY_NONE]: {
+        viewKey: VIEW_KEY_NONE,
         positions: {},
         pinned: {},
         edgeRoutes: {},
@@ -94,6 +95,7 @@ export interface X6NodeMetadata {
   parent?: ElementId | null;
   groupId?: ElementId | null;
   zIndex?: number;
+  visible?: boolean;
 }
 
 export type X6EdgeEndpoint = ElementId | { cell: ElementId; port?: string };
@@ -316,6 +318,7 @@ export function normalizeX6Node(meta: X6NodeMetadata, defaultType = 'device-card
     groupId: meta.groupId ?? meta.parent ?? null,
     ...(ports ? { ports } : {}),
     ...(typeof meta.zIndex === 'number' ? { zIndex: meta.zIndex } : {}),
+    ...(meta.visible === false ? { visible: false } : {}),
   };
 
   return {
@@ -428,6 +431,7 @@ export function nodeRecordToX6(node: NodeRecord, doc: TopoDocument): X6NodeMetad
     parent: node.groupId,
     groupId: node.groupId,
     ...(node.zIndex !== undefined ? { zIndex: node.zIndex } : {}),
+    ...(node.visible === false ? { visible: false } : {}),
   };
 }
 

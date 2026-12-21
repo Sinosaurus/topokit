@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine } from '@nova-cbb/topo-core';
+import { createTopoEngine, VIEW_KEY_NONE } from '@nova-cbb/topo-core';
 import {
   createX6GraphAdapter,
   createX6ViewAdapter,
@@ -164,5 +164,42 @@ describe('@nova-cbb/topo-adapter-x6 独立协议与 Graph 适配器', () => {
 
     expect(viewAdapter.localToClient(10, 20)).toEqual({ x: 30, y: 60 });
     expect(viewAdapter.clientToLocal({ x: 30, y: 60 })).toEqual({ x: 10, y: 20 });
+  });
+
+  it('fromX6JSON 使用合法 VIEW_KEY_NONE 并在维度切换往返后无损保留节点坐标与 visible=false', () => {
+    const doc = fromX6JSON({
+      nodes: [
+        { id: 'x1', shape: 'server', x: 150, y: 240, label: 'Visible', data: { tier: 'app' } },
+        { id: 'x2', shape: 'server', x: 360, y: 240, label: 'Hidden', visible: false, data: { tier: 'db' } },
+      ],
+      edges: [],
+    });
+    expect(doc.activeView).toBe(VIEW_KEY_NONE);
+    expect(doc.views[VIEW_KEY_NONE]?.positions.x1).toEqual([150, 240]);
+    expect(doc.graph.nodes.find(n => n.id === 'x2')?.visible).toBe(false);
+
+    doc.zoneDimensions.push({
+      id: 'tier',
+      label: 'Tier',
+      resolver: { resolver: 'attr-value', params: { path: 'attrs.tier' } },
+      unmatched: 'other-zone',
+      multiValue: 'first',
+      arrangement: { kind: 'row' },
+      innerLayout: { algorithm: 'grid' },
+      padding: 20,
+      gap: 32,
+      growAnchor: 'top-left',
+      emptyPolicy: 'remove',
+      compactOnShrink: false,
+    });
+
+    const engine = createTopoEngine();
+    engine.load(doc);
+    engine.execute('zone.switchDimension', { dimensionId: 'tier' });
+    expect(engine.state.activeView).toBe('zone:tier');
+    engine.execute('zone.switchDimension', { dimensionId: null });
+    expect(engine.state.activeView).toBe(VIEW_KEY_NONE);
+    expect(engine.state.getView(VIEW_KEY_NONE)?.positions.x1).toEqual([150, 240]);
+    expect(engine.visibility.isNodeVisible('x2')).toBe(false);
   });
 });

@@ -290,6 +290,9 @@ onBeforeUnmount(() => {
           <button type="button" class="ctx-item" @click="trigger('style.reset')">
             <span class="ctx-item-main"><UiIcon name="reset" /><span>{{ t('ctx.resetStyle') }}</span></span>
           </button>
+          <button type="button" class="ctx-item" @click="trigger('node.hide')">
+            <span class="ctx-item-main"><UiIcon name="eye-off" /><span>{{ state.selectedNodeCount > 1 ? `隐藏选中节点 (${state.selectedNodeCount})` : '隐藏节点' }}</span></span>
+          </button>
           <button type="button" class="ctx-item danger" @click="trigger('node.delete')">
             <span class="ctx-item-main"><UiIcon name="trash" /><span>{{ t('ctx.deleteNode') }}</span></span>
           </button>
@@ -471,6 +474,9 @@ onBeforeUnmount(() => {
           <button type="button" class="ctx-item" @click="trigger('style.reset')">
             <span class="ctx-item-main"><UiIcon name="reset" /><span>重置分组样式</span></span>
           </button>
+          <button type="button" class="ctx-item" @click="trigger('group.hide')">
+            <span class="ctx-item-main"><UiIcon name="eye-off" /><span>隐藏分组</span></span>
+          </button>
           <button type="button" class="ctx-item danger" @click="trigger('group.dissolve')">
             <span class="ctx-item-main"><UiIcon name="ungroup" /><span>解散分组（保留成员）</span></span>
           </button>
@@ -496,6 +502,9 @@ onBeforeUnmount(() => {
         </button>
         <button type="button" class="ctx-item" @click="trigger('canvas.fitView')">
           <span class="ctx-item-main"><UiIcon name="fit" /><span>{{ t('ctx.fitView') }}</span></span>
+        </button>
+        <button v-if="!state.readonly && state.hiddenCount > 0" type="button" class="ctx-item" @click="trigger('canvas.showAllHidden')">
+          <span class="ctx-item-main"><UiIcon name="eye" /><span>显示全部隐藏元素 ({{ state.hiddenCount }})</span></span>
         </button>
 
         <template v-if="!state.readonly && (state.canUndo || state.canRedo)">

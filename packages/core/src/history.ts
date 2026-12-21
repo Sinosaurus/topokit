@@ -1,5 +1,18 @@
 import type { ChangeSet, HistoryEntry, HistoryOptions } from '../../../spec/topo-protocol';
 
+let globalHistoryActionSeq = 0;
+
+/** 生成跨引擎与瞬态工具栈共享的全局单调递增历史操作序号，确保 Cmd/Ctrl+Z 按真实操作时序交错撤销/重做 */
+export function nextHistoryActionSeq(): number {
+  globalHistoryActionSeq += 1;
+  return globalHistoryActionSeq;
+}
+
+interface SequencedHistoryEntry extends HistoryEntry {
+  undoSeq: number;
+  redoSeq: number;
+}
+
 function estimateChangeSetBytes(cs: ChangeSet): number {
   return cs.ops.length * 160 + JSON.stringify(cs.ops).length * 2;
 }
@@ -9,8 +22,8 @@ function estimateChangeSetBytes(cs: ChangeSet): number {
  * 支持条数上限 (maxEntries)、内存字节上限 (maxMemoryBytes) 双水位淘汰与时间窗连续微调合并 (mergeWindowMs) 的撤销/重做栈。
  */
 export class HistoryStack {
-  private undoStack: HistoryEntry[] = [];
-  private redoStack: HistoryEntry[] = [];
+  private undoStack: SequencedHistoryEntry[] = [];
+  private redoStack: SequencedHistoryEntry[] = [];
   private totalBytes = 0;
   private counter = 0;
   private readonly opts: HistoryOptions;
@@ -45,6 +58,14 @@ export class HistoryStack {
     return this.undoStack[this.undoStack.length - 1]?.label;
   }
 
+  get topUndoSeq(): number {
+    return this.undoStack[this.undoStack.length - 1]?.undoSeq ?? 0;
+  }
+
+  get topRedoSeq(): number {
+    return this.redoStack[this.redoStack.length - 1]?.redoSeq ?? 0;
+  }
+
   push(cs: ChangeSet, allowMerge = false): void {
     // INV-COLLAB-03: 远端协同变更绝不进入本地撤销栈
     if (cs.origin === 'remote' || cs.ops.length === 0) return;
@@ -67,18 +88,21 @@ export class HistoryStack {
       top.changeSets.push(cs);
       top.approxBytes += bytes;
       top.createdAt = now;
+      top.undoSeq = nextHistoryActionSeq();
       this.totalBytes += bytes;
       this.evictIfNeeded();
       return;
     }
 
     this.counter += 1;
-    const entry: HistoryEntry = {
+    const entry: SequencedHistoryEntry = {
       id: `hist-${this.counter}`,
       label: cs.label,
       changeSets: [cs],
       createdAt: now,
       approxBytes: bytes,
+      undoSeq: nextHistoryActionSeq(),
+      redoSeq: 0,
     };
     this.undoStack.push(entry);
     this.totalBytes += bytes;
@@ -87,13 +111,19 @@ export class HistoryStack {
 
   popUndo(): HistoryEntry | undefined {
     const entry = this.undoStack.pop();
-    if (entry) this.redoStack.push(entry);
+    if (entry) {
+      entry.redoSeq = nextHistoryActionSeq();
+      this.redoStack.push(entry);
+    }
     return entry;
   }
 
   popRedo(): HistoryEntry | undefined {
     const entry = this.redoStack.pop();
-    if (entry) this.undoStack.push(entry);
+    if (entry) {
+      entry.undoSeq = nextHistoryActionSeq();
+      this.undoStack.push(entry);
+    }
     return entry;
   }
 

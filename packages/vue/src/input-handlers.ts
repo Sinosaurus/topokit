@@ -3,6 +3,7 @@ import type {
   ElementId,
   HitTarget,
   I18nProvider,
+  PluginCanvasToolHost,
   Point,
   TopoDocument,
   TopoEngineInstance,
@@ -12,6 +13,11 @@ import { EXTERNAL_STUB_PREFIX, isEditableEventTarget, isOnGroupBorder, RESIZE_CU
 import { computeMacroLodState, hitTestMacroClusterBubble, normalizeMacroConstellationConfig } from './macro-constellation';
 import type { PickSnapshotResult } from './scene-builder';
 import type { InteractionMode, InteractionMutableState, MacroConstellationConfig, WheelMode } from './types';
+import {
+  computeZoomCameraTarget,
+  screenDeltaToCameraDelta,
+  type ViewProjectionState,
+} from './view-projection';
 
 export interface InputHandlersDeps {
   ix: InteractionMutableState;
@@ -37,6 +43,7 @@ export interface InputHandlersDeps {
   toWorld: (clientX: number, clientY: number) => Point;
   cancelActiveDrag: () => void;
   getZoomBounds?: () => { min: number; max: number };
+  getViewProjection?: () => ViewProjectionState;
   commitViewportZoom: (nextZoom: number) => number;
   zoomToCenter: (targetZoom: number) => void;
   fitView: () => void;
@@ -47,6 +54,7 @@ export interface InputHandlersDeps {
   emitSelection: (ids: readonly ElementId[]) => void;
   emitViewportChange: () => void;
   requestDelete?: (ids?: readonly ElementId[]) => Promise<boolean>;
+  getCanvasToolHost?: () => PluginCanvasToolHost;
 }
 
 export function createInputHandlers(deps: InputHandlersDeps) {
@@ -78,26 +86,78 @@ export function createInputHandlers(deps: InputHandlersDeps) {
     },
   };
 
+    const runChronologicalUndo = (engine: TopoEngineInstance): void => {
+      const host = deps.getCanvasToolHost?.();
+      let bestSeq = engine.history.canUndo ? engine.history.topUndoSeq : 0;
+      let bestTool: ReturnType<TopoEngineInstance['plugins']['getCanvasTools']>[number] | null = null;
+      for (const tool of engine.plugins.getCanvasTools()) {
+        const st = tool.getTransientHistoryState?.();
+        if (st && st.topUndoSeq > bestSeq) {
+          bestSeq = st.topUndoSeq;
+          bestTool = tool;
+        }
+      }
+      if (bestTool?.undoTransient?.(host)) return;
+      engine.history.undo();
+    };
+
+    const runChronologicalRedo = (engine: TopoEngineInstance): void => {
+      const host = deps.getCanvasToolHost?.();
+      let bestSeq = engine.history.canRedo ? engine.history.topRedoSeq : 0;
+      let bestTool: ReturnType<TopoEngineInstance['plugins']['getCanvasTools']>[number] | null = null;
+      for (const tool of engine.plugins.getCanvasTools()) {
+        const st = tool.getTransientHistoryState?.();
+        if (st && st.topRedoSeq > bestSeq) {
+          bestSeq = st.topRedoSeq;
+          bestTool = tool;
+        }
+      }
+      if (bestTool?.redoTransient?.(host)) return;
+      engine.history.redo();
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       const engine = engineRef.value;
       if (!engine) return;
 
-      // Undo / Redo 快捷键
+      // Undo / Redo 快捷键（按全局单调操作序号精确穿插撤销/重做引擎事务与画布工具瞬态栈）
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         if (engine.isReadonly()) return;
         e.preventDefault();
-        if (e.shiftKey) engine.history.redo();
-        else engine.history.undo();
+        if (e.shiftKey) {
+          runChronologicalRedo(engine);
+        } else {
+          runChronologicalUndo(engine);
+        }
         return;
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
         if (engine.isReadonly()) return;
         e.preventDefault();
-        engine.history.redo();
+        runChronologicalRedo(engine);
         return;
       }
 
-      // Esc 取消拖拽、清空选中或逐层退出分组下钻
+      const canvasTools = engine.plugins?.getCanvasTools?.() ?? [];
+      const keyToolHost = deps.getCanvasToolHost?.();
+      if (canvasTools.length > 0 && keyToolHost) {
+        const keyEv = {
+          key: e.key,
+          shiftKey: e.shiftKey,
+          ctrlKey: e.ctrlKey,
+          metaKey: e.metaKey,
+          altKey: e.altKey,
+          isEditableTarget: isEditableEventTarget(e.target),
+        };
+        for (let i = 0; i < canvasTools.length; i++) {
+          if (canvasTools[i]!.onKeyDown?.(keyEv, keyToolHost)) {
+            e.preventDefault();
+            return;
+          }
+        }
+      }
+
+      // Esc 取消拖拽、清空节点选中或逐层退出分组下钻
       if (e.key === 'Escape') {
         e.preventDefault();
         if (ix.dragMode !== 'none') {
@@ -115,13 +175,13 @@ export function createInputHandlers(deps: InputHandlersDeps) {
         return;
       }
 
-      // Tab / Shift+Tab 键盘遍历可见节点与分组（a11y）
+      // Tab / Shift+Tab 键盘遍历可见节点与可见分组（a11y）
       if (e.key === 'Tab') {
         const doc = engine.getDocument();
         const vis = engine.getVisibleProjection();
         const focusable: ElementId[] = [
           ...doc.graph.nodes.filter(n => vis.visibleNodes.has(n.id)).map(n => n.id),
-          ...doc.groups.map(g => g.id),
+          ...doc.groups.filter(g => !vis.hiddenGroups.has(g.id)).map(g => g.id),
         ];
         if (focusable.length === 0) return;
         e.preventDefault();
@@ -151,7 +211,8 @@ export function createInputHandlers(deps: InputHandlersDeps) {
 
       // Delete / Backspace 删除选中的节点与连线（支持二次确认弹框）
       if ((e.key === 'Delete' || e.key === 'Backspace') && !isEditableEventTarget(e.target)) {
-        if (engine.isReadonly() || selectionMirror.value.length === 0) return;
+        if (engine.isReadonly()) return;
+        if (selectionMirror.value.length === 0) return;
         const removeIds = selectionMirror.value.filter(
           id => engine.state.getNode(id) !== undefined || engine.state.getEdge(id) !== undefined
         );
@@ -192,7 +253,29 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       const engine = engineRef.value;
       if (!engine) return;
       const wPt = toWorld(e.clientX, e.clientY);
+      const canvasEl = canvasRef.value;
       const { doc, baseResolved: positions, snap } = getStaticScene(engine);
+
+      const canvasTools = engine.plugins?.getCanvasTools?.() ?? [];
+      const dblToolHost = deps.getCanvasToolHost?.();
+      if (canvasTools.length > 0 && canvasEl && dblToolHost) {
+        const rect = canvasEl.getBoundingClientRect();
+        const preHit = runSpatialHitTest(wPt, snap);
+        const dblEv = {
+          world: wPt,
+          screen: { x: e.clientX - rect.left, y: e.clientY - rect.top },
+          client: { x: e.clientX, y: e.clientY },
+          button: e.button,
+          shiftKey: e.shiftKey,
+          ctrlKey: e.ctrlKey,
+          metaKey: e.metaKey,
+          altKey: e.altKey,
+          underlyingTopologyHit: preHit.kind !== 'canvas',
+        };
+        for (let i = 0; i < canvasTools.length; i++) {
+          if (canvasTools[i]!.onDblClick?.(dblEv, dblToolHost)) return;
+        }
+      }
 
       // 宏观星图 L0 阶段：优先检测是否双击了聚簇气泡中心，直接下钻展开该分组
       const rawMacro = deps.getMacroConstellation?.();
@@ -206,6 +289,7 @@ export function createInputHandlers(deps: InputHandlersDeps) {
           zoom: cam.zoom,
           tx: cam.tx,
           ty: cam.ty,
+          viewProjection: deps.getViewProjection?.(),
           rawConfig: rawMacro,
           lodCfg,
           doc,
@@ -315,16 +399,30 @@ export function createInputHandlers(deps: InputHandlersDeps) {
         !isPinchOrModZoom &&
         (props.wheelMode === 'pan' || (props.wheelMode === 'auto' && Math.abs(e.deltaX) > 0.5));
 
+      const proj = deps.getViewProjection?.();
       if (isTwoAxisPan) {
-        cam.tx -= e.deltaX;
-        cam.ty -= e.deltaY;
+        if (proj?.active) {
+          const delta = screenDeltaToCameraDelta(proj, -e.deltaX, -e.deltaY);
+          cam.tx += delta.x;
+          cam.ty += delta.y;
+        } else {
+          cam.tx -= e.deltaX;
+          cam.ty -= e.deltaY;
+        }
         engine.viewport.setState({ x: cam.tx, y: cam.ty, zoom: cam.zoom });
         requestRender();
         return;
       }
 
       if (!isPinchOrModZoom && e.shiftKey) {
-        cam.tx -= Math.abs(e.deltaX) > 0.5 ? e.deltaX : e.deltaY;
+        const rawDx = -(Math.abs(e.deltaX) > 0.5 ? e.deltaX : e.deltaY);
+        if (proj?.active) {
+          const delta = screenDeltaToCameraDelta(proj, rawDx, 0);
+          cam.tx += delta.x;
+          cam.ty += delta.y;
+        } else {
+          cam.tx += rawDx;
+        }
         engine.viewport.setState({ x: cam.tx, y: cam.ty, zoom: cam.zoom });
         requestRender();
         return;
@@ -340,9 +438,15 @@ export function createInputHandlers(deps: InputHandlersDeps) {
           : 1 / 1.14;
       const zoomBounds = deps.getZoomBounds?.() ?? { min: 0.08, max: 3.5 };
       const nextZoom = Math.max(zoomBounds.min, Math.min(zoomBounds.max, cam.zoom * factor));
-      const ratio = nextZoom / cam.zoom;
-      cam.tx = sx - (sx - cam.tx) * ratio;
-      cam.ty = sy - (sy - cam.ty) * ratio;
+      if (proj?.active) {
+        const nextCam = computeZoomCameraTarget(proj, sx, sy, nextZoom);
+        cam.tx = nextCam.tx;
+        cam.ty = nextCam.ty;
+      } else {
+        const ratio = nextZoom / cam.zoom;
+        cam.tx = sx - (sx - cam.tx) * ratio;
+        cam.ty = sy - (sy - cam.ty) * ratio;
+      }
       commitViewportZoom(nextZoom);
       requestRender();
     };
@@ -355,6 +459,11 @@ export function createInputHandlers(deps: InputHandlersDeps) {
     const computeCursor = (): string => {
       if (ix.dragMode === 'pan') return 'grabbing';
       if (props.interactionMode === 'pan' || spacePanning.value) return 'grab';
+      const canvasTools = engineRef.value?.plugins?.getCanvasTools?.() ?? [];
+      for (let i = 0; i < canvasTools.length; i++) {
+        const c = canvasTools[i]!.getCursor?.();
+        if (c) return c;
+      }
       if (ix.dragMode === 'connect' || props.interactionMode === 'connect') return 'crosshair';
       if (ix.dragMode === 'resize' && ix.resizingState) {
         return RESIZE_CURSORS[ix.resizingState.handleIndex] ?? 'nwse-resize';

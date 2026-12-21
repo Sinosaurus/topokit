@@ -1,9 +1,11 @@
 import type { ElementId, TopoDocument, TopoEngineInstance, ZoneInstance } from '@nova-cbb/topo-core';
 import {
+  projectWorldToScreen,
   resolveSemanticLodLevel,
   type LodThresholdConfig,
   type PickableNode,
   type SemanticLodLevel,
+  type ViewProjectionState,
 } from '@nova-cbb/topo-scene';
 import type { PickSnapshotResult } from './scene-builder';
 import type { MacroConstellationConfig } from './types';
@@ -660,6 +662,29 @@ function getOrBuildGroupBubbles(
 }
 
 /**
+ * 判断当前是否处于 L0 宏观星图聚簇交互态（普通节点被吸收、分组框淡化、存在多个可交互聚簇气泡）。
+ * 用于避免在 L0 宏观视图下误命中不可见节点或淡化分组边框导致误拖/跳变。
+ */
+export function isMacroConstellationL0Active(params: {
+  zoom: number;
+  rawConfig: boolean | MacroConstellationConfig | null | undefined;
+  lodCfg: LodThresholdConfig;
+  doc: TopoDocument;
+  engine: TopoEngineInstance;
+  snapshot: PickSnapshotResult;
+}): boolean {
+  const config = normalizeMacroConstellationConfig(params.rawConfig);
+  if (!config || !config.showClusterBubbles) return false;
+  if (params.doc.graph.nodes.length < config.minNodeCount) return false;
+
+  const lodState = computeMacroLodState(params.zoom, params.lodCfg, config);
+  if (lodState.clusterMix <= 0.12) return false;
+
+  const bubbles = getOrBuildGroupBubbles(params.snapshot, params.doc, params.engine);
+  return bubbles.length > 1;
+}
+
+/**
  * O(K) 命中测试 L0 宏观星图聚簇气泡（用于悬停反馈、单击聚光灯与双击下钻）。
  * 仅在宏观星图启用且 clusterMix > 0.12 且存在多个聚簇时生效。
  */
@@ -669,30 +694,28 @@ export function hitTestMacroClusterBubble(params: {
   zoom: number;
   tx: number;
   ty: number;
+  viewProjection?: ViewProjectionState;
   rawConfig: boolean | MacroConstellationConfig | null | undefined;
   lodCfg: LodThresholdConfig;
   doc: TopoDocument;
   engine: TopoEngineInstance;
   snapshot: PickSnapshotResult;
 }): ElementId | null {
-  const config = normalizeMacroConstellationConfig(params.rawConfig);
-  if (!config || !config.showClusterBubbles) return null;
-  if (params.doc.graph.nodes.length < config.minNodeCount) return null;
-
-  const lodState = computeMacroLodState(params.zoom, params.lodCfg, config);
-  if (lodState.clusterMix <= 0.12) return null;
+  if (!isMacroConstellationL0Active(params)) return null;
 
   const bubbles = getOrBuildGroupBubbles(params.snapshot, params.doc, params.engine);
   if (bubbles.length <= 1) return null;
 
+  const proj = params.viewProjection;
   let bestId: ElementId | null = null;
   let bestDist = Infinity;
   for (let i = 0; i < bubbles.length; i++) {
     const b = bubbles[i]!;
-    const sx = b.cx * params.zoom + params.tx;
-    const sy = b.cy * params.zoom + params.ty;
+    const pt = proj?.active
+      ? projectWorldToScreen(proj, b.cx, b.cy, 0)
+      : { x: b.cx * params.zoom + params.tx, y: b.cy * params.zoom + params.ty };
     const r = b.screenRadius + 8;
-    const d = Math.hypot(params.screenX - sx, params.screenY - sy);
+    const d = Math.hypot(params.screenX - pt.x, params.screenY - pt.y);
     if (d <= r && d < bestDist) {
       bestDist = d;
       bestId = b.groupId;

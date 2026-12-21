@@ -1,4 +1,4 @@
-import { createI18nProvider, createTopoEngine, TelemetryCollector, type Disposable, type ElementId, type HitTarget, type I18nProvider, type Point, type TelemetrySnapshot, type TopoDocument, type TopoEngineInstance } from '@nova-cbb/topo-core';
+import { createI18nProvider, createTopoEngine, TelemetryCollector, type Disposable, type ElementId, type HitTarget, type I18nProvider, type PluginCanvasToolHost, type Point, type TelemetrySnapshot, type TopoDocument, type TopoEngineInstance } from '@nova-cbb/topo-core';
 import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
 import { normalizeLodThresholds, resolveNodeTemplateSize, resolveSemanticLodLevel, type LodThresholdConfig, type RgbaFloat } from '@nova-cbb/topo-scene';
 import { FrameworkAdapterBridge } from '@nova-cbb/topo-adapter-kit';
@@ -16,7 +16,9 @@ import { createViewportController } from './viewport-controller';
 import { createRenderPipeline } from './render-pipeline';
 import { createEdgeAnimationController } from './edge-animation-controller';
 import { createDeleteConfirmController } from './delete-confirm-modal';
+import { computeMacroLodState, normalizeMacroConstellationConfig } from './macro-constellation';
 import { createPropLensSyncer, dispatchContextMenuAtClientPoint, renderTopoViewRoot, topoViewEmits, topoViewProps } from './topo-view-vnode';
+import { normalizeView3DConfig, projectWorldToScreen, resolveViewProjection, unprojectScreenToWorld, type View3DConfig, type ViewMode, type ViewProjectionState } from './view-projection';
 
 export type { ActiveRenderBackend, AggregatedBadgeConfig, BadgeClickPayload, ConfirmDeleteHandler, ConfirmDeleteProp, DeleteConfirmConfig, DeleteConfirmPayload, EdgeAnimationConfig, EdgeAnimationDirection, EdgeAnimationEffect, EdgeAnimationOrderLabelConfig, ExportFullGraphPngOptions, FlowAnimationState, FlowAnimationStep, InteractionMode, MacroConstellationConfig, NodeAnimationConfig, NodeAnimationEffect, NodeClickPayload, RendererPreference, TopoCameraSnapshot, TopoProvidedContext, ViewportEasing, ViewportFitOptions, ViewportTransitionOptions, WheelMode, ZoomRangeConfig } from './types';
 
@@ -41,6 +43,9 @@ export const TopoView = defineComponent({
     const themeIdMirror = shallowRef('dark');
     const activeBackendMirror = shallowRef<ActiveRenderBackend>('canvas2d');
     const drillDownGroupIdRef = shallowRef<ElementId | null>(props.drillDownGroupId ?? null);
+    const viewModeMirror = shallowRef<ViewMode>(props.viewMode === '2.5d' ? '2.5d' : '2d');
+    let view3dOverride: Partial<View3DConfig> | null = null;
+    let viewModeTweenRaf = 0;
 
     const hoverTarget = shallowRef<HitTarget | null>(null);
     const hoverScreen = ref<Point>({ x: 0, y: 0 });
@@ -62,6 +67,26 @@ export const TopoView = defineComponent({
 
     const cam = { tx: 40, ty: 40, zoom: 1 };
     const ix = createInteractionState();
+    const getResolvedView3D = (): View3DConfig =>
+      normalizeView3DConfig({ ...(props.view3dConfig ?? undefined), ...(view3dOverride ?? undefined), mode: viewModeMirror.value });
+    const initView3d = getResolvedView3D();
+    const animViewAngles = {
+      pitchDeg: initView3d.mode === '2.5d' ? initView3d.pitch : 0,
+      yawDeg: initView3d.mode === '2.5d' ? initView3d.yaw : 0,
+    };
+    const getViewProjection = (): ViewProjectionState => {
+      const cfg = getResolvedView3D();
+      const cssW = containerRef.value?.clientWidth || 800;
+      const cssH = containerRef.value?.clientHeight || 600;
+      return resolveViewProjection(cam, cssW, cssH, {
+        pitchDeg: animViewAngles.pitchDeg,
+        yawDeg: animViewAngles.yawDeg,
+        nodeElevation: cfg.nodeElevation,
+        groupExtrusion: cfg.groupExtrusion,
+        arcLift: cfg.arcLift,
+        billboardNodes: cfg.billboardNodes,
+      });
+    };
     let bridge: FrameworkAdapterBridge | null = null;
     let i18nUnsub: Disposable | null = null;
     let liveMetricsUnsub: (() => void) | null = null;
@@ -97,8 +122,18 @@ export const TopoView = defineComponent({
       doc: TopoDocument,
       positions: Record<string, [number, number]>,
       previewDetachNodes = false
-    ) =>
-      buildPickSnapshotForDoc(engineRef.value!, doc, positions, previewDetachNodes, {
+    ) => {
+      const lodCfg = getEffectiveLodConfig();
+      const macroCfg = normalizeMacroConstellationConfig(props.macroConstellation);
+      const suppressGroupHandles = Boolean(
+        macroCfg &&
+          macroCfg.showClusterBubbles &&
+          !drillDownGroupIdRef.value &&
+          doc.groups.length > 1 &&
+          doc.graph.nodes.length >= macroCfg.minNodeCount &&
+          computeMacroLodState(cam.zoom, lodCfg, macroCfg).clusterMix > 0.12
+      );
+      return buildPickSnapshotForDoc(engineRef.value!, doc, positions, previewDetachNodes, {
         dragMode: ix.dragMode,
         dragDelta: ix.dragDelta,
         draggingIds: ix.draggingIds,
@@ -111,12 +146,14 @@ export const TopoView = defineComponent({
         selection: selectionMirror.value,
         zoom: cam.zoom,
         edgeAnchorMode: props.edgeAnchorMode,
-        lodThresholds: getEffectiveLodConfig(),
+        lodThresholds: lodCfg,
         drillDownGroupId: drillDownGroupIdRef.value,
         connectable: props.connectable,
         interactionMode: props.interactionMode,
         hoverNodeId: hoverTarget.value?.kind === 'node' || hoverTarget.value?.kind === 'connect-handle' ? (hoverTarget.value.id ?? null) : null,
+        suppressGroupHandles,
       });
+    };
 
     // eslint-disable-next-line prefer-const
     let viewportCtrl: ReturnType<typeof createViewportController>;
@@ -236,6 +273,7 @@ export const TopoView = defineComponent({
       getFlowAnimation: () => edgeAnimCtrl.getEffectiveFlowAnimation(),
       getNodeAnimations: () => props.nodeAnimations,
       getEdgeAnimations: () => edgeAnimCtrl.getEffectiveEdgeAnimations(),
+      getViewProjection,
       getTelemetry,
       drawSceneOnContext,
       drawDragDynamicOverlay,
@@ -258,6 +296,7 @@ export const TopoView = defineComponent({
       getMaxZoom: () => props.maxZoom,
       getInitialZoomRange: () => props.initialZoomRange,
       getDefaultZoom: () => props.defaultZoom,
+      getViewProjection,
       getTelemetry,
       computeEffectivePositions,
       buildPickSnapshot,
@@ -295,11 +334,53 @@ export const TopoView = defineComponent({
       markPipelineCameraInteracting();
     };
 
-    const worldToScreen = (pt: Point): Point => ({
-      x: pt.x * cam.zoom + cam.tx,
-      y: pt.y * cam.zoom + cam.ty,
-    });
+    const animateViewProjectionTo = (targetPitch: number, targetYaw: number, animate = true) => {
+      if (viewModeTweenRaf) {
+        cancelAnimationFrame(viewModeTweenRaf);
+        viewModeTweenRaf = 0;
+      }
+      if (!animate || typeof requestAnimationFrame !== 'function') {
+        animViewAngles.pitchDeg = targetPitch;
+        animViewAngles.yawDeg = targetYaw;
+        invalidateC2dCache();
+        requestRender();
+        return;
+      }
+      const startPitch = animViewAngles.pitchDeg;
+      const startYaw = animViewAngles.yawDeg;
+      const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const durationMs = 360;
+      const step = (now: number) => {
+        const t = Math.min(1, Math.max(0, (now - t0) / durationMs));
+        const eased = 1 - Math.pow(1 - t, 3);
+        animViewAngles.pitchDeg = startPitch + (targetPitch - startPitch) * eased;
+        animViewAngles.yawDeg = startYaw + (targetYaw - startYaw) * eased;
+        invalidateC2dCache();
+        requestRender();
+        if (t < 1) viewModeTweenRaf = requestAnimationFrame(step);
+        else viewModeTweenRaf = 0;
+      };
+      viewModeTweenRaf = requestAnimationFrame(step);
+    };
+    const setViewMode = (mode: ViewMode, opts?: { animate?: boolean; config?: Partial<View3DConfig> }) => {
+      const nextMode: ViewMode = mode === '2.5d' ? '2.5d' : '2d';
+      if (opts?.config) view3dOverride = { ...view3dOverride, ...opts.config };
+      const changed = viewModeMirror.value !== nextMode;
+      viewModeMirror.value = nextMode;
+      const cfg = getResolvedView3D();
+      animateViewProjectionTo(nextMode === '2.5d' ? cfg.pitch : 0, nextMode === '2.5d' ? cfg.yaw : 0, opts?.animate ?? true);
+      if (changed) {
+        emit('update:viewMode', nextMode);
+        emit('view-mode-change', nextMode);
+      }
+    };
+    const worldToScreen = (pt: Point): Point => {
+      const proj = getViewProjection();
+      return proj.active ? projectWorldToScreen(proj, pt.x, pt.y, 0) : { x: pt.x * cam.zoom + cam.tx, y: pt.y * cam.zoom + cam.ty };
+    };
     const screenToWorld = (pt: Point): Point => {
+      const proj = getViewProjection();
+      if (proj.active) return unprojectScreenToWorld(proj, pt.x, pt.y);
       const z = Math.max(cam.zoom, 1e-4);
       return { x: (pt.x - cam.tx) / z, y: (pt.y - cam.ty) / z };
     };
@@ -327,6 +408,7 @@ export const TopoView = defineComponent({
       getCamera: () => cam,
       getI18n,
       getTelemetry,
+      getViewProjection,
       computeEffectivePositions,
       buildPickSnapshot,
       drawSceneOnContext,
@@ -380,6 +462,23 @@ export const TopoView = defineComponent({
       emitDeleteCancel: payload => emit('delete-cancel', payload),
     });
 
+    const canvasToolHost: PluginCanvasToolHost = {
+      requestRender,
+      invalidateCache: invalidateC2dCache,
+      ensureAnimationLoop: ensureFlowLoop,
+      isReadonly: () => Boolean(engineRef.value?.isReadonly()),
+      clearTopologySelection: () => {
+        engineRef.value?.selection.clear();
+      },
+      getZoom: () => cam.zoom,
+      toWorld,
+      projectWorldToScreen: (wx: number, wy: number, wz = 0) => {
+        const proj = getViewProjection();
+        return proj.active ? projectWorldToScreen(proj, wx, wy, wz) : { x: wx * cam.zoom + cam.tx, y: wy * cam.zoom + cam.ty };
+      },
+    };
+    const getCanvasToolHost = (): PluginCanvasToolHost => canvasToolHost;
+
     expose({
       get engine() {
         return engineRef.value;
@@ -393,8 +492,18 @@ export const TopoView = defineComponent({
       get drillDownGroupId() {
         return drillDownGroupIdRef.value;
       },
+      get viewMode() {
+        return viewModeMirror.value;
+      },
+      setViewMode,
+      getViewProjection,
       drillDownGroup: (groupId: ElementId | null) => setDrillDownGroup(groupId),
       exitDrillDown: () => setDrillDownGroup(null),
+      setElementsVisible: (ids: readonly ElementId[], visible: boolean) => engineRef.value?.visibility.setVisible(ids, visible),
+      hideElements: (ids: readonly ElementId[]) => engineRef.value?.visibility.hide(ids),
+      showElements: (ids: readonly ElementId[]) => engineRef.value?.visibility.show(ids),
+      showAllElements: () => engineRef.value?.visibility.showAll(),
+      getHiddenElementIds: () => engineRef.value?.visibility.getHiddenIds() ?? { nodes: [], groups: [] },
       removeAnimatedEdges: edgeAnimCtrl.removeAnimatedEdges,
       clearAnimatedEdges: edgeAnimCtrl.clearAnimatedEdges,
       setAnimatedEdges: edgeAnimCtrl.setAnimatedEdges,
@@ -427,11 +536,13 @@ export const TopoView = defineComponent({
       getEdgeAnchorMode: () => props.edgeAnchorMode,
       getInteractionMode: () => props.interactionMode,
       getMacroConstellation: () => props.macroConstellation,
+      getViewProjection,
       emitNodeClick: payload => emit('node-click', payload),
       emitBadgeClick: payload => emit('badge-click', payload),
       getDefaultEdgeType: () => props.defaultEdgeType,
       getDefaultEdgeDirected: () => props.defaultEdgeDirected,
       emitEdgeCreate: payload => emit('edge-create', payload),
+      getCanvasToolHost,
     });
 
     const { onKeyDown, onDblClick, onWheel, onContextmenu, computeCursor } = createInputHandlers({
@@ -453,6 +564,7 @@ export const TopoView = defineComponent({
       toWorld,
       cancelActiveDrag,
       getZoomBounds,
+      getViewProjection,
       commitViewportZoom,
       zoomToCenter,
       fitView,
@@ -463,6 +575,7 @@ export const TopoView = defineComponent({
       emitSelection,
       emitViewportChange,
       requestDelete: deleteConfirmCtrl.requestDelete,
+      getCanvasToolHost,
     });
 
     const onWindowKeyDown = (e: KeyboardEvent) => {
@@ -500,6 +613,9 @@ export const TopoView = defineComponent({
       engine.events.on('change', cs => {
         invalidateStaticCache();
         invalidateC2dCache();
+        if (drillDownGroupIdRef.value && !engine.visibility.isGroupVisible(drillDownGroupIdRef.value)) {
+          setDrillDownGroup(null);
+        }
         if (slots.popover || slots.overlay) slotAnchorTick.value += 1;
         ensureFlowLoop();
         emit('change', cs);
@@ -679,6 +795,26 @@ export const TopoView = defineComponent({
     );
 
     watch(
+      () => props.viewMode,
+      nextMode => {
+        const resolved: ViewMode = nextMode === '2.5d' ? '2.5d' : '2d';
+        if (resolved !== viewModeMirror.value) setViewMode(resolved, { animate: true });
+      }
+    );
+
+    watch(
+      () => props.view3dConfig,
+      () => {
+        view3dOverride = null;
+        if (viewModeMirror.value === '2.5d') {
+          const cfg = getResolvedView3D();
+          animateViewProjectionTo(cfg.pitch, cfg.yaw, false);
+        }
+      },
+      { deep: true }
+    );
+
+    watch(
       () => props.drillDownGroupId,
       nextId => {
         if (nextId !== undefined && nextId !== drillDownGroupIdRef.value) {
@@ -712,6 +848,7 @@ export const TopoView = defineComponent({
     );
 
     onBeforeUnmount(() => {
+      if (viewModeTweenRaf) cancelAnimationFrame(viewModeTweenRaf);
       window.removeEventListener('keydown', onWindowKeyDown);
       window.removeEventListener('keyup', onWindowKeyUp);
       window.removeEventListener('blur', onWindowBlur);
@@ -743,6 +880,7 @@ export const TopoView = defineComponent({
         engine: engineRef.value,
         i18n: getI18n(),
         activeBackend: activeBackendMirror.value,
+        is25DActive: viewModeMirror.value === '2.5d' || animViewAngles.pitchDeg > 0.25 || Math.abs(animViewAngles.yawDeg) > 0.25,
         cursor: computeCursor(),
         ariaAnnouncement: ariaAnnouncement.value,
         selection: selectionMirror.value,
@@ -779,3 +917,4 @@ export { DEFAULT_FIT_MAX_ZOOM, DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, clampZoom, re
 export { useTopoBackend, useTopoContext, useTopoEngine, useTopoHistory, useTopoLenses, useTopoSelection, useTopoTheme, useTopoViewport } from './composables';
 export { DEFAULT_LOD_THRESHOLDS, normalizeLodThresholds, resolveSemanticLodLevel, type LodThresholdConfig, type SemanticLodLevel } from '@nova-cbb/topo-scene';
 export { computeAdaptiveEdgeAlpha, computeBundledControlPoint, computeMacroLodState, normalizeMacroConstellationConfig, ScreenSpaceCollisionGrid, type MacroConstellationFrame, type MacroLodState } from './macro-constellation';
+export { DEFAULT_VIEW_3D_CONFIG, computeProjectedFitCamera, computeZoomCameraTarget, normalizeView3DConfig, projectWorldToScreen, resolveViewProjection, screenDeltaToCameraDelta, unprojectScreenToWorld, type View3DConfig, type View3DConfigInput, type ViewMode, type ViewProjectionState } from './view-projection';

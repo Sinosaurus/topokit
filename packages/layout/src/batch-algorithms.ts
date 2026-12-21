@@ -22,6 +22,13 @@ export interface BatchLayoutOptions {
   columns?: number;
   centerNodeId?: ElementId;
   respectHardPins?: boolean;
+  /** 是否将 visible=false 或祖先分组隐藏的节点纳入布局计算（默认 false） */
+  includeHidden?: boolean;
+  /**
+   * 预求值的节点分区归属映射（如 engine.zones.getProjection().nodeZone）：
+   * 注入后可零耦合支持 expression 规则与自定义插件 zoneResolvers，同时严格遵守 FF-02。
+   */
+  nodeZones?: ReadonlyMap<ElementId, string | null> | Readonly<Record<ElementId, string | null>>;
 }
 
 /**

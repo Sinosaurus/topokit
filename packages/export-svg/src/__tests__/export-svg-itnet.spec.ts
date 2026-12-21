@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createTopoEngine } from '@nova-cbb/topo-core';
 import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import { createTacticalPlotPlugin } from '@nova-cbb/topo-plugin-tactical-plot';
 import { escapeXml, exportDocumentToSvg } from '@nova-cbb/topo-export-svg';
 
 describe('@nova-cbb/topo-preset-itnet + @nova-cbb/topo-export-svg integration & XSS safety', () => {
@@ -53,5 +54,90 @@ describe('@nova-cbb/topo-preset-itnet + @nova-cbb/topo-export-svg integration & 
     expect(svg).toContain('INTERNAL &lt;CONFIDENTIAL&gt;');
 
     expect(escapeXml('a\x00b<c>&"\'')).toBe('ab&lt;c&gt;&amp;&quot;&apos;');
+  });
+
+  it('exports collapsed group cards, aggregated edges, node underlay/overlayIcon, custom primitives, and tactical-plot SVG layers', () => {
+    const plotPlugin = createTacticalPlotPlugin({
+      initialPlots: [
+        {
+          id: 'plot-svg-1',
+          kind: 'attack-arrow',
+          faction: 'red',
+          points: [
+            { x: 100, y: 100 },
+            { x: 380, y: 260 },
+          ],
+          label: '主攻方向',
+        },
+      ],
+    });
+    const engine = createTopoEngine({
+      domainPacks: [itNetPack],
+      plugins: [plotPlugin],
+    });
+    engine.plugins.registerCustomPrimitive({
+      name: 'sparkline',
+      renderSvg: ({ id, rect, props }) =>
+        `<rect data-custom-ok="${id}" data-metric="${String(props.metric ?? '')}" x="${rect.x}" y="${rect.y}" width="${rect.width}" height="${rect.height}"/>`,
+    });
+    engine.plugins.registerNodeTemplate({
+      type: 'custom-metric-node',
+      size: { width: 160, height: 64 },
+      shape: 'round-rect',
+      primitives: [
+        { kind: 'rect', id: 'bg', box: { x: 0, y: 0, w: '100%', h: '100%' }, radius: 8, fill: '#1e293b' },
+        {
+          kind: 'custom',
+          id: 'spark',
+          primitive: 'sparkline',
+          box: { x: 8, y: 32, w: -8, h: 20 },
+          props: { metric: { bind: 'attrs.qps', fallback: '0' } },
+        },
+      ],
+    });
+
+    const doc = createItNetDemoDocument();
+    engine.load(doc);
+
+    // 折叠第一个分组以验证折叠代表卡 + 聚合边
+    const firstGroupId = doc.groups[0]!.id;
+    engine.execute('group.toggle', { groupId: firstGroupId, state: 'collapsed' });
+
+    // 注入带 underlay、overlayIcon 与 custom primitive 的节点
+    engine.execute('graph.applyPatch', {
+      upsertNodes: [
+        {
+          id: 'custom-node-1',
+          type: 'custom-metric-node',
+          label: 'Telemetry Hub',
+          groupId: null,
+          attrs: {
+            qps: 4200,
+            underlay: { shape: 'hexagon', stroke: '#10B981' },
+            overlayIcon: { icon: 'check', position: 'top-right' },
+          },
+        },
+      ],
+      attrsMerge: 'deep-merge',
+      cascade: 'remove-edges',
+    });
+    engine.execute('node.setPosition', {
+      positions: [{ id: 'custom-node-1', value: [520, 480] }],
+    });
+
+    const svg = exportDocumentToSvg(engine.getDocument(), engine.theme.getCurrent(), {
+      engine,
+      collapsedGroups: engine.groups.getCollapsedIds(),
+    });
+
+    expect(svg).toContain('data-collapsed-group="true"');
+    expect(svg).toContain('data-aggregated-count=');
+    expect(svg).toContain('id="layer-underlays"');
+    expect(svg).toContain('data-underlay-for="custom-node-1"');
+    expect(svg).toContain('data-overlay-icon="check"');
+    expect(svg).toContain('data-custom-ok="spark"');
+    expect(svg).toContain('data-metric="4200"');
+    expect(svg).toContain('id="layer-canvas-tools"');
+    expect(svg).toContain('data-plot-id="plot-svg-1"');
   });
 });

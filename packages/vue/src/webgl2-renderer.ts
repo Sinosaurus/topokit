@@ -499,13 +499,15 @@ export class TopoWebGL2Renderer {
       this.canvas.height = ph;
     }
 
+    const effectiveCssW = pw / frame.dpr;
+    const effectiveCssH = ph / frame.dpr;
     gl.viewport(0, 0, pw, ph);
     gl.clearColor(frame.clearColor[0], frame.clearColor[1], frame.clearColor[2], frame.clearColor[3]);
     gl.clear(gl.COLOR_BUFFER_BIT);
 
-    this.drawShapes(frame.bgShapes, frame.cssWidth, frame.cssHeight, frame.camera);
-    this.drawEdges(frame.edges, frame.cssWidth, frame.cssHeight, frame.camera);
-    this.drawShapes(frame.fgShapes, frame.cssWidth, frame.cssHeight, frame.camera);
+    this.drawShapes(frame.bgShapes, effectiveCssW, effectiveCssH, frame.camera);
+    this.drawEdges(frame.edges, effectiveCssW, effectiveCssH, frame.camera);
+    this.drawShapes(frame.fgShapes, effectiveCssW, effectiveCssH, frame.camera);
 
     gl.bindVertexArray(null);
     return true;

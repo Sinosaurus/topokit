@@ -35,6 +35,7 @@ export interface ContextMenuState {
   canUndo: boolean;
   canRedo: boolean;
   readonly: boolean;
+  hiddenCount: number;
   availableGroups: ContextMenuGroupOption[];
   pluginItems?: Array<{ id: string; label: string; icon?: UiIconName; disabled?: boolean }>;
 }
@@ -62,6 +63,11 @@ export interface TopoViewExposed {
   readonly drillDownGroupId?: ElementId | null;
   drillDownGroup?: (groupId: ElementId | null) => void;
   exitDrillDown?: () => void;
+  setElementsVisible?: (ids: readonly ElementId[], visible: boolean) => void;
+  hideElements?: (ids: readonly ElementId[]) => void;
+  showElements?: (ids: readonly ElementId[]) => void;
+  showAllElements?: () => void;
+  getHiddenElementIds?: () => { nodes: ElementId[]; groups: ElementId[] };
   openContextMenuAt?: (clientX: number, clientY: number) => void;
   getSceneMetrics?: () => {
     canvasWidth: number;

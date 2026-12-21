@@ -89,6 +89,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
     canUndo: false,
     canRedo: false,
     readonly: false,
+    hiddenCount: 0,
     availableGroups: [],
   });
 
@@ -164,6 +165,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       return;
     }
 
+    const hiddenInfo = eng.visibility.getHiddenIds();
     ctxMenu.value = {
       visible: true,
       kind,
@@ -186,6 +188,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       canUndo: canUndo.value,
       canRedo: canRedo.value,
       readonly: isReadonly.value,
+      hiddenCount: hiddenInfo.nodes.length + hiddenInfo.groups.length,
       availableGroups: doc.groups.map(g => ({ id: g.id, label: g.label ?? g.id })),
       pluginItems,
     };
@@ -339,6 +342,9 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
         }
       });
       flashToast('已恢复节点默认大小');
+    } else if (action === 'node.hide' && nodeTargets.length > 0) {
+      eng.visibility.hide(nodeTargets);
+      flashToast(`已隐藏 ${nodeTargets.length} 个节点（可撤销或在显隐面板恢复）`);
     } else if (action === 'node.delete') {
       eng.execute('graph.applyPatch', { removeNodes: nodeTargets, cascade: 'remove-edges', attrsMerge: 'shallow-merge' });
       selectedIds.value = [];
@@ -458,6 +464,10 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
         apply({ op: 'groupFrame.set', view: viewKey, id: st.targetId!, value: null });
       });
       flashToast('已恢复分组自适应大小');
+    } else if (action === 'group.hide' && st.targetId) {
+      const gLabel = eng.state.getGroup(st.targetId)?.label ?? st.targetId;
+      eng.visibility.hide([st.targetId]);
+      flashToast(`已隐藏分组「${gLabel}」（可撤销或在显隐面板恢复）`);
     } else if (action === 'group.dissolve' && st.targetId) {
       eng.execute('group.dissolve', { groupId: st.targetId, keepChildren: true });
       selectedIds.value = [];
@@ -555,6 +565,9 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       selectedIds.value = Array.from(vis.visibleNodes);
     } else if (action === 'canvas.fitView') {
       topoViewRef.value?.fitView?.();
+    } else if (action === 'canvas.showAllHidden') {
+      eng.visibility.showAll();
+      flashToast('已显示全部隐藏元素');
     } else if (action === 'canvas.undo') {
       handleUndo();
     } else if (action === 'canvas.redo') {

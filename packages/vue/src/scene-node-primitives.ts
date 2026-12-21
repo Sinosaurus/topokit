@@ -230,7 +230,9 @@ export function drawEvaluatedSceneNode(
   const animTransform = computeNodeAnimationTransform(resolvedNodeAnim, flowPhase);
   const hasAnimTransform = animTransform.offsetX !== 0 || animTransform.offsetY !== 0 || animTransform.scale !== 1;
   const hasUnderlay = Boolean(evaluated.lodMode !== 'dot' && effectiveNodeAttrs?.underlay);
-  const effectiveCollectors = hasAnimTransform || resolvedNodeAnim || hasUnderlay ? undefined : collectors;
+  const hasCustomPrim = evaluated.primitives.some(p => p.kind === 'custom');
+  const effectiveCollectors =
+    hasAnimTransform || resolvedNodeAnim || hasUnderlay || hasCustomPrim ? undefined : collectors;
 
   if (isSpecialFixed || hasAnimTransform) {
     ctx.save();
@@ -534,6 +536,24 @@ export function drawEvaluatedSceneNode(
             : prim.rect.x;
       ctx.fillText(drawText, txPos, prim.rect.y + prim.font.size);
       ctx.textAlign = 'left';
+    } else if (prim.kind === 'custom') {
+      const customDef = engine.plugins.getCustomPrimitive(prim.primitive);
+      if (customDef?.drawCanvas) {
+        ctx.save();
+        try {
+          customDef.drawCanvas(ctx, {
+            id: prim.id,
+            primitive: prim.primitive,
+            rect: prim.rect,
+            props: prim.props,
+            isLightTheme: theme.colorScheme === 'light',
+          });
+        } catch {
+          // 隔离自定义图元绘制异常，防止阻断节点渲染管线
+        } finally {
+          ctx.restore();
+        }
+      }
     }
   }
 

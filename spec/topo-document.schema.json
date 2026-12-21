@@ -102,7 +102,8 @@
         "attrs": { "$ref": "#/$defs/Attrs" },
         "groupId": { "oneOf": [{ "$ref": "#/$defs/ElementId" }, { "type": "null" }] },
         "ports": { "type": "array", "items": { "$ref": "#/$defs/PortRecord" } },
-        "zIndex": { "type": "number" }
+        "zIndex": { "type": "number" },
+        "visible": { "type": "boolean" }
       }
     },
     "PortRecord": {
@@ -260,7 +261,8 @@
         "collapsedTemplate": { "type": "string" },
         "aggregateEdges": { "enum": ["merge-by-type", "merge-all", "none"] },
         "emptyPolicy": { "enum": ["keep", "auto-remove"] },
-        "zIndex": { "type": "number" }
+        "zIndex": { "type": "number" },
+        "visible": { "type": "boolean" }
       }
     },
 
@@ -700,12 +702,31 @@
         { "type": "number", "exclusiveMinimum": 0 }
       ]
     },
+    "BadgeAnchor": {
+      "enum": [
+        "top-left", "top-right", "bottom-left", "bottom-right",
+        "top-center", "bottom-center", "center",
+        "top", "bottom", "left", "right",
+        "left-top", "left-center", "left-bottom",
+        "right-top", "right-center", "right-bottom",
+        "outside-top", "outside-bottom", "outside-left", "outside-right",
+        "outside-top-left", "outside-top-right", "outside-bottom-left", "outside-bottom-right",
+        "outside-left-top", "outside-left-bottom", "outside-right-top", "outside-right-bottom"
+      ]
+    },
     "LensBadgeAttachment": {
       "type": "object", "required": ["id", "anchor", "fill"], "additionalProperties": false,
       "properties": {
         "id": { "type": "string", "minLength": 1 },
-        "anchor": { "enum": ["top-left", "top-right", "bottom-left", "bottom-right"] },
+        "anchor": { "$ref": "#/$defs/BadgeAnchor" },
+        "placement": { "enum": ["inside", "border", "outside"] },
+        "direction": { "enum": ["row", "column"] },
+        "gap": { "type": "number" },
+        "shape": { "enum": ["circle", "rounded", "pill", "square"] },
         "text": { "type": "string" },
+        "image": { "type": "string" },
+        "imageFit": { "enum": ["cover", "contain"] },
+        "imageTint": { "type": "string" },
         "fill": { "$ref": "#/$defs/StyleValue" },
         "textColor": { "$ref": "#/$defs/StyleValue" },
         "size": { "$ref": "#/$defs/BadgeSize" }

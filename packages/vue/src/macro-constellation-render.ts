@@ -1,4 +1,5 @@
 import type { ElementId, HitTarget } from '@nova-cbb/topo-core';
+import { projectWorldToScreen } from '@nova-cbb/topo-scene';
 import { drawRoundRectPath, truncateText } from './canvas-primitives';
 import {
   computeClusterBubbleScreenRadius,
@@ -48,10 +49,14 @@ export function renderMacroConstellationOverlay(params: {
   const shouldDrawEscape = config.enableVisualEscape && (lodState.clusterMix > 0.06 || lodState.showEscapeLabels);
   if (!shouldDrawBubbles && !shouldDrawEscape) return;
 
-  const toScreen = (wx: number, wy: number): [number, number] => [
-    wx * opts.zoom + opts.tx,
-    wy * opts.zoom + opts.ty,
-  ];
+  const viewProj = opts.viewProjection;
+  const toScreen = (wx: number, wy: number): [number, number] => {
+    if (viewProj?.active) {
+      const sp = projectWorldToScreen(viewProj, wx, wy, 0);
+      return [sp.x, sp.y];
+    }
+    return [wx * opts.zoom + opts.tx, wy * opts.zoom + opts.ty];
+  };
 
   // 单击选中 L0 聚簇气泡时激活“星团聚光灯”：高亮选中星团并柔和压暗其余无关星团
   const selectedClusterIds = new Set<string>();

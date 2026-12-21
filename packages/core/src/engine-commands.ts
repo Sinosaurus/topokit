@@ -91,6 +91,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
                   ...(incoming.label !== undefined ? { label: incoming.label } : {}),
                   ...(incoming.groupId !== undefined ? { groupId: incoming.groupId } : {}),
                   ...(incoming.ports !== undefined ? { ports: incoming.ports } : {}),
+                  ...(incoming.visible !== undefined ? { visible: incoming.visible } : {}),
                   attrs: nextAttrs,
                 },
               });
@@ -601,6 +602,45 @@ export function executeEngineCommand<K extends keyof CommandMap>(
           }
           for (const u of groupUpdates) {
             apply({ op: 'group.update', id: u.id, patch: { zIndex: u.nextZ } });
+          }
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'element.setVisible': {
+      const p = payload as CommandMap['element.setVisible']['payload'];
+      const uniqueIds = Array.from(new Set(p.ids));
+      if (uniqueIds.length === 0) return undefined as CommandMap[K]['result'];
+      const targetVisible = p.visible !== false;
+      const nextValue = targetVisible ? undefined : false;
+      const nodeIds: ElementId[] = [];
+      const groupIds: ElementId[] = [];
+      for (const id of uniqueIds) {
+        const node = txEngine.state.getNode(id);
+        if (node) {
+          const curVisible = node.visible !== false;
+          if (curVisible !== targetVisible) nodeIds.push(id);
+          continue;
+        }
+        const grp = txEngine.state.getGroup(id);
+        if (grp) {
+          const curVisible = grp.visible !== false;
+          if (curVisible !== targetVisible) groupIds.push(id);
+        }
+      }
+      if (nodeIds.length === 0 && groupIds.length === 0) {
+        return undefined as CommandMap[K]['result'];
+      }
+      runCommittedTx(
+        label,
+        apply => {
+          for (const nid of nodeIds) {
+            apply({ op: 'node.update', id: nid, patch: { visible: nextValue } });
+          }
+          for (const gid of groupIds) {
+            apply({ op: 'group.update', id: gid, patch: { visible: nextValue } });
           }
         },
         opts

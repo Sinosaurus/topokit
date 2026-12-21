@@ -2,6 +2,7 @@ import type { I18nProvider, Rect, TelemetryCollector, TopoDocument, TopoEngineIn
 import type { PickableEdge, PickableNode } from '@nova-cbb/topo-scene';
 import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
 import type { DrawSceneOptions, ExportFullGraphPngOptions } from './types';
+import type { ViewProjectionState } from './view-projection';
 
 export interface RasterExportDeps {
   getEngine: () => TopoEngineInstance | null;
@@ -9,6 +10,7 @@ export interface RasterExportDeps {
   getCamera: () => { tx: number; ty: number; zoom: number };
   getI18n: () => I18nProvider;
   getTelemetry: () => TelemetryCollector;
+  getViewProjection?: () => ViewProjectionState;
   computeEffectivePositions: (
     doc: TopoDocument,
     includeDragDelta?: boolean
@@ -50,6 +52,7 @@ export function captureViewportRgbaSnapshot(
     zoom: cam.zoom,
     includeOverlays: false,
     webglOverlayOnly: false,
+    viewProjection: deps.getViewProjection?.(),
   });
   const img = ctx.getImageData(0, 0, pw, ph);
   return {
@@ -107,6 +110,14 @@ export async function exportTopologyFullGraphPng(
       maxX = Math.max(maxX, e.points[i]!);
       maxY = Math.max(maxY, e.points[i + 1]!);
     }
+  }
+  for (const tool of engine.plugins.getCanvasTools()) {
+    const tb = tool.getWorldBounds?.();
+    if (!tb) continue;
+    minX = Math.min(minX, tb.x);
+    minY = Math.min(minY, tb.y);
+    maxX = Math.max(maxX, tb.x + tb.width);
+    maxY = Math.max(maxY, tb.y + tb.height);
   }
   if (!Number.isFinite(minX)) {
     minX = 0;

@@ -9,7 +9,7 @@ import type {
   Rect,
   TopoDocument,
 } from '../../../spec/topo-protocol';
-import { computeZoneProjection } from './zone';
+import { computeZoneProjection, type ZoneProjectionOptions } from './zone';
 
 export interface NormalizedGroupForest {
   groups: GroupRecord[];
@@ -30,6 +30,10 @@ export interface VisibleProjection {
   visibleNodes: Set<ElementId>;
   visibleEdges: Array<{ id: ElementId; source: ElementId; target: ElementId; aggregatedCount: number; type: string }>;
   groupFragments: Array<{ groupId: ElementId; zoneKey: string | null; frame: Rect; index: number; total: number }>;
+  /** 因自身 visible=false 或祖先分组隐藏而被隐藏的节点 ID 集合 */
+  hiddenNodes: Set<ElementId>;
+  /** 因自身 visible=false 或祖先分组隐藏而被隐藏的分组 ID 集合 */
+  hiddenGroups: Set<ElementId>;
 }
 
 /**
@@ -185,13 +189,28 @@ export function planDropIntoGroup(
  */
 export function projectVisibleGraph(
   doc: TopoDocument,
-  collapsedGroups: ReadonlySet<ElementId>
+  collapsedGroups: ReadonlySet<ElementId>,
+  zoneOpts?: ZoneProjectionOptions
 ): VisibleProjection {
   const norm = normalizeGroupForest(doc.groups);
   const groupMap = new Map<ElementId, GroupRecord>(norm.groups.map(g => [g.id, g]));
 
+  // 计算有效隐藏分组集合（自身 visible === false 或任一祖先分组隐藏）
+  const hiddenGroups = new Set<ElementId>();
+  for (const g of norm.groups) {
+    let cur: GroupRecord | undefined = g;
+    while (cur) {
+      if (cur.visible === false) {
+        hiddenGroups.add(g.id);
+        break;
+      }
+      cur = cur.parentId !== null ? groupMap.get(cur.parentId) : undefined;
+    }
+  }
+
   const repOf = new Map<ElementId, ElementId>();
   const visibleNodes = new Set<ElementId>();
+  const hiddenNodes = new Set<ElementId>();
   const ancestorsOfNode = new Map<ElementId, ElementId[]>();
 
   for (const n of doc.graph.nodes) {
@@ -203,6 +222,11 @@ export function projectVisibleGraph(
     }
     chain.reverse();
     ancestorsOfNode.set(n.id, chain);
+
+    if (n.visible === false || chain.some(gid => hiddenGroups.has(gid))) {
+      hiddenNodes.add(n.id);
+      continue;
+    }
 
     let collapsedRoot: ElementId | null = null;
     for (const gid of chain) {
@@ -264,7 +288,7 @@ export function projectVisibleGraph(
   const activeDim = doc.activeView.startsWith('zone:')
     ? doc.zoneDimensions.find(d => `zone:${d.id}` === doc.activeView)
     : undefined;
-  const zoneProj = activeDim ? computeZoneProjection(doc, activeDim) : null;
+  const zoneProj = activeDim ? computeZoneProjection(doc, activeDim, zoneOpts) : null;
 
   // 预计算每个分组的子分组嵌套高度，确保父分组自动留出更大的外边距与顶栏，不与子分组标题栏重叠
   const childGroupsByParent = new Map<ElementId, ElementId[]>();
@@ -285,7 +309,7 @@ export function projectVisibleGraph(
     const kids = childGroupsByParent.get(gid) ?? [];
     let maxH = 0;
     for (const kid of kids) {
-      if (collapsedGroups.has(kid)) continue;
+      if (collapsedGroups.has(kid) || hiddenGroups.has(kid)) continue;
       maxH = Math.max(maxH, 1 + getSubtreeHeight(kid));
     }
     subtreeHeightMemo.set(gid, maxH);
@@ -293,7 +317,7 @@ export function projectVisibleGraph(
   };
 
   for (const g of norm.groups) {
-    if (collapsedGroups.has(g.id)) continue;
+    if (hiddenGroups.has(g.id) || collapsedGroups.has(g.id)) continue;
     // 若任一祖先折叠，该分组亦不可见
     let hiddenByAncestor = false;
     let p = g.parentId;
@@ -393,5 +417,5 @@ export function projectVisibleGraph(
     });
   }
 
-  return { visibleNodes, visibleEdges, groupFragments };
+  return { visibleNodes, visibleEdges, groupFragments, hiddenNodes, hiddenGroups };
 }

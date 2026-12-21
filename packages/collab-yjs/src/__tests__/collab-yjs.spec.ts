@@ -522,4 +522,63 @@ describe('@nova-cbb/topo-collab-yjs', () => {
       serializeDocumentCanonical(crdtA.toTopoDocument())
     );
   });
+
+  it('CRDT 完整同步 visible 显隐（含 false -> undefined 取消隐藏）、zIndex 与 attrs 键删除墓碑', async () => {
+    let now = 70_000;
+    const hub = new InMemoryCollabHub();
+    const engineA = createTopoEngine({ id: 'eng-vis-a', now: () => now });
+    const engineB = createTopoEngine({ id: 'eng-vis-b', now: () => now });
+
+    const adapterA = new YjsCollabAdapter({
+      clientId: 'vis-a',
+      user: { id: 'u1', name: 'Alice', color: '#38BDF8' },
+      transport: hub.createTransport('vis-a'),
+      now: () => now,
+    });
+    const adapterB = new YjsCollabAdapter({
+      clientId: 'vis-b',
+      user: { id: 'u2', name: 'Bob', color: '#34D399' },
+      transport: hub.createTransport('vis-b'),
+      now: () => now,
+    });
+
+    engineA.load(await adapterA.connect(makeBaseDoc()));
+    engineB.load(await adapterB.connect(null));
+    const bindA = attachCollabToEngine(engineA, adapterA);
+    const bindB = attachCollabToEngine(engineB, adapterB);
+
+    // 1. A 隐藏 n1 与 g1，并修改 zIndex
+    now += 100;
+    engineA.visibility.hide(['n1', 'g1']);
+    now += 100;
+    engineA.transaction('z-order', apply => {
+      apply({ op: 'node.update', id: 'n2', patch: { zIndex: 9 } });
+      apply({ op: 'group.update', id: 'g2', patch: { zIndex: 4 } });
+    });
+
+    expect(engineB.visibility.isNodeVisible('n1')).toBe(false);
+    expect(engineB.visibility.isGroupVisible('g1')).toBe(false);
+    expect(engineB.state.getNode('n2')?.zIndex).toBe(9);
+    expect(engineB.state.getGroup('g2')?.zIndex).toBe(4);
+
+    // 2. A 恢复显示 n1（visible: false -> undefined）并删除 n1.attrs.tier
+    now += 100;
+    engineA.visibility.show(['n1']);
+    now += 100;
+    engineA.transaction('clear-tier', apply => {
+      apply({ op: 'node.update', id: 'n1', patch: { attrs: {} } });
+    });
+
+    expect(engineB.visibility.isNodeVisible('n1')).toBe(true);
+    expect(engineB.state.getNode('n1')?.visible).toBeUndefined();
+    expect('tier' in (engineB.state.getNode('n1')?.attrs ?? {})).toBe(false);
+    expect(serializeDocumentCanonical(adapterA.getDocumentSnapshot())).toBe(
+      serializeDocumentCanonical(adapterB.getDocumentSnapshot())
+    );
+
+    bindA.dispose();
+    bindB.dispose();
+    adapterA.dispose();
+    adapterB.dispose();
+  });
 });

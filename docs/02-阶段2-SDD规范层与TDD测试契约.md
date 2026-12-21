@@ -157,6 +157,8 @@ export interface NodeRecord {
   ports?: PortRecord[];
   /** 显式图层层级（数值越大越靠前，用于置顶/置底/上移/下移） */
   zIndex?: number;
+  /** 是否显示（缺省或 true 为显示，false 时隐藏该节点及其关联连线） */
+  visible?: boolean;
 }
 
 export interface PortRecord {
@@ -323,6 +325,8 @@ export interface GroupRecord {
   emptyPolicy: 'keep' | 'auto-remove';
   /** 显式图层层级（同父级分组间数值越大越靠前，用于置顶/置底/上移/下移） */
   zIndex?: number;
+  /** 是否显示（缺省或 true 为显示，false 时隐藏该分组及其全部子孙分组与成员节点） */
+  visible?: boolean;
 }
 
 export interface ExpandPolicy {
@@ -676,6 +680,134 @@ export interface LodRule {
 
 export type BadgeSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number;
 
+export type BadgeAnchor =
+  | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+  | 'top-center' | 'bottom-center' | 'center'
+  | 'top' | 'bottom' | 'left' | 'right'
+  | 'left-top' | 'left-center' | 'left-bottom'
+  | 'right-top' | 'right-center' | 'right-bottom'
+  | 'outside-top' | 'outside-bottom' | 'outside-left' | 'outside-right'
+  | 'outside-top-left' | 'outside-top-right' | 'outside-bottom-left' | 'outside-bottom-right'
+  | 'outside-left-top' | 'outside-left-bottom' | 'outside-right-top' | 'outside-right-bottom';
+
+export type BadgePlacement = 'inside' | 'border' | 'outside';
+export type BadgeDirection = 'row' | 'column';
+export type BadgeShape = 'circle' | 'rounded' | 'pill' | 'square';
+export type BadgeImageFit = 'cover' | 'contain';
+
+export interface NodeBadgeSpec {
+  id: string;
+  anchor?: BadgeAnchor;
+  placement?: BadgePlacement;
+  direction?: BadgeDirection;
+  gap?: number;
+  /** 外置排列时与节点边缘的间距（默认 2 wu，设为 0 可紧贴节点边缘） */
+  margin?: number;
+  text?: string;
+  /** 图片源：支持 PNG/JPG/WebP URL、Data URI、内联 <svg> 源码或 .svg 路径 */
+  image?: string;
+  /** 图片填充方式：'cover'（默认裁切填满）| 'contain'（完整居中） */
+  imageFit?: BadgeImageFit;
+  /** SVG 图片动态着色（对内联 SVG / SVG Data URI / 外部 .svg 生效） */
+  imageTint?: string;
+  /** 内置或插件注册图标名 */
+  icon?: string;
+  size?: BadgeSize;
+  fill?: string;
+  textColor?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  borderRadius?: number;
+  fontSize?: number;
+  fontWeight?: number | string;
+  fontFamily?: string;
+  paddingX?: number;
+  paddingY?: number;
+  opacity?: number;
+  shape?: BadgeShape;
+  offset?: Point;
+  visible?: boolean;
+}
+
+export type NodeUnderlayShape =
+  | 'pentagon'
+  | 'hexagon'
+  | 'octagon'
+  | 'diamond'
+  | 'circle'
+  | 'rect'
+  | 'triangle'
+  | 'star'
+  | 'shield'
+  | 'cloud'
+  | 'trapezoid'
+  | 'parallelogram';
+
+export interface NodeUnderlaySpec {
+  /** 内置多边形/图形（默认 'hexagon'；指定 icon / svgPath / image / points 时可省略） */
+  shape?: NodeUnderlayShape;
+  /** 自定义已注册图标名（来自 engine.plugins.registerIcon）或内置图标键 */
+  icon?: string;
+  /** 自定义 SVG Path 字符串（配合 viewBox 使用，默认 24） */
+  svgPath?: string;
+  /** svgPath 的 viewBox 尺寸（默认 24，或 [width, height]） */
+  viewBox?: number | [number, number];
+  /** 自定义图片 URL / Data URI（PNG/SVG/WebP 等，异步缓存加载） */
+  image?: string;
+  /** 自定义归一化顶点数组（以 [-0.5, 0.5] 为外框参考坐标） */
+  points?: Point[];
+  padding?: number | { x?: number; y?: number };
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  lineDash?: number[];
+  opacity?: number;
+  rotation?: number;
+  radius?: number;
+}
+
+export interface NodeOverlayIconSpec {
+  icon: string;
+  position?: 'center' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+  size?: number;
+  color?: string;
+  backdrop?: string;
+  strokeColor?: string;
+  opacity?: number;
+  strokeWidth?: number;
+  svgPath?: string;
+}
+
+export interface EdgeLabelStyle {
+  color?: string;
+  background?: string;
+  borderColor?: string;
+  borderWidth?: number;
+  borderRadius?: number;
+  fontSize?: number;
+  fontWeight?: number | string;
+  fontFamily?: string;
+  paddingX?: number;
+  paddingY?: number;
+  opacity?: number;
+  /** 是否跟随连线在当前采样点处的切线角度自动旋转（自动保持文字正向可读） */
+  autoRotate?: boolean;
+  /** 手动旋转角度（单位：度；若同时开启 autoRotate 则在其基础上叠加偏移角度） */
+  rotation?: number;
+}
+
+export interface EdgeLabelSpec {
+  id?: string;
+  text: string;
+  position?: number | 'start' | 'center' | 'end';
+  offset?: number | Point;
+  /** 是否跟随连线切线角度自动旋转（便捷属性，等价于 style.autoRotate） */
+  autoRotate?: boolean;
+  /** 手动旋转角度（单位：度，便捷属性，等价于 style.rotation） */
+  rotation?: number;
+  style?: EdgeLabelStyle;
+}
+
 export interface BarThresholdSpec {
   warning: number;
   critical: number;
@@ -687,14 +819,22 @@ export type PrimitiveSpec =
   | { kind: 'rect'; id: string; box: BoxSpec; radius?: Binding<number>; fill?: Binding<string>; stroke?: Binding<string>; strokeWidth?: Binding<number>; lod?: LodRule }
   | { kind: 'icon'; id: string; box: BoxSpec; icon: Binding<string>; tint?: Binding<string>; lod?: LodRule }
   | { kind: 'text'; id: string; box: BoxSpec; text: Binding<string>; font: { token: FontToken }; color: Binding<string>; maxLines?: 1 | 2; overflow?: 'ellipsis' | 'clip'; align?: 'left' | 'center' | 'right'; lod?: LodRule }
-  | { kind: 'badge'; id: string; anchor: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'; visible?: Binding<boolean>; text?: Binding<string>; image?: Binding<string>; size?: Binding<BadgeSize>; fill: Binding<string>; textColor?: Binding<string>; offset?: Point; lod?: LodRule }
+  | { kind: 'badge'; id: string; anchor: BadgeAnchor; placement?: BadgePlacement; direction?: BadgeDirection; gap?: number; shape?: BadgeShape; visible?: Binding<boolean>; text?: Binding<string>; image?: Binding<string>; imageFit?: Binding<BadgeImageFit>; imageTint?: Binding<string>; size?: Binding<BadgeSize>; fill: Binding<string>; textColor?: Binding<string>; offset?: Point; lod?: LodRule }
   | { kind: 'bar'; id: string; box: BoxSpec; value: Binding<number>; max?: number; fill: Binding<string>; track?: Binding<string>; thresholds?: BarThresholdSpec; lod?: LodRule }
   | { kind: 'custom'; id: string; primitive: string; cost?: number; box: BoxSpec; props: { [key: string]: Binding<AttrValue> }; lod?: LodRule };
 
 export interface LensBadgeAttachment {
   id: string;
-  anchor: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+  anchor: BadgeAnchor;
+  placement?: BadgePlacement;
+  direction?: BadgeDirection;
+  gap?: number;
+  shape?: BadgeShape;
   text?: string;
+  /** 图片源：支持 PNG/JPG/WebP URL、Data URI、内联 <svg> 源码或 .svg 路径 */
+  image?: string;
+  imageFit?: BadgeImageFit;
+  imageTint?: string;
   fill: StyleValue;
   textColor?: StyleValue;
   size?: BadgeSize;
@@ -1069,6 +1209,7 @@ export interface CommandMap {
   'layout.run': { payload: { view?: ViewKey; mode: 'full' | 'incremental'; scope?: AiScope }; result: Promise<LayoutResultSummary> };
   'ai.applyPlan': { payload: { plan: AiLayoutPlan; preview: boolean }; result: Promise<AiPlanValidation> };
   'element.setZOrder': { payload: { ids: ElementId[]; action: ZOrderAction }; result: void };
+  'element.setVisible': { payload: { ids: ElementId[]; visible: boolean }; result: void };
   'filter.set': { payload: FilterState | null; result: void };
   'theme.set': { payload: Partial<ThemeReference>; result: void };
 }
@@ -1226,7 +1367,7 @@ export interface LayoutResult {
 ### 1.16 事件与错误
 
 ```typescript
-export type HitTargetKind = 'node' | 'edge' | 'edge-bend' | 'edge-endpoint' | 'edge-label' | 'group' | 'group-header' | 'group-toggle' | 'zone' | 'zone-title' | 'canvas' | 'overlay-handle' | 'resize-handle';
+export type HitTargetKind = 'node' | 'edge' | 'edge-bend' | 'edge-endpoint' | 'edge-label' | 'group' | 'group-header' | 'group-toggle' | 'zone' | 'zone-title' | 'canvas' | 'overlay-handle' | 'resize-handle' | 'connect-handle';
 
 export interface HitTarget {
   kind: HitTargetKind;

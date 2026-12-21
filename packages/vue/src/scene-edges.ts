@@ -73,6 +73,8 @@ export interface SceneEdgesRenderArgs {
 
 /** 跨簇二次贝塞尔捆绑复用缓冲，避免每条跨簇边每帧重复分配 Float32Array */
 const BUNDLED_EDGE_PTS = new Float32Array(6);
+/** 2.5D 空中飞线复用缓冲 */
+const ARC_25D_EDGE_PTS = new Float32Array(6);
 
 export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
   const {
@@ -296,6 +298,18 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
         const arrowSz = semLod === 1 ? baseArrowSz * 0.75 : baseArrowSz;
         const showArrows = (semLod >= 1 && !isCrossClusterBundled) || isSel || isHi;
         const trimK = isFlowStyled ? 0.85 : 0.72;
+        const viewProj = opts.viewProjection;
+        const is25dActive = Boolean(viewProj?.active && viewProj.arcLift > 2 && viewProj.sinP > 0.08);
+        const srcGroupId = ep ? engine.state.getNode(ep.source)?.groupId ?? null : null;
+        const tgtGroupId = ep ? engine.state.getNode(ep.target)?.groupId ?? null : null;
+        const isCrossGroupEdge = Boolean(ep && srcGroupId !== tgtGroupId);
+        const is25dFlyingArc = Boolean(
+          is25dActive &&
+            !isCrossClusterBundled &&
+            !isDim &&
+            pts.length >= 4 &&
+            (isCrossGroupEdge || isFlowStyled || isSel || isHi || isEdgeHover)
+        );
         let drawPts: Float32Array;
         if (isCrossClusterBundled && srcCluster && tgtCluster && macroFrame) {
           const x0 = pts[0]!;
@@ -322,6 +336,22 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
           BUNDLED_EDGE_PTS[4] = x2;
           BUNDLED_EDGE_PTS[5] = y2;
           drawPts = BUNDLED_EDGE_PTS;
+        } else if (is25dFlyingArc && viewProj) {
+          const x0 = pts[0]!;
+          const y0 = pts[1]!;
+          const x2 = pts[pts.length - 2]!;
+          const y2 = pts[pts.length - 1]!;
+          const dist = Math.hypot(x2 - x0, y2 - y0);
+          const lift = Math.min(viewProj.arcLift * 1.4, Math.max(18, dist * 0.22)) * (isFlowStyled || isSel ? 1.2 : 1);
+          const baseCx = e.curveKind === 1 && pts.length >= 6 ? pts[2]! : (x0 + x2) * 0.5;
+          const baseCy = e.curveKind === 1 && pts.length >= 6 ? pts[3]! : (y0 + y2) * 0.5;
+          ARC_25D_EDGE_PTS[0] = x0;
+          ARC_25D_EDGE_PTS[1] = y0;
+          ARC_25D_EDGE_PTS[2] = baseCx + viewProj.upWorldX * lift * 2;
+          ARC_25D_EDGE_PTS[3] = baseCy + viewProj.upWorldY * lift * 2;
+          ARC_25D_EDGE_PTS[4] = x2;
+          ARC_25D_EDGE_PTS[5] = y2;
+          drawPts = ARC_25D_EDGE_PTS;
         } else {
           drawPts =
             showArrows && !isDim
@@ -333,7 +363,19 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
                 )
               : pts;
         }
-        const renderCurveKind = isCrossClusterBundled ? 1 : e.curveKind;
+        const renderCurveKind = isCrossClusterBundled || is25dFlyingArc ? 1 : e.curveKind;
+        if (is25dFlyingArc && !glCollectors) {
+          ctx.save();
+          ctx.globalAlpha = edgeAlpha * (theme.colorScheme === 'light' ? 0.14 : 0.24);
+          ctx.strokeStyle = theme.colorScheme === 'light' ? '#0F172A' : '#020617';
+          ctx.lineWidth = Math.max(1, lineWidth * 0.9);
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pts[0]!, pts[1]!);
+          ctx.lineTo(pts[pts.length - 2]!, pts[pts.length - 1]!);
+          ctx.stroke();
+          ctx.restore();
+        }
 
         const touchesUnderlayNode = Boolean(
           underlayNodeIds && ep && (underlayNodeIds.has(ep.source) || underlayNodeIds.has(ep.target))
@@ -406,7 +448,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
         // 特殊加粗流转连线：仅由 Canvas2D 单通道绘制，并对共线/二次贝塞尔做显式折线采样，避免浏览器 quadraticCurveTo + setLineDash 偏心错位
         if (isFlowStyled) {
           const drawPath = () => {
-            if (e.curveKind === 1 && drawPts.length >= 6) {
+            if (renderCurveKind === 1 && drawPts.length >= 6) {
               const x0 = drawPts[0]!, y0 = drawPts[1]!;
               const cx = drawPts[2]!, cy = drawPts[3]!;
               const x2 = drawPts[4]!, y2 = drawPts[5]!;
@@ -465,7 +507,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
             renderEdgeAnimationEffect(
               ctx,
               drawPts,
-              e.curveKind,
+              renderCurveKind,
               resolvedEdgeAnim,
               edgeFlowColor,
               flowPhase,

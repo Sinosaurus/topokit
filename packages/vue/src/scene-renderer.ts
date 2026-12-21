@@ -33,6 +33,13 @@ import { computeGrowProgress, resolveEdgeAnimation } from './animation-helpers';
 import { prepareMacroConstellationFrame, renderMacroConstellationOverlay } from './macro-constellation';
 import { renderSceneOverlaysAndWatermark, renderZonesAndGroups } from './scene-overlays';
 import { renderSceneEdges } from './scene-edges';
+import {
+  applyGroundPlaneTransform,
+  computeProjectedWorldBounds,
+  drawIsometricFloorGrid,
+  drawNodeGroundShadow25D,
+  projectWorldToScreen,
+} from './view-projection';
 import type {
   ConnectingEdgeState,
   DragMode,
@@ -243,10 +250,19 @@ export function renderSceneOnContext(
       const cssW = opts.pixelWidth / opts.dpr;
       const cssH = opts.pixelHeight / opts.dpr;
       const cullPad = 180 / Math.max(opts.zoom, 0.1);
-      const viewMinX = -opts.tx / opts.zoom - cullPad;
-      const viewMinY = -opts.ty / opts.zoom - cullPad;
-      const viewMaxX = (cssW - opts.tx) / opts.zoom + cullPad;
-      const viewMaxY = (cssH - opts.ty) / opts.zoom + cullPad;
+      const viewProj = opts.viewProjection;
+      const is25d = Boolean(viewProj?.active);
+      let viewMinX = -opts.tx / opts.zoom - cullPad;
+      let viewMinY = -opts.ty / opts.zoom - cullPad;
+      let viewMaxX = (cssW - opts.tx) / opts.zoom + cullPad;
+      let viewMaxY = (cssH - opts.ty) / opts.zoom + cullPad;
+      if (is25d && viewProj) {
+        const b25 = computeProjectedWorldBounds(viewProj, cssW, cssH, cullPad);
+        viewMinX = b25.minX;
+        viewMinY = b25.minY;
+        viewMaxX = b25.maxX;
+        viewMaxY = b25.maxY;
+      }
       ctx.setTransform(opts.dpr, 0, 0, opts.dpr, 0, 0);
       if (opts.webglOverlayOnly) {
         ctx.clearRect(0, 0, cssW, cssH);
@@ -256,8 +272,13 @@ export function renderSceneOnContext(
       }
 
       ctx.save();
-      ctx.translate(opts.tx, opts.ty);
-      ctx.scale(opts.zoom, opts.zoom);
+      if (is25d && viewProj) {
+        applyGroundPlaneTransform(ctx, viewProj);
+        drawIsometricFloorGrid(ctx, viewProj, cssW, cssH, theme.colorScheme === 'light');
+      } else {
+        ctx.translate(opts.tx, opts.ty);
+        ctx.scale(opts.zoom, opts.zoom);
+      }
 
       const hasLiveMetrics = engine.liveMetrics.hasData();
       const docGroupById = new Map(doc.groups.map(g => [g.id, g]));
@@ -482,8 +503,37 @@ export function renderSceneOnContext(
         onImageLoaded: deps.onImageLoaded,
       };
 
-      // 4a. 折叠分组与普通节点（支持 WebGL2 实例化与 LOD 降级）
-      for (const pn of snapshot.nodes) {
+      // 4a. 折叠分组与普通节点（支持 WebGL2 实例化、LOD 降级与 2.5D 深度排序立牌）
+      const renderNodeList = is25d && viewProj
+        ? [...snapshot.nodes].sort((na, nb) => {
+            const ya = projectWorldToScreen(viewProj, na.bounds.x + na.bounds.width * 0.5, na.bounds.y + na.bounds.height * 0.5, 0).y;
+            const yb = projectWorldToScreen(viewProj, nb.bounds.x + nb.bounds.width * 0.5, nb.bounds.y + nb.bounds.height * 0.5, 0).y;
+            return ya - yb;
+          })
+        : snapshot.nodes;
+
+      const beginBillboard25D = (bounds: Rect, elevation: number, alphaMulForRim: number): boolean => {
+        if (!is25d || !viewProj || !viewProj.billboardNodes) return false;
+        const ncx = bounds.x + bounds.width * 0.5;
+        const ncy = bounds.y + bounds.height * 0.5;
+        const topScr = projectWorldToScreen(viewProj, ncx, ncy, elevation);
+        ctx.save();
+        ctx.setTransform(opts.dpr, 0, 0, opts.dpr, 0, 0);
+        ctx.translate(topScr.x, topScr.y);
+        ctx.scale(opts.zoom, opts.zoom);
+        ctx.translate(-ncx, -ncy);
+        // 2.5D 立牌底部立体厚度边
+        const rimH = Math.max(3, 6 * viewProj.sinP);
+        ctx.save();
+        ctx.globalAlpha = alphaMulForRim * (theme.colorScheme === 'light' ? 0.32 : 0.72);
+        ctx.fillStyle = theme.colorScheme === 'light' ? '#64748B' : '#020617';
+        drawRoundRectPath(ctx, { x: bounds.x, y: bounds.y + rimH, width: bounds.width, height: bounds.height }, 9);
+        ctx.fill();
+        ctx.restore();
+        return true;
+      };
+
+      for (const pn of renderNodeList) {
         if (excludeNodes && excludeNodes.has(pn.id)) continue;
         const b = pn.bounds;
         if (b.x + b.width < viewMinX || b.x > viewMaxX || b.y + b.height < viewMinY || b.y > viewMaxY) continue;
@@ -494,6 +544,10 @@ export function renderSceneOnContext(
 
         if (pn.isExternalStub) {
           const isHoverStub = opts.includeOverlays && hoverTarget.value?.id === pn.id;
+          if (is25d && viewProj) {
+            drawNodeGroundShadow25D(ctx, b, viewProj.nodeElevation, viewProj, accentCss, theme.colorScheme === 'light', alphaMul, isSel || isHoverStub);
+          }
+          const usedBb = beginBillboard25D(b, viewProj?.nodeElevation ?? 0, alphaMul);
           ctx.save();
           if (isDim) ctx.globalAlpha = alphaMul;
           ctx.fillStyle = isHoverStub ? 'rgba(14, 165, 233, 0.16)' : surfaceCss;
@@ -519,11 +573,17 @@ export function renderSceneOnContext(
           const stubLabel = truncateText(ctx, pn.externalLabel ?? pn.externalTargetId ?? pn.id, b.width - 18, 'ellipsis');
           ctx.fillText(stubLabel, b.x + 9, b.y + 35);
           ctx.restore();
+          if (usedBb) ctx.restore();
           continue;
         }
 
         if (pn.isCollapsedGroup) {
+          if (is25d && viewProj) {
+            drawNodeGroundShadow25D(ctx, b, viewProj.nodeElevation * 1.1, viewProj, accentCss, theme.colorScheme === 'light', alphaMul, isSel || isHi);
+          }
+          const usedBb = beginBillboard25D(b, (viewProj?.nodeElevation ?? 0) * 1.1, alphaMul);
           drawCollapsedGroupNodeCard(nodeShared, pn, groupById, dropTargetGroupId);
+          if (usedBb) ctx.restore();
           continue;
         }
 
@@ -549,7 +609,12 @@ export function renderSceneOnContext(
             extraAlpha = macroFrame.lodState.ordinaryNodeAlphaMul;
           }
         }
+        if (is25d && viewProj) {
+          drawNodeGroundShadow25D(ctx, b, viewProj.nodeElevation, viewProj, accentCss, theme.colorScheme === 'light', alphaMul * extraAlpha, isSel || isHi);
+        }
+        const usedBb = beginBillboard25D(b, viewProj?.nodeElevation ?? 0, alphaMul * extraAlpha);
         drawEvaluatedSceneNode(nodeShared, pn, nodeRec, false, 0, 0, extraAlpha);
+        if (usedBb) ctx.restore();
       }
 
       // 4b. 特殊固定大小节点置顶绘制（免疫 LOD + 屏幕空间防重叠分离，避免缩小画布时卡片粘连）
@@ -710,7 +775,27 @@ export function renderSceneOnContext(
         const disp = fixedDispersions.get(item.pn.id);
         const ox = disp?.offsetX ?? 0;
         const oy = disp?.offsetY ?? 0;
+        const shiftedBounds: Rect = {
+          x: item.pn.bounds.x + ox,
+          y: item.pn.bounds.y + oy,
+          width: item.pn.bounds.width,
+          height: item.pn.bounds.height,
+        };
+        if (is25d && viewProj) {
+          drawNodeGroundShadow25D(
+            ctx,
+            shiftedBounds,
+            viewProj.nodeElevation,
+            viewProj,
+            accentCss,
+            theme.colorScheme === 'light',
+            1,
+            true
+          );
+        }
+        const usedBb = beginBillboard25D(shiftedBounds, viewProj?.nodeElevation ?? 0, 1);
         drawEvaluatedSceneNode(nodeShared, item.pn, item.nodeRec, true, ox, oy);
+        if (usedBb) ctx.restore();
         if (fixedScale > 1.001) {
           const b = item.pn.bounds;
           const fw = b.width * fixedScale;
@@ -742,6 +827,37 @@ export function renderSceneOnContext(
           hoverTarget: deps.hoverTarget,
           accentCss,
         });
+      }
+
+      // 4c. 通用画布工具插件矢量叠加层（如独立战术标绘插件等）
+      const canvasTools = engine.plugins.getCanvasTools();
+      if (canvasTools.length > 0) {
+        const toolFrame = {
+          zoom: opts.zoom,
+          dpr: opts.dpr,
+          width: cssW,
+          height: cssH,
+          flowPhase,
+          includeOverlays: opts.includeOverlays,
+          isLightTheme: theme.colorScheme === 'light',
+          is25D: is25d,
+          projectWorldToScreen:
+            is25d && viewProj
+              ? (wx: number, wy: number, wz = 0) => projectWorldToScreen(viewProj, wx, wy, wz)
+              : undefined,
+        };
+        for (let i = 0; i < canvasTools.length; i++) {
+          const tool = canvasTools[i]!;
+          if (!tool.renderCanvas) continue;
+          ctx.save();
+          try {
+            tool.renderCanvas(ctx, toolFrame);
+          } catch {
+            // 隔离画布工具插件渲染异常，防止影响主画布
+          } finally {
+            ctx.restore();
+          }
+        }
       }
 
       runPluginRenderStage('afterNodes');

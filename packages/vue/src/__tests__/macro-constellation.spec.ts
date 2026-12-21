@@ -1,15 +1,19 @@
-import { describe, expect, it } from 'vitest';
-import { DEFAULT_LOD_THRESHOLDS } from '@nova-cbb/topo-scene';
+import { describe, expect, it, vi } from 'vitest';
+import { ref, shallowRef } from 'vue';
+import { DEFAULT_LOD_THRESHOLDS, HybridSpatialIndex } from '@nova-cbb/topo-scene';
 import {
   classifyNodeEscapePriority,
   computeAdaptiveEdgeAlpha,
   computeBundledControlPoint,
   computeMacroLodState,
   hitTestMacroClusterBubble,
+  isMacroConstellationL0Active,
   normalizeMacroConstellationConfig,
   prepareMacroConstellationFrame,
   ScreenSpaceCollisionGrid,
 } from '../macro-constellation';
+import { createPointerController } from '../pointer-controller';
+import { createInteractionState } from '../types';
 
 describe('macro-constellation LOD & bundling helpers', () => {
   it('normalizes boolean and partial configs cleanly', () => {
@@ -300,5 +304,127 @@ describe('macro-constellation LOD & bundling helpers', () => {
     expect(frame.lodState.clusterMix).toBe(0);
     expect(frame.lodState.ordinaryNodeAlphaMul).toBe(1);
     expect(frame.lodState.bundleFactor).toBe(0);
+  });
+
+  it('detects L0 macro constellation active state and routes off-bubble drag directly to canvas pan', () => {
+    const mockNodes = [
+      { id: 'n1', bounds: { x: 80, y: 80, width: 164, height: 64 }, isCollapsedGroup: false, isExternalStub: false },
+      { id: 'n2', bounds: { x: 2080, y: 80, width: 164, height: 64 }, isCollapsedGroup: false, isExternalStub: false },
+    ];
+    const mockDoc = {
+      activeView: '__none__',
+      groups: [{ id: 'g1' }, { id: 'g2' }],
+      graph: { nodes: [{ id: 'n1' }, { id: 'n2' }], edges: [] },
+      views: { __none__: { positions: { n1: [162, 112], n2: [2162, 112] } } },
+    } as never;
+    const setViewportState = vi.fn();
+    const clearSelection = vi.fn();
+    const mockEngine = {
+      isReadonly: () => false,
+      state: {
+        getNode: (id: string) => ({ id, groupId: id === 'n1' ? 'g1' : 'g2' }),
+        getGroup: (id: string) => (id === 'g1' || id === 'g2' ? { id } : undefined),
+      },
+      selection: { clear: clearSelection, set: vi.fn() },
+      viewport: { setState: setViewportState },
+    } as never;
+    const mockSnap = { nodes: mockNodes, groups: [], edges: [], handles: [], vis: { groupFragments: [] } } as never;
+
+    expect(
+      isMacroConstellationL0Active({
+        zoom: 0.14,
+        rawConfig: true,
+        lodCfg: DEFAULT_LOD_THRESHOLDS,
+        doc: mockDoc,
+        engine: mockEngine,
+        snapshot: mockSnap,
+      })
+    ).toBe(true);
+    expect(
+      isMacroConstellationL0Active({
+        zoom: 0.85,
+        rawConfig: true,
+        lodCfg: DEFAULT_LOD_THRESHOLDS,
+        doc: mockDoc,
+        engine: mockEngine,
+        snapshot: mockSnap,
+      })
+    ).toBe(false);
+
+    const ix = createInteractionState();
+    const cam = { tx: 0, ty: 0, zoom: 0.14 };
+    const runSpatialHitTest = vi.fn(() => ({ kind: 'node' as const, id: 'n1', world: { x: 162, y: 112 } }));
+    const requestRender = vi.fn();
+    const markCameraInteracting = vi.fn();
+    const mockCanvas = {
+      setPointerCapture: vi.fn(),
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 700 }),
+    } as unknown as HTMLCanvasElement;
+
+    const ctrl = createPointerController({
+      ix,
+      engineRef: shallowRef(mockEngine),
+      containerRef: ref(null),
+      canvasRef: ref(mockCanvas),
+      selectionMirror: shallowRef([]),
+      hoverTarget: shallowRef(null),
+      hoverScreen: ref({ x: 0, y: 0 }),
+      spacePanning: ref(false),
+      cam,
+      nodeSpatialIndex: new HybridSpatialIndex(),
+      getNodeSize: () => ({ width: 164, height: 64 }),
+      getEdgeAnchorMode: () => 'edge',
+      getInteractionMode: () => 'select',
+      getI18n: () => ({ t: (k: string) => k }) as never,
+      getStaticScene: () => ({
+        doc: mockDoc,
+        baseResolved: { n1: [162, 112], n2: [2162, 112] },
+        zones: [],
+        zoneOffsets: {},
+        snap: mockSnap,
+      }),
+      computeEffectivePositions: () => ({
+        baseResolved: { n1: [162, 112], n2: [2162, 112] },
+        positions: { n1: [162, 112], n2: [2162, 112] },
+        zones: [],
+        zoneOffsets: {},
+      }),
+      buildPickSnapshot: () => mockSnap,
+      runSpatialHitTest,
+      toWorld: (cx, cy) => ({ x: (cx - cam.tx) / cam.zoom, y: (cy - cam.ty) / cam.zoom }),
+      invalidateStaticCache: vi.fn(),
+      invalidateC2dCache: vi.fn(),
+      markCameraInteracting,
+      requestRender,
+      announceA11y: vi.fn(),
+      emitSelection: vi.fn(),
+      emitViewportChange: vi.fn(),
+      getMacroConstellation: () => true,
+      getEffectiveLodConfig: () => DEFAULT_LOD_THRESHOLDS,
+    });
+
+    // 在 L0 聚簇气泡外（但在淡化分组或不可见节点区域内）按下并拖动，应直接平移画布而不触发空间命中/节点拖动
+    ctrl.onPointerDown({
+      button: 0,
+      pointerId: 1,
+      clientX: 140,
+      clientY: 140,
+      shiftKey: false,
+      ctrlKey: false,
+      altKey: false,
+      metaKey: false,
+    } as PointerEvent);
+    expect(ix.dragMode).toBe('pan');
+    expect(runSpatialHitTest).not.toHaveBeenCalled();
+
+    ctrl.onPointerMove({
+      clientX: 200,
+      clientY: 175,
+      altKey: false,
+    } as PointerEvent);
+    expect(cam.tx).toBe(60);
+    expect(cam.ty).toBe(35);
+    expect(markCameraInteracting).toHaveBeenCalled();
+    expect(setViewportState).toHaveBeenCalledWith({ x: 60, y: 35, zoom: 0.14 });
   });
 });

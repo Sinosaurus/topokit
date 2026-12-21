@@ -1,8 +1,10 @@
 import {
   composeVisualLenses,
   computeZoneProjection,
+  normalizeGroupForest,
   projectVisibleGraph,
   resolveElementStyle,
+  resolveZoneOverlapsVpsc,
   StateBit,
   type ComposedLensState,
   type DomainPackDefinition,
@@ -12,6 +14,7 @@ import {
   type EncodingRule,
   type FilterPredicateLookup,
   type FontSpec,
+  type GroupRecord,
   type NodeRecord,
   type NodeTemplateDefinition,
   type PluginIconDefinition,
@@ -22,14 +25,20 @@ import {
   type StyleScalar,
   type TopoDocument,
   type VisualLensSpec,
+  type ZoneInstance,
 } from '@nova-cbb/topo-core';
+import {
+  resolveNodeOverlayIconGeometry,
+  resolveNodeUnderlayGeometry,
+  type ResolvedNodeOverlayIconGeometry,
+  type ResolvedNodeUnderlayGeometry,
+} from './node-decorations-ir';
 import { buildOrthogonalSvgPath, routeOrthogonalEdge } from './orthogonal-edge';
 import { resolveBendWorldPoint, routeParallelEdges } from './parallel-edge';
 import {
   DEFAULT_FONT_SPECS,
   DEFAULT_METRIC_VALUES,
   evaluateEdgeTemplate,
-  evaluateNodeTemplate,
   FALLBACK_NODE_TEMPLATE,
   parseCssColorToRgbaFloat,
   resolveNodeBadgeHitBoxes,
@@ -44,6 +53,16 @@ import {
   type RgbaFloat,
   type SemanticLodLevel,
 } from './template-runtime';
+import {
+  buildCollapsedGroupPrimitives,
+  collectVisibleDescendantNodeIds,
+  evaluateSceneNodeVisual,
+  lookupFromMapOrFn,
+  resolveIrEdgeExtraLabels,
+  type IrEdgeLabelItem,
+} from './scene-frame-helpers';
+
+export { evaluateSceneNodeVisual, type IrEdgeLabelItem };
 
 export interface IrZoneItem {
   readonly id: string;
@@ -82,7 +101,10 @@ export interface IrEdgeItem {
   readonly targetPoint: Point;
   readonly svgPath: string;
   readonly labelPoint: Point;
+  readonly extraLabels?: readonly IrEdgeLabelItem[];
   readonly visual: EvaluatedEdgeVisual;
+  readonly isAggregated?: boolean;
+  readonly aggregatedCount?: number;
   readonly highlighted: boolean;
   readonly dimmed: boolean;
   readonly opacity: number;
@@ -99,6 +121,10 @@ export interface IrNodeItem {
   readonly lodMode: EvaluatedNodeVisual['lodMode'];
   readonly primitives: readonly ResolvedPrimitive[];
   readonly badgeHitBoxes: ReadonlyArray<{ readonly id: string; readonly bounds: Rect }>;
+  readonly underlay?: ResolvedNodeUnderlayGeometry | null;
+  readonly overlayIcon?: ResolvedNodeOverlayIconGeometry | null;
+  readonly isCollapsedGroup?: boolean;
+  readonly memberCount?: number;
   readonly highlighted: boolean;
   readonly dimmed: boolean;
   readonly opacity: number;
@@ -123,6 +149,7 @@ export interface BuildSceneFrameOptions {
   readonly ignoreLod?: boolean;
   readonly collapsedGroups?: ReadonlySet<ElementId>;
   readonly positionsOverride?: Readonly<Record<ElementId, readonly [number, number]>>;
+  readonly extraWorldBounds?: readonly Rect[];
   readonly selectedIds?: ReadonlySet<ElementId>;
   readonly hoverId?: ElementId | null;
   readonly highlightedIds?: ReadonlySet<ElementId> | null;
@@ -146,88 +173,10 @@ export interface BuildSceneFrameOptions {
   readonly fonts?: Readonly<Record<string, FontSpec>>;
 }
 
-function lookupFromMapOrFn<V>(
-  src: ReadonlyMap<string, V> | ((key: string) => V | undefined) | undefined,
-  key: string
-): V | undefined {
-  if (!src) return undefined;
-  return typeof src === 'function' ? src(key) : src.get(key);
-}
-
-/**
- * 单节点零 DOM 样式 + 呈现镜头 + 声明式模板联合求值器
- * 供 WebGL2/Canvas2D 实时视口裁剪渲染与 SceneFrameIR 全图编译共同复用。
- */
-export function evaluateSceneNodeVisual(params: {
-  node: Pick<NodeRecord, 'id' | 'type' | 'label' | 'attrs'>;
-  center: readonly [number, number];
-  doc: TopoDocument;
-  theme: ResolvedTheme;
-  zoom: number;
-  template?: NodeTemplateDefinition;
-  packEncodings?: readonly EncodingRule[];
-  lensState?: ComposedLensState;
-  stateBits?: number;
-  sizeOverride?: { width?: number; height?: number };
-  lodThresholds?: Partial<LodThresholdConfig>;
-  ignoreLod?: boolean;
-  filterFns?: FilterPredicateLookup;
-  bindingMappers?: BindingMapperLookup;
-  metrics?: Readonly<Record<string, number>>;
-  fonts?: Readonly<Record<string, FontSpec>>;
-}): EvaluatedNodeVisual {
-  const surfaceCss = resolveThemeTokenColor(params.theme, 'color.node.surface', '#172134');
-  const borderDefault = resolveThemeTokenColor(params.theme, 'color.node.border', '#38BDF8');
-
-  const resolvedStyle = resolveElementStyle({
-    elementId: params.node.id,
-    kind: 'node',
-    templateDefaults: {
-      fill: { literal: surfaceCss },
-      stroke: { literal: borderDefault },
-      strokeWidth: { literal: 1.6 },
-    },
-    styleSheet: params.doc.styles,
-    packEncodings: params.packEncodings,
-    attrs: params.node.attrs as Record<string, unknown>,
-    ancestorGroupClasses: [],
-    stateBits: params.stateBits ?? 0,
-    theme: params.theme,
-    overridePolicy: params.doc.theme.overridePolicy,
-    filterFns: params.filterFns,
-  });
-
-  const lensProps = params.lensState?.nodeStyles.get(params.node.id);
-  const mergedStyle = lensProps
-    ? {
-        props: { ...resolvedStyle.props, ...(lensProps as Record<string, StyleScalar>) },
-        modifiers: resolvedStyle.modifiers,
-      }
-    : resolvedStyle;
-
-  const extraBadges = params.lensState?.nodeBadges.get(params.node.id);
-
-  return evaluateNodeTemplate({
-    node: params.node,
-    center: params.center,
-    template: params.template,
-    style: mergedStyle,
-    theme: params.theme,
-    zoom: params.zoom,
-    metrics: params.metrics,
-    fonts: params.fonts,
-    sizeOverride: params.sizeOverride,
-    lodThresholds: params.lodThresholds,
-    ignoreLod: params.ignoreLod,
-    bindingMappers: params.bindingMappers,
-    extraBadges,
-  });
-}
-
 /**
  * 零 DOM 场景帧中间表示（SceneFrameIR）编译器：
- * 将 TopoDocument + Zone/Group 投影 + Theme Token + VisualLens 栈统一编译为纯数据图元流，
- * 供 Canvas2D、WebGL2 与零 DOM SVG/PNG 导出器共享。
+ * 将 TopoDocument + Zone/Group 投影（含 VPSC 防重叠、折叠分组代表卡、聚合连线）+ Theme Token + VisualLens 栈
+ * 统一编译为纯数据图元流，供 Canvas2D、WebGL2 与零 DOM SVG/PNG 导出器共享。
  */
 export function buildSceneFrameIR(
   doc: TopoDocument,
@@ -240,19 +189,26 @@ export function buildSceneFrameIR(
   const collapsed = opts?.collapsedGroups ?? new Set<ElementId>();
   const view = doc.views[doc.activeView];
   const basePositions = view?.positions ?? {};
-  const positions: Record<ElementId, readonly [number, number]> = {
-    ...basePositions,
-    ...opts?.positionsOverride,
-  };
+  const positions: Record<ElementId, [number, number]> = {};
+  for (const [nid, pt] of Object.entries(basePositions)) {
+    if (pt) positions[nid] = [pt[0], pt[1]];
+  }
+  if (opts?.positionsOverride) {
+    for (const [nid, pt] of Object.entries(opts.positionsOverride)) {
+      if (pt) positions[nid] = [pt[0], pt[1]];
+    }
+  }
   const routeOverrides = view?.edgeRoutes ?? {};
 
-  // 合并 DomainPack 静态模板与默认编码规则
+  // 合并 DomainPack 静态模板、图标与默认编码规则
   const packNodeTpls = new Map<string, NodeTemplateDefinition>();
   const packEdgeTpls = new Map<string, EdgeTemplateDefinition>();
+  const packIcons = new Map<string, PluginIconDefinition>();
   const packEncodings: EncodingRule[] = [];
   for (const pack of opts?.domainPacks ?? []) {
     for (const nt of pack.nodeTemplates ?? []) packNodeTpls.set(nt.type, nt);
     for (const et of pack.edgeTemplates ?? []) packEdgeTpls.set(et.type, et);
+    for (const ic of pack.icons ?? []) packIcons.set(ic.name.toLowerCase(), ic);
     for (const enc of pack.encodings ?? []) packEncodings.push(enc);
   }
 
@@ -260,20 +216,110 @@ export function buildSceneFrameIR(
     lookupFromMapOrFn(opts?.nodeTemplates, type) ?? packNodeTpls.get(type);
   const getEdgeTpl = (type: string): EdgeTemplateDefinition | undefined =>
     lookupFromMapOrFn(opts?.edgeTemplates, type) ?? packEdgeTpls.get(type);
+  const getIcon = (name: string): PluginIconDefinition | undefined =>
+    lookupFromMapOrFn(opts?.icons, name) ??
+    lookupFromMapOrFn(opts?.icons, name.toLowerCase()) ??
+    packIcons.get(name.toLowerCase());
 
-  // 1. 分区投影与自动包围盒推导
+  // 1. 分区投影与 VPSC 防重叠（与画布 computeEffectivePositionsForDoc 严格对齐）
+  const zoneOpts = {
+    zoneResolvers: opts?.zoneResolvers,
+    filterFns: opts?.filterFns,
+  };
   const activeDimId = doc.activeView.startsWith('zone:') ? doc.activeView.slice(5) : null;
   const activeDim = activeDimId ? doc.zoneDimensions.find(d => d.id === activeDimId) : undefined;
-  const zoneProj = activeDim
-    ? computeZoneProjection(doc, activeDim, {
-        zoneResolvers: opts?.zoneResolvers,
-        filterFns: opts?.filterFns,
-      })
-    : null;
+  const zoneProj = activeDim ? computeZoneProjection(doc, activeDim, zoneOpts) : null;
 
-  const vis = projectVisibleGraph(doc, collapsed);
+  const normGroups = normalizeGroupForest(doc.groups).groups;
+  const groupById = new Map<ElementId, GroupRecord>(normGroups.map(g => [g.id, g]));
+  const nodeById = new Map<ElementId, NodeRecord>(doc.graph.nodes.map(n => [n.id, n]));
 
-  // 2. 呈现镜头栈合成（优先使用外部预合成结果，否则合并 opts.lenses 与视图持久化 savedLenses）
+  // 先做一轮可见性计算以确定哪些节点直接展开可见
+  const initialVis = projectVisibleGraph(doc, collapsed, zoneOpts);
+
+  const solvedZoneList: ZoneInstance[] = [];
+  if (zoneProj && activeDim && zoneProj.zones.size > 0) {
+    const pad = activeDim.padding ?? 32;
+    const titleH = metrics['zone.title.height'] ?? 24;
+    const origOrigins = new Map<string, { x: number; y: number }>();
+
+    for (const z of zoneProj.zones.values()) {
+      const savedEntry = view?.zoneFrames?.[z.key];
+      const savedFrame = savedEntry?.frame;
+      if (savedFrame && savedFrame.width > 0) {
+        origOrigins.set(z.key, { x: savedFrame.x, y: savedFrame.y });
+        solvedZoneList.push({
+          ...z,
+          locked: savedEntry?.locked ?? true,
+          frame: { ...savedFrame },
+        });
+        continue;
+      }
+      let zx0 = Infinity;
+      let zy0 = Infinity;
+      let zx1 = -Infinity;
+      let zy1 = -Infinity;
+      for (const nid of z.nodeIds) {
+        if (!initialVis.visibleNodes.has(nid)) continue;
+        const nr = nodeById.get(nid);
+        const p = positions[nid];
+        if (!nr || !p) continue;
+        const sz = resolveNodeTemplateSize(getNodeTpl(nr.type), metrics, nr.attrs as Record<string, unknown>);
+        zx0 = Math.min(zx0, p[0] - sz.width * 0.5);
+        zy0 = Math.min(zy0, p[1] - sz.height * 0.5);
+        zx1 = Math.max(zx1, p[0] + sz.width * 0.5);
+        zy1 = Math.max(zy1, p[1] + sz.height * 0.5);
+      }
+      if (!Number.isFinite(zx0)) continue;
+      const fx = zx0 - pad;
+      const fy = zy0 - pad - titleH;
+      origOrigins.set(z.key, { x: fx, y: fy });
+      solvedZoneList.push({
+        ...z,
+        locked: savedEntry?.locked ?? false,
+        frame: {
+          x: fx,
+          y: fy,
+          width: Math.max(activeDim.minZoneSize?.width ?? 180, zx1 - zx0 + pad * 2),
+          height: Math.max(activeDim.minZoneSize?.height ?? 120, zy1 - zy0 + pad * 2 + titleH),
+        },
+      });
+    }
+
+    if (solvedZoneList.length > 1) {
+      resolveZoneOverlapsVpsc(solvedZoneList, activeDim.gap ?? 40);
+      for (const z of solvedZoneList) {
+        const orig = origOrigins.get(z.key);
+        if (!orig) continue;
+        const dx = z.frame.x - orig.x;
+        const dy = z.frame.y - orig.y;
+        if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) {
+          for (const nid of z.nodeIds) {
+            const cur = positions[nid];
+            if (cur) positions[nid] = [cur[0] + dx, cur[1] + dy];
+          }
+        }
+      }
+    }
+  }
+
+  // 基于 VPSC 推开后的有效节点坐标重新计算跨分区 GroupFragments
+  const effectiveDoc: TopoDocument =
+    view && Object.keys(positions).length > 0
+      ? {
+          ...doc,
+          views: {
+            ...doc.views,
+            [doc.activeView]: {
+              ...view,
+              positions,
+            },
+          },
+        }
+      : doc;
+  const vis = projectVisibleGraph(effectiveDoc, collapsed, zoneOpts);
+
+  // 2. 呈现镜头栈合成
   const effectiveLenses = opts?.lenses ?? view?.settings.savedLenses ?? [];
   const lensState =
     opts?.precomposedLens ??
@@ -300,7 +346,7 @@ export function buildSceneFrameIR(
   const groupBorder = resolveThemeTokenColor(theme, 'color.group.border', zoneBorder);
   const groupHeaderColor = resolveThemeTokenColor(theme, 'color.group.header', '#F1F5F9');
 
-  // 3. 节点模板求值（按 zIndex 升序稳定排序）
+  // 3. 节点与折叠分组代表卡求值
   const orderedNodes = doc.graph.nodes
     .filter(n => vis.visibleNodes.has(n.id) && !zoneProj?.hiddenNodes.has(n.id))
     .slice()
@@ -362,6 +408,16 @@ export function buildSceneFrameIR(
     nodeBoundsById.set(node.id, bounds);
     expandBounds(bounds);
 
+    const rawAttrs = node.attrs as Record<string, unknown> | undefined;
+    const alphaMul = isDim ? 0.22 : 1;
+    const underlay = rawAttrs?.underlay
+      ? resolveNodeUnderlayGeometry(bounds, rawAttrs.underlay, theme, alphaMul, getIcon)
+      : null;
+    if (underlay) expandBounds(underlay.outerRect);
+    const overlayIcon = rawAttrs?.overlayIcon
+      ? resolveNodeOverlayIconGeometry(bounds, rawAttrs.overlayIcon, theme, alphaMul)
+      : null;
+
     const badgeHitBoxes = resolveNodeBadgeHitBoxes({
       node,
       bounds,
@@ -383,52 +439,127 @@ export function buildSceneFrameIR(
       lodMode: evaluated.lodMode,
       primitives: evaluated.primitives,
       badgeHitBoxes,
+      underlay,
+      overlayIcon,
       highlighted: isHi,
       dimmed: isDim,
-      opacity: isDim ? 0.22 : 1,
+      opacity: alphaMul,
       zIndex: node.zIndex ?? 0,
     });
   }
 
-  // 4. 分区框推导（优先读取 zoneFrames，否则按分区内可见节点包围盒 + padding 派生）
-  const irZones: IrZoneItem[] = [];
-  if (zoneProj && activeDim) {
-    const pad = activeDim.padding ?? 28;
-    const titleH = metrics['zone.title.height'] ?? 24;
-    const zoneFont = fonts['font.zone.title'] ?? DEFAULT_FONT_SPECS['font.zone.title']!;
-    for (const z of zoneProj.zones.values()) {
-      const savedFrame = view?.zoneFrames?.[z.key]?.frame;
-      let frame: Rect | null = savedFrame && savedFrame.width > 0 ? savedFrame : null;
-      if (!frame) {
-        let zx0 = Infinity;
-        let zy0 = Infinity;
-        let zx1 = -Infinity;
-        let zy1 = -Infinity;
-        for (const nid of z.nodeIds) {
-          const nb = nodeBoundsById.get(nid);
-          if (!nb) continue;
-          zx0 = Math.min(zx0, nb.x);
-          zy0 = Math.min(zy0, nb.y);
-          zx1 = Math.max(zx1, nb.x + nb.width);
-          zy1 = Math.max(zy1, nb.y + nb.height);
+  // 3b. 折叠根分组代表卡（确保折叠分组在 SceneFrameIR 与矢量 SVG 导出中完整可见）
+  if (collapsed.size > 0) {
+    const childGroupsByParent = new Map<ElementId, ElementId[]>();
+    for (const g of normGroups) {
+      if (g.parentId !== null) {
+        let arr = childGroupsByParent.get(g.parentId);
+        if (!arr) {
+          arr = [];
+          childGroupsByParent.set(g.parentId, arr);
         }
-        if (Number.isFinite(zx0)) {
-          frame = {
-            x: zx0 - pad,
-            y: zy0 - pad - titleH,
-            width: Math.max(activeDim.minZoneSize?.width ?? 180, zx1 - zx0 + pad * 2),
-            height: Math.max(activeDim.minZoneSize?.height ?? 120, zy1 - zy0 + pad * 2 + titleH),
-          };
-        }
+        arr.push(g.id);
       }
-      if (!frame) continue;
-      expandBounds(frame);
+    }
+    const directNodesByGroup = new Map<ElementId, ElementId[]>();
+    for (const n of doc.graph.nodes) {
+      if (vis.hiddenNodes.has(n.id) || !n.groupId) continue;
+      let arr = directNodesByGroup.get(n.groupId);
+      if (!arr) {
+        arr = [];
+        directNodesByGroup.set(n.groupId, arr);
+      }
+      arr.push(n.id);
+    }
+
+    for (const gid of collapsed) {
+      if (vis.hiddenGroups.has(gid)) continue;
+      const grp = groupById.get(gid);
+      if (!grp) continue;
+      let hasCollapsedAncestor = false;
+      let p = grp.parentId;
+      const seenAnc = new Set<ElementId>();
+      while (p !== null && !seenAnc.has(p)) {
+        seenAnc.add(p);
+        if (collapsed.has(p)) {
+          hasCollapsedAncestor = true;
+          break;
+        }
+        p = groupById.get(p)?.parentId ?? null;
+      }
+      if (hasCollapsedAncestor) continue;
+
+      const descIds = collectVisibleDescendantNodeIds(
+        gid,
+        vis.hiddenGroups,
+        directNodesByGroup,
+        childGroupsByParent
+      );
+      let cx: number;
+      let cy: number;
+      if (descIds.length > 0) {
+        let sx = 0;
+        let sy = 0;
+        for (const nid of descIds) {
+          const pt = positions[nid] ?? [0, 0];
+          sx += pt[0];
+          sy += pt[1];
+        }
+        cx = sx / descIds.length;
+        cy = sy / descIds.length;
+      } else {
+        const gf = view?.groupFrames?.[gid];
+        const fx = gf?.offset?.x ?? 120;
+        const fy = gf?.offset?.y ?? 120;
+        const fw = Math.max(140, gf?.manualSize?.width ?? 220);
+        const fh = Math.max(80, gf?.manualSize?.height ?? 120);
+        cx = fx + fw * 0.5;
+        cy = fy + fh * 0.5;
+      }
+
+      const center: [number, number] = [cx, cy];
+      positions[gid] = center;
+      const bounds: Rect = { x: cx - 96, y: cy - 38, width: 192, height: 76 };
+      nodeBoundsById.set(gid, bounds);
+      expandBounds(bounds);
+
+      const isSel = opts?.selectedIds?.has(gid) ?? false;
+      const isHi = hiSet.has(gid);
+      const isDim = !isSel && !isHi && dimSet.has(gid);
+
+      irNodes.push({
+        id: gid,
+        type: 'collapsed-group',
+        center,
+        bounds,
+        shape: 'round-rect',
+        lodMode: 'full',
+        primitives: buildCollapsedGroupPrimitives(grp, bounds, descIds.length, theme, doc, fonts),
+        badgeHitBoxes: [],
+        isCollapsedGroup: true,
+        memberCount: descIds.length,
+        highlighted: isHi,
+        dimmed: isDim,
+        opacity: isDim ? 0.22 : 1,
+        zIndex: grp.zIndex ?? 0,
+      });
+    }
+
+    irNodes.sort((a, b) => a.zIndex - b.zIndex);
+  }
+
+  // 4. 分区框输出
+  const irZones: IrZoneItem[] = [];
+  if (solvedZoneList.length > 0) {
+    const zoneFont = fonts['font.zone.title'] ?? DEFAULT_FONT_SPECS['font.zone.title']!;
+    for (const z of solvedZoneList) {
+      expandBounds(z.frame);
       irZones.push({
         id: z.id,
         key: z.key,
         label: z.label,
         nodeCount: z.nodeIds.size,
-        frame,
+        frame: z.frame,
         fill: zoneBg,
         fillRgba: parseCssColorToRgbaFloat(zoneBg),
         stroke: zoneBorder,
@@ -441,7 +572,6 @@ export function buildSceneFrameIR(
   }
 
   // 5. 分组片段框（Group Fragments）
-  const groupById = new Map(doc.groups.map(g => [g.id, g]));
   const groupFont = fonts['font.group.title'] ?? DEFAULT_FONT_SPECS['font.group.title']!;
   const nodeIdsByGroup = new Map<ElementId, ElementId[]>();
   for (const n of orderedNodes) {
@@ -472,7 +602,6 @@ export function buildSceneFrameIR(
         ? grpOv.strokeWidth.literal
         : 1.4;
 
-    // 若 fragment frame 未初始化宽高，则按预索引成员节点包围盒 O(k) 派生
     let frame = frag.frame;
     if (frame.width <= 0 || frame.height <= 0) {
       let gx0 = Infinity;
@@ -516,31 +645,54 @@ export function buildSceneFrameIR(
     }
   }
 
-  // 6. 连线几何与样式求值
+  // 6. 连线与折叠分组聚合连线求值
+  const edgeById = new Map<ElementId, EdgeRecord>(doc.graph.edges.map(e => [e.id, e]));
+  const activeRepIds = new Set<ElementId>(nodeBoundsById.keys());
+  const virtualEdges: Array<{
+    record: EdgeRecord;
+    isAggregated: boolean;
+    aggregatedCount: number;
+  }> = [];
+
+  for (const ve of vis.visibleEdges) {
+    if (!activeRepIds.has(ve.source) || !activeRepIds.has(ve.target)) continue;
+    if (zoneProj?.hiddenNodes.has(ve.source) || zoneProj?.hiddenNodes.has(ve.target)) continue;
+    const raw = edgeById.get(ve.id);
+    if (raw) {
+      virtualEdges.push({ record: raw, isAggregated: false, aggregatedCount: 1 });
+    } else {
+      virtualEdges.push({
+        record: {
+          id: ve.id,
+          type: ve.type,
+          source: ve.source,
+          target: ve.target,
+          label: ve.aggregatedCount > 1 ? `×${ve.aggregatedCount}` : '',
+          directed: false,
+          attrs: { aggregatedCount: ve.aggregatedCount },
+        },
+        isAggregated: true,
+        aggregatedCount: ve.aggregatedCount,
+      });
+    }
+  }
+
+  virtualEdges.sort((a, b) => (a.record.zIndex ?? 0) - (b.record.zIndex ?? 0));
+  const routingEdgeList = virtualEdges.map(v => v.record);
+
   const posForRouting: Record<string, [number, number]> = {};
   for (const [nid, pt] of Object.entries(positions)) {
     if (pt) posForRouting[nid] = [pt[0], pt[1]];
   }
-  const parallelRouted = routeParallelEdges(doc.graph.edges, posForRouting, routeOverrides, {
+  const parallelRouted = routeParallelEdges(routingEdgeList, posForRouting, routeOverrides, {
     parallelGap: metrics['edge.parallel.gap'] ?? 24,
     maxParallelEdges: view?.settings.maxParallelEdges ?? 8,
   });
   const routedById = new Map(parallelRouted.map(r => [r.edgeId, r]));
 
-  const orderedEdges = doc.graph.edges
-    .filter(
-      e =>
-        vis.visibleNodes.has(e.source) &&
-        vis.visibleNodes.has(e.target) &&
-        !zoneProj?.hiddenNodes.has(e.source) &&
-        !zoneProj?.hiddenNodes.has(e.target)
-    )
-    .slice()
-    .sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
-
   const siblingsByPairKey = new Map<string, EdgeRecord[]>();
   const makePairKey = (u: ElementId, v: ElementId): string => (u <= v ? `${u}|${v}` : `${v}|${u}`);
-  for (const e of orderedEdges) {
+  for (const { record: e } of virtualEdges) {
     const pk = makePairKey(e.source, e.target);
     let bucket = siblingsByPairKey.get(pk);
     if (!bucket) {
@@ -551,7 +703,7 @@ export function buildSceneFrameIR(
   }
 
   const irEdges: IrEdgeItem[] = [];
-  for (const edge of orderedEdges) {
+  for (const { record: edge, isAggregated, aggregatedCount } of virtualEdges) {
     const s = positions[edge.source];
     const t = positions[edge.target];
     if (!s || !t) continue;
@@ -563,7 +715,12 @@ export function buildSceneFrameIR(
     const baseEdgeStyle = resolveElementStyle({
       elementId: edge.id,
       kind: 'edge',
-      templateDefaults: {},
+      templateDefaults: isAggregated
+        ? {
+            edgeWidth: { literal: Math.min(4.2, 1.6 + Math.log2(Math.max(1, aggregatedCount)) * 0.75) },
+            edgeDash: { literal: '6,4' },
+          }
+        : {},
       styleSheet: doc.styles,
       packEncodings,
       attrs: edge.attrs as Record<string, unknown>,
@@ -593,6 +750,8 @@ export function buildSceneFrameIR(
     const ov = routeOverrides[edge.id];
     let svgPath: string;
     let labelPoint: Point = { x: (s[0] + t[0]) * 0.5, y: (s[1] + t[1]) * 0.5 };
+    let quadCtrl: Point | null = null;
+
     if (ov?.mode === 'straight') {
       svgPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} L ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
     } else if (ov?.mode === 'orthogonal') {
@@ -614,6 +773,7 @@ export function buildSceneFrameIR(
       const isSmooth = ov.bends[0]?.smooth ?? true;
       if (pts.length === 1 && isSmooth) {
         const c = pts[0]!;
+        quadCtrl = c;
         svgPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} Q ${c.x.toFixed(1)} ${c.y.toFixed(1)} ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
         labelPoint = { x: 0.25 * s[0] + 0.5 * c.x + 0.25 * t[0], y: 0.25 * s[1] + 0.5 * c.y + 0.25 * t[1] };
       } else {
@@ -628,6 +788,7 @@ export function buildSceneFrameIR(
         svgPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} C ${lp.cp1.x.toFixed(1)} ${lp.cp1.y.toFixed(1)} ${lp.cp2.x.toFixed(1)} ${lp.cp2.y.toFixed(1)} ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
         labelPoint = { x: (lp.cp1.x + lp.cp2.x) * 0.5, y: (lp.cp1.y + lp.cp2.y) * 0.5 };
       } else if (r) {
+        quadCtrl = r.controlPoint;
         svgPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} Q ${r.controlPoint.x.toFixed(1)} ${r.controlPoint.y.toFixed(1)} ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
         labelPoint = {
           x: 0.25 * s[0] + 0.5 * r.controlPoint.x + 0.25 * t[0],
@@ -638,6 +799,8 @@ export function buildSceneFrameIR(
       }
     }
 
+    const extraLabels = resolveIrEdgeExtraLabels(edge, s, t, quadCtrl);
+
     irEdges.push({
       id: edge.id,
       source: edge.source,
@@ -646,7 +809,10 @@ export function buildSceneFrameIR(
       targetPoint: { x: t[0], y: t[1] },
       svgPath,
       labelPoint,
+      extraLabels,
       visual,
+      isAggregated,
+      aggregatedCount,
       highlighted: isHi,
       dimmed: isDim,
       opacity: isDim ? 0.2 : 1,
@@ -655,7 +821,10 @@ export function buildSceneFrameIR(
     });
   }
 
-  // 若图中有未分配可见包围盒的折叠代表节点，兜底纳入默认尺寸
+  for (const extraRect of opts?.extraWorldBounds ?? []) {
+    expandBounds(extraRect);
+  }
+
   if (!Number.isFinite(minX)) {
     const fallbackSize = resolveNodeTemplateSize(FALLBACK_NODE_TEMPLATE, metrics);
     for (const n of doc.graph.nodes) {

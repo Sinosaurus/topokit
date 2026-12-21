@@ -16,6 +16,7 @@ import {
   type SnapGuide,
 } from '@nova-cbb/topo-scene';
 import { drawRoundRectPath, type resolveFlowPalette } from './canvas-primitives';
+import { drawExtrudedSlabBase25D, projectWorldToScreen } from './view-projection';
 import type { PickSnapshotResult } from './scene-builder';
 import type {
   ConnectingEdgeState,
@@ -115,6 +116,18 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
             stroke: isZoneDropHover ? parseCssColorToRgbaFloat(zStrokeCss) : zoneBorderRgba,
           });
         } else {
+          if (opts.viewProjection?.active) {
+            drawExtrudedSlabBase25D(
+              ctx,
+              z.frame,
+              6,
+              Math.max(8, opts.viewProjection.groupExtrusion * 1.15),
+              opts.viewProjection,
+              zStrokeCss,
+              args.theme.colorScheme === 'light',
+              1
+            );
+          }
           ctx.fillStyle = zFillCss;
           ctx.strokeStyle = zStrokeCss;
           ctx.lineWidth = zLineW;
@@ -200,6 +213,18 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
             stroke: [rawStroke[0], rawStroke[1], rawStroke[2], rawStroke[3] * grpAlphaMul],
           });
         } else {
+          if (opts.viewProjection?.active) {
+            drawExtrudedSlabBase25D(
+              ctx,
+              frag.frame,
+              6,
+              opts.viewProjection.groupExtrusion,
+              opts.viewProjection,
+              grpStrokeCss,
+              args.theme.colorScheme === 'light',
+              grpAlphaMul
+            );
+          }
           ctx.save();
           if (grpAlphaMul < 0.99) ctx.globalAlpha = grpAlphaMul;
           if (isDropHover) {
@@ -379,6 +404,9 @@ export function renderSceneOverlaysAndWatermark(args: SceneOverlaysRenderArgs): 
   } = args;
       // 5. Overlay 层（步骤徽章、交互态手柄、对齐参考线、拖入/拖出分组胶囊、框选矩形）
       if (opts.includeOverlays) {
+        const viewProj = opts.viewProjection;
+        const isBillboard25D = Boolean(viewProj?.active && viewProj.billboardNodes);
+
         // 流转步骤序号徽章
         if (flowAnim && flowStepBadgeByNode.size > 0) {
           for (const pn of snapshot.nodes) {
@@ -393,7 +421,17 @@ export function renderSceneOverlaysAndWatermark(args: SceneOverlaysRenderArgs): 
             const bx = pn.bounds.x - 4;
             const by = pn.bounds.y - 4;
             ctx.save();
-            if (isFixedHere) {
+            if (isBillboard25D && viewProj) {
+              const ox = disp?.offsetX ?? 0;
+              const oy = disp?.offsetY ?? 0;
+              const elev = pn.isCollapsedGroup ? viewProj.nodeElevation * 1.1 : viewProj.nodeElevation;
+              const topScr = projectWorldToScreen(viewProj, cx + ox, cy + oy, elev);
+              ctx.setTransform(opts.dpr, 0, 0, opts.dpr, 0, 0);
+              ctx.translate(topScr.x, topScr.y);
+              const s = isFixedHere ? opts.zoom * fixedScale : opts.zoom;
+              ctx.scale(s, s);
+              ctx.translate(-cx, -cy);
+            } else if (isFixedHere) {
               ctx.translate(cx + (disp?.offsetX ?? 0), cy + (disp?.offsetY ?? 0));
               ctx.scale(fixedScale, fixedScale);
               ctx.translate(-cx, -cy);
@@ -419,31 +457,68 @@ export function renderSceneOverlaysAndWatermark(args: SceneOverlaysRenderArgs): 
               args.hoverTarget?.kind === 'connect-handle' &&
               args.hoverTarget?.id === hPt.id &&
               args.hoverTarget?.index === hPt.index;
-            const r = (isConnHover ? 6 : 4.5) / opts.zoom;
             ctx.save();
-            ctx.fillStyle = isConnHover ? '#10B981' : flowPalette.handleFill;
-            ctx.strokeStyle = isConnHover ? '#FFFFFF' : '#10B981';
-            ctx.lineWidth = 1.8 / opts.zoom;
-            ctx.beginPath();
-            ctx.arc(hPt.pos.x, hPt.pos.y, r, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
+            const attachedNode = isBillboard25D && viewProj && hPt.id ? snapshot.nodeById.get(hPt.id) : undefined;
+            if (attachedNode && viewProj) {
+              const ncx = attachedNode.bounds.x + attachedNode.bounds.width * 0.5;
+              const ncy = attachedNode.bounds.y + attachedNode.bounds.height * 0.5;
+              const elev = attachedNode.isCollapsedGroup ? viewProj.nodeElevation * 1.1 : viewProj.nodeElevation;
+              const sp = projectWorldToScreen(viewProj, ncx, ncy, elev);
+              const sx = sp.x + (hPt.pos.x - ncx) * opts.zoom;
+              const sy = sp.y + (hPt.pos.y - ncy) * opts.zoom;
+              ctx.setTransform(opts.dpr, 0, 0, opts.dpr, 0, 0);
+              const rPx = isConnHover ? 6 : 4.5;
+              ctx.fillStyle = isConnHover ? '#10B981' : flowPalette.handleFill;
+              ctx.strokeStyle = isConnHover ? '#FFFFFF' : '#10B981';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.arc(sx, sy, rPx, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            } else {
+              const r = (isConnHover ? 6 : 4.5) / opts.zoom;
+              ctx.fillStyle = isConnHover ? '#10B981' : flowPalette.handleFill;
+              ctx.strokeStyle = isConnHover ? '#FFFFFF' : '#10B981';
+              ctx.lineWidth = 1.8 / opts.zoom;
+              ctx.beginPath();
+              ctx.arc(hPt.pos.x, hPt.pos.y, r, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
             ctx.restore();
             continue;
           }
           if (hPt.kind === 'resize-handle') {
-            const half = 4 / opts.zoom;
             ctx.save();
-            ctx.fillStyle = flowPalette.handleFill;
-            ctx.strokeStyle = accentCss;
-            ctx.lineWidth = 1.8 / opts.zoom;
-            drawRoundRectPath(
-              ctx,
-              { x: hPt.pos.x - half, y: hPt.pos.y - half, width: half * 2, height: half * 2 },
-              1.5 / opts.zoom
-            );
-            ctx.fill();
-            ctx.stroke();
+            const attachedNode = isBillboard25D && viewProj && hPt.id ? snapshot.nodeById.get(hPt.id) : undefined;
+            if (attachedNode && viewProj) {
+              const ncx = attachedNode.bounds.x + attachedNode.bounds.width * 0.5;
+              const ncy = attachedNode.bounds.y + attachedNode.bounds.height * 0.5;
+              const elev = attachedNode.isCollapsedGroup ? viewProj.nodeElevation * 1.1 : viewProj.nodeElevation;
+              const sp = projectWorldToScreen(viewProj, ncx, ncy, elev);
+              const sx = sp.x + (hPt.pos.x - ncx) * opts.zoom;
+              const sy = sp.y + (hPt.pos.y - ncy) * opts.zoom;
+              ctx.setTransform(opts.dpr, 0, 0, opts.dpr, 0, 0);
+              const halfPx = 4;
+              ctx.fillStyle = flowPalette.handleFill;
+              ctx.strokeStyle = accentCss;
+              ctx.lineWidth = 1.8;
+              drawRoundRectPath(ctx, { x: sx - halfPx, y: sy - halfPx, width: halfPx * 2, height: halfPx * 2 }, 1.5);
+              ctx.fill();
+              ctx.stroke();
+            } else {
+              const half = 4 / opts.zoom;
+              ctx.fillStyle = flowPalette.handleFill;
+              ctx.strokeStyle = accentCss;
+              ctx.lineWidth = 1.8 / opts.zoom;
+              drawRoundRectPath(
+                ctx,
+                { x: hPt.pos.x - half, y: hPt.pos.y - half, width: half * 2, height: half * 2 },
+                1.5 / opts.zoom
+              );
+              ctx.fill();
+              ctx.stroke();
+            }
             ctx.restore();
             continue;
           }

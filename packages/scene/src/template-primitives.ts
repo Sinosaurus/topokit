@@ -219,6 +219,13 @@ export type ResolvedPrimitive =
       paddingX?: number;
       paddingY?: number;
       opacity?: number;
+    }
+  | {
+      kind: 'custom';
+      id: string;
+      primitive: string;
+      rect: Rect;
+      props: Readonly<Record<string, AttrValue>>;
     };
 
 export const BADGE_SIZE_RADIUS: Readonly<Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', number>> = {

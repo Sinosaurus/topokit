@@ -1,0 +1,40 @@
+{
+  "name": "@nova-cbb/topo-plugin-tactical-plot",
+  "version": "3.0.0",
+  "description": "Zero-DOM tactical plotting and interactive vector annotation plugin for TopoKit: attack arrows, defense zones, flags, markers, freehand paths, chronological undo/redo, and SVG export.",
+  "license": "MIT",
+  "author": "Nova CBB Team",
+  "keywords": [
+    "topokit",
+    "topology",
+    "plugin",
+    "tactical-plot",
+    "annotation",
+    "wargaming"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@nova-cbb/topo-core": "workspace:*"
+  }
+}

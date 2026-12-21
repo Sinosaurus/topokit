@@ -357,6 +357,24 @@ export function renderDragDynamicOverlay(
                   : prim.rect.x;
             ctx.fillText(drawText, txPos, prim.rect.y + prim.font.size);
             ctx.textAlign = 'left';
+          } else if (prim.kind === 'custom') {
+            const customDef = engine.plugins.getCustomPrimitive(prim.primitive);
+            if (customDef?.drawCanvas) {
+              ctx.save();
+              try {
+                customDef.drawCanvas(ctx, {
+                  id: prim.id,
+                  primitive: prim.primitive,
+                  rect: prim.rect,
+                  props: prim.props,
+                  isLightTheme: theme.colorScheme === 'light',
+                });
+              } catch {
+                // 隔离自定义图元绘制异常
+              } finally {
+                ctx.restore();
+              }
+            }
           }
         }
       }

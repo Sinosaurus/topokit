@@ -1,10 +1,12 @@
 import type {
   AtomicOp,
+  AttrValue,
   Disposable,
   EdgeTemplateDefinition,
   ElementId,
   EngineStateReadonly,
   NodeTemplateDefinition,
+  Point,
   Rect,
   TEMPLATE_BUDGET as TemplateBudgetConst,
   TopoDocument,
@@ -48,6 +50,88 @@ export interface PluginRenderLayerDefinition {
   readonly stage: PluginRenderStage;
   readonly order?: number;
   readonly render: (ctx: unknown, frame: PluginRenderFrameContext) => void;
+}
+
+export interface CustomPrimitiveEvalPayload {
+  readonly id: string;
+  readonly primitive: string;
+  readonly rect: Rect;
+  readonly props: Readonly<Record<string, AttrValue>>;
+  readonly isLightTheme: boolean;
+}
+
+export interface PluginCustomPrimitiveDefinition {
+  readonly name: string;
+  readonly drawCanvas?: (ctx: unknown, payload: CustomPrimitiveEvalPayload) => void;
+  readonly renderSvg?: (payload: CustomPrimitiveEvalPayload) => string;
+}
+
+export interface PluginCanvasPointerEvent {
+  readonly world: Point;
+  readonly screen: Point;
+  readonly client: Point;
+  readonly button: number;
+  readonly shiftKey: boolean;
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+  readonly altKey: boolean;
+  /** 指针下方是否命中了可见的拓扑节点/边/端口/手柄（供锁定叠加层执行智能点击穿透） */
+  readonly underlyingTopologyHit?: boolean;
+}
+
+export interface PluginCanvasKeyEvent {
+  readonly key: string;
+  readonly shiftKey: boolean;
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+  readonly altKey: boolean;
+  readonly isEditableTarget: boolean;
+}
+
+export interface PluginCanvasToolHost {
+  requestRender(): void;
+  invalidateCache(): void;
+  ensureAnimationLoop(): void;
+  isReadonly(): boolean;
+  clearTopologySelection(): void;
+  getZoom(): number;
+  toWorld(clientX: number, clientY: number): Point;
+  projectWorldToScreen(wx: number, wy: number, wz?: number): Point;
+}
+
+export interface PluginCanvasRenderContext {
+  readonly zoom: number;
+  readonly dpr: number;
+  readonly width: number;
+  readonly height: number;
+  readonly flowPhase: number;
+  readonly includeOverlays: boolean;
+  readonly isLightTheme: boolean;
+  readonly is25D?: boolean;
+  readonly projectWorldToScreen?: (wx: number, wy: number, wz?: number) => Point;
+}
+
+/**
+ * 通用零 DOM 画布交互工具与矢量叠加层 SPI：
+ * 支持自定义标绘、自由批注、测距尺、区域圈选等业务插件零侵入挂载至画布渲染、指针交互、按序撤销与 SVG/PNG 导出管线。
+ */
+export interface PluginCanvasToolDefinition {
+  readonly id: string;
+  readonly order?: number;
+  readonly hasActiveAnimation?: () => boolean;
+  readonly getWorldBounds?: () => Rect | null;
+  readonly getCursor?: () => string | null;
+  readonly onPointerDown?: (ev: PluginCanvasPointerEvent, host: PluginCanvasToolHost) => boolean;
+  readonly onPointerMove?: (ev: PluginCanvasPointerEvent, host: PluginCanvasToolHost) => boolean;
+  readonly onPointerUp?: (ev: PluginCanvasPointerEvent, host: PluginCanvasToolHost) => boolean;
+  readonly onPointerCancel?: (host: PluginCanvasToolHost) => void;
+  readonly onDblClick?: (ev: PluginCanvasPointerEvent, host: PluginCanvasToolHost) => boolean;
+  readonly onKeyDown?: (ev: PluginCanvasKeyEvent, host: PluginCanvasToolHost) => boolean;
+  readonly getTransientHistoryState?: () => { readonly topUndoSeq: number; readonly topRedoSeq: number } | null;
+  readonly undoTransient?: (host?: PluginCanvasToolHost) => boolean;
+  readonly redoTransient?: (host?: PluginCanvasToolHost) => boolean;
+  readonly renderCanvas?: (ctx: unknown, frame: PluginCanvasRenderContext) => void;
+  readonly renderSvg?: (frame: { readonly isLightTheme: boolean }) => string;
 }
 
 export interface PluginCommandDefinition<TPayload = unknown, TResult = unknown> {
@@ -133,6 +217,7 @@ export interface PluginSetupContext {
   readonly templates: {
     registerNode(def: NodeTemplateDefinition): Disposable;
     registerEdge(def: EdgeTemplateDefinition): Disposable;
+    registerCustomPrimitive(def: PluginCustomPrimitiveDefinition): Disposable;
   };
   readonly icons: {
     register(def: PluginIconDefinition): Disposable;
@@ -148,6 +233,9 @@ export interface PluginSetupContext {
   };
   readonly renderLayers: {
     register(layer: PluginRenderLayerDefinition): Disposable;
+  };
+  readonly canvasTools: {
+    register(tool: PluginCanvasToolDefinition): Disposable;
   };
   readonly contextMenu: {
     register(item: PluginContextMenuContribution): Disposable;
@@ -221,10 +309,12 @@ export class PluginHost {
   private boundEngine: unknown = undefined;
   private nodeTemplates = new Map<string, NodeTemplateDefinition>();
   private edgeTemplates = new Map<string, EdgeTemplateDefinition>();
+  private customPrimitives = new Map<string, PluginCustomPrimitiveDefinition>();
   private icons = new Map<string, PluginIconDefinition>();
   private commands = new Map<string, PluginCommandDefinition<any, any>>();
   private layouts = new Map<string, PluginLayoutRunner>();
   private renderLayers = new Map<string, PluginRenderLayerDefinition>();
+  private canvasTools = new Map<string, PluginCanvasToolDefinition>();
   private menuItems = new Map<string, PluginContextMenuContribution>();
   private validators = new Map<string, PluginValidatorFn>();
   private zoneResolvers = new Map<string, PluginZoneResolverFn>();
@@ -270,6 +360,15 @@ export class PluginHost {
     return { dispose: () => { this.edgeTemplates.delete(def.type); } };
   }
 
+  registerCustomPrimitive(def: PluginCustomPrimitiveDefinition): Disposable {
+    this.customPrimitives.set(def.name, def);
+    return { dispose: () => { this.customPrimitives.delete(def.name); } };
+  }
+
+  getCustomPrimitive(name: string): PluginCustomPrimitiveDefinition | undefined {
+    return this.customPrimitives.get(name);
+  }
+
   registerIcon(def: PluginIconDefinition): Disposable {
     const key = def.name.toLowerCase();
     this.icons.set(key, def);
@@ -280,9 +379,16 @@ export class PluginHost {
     const key = name.toLowerCase();
     const direct = this.icons.get(key);
     if (direct) return direct;
-    // 兼容带前缀或路径形态的图标键（如 'itnet/router' 匹配 'router'）
+    // 兼容带命名空间前缀的图标键（如 'pack/gateway' <-> 'gateway'），按 '/' 分段边界匹配避免短词误命中
+    const slashIdx = key.lastIndexOf('/');
+    if (slashIdx >= 0) {
+      const bare = key.slice(slashIdx + 1);
+      const hit = this.icons.get(bare);
+      if (hit) return hit;
+    }
+    const suffix = `/${key}`;
     for (const [k, v] of this.icons) {
-      if (key.includes(k)) return v;
+      if (k.endsWith(suffix)) return v;
     }
     return undefined;
   }
@@ -335,6 +441,23 @@ export class PluginHost {
       matched.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     }
     return matched;
+  }
+
+  registerCanvasTool(tool: PluginCanvasToolDefinition): Disposable {
+    this.canvasTools.set(tool.id, tool);
+    return { dispose: () => { this.canvasTools.delete(tool.id); } };
+  }
+
+  getCanvasTools(): PluginCanvasToolDefinition[] {
+    const list = Array.from(this.canvasTools.values());
+    if (list.length > 1) {
+      list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    }
+    return list;
+  }
+
+  getCanvasTool(id: string): PluginCanvasToolDefinition | undefined {
+    return this.canvasTools.get(id);
   }
 
   registerContextMenu(item: PluginContextMenuContribution): Disposable {
@@ -487,6 +610,7 @@ export class PluginHost {
         templates: {
           registerNode: def => track(this.registerNodeTemplate(def)),
           registerEdge: def => track(this.registerEdgeTemplate(def)),
+          registerCustomPrimitive: def => track(this.registerCustomPrimitive(def)),
         },
         icons: {
           register: def => track(this.registerIcon(def)),
@@ -502,6 +626,9 @@ export class PluginHost {
         },
         renderLayers: {
           register: layer => track(this.registerRenderLayer(layer)),
+        },
+        canvasTools: {
+          register: tool => track(this.registerCanvasTool(tool)),
         },
         contextMenu: {
           register: item => track(this.registerContextMenu(item)),
@@ -561,10 +688,12 @@ export class PluginHost {
     for (const n of names) this.unload(n);
     this.nodeTemplates.clear();
     this.edgeTemplates.clear();
+    this.customPrimitives.clear();
     this.icons.clear();
     this.commands.clear();
     this.layouts.clear();
     this.renderLayers.clear();
+    this.canvasTools.clear();
     this.menuItems.clear();
     this.validators.clear();
     this.zoneResolvers.clear();

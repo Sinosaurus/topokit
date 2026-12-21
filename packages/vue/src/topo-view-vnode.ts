@@ -91,6 +91,16 @@ export const topoViewProps = {
   initialZoomRange: { type: [Array, Object] as PropType<ZoomRangeConfig | null>, default: undefined },
   /** 默认进入时的初始缩放层级（类似地图默认 zoom；设置后首次进入居中画布内容并应用该缩放层级） */
   defaultZoom: { type: Number as PropType<number | undefined>, default: undefined },
+  /** 视图显示模式：'2d'（默认平面）| '2.5d'（等轴测倾斜立体效果） */
+  viewMode: {
+    type: String as PropType<import('./view-projection').ViewMode>,
+    default: '2d',
+  },
+  /** 2.5D 视图参数（俯仰角 pitch、偏航角 yaw、节点浮空高度、地台厚度、3D 飞线弧高、立牌模式） */
+  view3dConfig: {
+    type: Object as PropType<Partial<import('./view-projection').View3DConfig> | null>,
+    default: undefined,
+  },
 } as const;
 
 export const topoViewEmits = {
@@ -111,6 +121,8 @@ export const topoViewEmits = {
   'node-click': (_payload: NodeClickPayload) => true,
   'badge-click': (_payload: BadgeClickPayload) => true,
   'edge-create': (_payload: EdgeCreatePayload) => true,
+  'update:viewMode': (_mode: import('./view-projection').ViewMode) => true,
+  'view-mode-change': (_mode: import('./view-projection').ViewMode) => true,
 };
 
 export interface RenderTopoViewRootParams {
@@ -121,6 +133,7 @@ export interface RenderTopoViewRootParams {
   engine: TopoEngineInstance | null;
   i18n: I18nProvider;
   activeBackend: ActiveRenderBackend;
+  is25DActive?: boolean;
   cursor: string;
   ariaAnnouncement: string;
   selection: readonly ElementId[];
@@ -172,7 +185,7 @@ export function renderTopoViewRoot(p: RenderTopoViewRootParams) {
         style: {
           position: 'absolute',
           inset: '0',
-          display: p.activeBackend === 'webgl2' ? 'block' : 'none',
+          display: p.activeBackend === 'webgl2' && !p.is25DActive ? 'block' : 'none',
           width: '100%',
           height: '100%',
           pointerEvents: 'none',

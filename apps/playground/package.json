@@ -19,6 +19,7 @@
     "@nova-cbb/topo-plugin-legend-filter": "workspace:*",
     "@nova-cbb/topo-plugin-minimap": "workspace:*",
     "@nova-cbb/topo-plugin-pathfinder": "workspace:*",
+    "@nova-cbb/topo-plugin-tactical-plot": "workspace:*",
     "@nova-cbb/topo-preset-itnet": "workspace:*",
     "@nova-cbb/topo-scene": "workspace:*",
     "@nova-cbb/topo-vue": "workspace:*",

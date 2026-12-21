@@ -1,4 +1,5 @@
 import type {
+  AttrValue,
   FontSpec,
   NodeRecord,
   NodeTemplateDefinition,
@@ -154,12 +155,17 @@ export function evaluateNodeTemplate(params: {
 
   for (const spec of tpl.primitives) {
     if (lodMode === 'shape' && spec.kind !== 'rect') continue;
-    if (lodMode === 'shape+icon' && spec.kind !== 'rect' && spec.kind !== 'icon' && !(spec.kind === 'badge' && spec.lod?.essential)) {
+    if (
+      lodMode === 'shape+icon' &&
+      spec.kind !== 'rect' &&
+      spec.kind !== 'icon' &&
+      !((spec.kind === 'badge' || spec.kind === 'custom') && spec.lod?.essential)
+    ) {
       continue;
     }
     if (lodMode === 'compact') {
       if (spec.kind === 'bar') continue;
-      if (spec.kind === 'badge' && !spec.lod?.essential) continue;
+      if ((spec.kind === 'badge' || spec.kind === 'custom') && !spec.lod?.essential) continue;
       if (spec.kind === 'text') {
         const isPrimaryText = spec.id === 'title' || !primaryTextHandled;
         if (!isPrimaryText) continue;
@@ -379,6 +385,26 @@ export function evaluateNodeTemplate(params: {
         fillRgba: parseCssColorToRgbaFloat(fillStr),
         textColor: textColorStr,
         offset: spec.offset,
+      });
+    } else if (spec.kind === 'custom') {
+      const rect = resolveTemplateBox(spec.box, originX, originY, width, height);
+      const bypassLod = (lodMode === 'shape+icon' || lodMode === 'compact') && Boolean(spec.lod?.essential);
+      if (!bypassLod && !passesLodRule(spec.lod, rect.height * zoom, zoom)) continue;
+      const resolvedProps: Record<string, AttrValue> = {};
+      for (const [k, propBinding] of Object.entries(spec.props ?? {})) {
+        const ov = primOverride(k);
+        if (ov !== undefined) {
+          resolvedProps[k] = ov as AttrValue;
+        } else {
+          resolvedProps[k] = resolveBindingValue(propBinding, record, theme, null as AttrValue, bindingMappers);
+        }
+      }
+      primitives.push({
+        kind: 'custom',
+        id: spec.id,
+        primitive: spec.primitive,
+        rect,
+        props: resolvedProps,
       });
     }
   }

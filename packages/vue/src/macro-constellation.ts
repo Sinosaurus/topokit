@@ -5,6 +5,7 @@ export {
   computeClusterBubbleScreenRadius,
   computeMacroLodState,
   hitTestMacroClusterBubble,
+  isMacroConstellationL0Active,
   normalizeMacroConstellationConfig,
   prepareMacroConstellationFrame,
   ScreenSpaceCollisionGrid,

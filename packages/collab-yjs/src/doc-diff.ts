@@ -6,6 +6,28 @@ function jsonEq(a: unknown, b: unknown): boolean {
 }
 
 /**
+ * 构造保留“已删除可选字段 = undefined”语义的增量 patch：
+ * 当 before 存在某可选属性（如 visible: false / label / zIndex / ports）而 after 已将其移除时，
+ * 显式写入 key: undefined，确保 transaction.ts 的 Object.keys(op.patch) 能真正 delete 旧属性。
+ */
+function buildUpdatePatch<T extends { id: string }>(
+  beforeRec: T,
+  afterRec: T
+): Partial<Omit<T, 'id'>> {
+  const { id: _id, ...afterRest } = clonePlain(afterRec);
+  const patch = afterRest as Record<string, unknown>;
+  const beforeObj = beforeRec as unknown as Record<string, unknown>;
+  const afterObj = afterRec as unknown as Record<string, unknown>;
+  for (const key of Object.keys(beforeObj)) {
+    if (key === 'id') continue;
+    if (beforeObj[key] !== undefined && afterObj[key] === undefined) {
+      patch[key] = undefined;
+    }
+  }
+  return patch as Partial<Omit<T, 'id'>>;
+}
+
+/**
  * 对比合并前后的 TopoDocument，生成可回放至 TopoEngine 的最小 AtomicOp 列表。
  * 遵循安全顺序：先建视图/节点/分组 -> 再更新/加边 -> 最后删边/删节点/删分组，避免悬空引用。
  */
@@ -27,8 +49,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     if (!bg) {
       ops.push({ op: 'group.add', group: clonePlain(ag) });
     } else if (!jsonEq(bg, ag)) {
-      const { id: _id, ...patch } = clonePlain(ag);
-      ops.push({ op: 'group.update', id: gid, patch });
+      ops.push({ op: 'group.update', id: gid, patch: buildUpdatePatch(bg, ag) });
     }
   }
 
@@ -40,8 +61,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     if (!bn) {
       ops.push({ op: 'node.add', node: clonePlain(an) });
     } else if (!jsonEq(bn, an)) {
-      const { id: _id, ...patch } = clonePlain(an);
-      ops.push({ op: 'node.update', id: nid, patch });
+      ops.push({ op: 'node.update', id: nid, patch: buildUpdatePatch(bn, an) });
     }
   }
 
@@ -60,8 +80,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     if (!be) {
       ops.push({ op: 'edge.add', edge: clonePlain(ae) });
     } else if (!jsonEq(be, ae)) {
-      const { id: _id, ...patch } = clonePlain(ae);
-      ops.push({ op: 'edge.update', id: eid, patch });
+      ops.push({ op: 'edge.update', id: eid, patch: buildUpdatePatch(be, ae) });
     }
   }
 

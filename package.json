@@ -13,6 +13,7 @@
   ],
   "scripts": {
     "protocol:extract": "node tooling/extract-protocol.mjs",
+    "protocol:check": "node tooling/extract-protocol.mjs --check",
     "protocol:validate": "node tooling/validate-schema.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "typecheck:dom": "tsc -p packages/vue/tsconfig.json --noEmit && tsc -p apps/poc-r1/tsconfig.json --noEmit && vue-tsc -p apps/playground/tsconfig.json --noEmit",
@@ -22,7 +23,7 @@
     "check:size": "node tooling/check-file-size.mjs",
     "check:publish": "node tooling/check-publish.mjs",
     "build:packages": "node tooling/build-packages.mjs",
-    "check:ff": "pnpm run lint && pnpm run protocol:validate && pnpm run check:deps && pnpm run check:domain-leak && pnpm run check:size",
+    "check:ff": "pnpm run lint && pnpm run protocol:check && pnpm run protocol:validate && pnpm run check:deps && pnpm run check:domain-leak && pnpm run check:size",
     "test:ff": "pnpm run check:ff && pnpm run typecheck",
     "release:check": "pnpm run ci:gate",
     "changeset": "changeset",

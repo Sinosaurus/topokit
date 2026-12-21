@@ -2,6 +2,7 @@ import type {
   AttrPath,
   AttrValue,
   ElementId,
+  GroupRecord,
   NodeRecord,
   Point,
   TopoDocument,
@@ -10,6 +11,56 @@ import type {
   ZoneProjection,
 } from '../../../spec/topo-protocol';
 import { evaluateFilterExpr, type FilterPredicateLookup } from './validation';
+
+/**
+ * O(|V| + |G|) 计算文档中因自身 visible=false 或祖先分组隐藏而有效隐藏的节点与分组集合。
+ * 内置父链环路保护，供分区投影、寻路、搜索、动态图例等子系统统一复用。
+ */
+export function computeEffectiveHiddenSets(doc: TopoDocument): {
+  hiddenNodes: Set<ElementId>;
+  hiddenGroups: Set<ElementId>;
+} {
+  const groupMap = new Map<ElementId, GroupRecord>(doc.groups.map(g => [g.id, g]));
+  const hiddenGroups = new Set<ElementId>();
+  const groupVisMemo = new Map<ElementId, boolean>();
+
+  const isGroupHidden = (gid: ElementId): boolean => {
+    const cached = groupVisMemo.get(gid);
+    if (cached !== undefined) return cached;
+    const seen = new Set<ElementId>();
+    let cur: GroupRecord | undefined = groupMap.get(gid);
+    let hidden = false;
+    while (cur && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      if (cur.visible === false) {
+        hidden = true;
+        break;
+      }
+      if (cur.parentId === null) break;
+      const parentCached = groupVisMemo.get(cur.parentId);
+      if (parentCached !== undefined) {
+        hidden = parentCached;
+        break;
+      }
+      cur = groupMap.get(cur.parentId);
+    }
+    groupVisMemo.set(gid, hidden);
+    if (hidden) hiddenGroups.add(gid);
+    return hidden;
+  };
+
+  for (const g of doc.groups) {
+    isGroupHidden(g.id);
+  }
+
+  const hiddenNodes = new Set<ElementId>();
+  for (const n of doc.graph.nodes) {
+    if (n.visible === false || (n.groupId !== null && isGroupHidden(n.groupId))) {
+      hiddenNodes.add(n.id);
+    }
+  }
+  return { hiddenNodes, hiddenGroups };
+}
 
 export type PluginZoneResolverResult =
   | string
@@ -28,6 +79,8 @@ export interface ZoneProjectionOptions {
     | ReadonlyMap<string, PluginZoneResolverFn>
     | ((name: string) => PluginZoneResolverFn | undefined);
   readonly filterFns?: FilterPredicateLookup;
+  /** 是否将 visible=false 或父分组隐藏的节点仍纳入分区统计（默认 false，仅统计可见拓扑） */
+  readonly includeHidden?: boolean;
 }
 
 export interface ZonePushResult {
@@ -85,7 +138,14 @@ export function computeZoneProjection(
     for (const k of dimension.zoneOrder) ensureZone(k, k, false);
   }
 
+  const explicitHiddenNodes = options?.includeHidden ? null : computeEffectiveHiddenSets(doc).hiddenNodes;
+
   for (const node of doc.graph.nodes) {
+    if (explicitHiddenNodes?.has(node.id)) {
+      hiddenNodes.add(node.id);
+      nodeZone.set(node.id, null);
+      continue;
+    }
     let matchedKey: string | null = null;
     let customLabel: string | undefined;
 

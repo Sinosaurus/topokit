@@ -78,6 +78,8 @@ export interface TopoEngineInstance extends Disposable {
     readonly canUndo: boolean;
     readonly canRedo: boolean;
     readonly label: string | undefined;
+    readonly topUndoSeq: number;
+    readonly topRedoSeq: number;
     undo(): ChangeSet | null;
     redo(): ChangeSet | null;
     clear(): void;
@@ -120,6 +122,16 @@ export interface TopoEngineInstance extends Disposable {
     saveToView(viewKey?: ViewKey): void;
     /** 从指定视图的 settings.savedLenses 恢复瞬态镜头栈 */
     restoreFromView(viewKey?: ViewKey): void;
+  };
+
+  readonly visibility: {
+    setVisible(ids: readonly ElementId[], visible: boolean): void;
+    hide(ids: readonly ElementId[]): void;
+    show(ids: readonly ElementId[]): void;
+    showAll(): void;
+    isNodeVisible(id: ElementId): boolean;
+    isGroupVisible(id: ElementId): boolean;
+    getHiddenIds(): { nodes: ElementId[]; groups: ElementId[] };
   };
 
   getVisibleProjection(): VisibleProjection;
@@ -214,6 +226,41 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
     themeRegistry
   );
 
+  const isGroupEffectivelyVisible = (id: ElementId): boolean => {
+    const grp = txEngine.state.getGroup(id);
+    if (!grp || grp.visible === false) return false;
+    for (const aid of txEngine.state.ancestorsOf(id)) {
+      if (txEngine.state.getGroup(aid)?.visible === false) return false;
+    }
+    return true;
+  };
+
+  const isNodeEffectivelyVisible = (id: ElementId): boolean => {
+    const node = txEngine.state.getNode(id);
+    if (!node || node.visible === false) return false;
+    if (node.groupId) {
+      return isGroupEffectivelyVisible(node.groupId);
+    }
+    return true;
+  };
+
+  const pruneInvalidOrHiddenSelection = (origin: ChangeOrigin = 'local'): void => {
+    if (selectionIds.length === 0) return;
+    const next = selectionIds.filter(id => {
+      if (txEngine.state.getNode(id)) return isNodeEffectivelyVisible(id);
+      if (txEngine.state.getGroup(id)) return isGroupEffectivelyVisible(id);
+      const edge = txEngine.state.getEdge(id);
+      if (edge) {
+        return isNodeEffectivelyVisible(edge.source) && isNodeEffectivelyVisible(edge.target);
+      }
+      return false;
+    });
+    if (next.length !== selectionIds.length) {
+      selectionIds = next;
+      events.emit('selection:change', { ids: selectionIds, origin });
+    }
+  };
+
   const emitHistoryChange = () => {
     events.emit('history:change', {
       canUndo: historyStack.canUndo,
@@ -276,6 +323,14 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
       emitHistoryChange();
     }
     if (!opts?.preview) {
+      if (
+        taggedCs.impact.structureChanged ||
+        taggedCs.impact.nodes.removed.length > 0 ||
+        taggedCs.impact.edges.removed.length > 0 ||
+        taggedCs.impact.groups.removed.length > 0
+      ) {
+        pruneInvalidOrHiddenSelection(origin);
+      }
       events.emit('change', taggedCs);
     }
     return { result, changeSet: taggedCs };
@@ -389,12 +444,19 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
       get label() {
         return historyStack.topLabel;
       },
+      get topUndoSeq() {
+        return historyStack.topUndoSeq;
+      },
+      get topRedoSeq() {
+        return historyStack.topRedoSeq;
+      },
       undo() {
         const entry = historyStack.popUndo();
         if (!entry) return null;
         let lastInverse: ChangeSet | null = null;
         for (let i = entry.changeSets.length - 1; i >= 0; i--) {
           lastInverse = txEngine.invert(entry.changeSets[i]!);
+          pruneInvalidOrHiddenSelection('history');
           events.emit('change', lastInverse);
         }
         emitHistoryChange();
@@ -409,6 +471,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
             for (const { op } of cs.ops) apply(op);
           });
           lastForward = { ...changeSet, origin: 'history' };
+          pruneInvalidOrHiddenSelection('history');
           events.emit('change', lastForward);
         }
         emitHistoryChange();
@@ -553,8 +616,54 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
       },
     },
 
+    visibility: {
+      setVisible(ids, visible) {
+        execute('element.setVisible', { ids: [...ids], visible });
+      },
+      hide(ids) {
+        execute('element.setVisible', { ids: [...ids], visible: false });
+      },
+      show(ids) {
+        execute('element.setVisible', { ids: [...ids], visible: true });
+      },
+      showAll() {
+        const docSnap = txEngine.readonlyDoc();
+        const ids: ElementId[] = [];
+        for (const n of docSnap.graph.nodes) {
+          if (n.visible === false) ids.push(n.id);
+        }
+        for (const g of docSnap.groups) {
+          if (g.visible === false) ids.push(g.id);
+        }
+        if (ids.length > 0) {
+          execute('element.setVisible', { ids, visible: true }, { txLabel: 'element.showAll' });
+        }
+      },
+      isGroupVisible(id) {
+        return isGroupEffectivelyVisible(id);
+      },
+      isNodeVisible(id) {
+        return isNodeEffectivelyVisible(id);
+      },
+      getHiddenIds() {
+        const docSnap = txEngine.readonlyDoc();
+        const nodes: ElementId[] = [];
+        const groups: ElementId[] = [];
+        for (const n of docSnap.graph.nodes) {
+          if (n.visible === false) nodes.push(n.id);
+        }
+        for (const g of docSnap.groups) {
+          if (g.visible === false) groups.push(g.id);
+        }
+        return { nodes, groups };
+      },
+    },
+
     getVisibleProjection() {
-      return projectVisibleGraph(txEngine.readonlyDoc(), getCollapsedGroupSet());
+      return projectVisibleGraph(txEngine.readonlyDoc(), getCollapsedGroupSet(), {
+        zoneResolvers: name => plugins.getZoneResolver(name),
+        filterFns: name => plugins.getFilterFn(name),
+      });
     },
 
     setReadonly(ro) {

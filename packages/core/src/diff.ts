@@ -100,6 +100,76 @@ function vec2Equal(a: Vec2 | undefined, b: Vec2 | undefined, eps: number): boole
   return Math.abs(a[0] - b[0]) <= eps && Math.abs(a[1] - b[1]) <= eps;
 }
 
+/** 编译期协议字段穷举守卫：一旦 NodeRecord / EdgeRecord / GroupRecord 新增字段而未在此声明，TypeScript 立即报错 */
+const NODE_DIFF_FIELDS = {
+  type: 'scalar',
+  label: 'scalar',
+  attrs: 'attrs',
+  groupId: 'scalar',
+  ports: 'deep',
+  zIndex: 'scalar',
+  visible: 'visible',
+} as const satisfies Record<keyof Omit<NodeRecord, 'id'>, 'scalar' | 'deep' | 'attrs' | 'visible'>;
+
+const EDGE_DIFF_FIELDS = {
+  type: 'scalar',
+  source: 'scalar',
+  target: 'scalar',
+  sourcePort: 'scalar',
+  targetPort: 'scalar',
+  directed: 'scalar',
+  label: 'scalar',
+  attrs: 'attrs',
+  zIndex: 'scalar',
+} as const satisfies Record<keyof Omit<EdgeRecord, 'id'>, 'scalar' | 'deep' | 'attrs'>;
+
+const GROUP_DIFF_FIELDS = {
+  parentId: 'scalar',
+  label: 'scalar',
+  type: 'scalar',
+  attrs: 'attrs',
+  innerLayout: 'deep',
+  expandPolicy: 'deep',
+  collapsedTemplate: 'scalar',
+  aggregateEdges: 'scalar',
+  emptyPolicy: 'scalar',
+  zIndex: 'scalar',
+  visible: 'visible',
+} as const satisfies Record<keyof Omit<GroupRecord, 'id'>, 'scalar' | 'deep' | 'attrs' | 'visible'>;
+
+function diffRecordFields<T extends { attrs: Record<string, unknown> }>(
+  beforeRec: T,
+  afterRec: T,
+  spec: Readonly<Record<string, 'scalar' | 'deep' | 'attrs' | 'visible'>>,
+  ignoreSet: ReadonlySet<string>
+): string[] {
+  const changed: string[] = [];
+  const bObj = beforeRec as unknown as Record<string, unknown>;
+  const aObj = afterRec as unknown as Record<string, unknown>;
+  for (const [field, mode] of Object.entries(spec)) {
+    if (mode === 'attrs') {
+      changed.push(
+        ...diffAttrMaps(
+          beforeRec.attrs as Record<string, unknown>,
+          afterRec.attrs as Record<string, unknown>,
+          ignoreSet
+        )
+      );
+    } else if (mode === 'visible') {
+      if ((bObj[field] !== false) !== (aObj[field] !== false)) {
+        changed.push(field);
+      }
+    } else if (mode === 'deep') {
+      if (!stableEqual(bObj[field], aObj[field])) {
+        changed.push(field);
+      }
+    } else if (bObj[field] !== aObj[field]) {
+      changed.push(field);
+    }
+  }
+  return changed;
+}
+
 /**
  * 纯函数拓扑差异对比：对比基线文档与目标文档的节点、边、分组增删改及位置变化。
  */
@@ -137,12 +207,11 @@ export function diffDocuments(
       nodes.push({ id, status: 'added', after: tn, changedFields: ['*'] });
       continue;
     }
-    const changedFields: string[] = [];
-    if (bn.type !== tn.type) changedFields.push('type');
-    if (bn.label !== tn.label) changedFields.push('label');
-    if (bn.groupId !== tn.groupId) changedFields.push('groupId');
-    changedFields.push(
-      ...diffAttrMaps(bn.attrs as Record<string, unknown>, tn.attrs as Record<string, unknown>, ignoreSet)
+    const changedFields = diffRecordFields(
+      bn as unknown as { attrs: Record<string, unknown> },
+      tn as unknown as { attrs: Record<string, unknown> },
+      NODE_DIFF_FIELDS,
+      ignoreSet
     );
     const geomChanged = includeGeometry && !vec2Equal(basePositions[id], targetPositions[id], eps);
     if (geomChanged) changedFields.push('position');
@@ -189,13 +258,11 @@ export function diffDocuments(
       edges.push({ id, status: 'added', after: te, changedFields: ['*'] });
       continue;
     }
-    const changedFields: string[] = [];
-    if (be.type !== te.type) changedFields.push('type');
-    if (be.source !== te.source) changedFields.push('source');
-    if (be.target !== te.target) changedFields.push('target');
-    if (be.label !== te.label) changedFields.push('label');
-    changedFields.push(
-      ...diffAttrMaps(be.attrs as Record<string, unknown>, te.attrs as Record<string, unknown>, ignoreSet)
+    const changedFields = diffRecordFields(
+      be as unknown as { attrs: Record<string, unknown> },
+      te as unknown as { attrs: Record<string, unknown> },
+      EDGE_DIFF_FIELDS,
+      ignoreSet
     );
     if (changedFields.length > 0) {
       modifiedEdges += 1;
@@ -226,12 +293,11 @@ export function diffDocuments(
       groups.push({ id, status: 'added', after: tg, changedFields: ['*'] });
       continue;
     }
-    const changedFields: string[] = [];
-    if (bg.label !== tg.label) changedFields.push('label');
-    if (bg.parentId !== tg.parentId) changedFields.push('parentId');
-    if (bg.type !== tg.type) changedFields.push('type');
-    changedFields.push(
-      ...diffAttrMaps(bg.attrs as Record<string, unknown>, tg.attrs as Record<string, unknown>, ignoreSet)
+    const changedFields = diffRecordFields(
+      bg as unknown as { attrs: Record<string, unknown> },
+      tg as unknown as { attrs: Record<string, unknown> },
+      GROUP_DIFF_FIELDS,
+      ignoreSet
     );
     if (changedFields.length > 0) {
       modifiedGroups += 1;

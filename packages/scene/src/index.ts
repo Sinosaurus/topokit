@@ -98,6 +98,7 @@ export {
   evaluateSceneNodeVisual,
   type BuildSceneFrameOptions,
   type IrEdgeItem,
+  type IrEdgeLabelItem,
   type IrGroupItem,
   type IrNodeItem,
   type IrZoneItem,
@@ -112,3 +113,30 @@ export {
   type BadgeLayoutInput,
   type PlacedBadgeResult,
 } from './badge-layout';
+
+export {
+  BUILTIN_UNDERLAY_SVG_PATHS,
+  buildRoundedPolygonSvgPath,
+  normalizeNodeOverlayIcon,
+  normalizeNodeUnderlay,
+  resolveNodeOverlayIconGeometry,
+  resolveNodeUnderlayGeometry,
+  type ResolvedNodeOverlayIconGeometry,
+  type ResolvedNodeUnderlayGeometry,
+} from './node-decorations-ir';
+
+export {
+  computeProjectedFitCamera,
+  computeProjectedWorldBounds,
+  computeZoomCameraTarget,
+  DEFAULT_VIEW_3D_CONFIG,
+  normalizeView3DConfig,
+  projectWorldToScreen,
+  resolveViewProjection,
+  screenDeltaToCameraDelta,
+  unprojectScreenToWorld,
+  type View3DConfig,
+  type View3DConfigInput,
+  type ViewMode,
+  type ViewProjectionState,
+} from './view-projection';

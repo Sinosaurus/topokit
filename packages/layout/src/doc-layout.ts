@@ -1,5 +1,13 @@
 // FF-02: @nova-cbb/topo-layout 对 @nova-cbb/topo-core 只允许 import type
-import type { Attrs, ElementId, LayoutRequest, Point, TopoDocument, Vec2 } from '@nova-cbb/topo-core';
+import type {
+  Attrs,
+  ElementId,
+  LayoutRequest,
+  NodeRecord,
+  Point,
+  TopoDocument,
+  Vec2,
+} from '@nova-cbb/topo-core';
 import { runIncrementalLayout } from './incremental-core';
 import {
   runCircularLayout,
@@ -12,20 +20,14 @@ import {
   type SimpleLayoutEdge,
   type SimpleLayoutNode,
 } from './batch-algorithms';
-
-function readAttrByPath(attrs: Attrs, rawPath: string): string | null {
-  const clean = rawPath.startsWith('attrs.') ? rawPath.slice(6) : rawPath;
-  const parts = clean.split('.');
-  let cur: unknown = attrs;
-  for (const part of parts) {
-    if (cur === null || typeof cur !== 'object' || Array.isArray(cur)) return null;
-    cur = (cur as Record<string, unknown>)[part];
-  }
-  if (typeof cur === 'string' && cur.length > 0) return cur;
-  if (typeof cur === 'number' || typeof cur === 'boolean') return String(cur);
-  if (Array.isArray(cur) && cur.length > 0 && typeof cur[0] === 'string') return cur[0];
-  return null;
-}
+import {
+  collectVisibleLayoutNodes,
+  lookupInjectedZone,
+  packTreemapBlocks,
+  readRawAttrByPath,
+  resolveLocalNodeZoneKey,
+  type ZoneBlockItem,
+} from './zone-layout-helpers';
 
 /**
  * 阶段 3 §4.1：分区与分组感知的底向上复合布局器
@@ -111,52 +113,89 @@ export function runDocumentLayout(
     });
   };
 
+  const activeNodes = collectVisibleLayoutNodes(doc, opts?.includeHidden);
+  const activeNodeIdSet = new Set(activeNodes.map(n => n.id));
+  const activeEdges = doc.graph.edges.filter(
+    e => activeNodeIdSet.has(e.source) && activeNodeIdSet.has(e.target)
+  );
+
   const activeDim = doc.activeView.startsWith('zone:')
     ? doc.zoneDimensions.find(d => `zone:${d.id}` === doc.activeView)
     : undefined;
 
   if (!activeDim) {
-    return runSubLayout(doc.graph.nodes, doc.graph.edges, opts?.origin ?? { x: 180, y: 130 });
+    return runSubLayout(activeNodes, activeEdges, opts?.origin ?? { x: 180, y: 130 });
   }
 
-  // 分区复合布局：按维度桶划分 -> 区内布局 -> 分区网格排列
-  const pathParam =
-    activeDim.resolver.resolver === 'attr-value' && typeof activeDim.resolver.params.path === 'string'
-      ? activeDim.resolver.params.path
-      : '';
-  const buckets = new Map<string, SimpleLayoutNode[]>();
-  for (const n of doc.graph.nodes) {
-    const key = (pathParam ? readAttrByPath(n.attrs, pathParam) : null) ?? '__other__';
-    let list = buckets.get(key);
+  // 分区复合布局：优先消费外部预求值 nodeZones（支持 expression / 自定义插件解析器），否则按内置规则本地分桶
+  const buckets = new Map<string, NodeRecord[]>();
+  const outsideNodes: NodeRecord[] = [];
+  const addToBucket = (zk: string, node: NodeRecord) => {
+    let list = buckets.get(zk);
     if (!list) {
       list = [];
-      buckets.set(key, list);
+      buckets.set(zk, list);
     }
-    list.push(n);
+    list.push(node);
+  };
+
+  for (const n of activeNodes) {
+    const injected = lookupInjectedZone(opts?.nodeZones, n.id);
+    const matchedKey = injected.found ? injected.zoneKey : resolveLocalNodeZoneKey(n, activeDim);
+    if (matchedKey !== null && matchedKey.length > 0) {
+      addToBucket(matchedKey, n);
+    } else if (activeDim.unmatched === 'hidden') {
+      continue;
+    } else if (activeDim.unmatched === 'outside') {
+      outsideNodes.push(n);
+    } else {
+      addToBucket('__other__', n);
+    }
+  }
+
+  // 若未通过 nodeZones 注入且配置了 maxZones，执行尾部折叠以与 Core computeZoneProjection 对齐
+  if (
+    !opts?.nodeZones &&
+    activeDim.resolver.resolver === 'attr-value' &&
+    activeDim.resolver.params.maxZones !== undefined &&
+    activeDim.resolver.params.maxZones >= 2
+  ) {
+    const maxZones = activeDim.resolver.params.maxZones;
+    const nonOtherKeys = Array.from(buckets.keys()).filter(k => k !== '__other__');
+    if (nonOtherKeys.length + (buckets.has('__other__') ? 1 : 0) > maxZones) {
+      nonOtherKeys.sort((a, b) => {
+        const diff = (buckets.get(b)?.length ?? 0) - (buckets.get(a)?.length ?? 0);
+        return diff !== 0 ? diff : a.localeCompare(b);
+      });
+      for (const foldKey of nonOtherKeys.slice(maxZones - 1)) {
+        const folded = buckets.get(foldKey) ?? [];
+        for (const nd of folded) addToBucket('__other__', nd);
+        buckets.delete(foldKey);
+      }
+    }
   }
 
   const orderedKeys = Array.from(buckets.keys()).sort((a, b) => {
+    if (a === '__other__' && b !== '__other__') return 1;
+    if (b === '__other__' && a !== '__other__') return -1;
     const ia = activeDim.zoneOrder ? activeDim.zoneOrder.indexOf(a) : -1;
     const ib = activeDim.zoneOrder ? activeDim.zoneOrder.indexOf(b) : -1;
     if (ia !== -1 && ib !== -1) return ia - ib;
     if (ia !== -1) return -1;
     if (ib !== -1) return 1;
-    return a < b ? -1 : 1;
+    const countDiff = (buckets.get(b)?.length ?? 0) - (buckets.get(a)?.length ?? 0);
+    return countDiff !== 0 ? countDiff : a < b ? -1 : 1;
   });
 
-  const zoneBlocks: Array<{
-    key: string;
-    localPos: Record<ElementId, Vec2>;
-    width: number;
-    height: number;
-  }> = [];
+  const arr = activeDim.arrangement;
+  const zoneBlocks: ZoneBlockItem[] = [];
   const pad = activeDim.padding ?? 36;
   const gap = activeDim.gap ?? 56;
 
   for (const zk of orderedKeys) {
     const subNodes = buckets.get(zk)!;
     const idSet = new Set(subNodes.map(n => n.id));
-    const subEdges = doc.graph.edges.filter(e => idSet.has(e.source) && idSet.has(e.target));
+    const subEdges = activeEdges.filter(e => idSet.has(e.source) && idSet.has(e.target));
     const rawPos = runSubLayout(subNodes, subEdges, { x: 0, y: 0 });
 
     let minX = Infinity;
@@ -170,9 +209,11 @@ export function runDocumentLayout(
       maxY = Math.max(maxY, p[1] + 40);
     }
     if (!Number.isFinite(minX)) {
-      minX = 0; minY = 0; maxX = 180; maxY = 80;
+      minX = 0;
+      minY = 0;
+      maxX = 180;
+      maxY = 80;
     }
-    // 归一化到分区局部左上角 (pad, pad + 20)
     const normalized: Record<ElementId, Vec2> = {};
     for (const [nid, p] of Object.entries(rawPos)) {
       if (hardPins.has(nid)) {
@@ -181,45 +222,97 @@ export function runDocumentLayout(
         normalized[nid] = [p[0] - minX + pad, p[1] - minY + pad + 22];
       }
     }
+
+    let weight = Math.max(1, subNodes.length);
+    if (arr.kind === 'treemap' && typeof arr.weight === 'object' && arr.weight.path) {
+      let sum = 0;
+      for (const nd of subNodes) {
+        const v = readRawAttrByPath(nd, arr.weight.path);
+        if (typeof v === 'number' && Number.isFinite(v) && v > 0) sum += v;
+      }
+      if (sum > 0) weight = sum;
+    }
+
     zoneBlocks.push({
       key: zk,
       localPos: normalized,
-      width: maxX - minX + pad * 2,
-      height: maxY - minY + pad * 2 + 22,
+      width: Math.max(activeDim.minZoneSize?.width ?? 180, maxX - minX + pad * 2),
+      height: Math.max(activeDim.minZoneSize?.height ?? 120, maxY - minY + pad * 2 + 22),
+      weight,
     });
   }
-
-  const arr = activeDim.arrangement;
-  const cols =
-    arr.kind === 'row'
-      ? Math.max(1, zoneBlocks.length)
-      : arr.kind === 'column'
-        ? 1
-        : arr.kind === 'grid' && typeof arr.columns === 'number'
-          ? Math.max(1, arr.columns)
-          : Math.max(1, Math.ceil(Math.sqrt(zoneBlocks.length)));
 
   const out: Record<ElementId, Vec2> = {};
   const baseOx = opts?.origin?.x ?? 120;
   const baseOy = opts?.origin?.y ?? 100;
+  let maxZoneBottom = baseOy;
 
-  let curY = baseOy;
-  for (let rowStart = 0; rowStart < zoneBlocks.length; rowStart += cols) {
-    const rowSlice = zoneBlocks.slice(rowStart, rowStart + cols);
-    let curX = baseOx;
-    let rowMaxH = 0;
-    for (const blk of rowSlice) {
+  if (arr.kind === 'treemap') {
+    const placements = packTreemapBlocks(zoneBlocks, { x: baseOx, y: baseOy }, gap);
+    for (const blk of zoneBlocks) {
+      const originPt = placements.get(blk.key) ?? { x: baseOx, y: baseOy };
+      maxZoneBottom = Math.max(maxZoneBottom, originPt.y + blk.height);
       for (const [nid, lp] of Object.entries(blk.localPos)) {
         if (hardPins.has(nid)) {
           out[nid] = lp;
         } else {
-          out[nid] = [Math.round((curX + lp[0]) * 100) / 100, Math.round((curY + lp[1]) * 100) / 100];
+          out[nid] = [
+            Math.round((originPt.x + lp[0]) * 100) / 100,
+            Math.round((originPt.y + lp[1]) * 100) / 100,
+          ];
         }
       }
-      curX += blk.width + gap;
-      if (blk.height > rowMaxH) rowMaxH = blk.height;
     }
-    curY += rowMaxH + gap;
+  } else {
+    const cols =
+      arr.kind === 'row'
+        ? Math.max(1, zoneBlocks.length)
+        : arr.kind === 'column'
+          ? 1
+          : arr.kind === 'grid' && typeof arr.columns === 'number'
+            ? Math.max(1, arr.columns)
+            : Math.max(1, Math.ceil(Math.sqrt(Math.max(1, zoneBlocks.length))));
+
+    let curY = baseOy;
+    for (let rowStart = 0; rowStart < zoneBlocks.length; rowStart += cols) {
+      const rowSlice = zoneBlocks.slice(rowStart, rowStart + cols);
+      let curX = baseOx;
+      let rowMaxH = 0;
+      for (const blk of rowSlice) {
+        const manualFrame = arr.kind === 'manual' ? view?.zoneFrames?.[blk.key]?.frame : undefined;
+        const bx = manualFrame ? manualFrame.x : curX;
+        const by = manualFrame ? manualFrame.y : curY;
+        for (const [nid, lp] of Object.entries(blk.localPos)) {
+          if (hardPins.has(nid)) {
+            out[nid] = lp;
+          } else {
+            out[nid] = [Math.round((bx + lp[0]) * 100) / 100, Math.round((by + lp[1]) * 100) / 100];
+          }
+        }
+        if (!manualFrame) {
+          curX += blk.width + gap;
+          if (blk.height > rowMaxH) rowMaxH = blk.height;
+        } else {
+          maxZoneBottom = Math.max(maxZoneBottom, by + blk.height);
+        }
+      }
+      if (rowMaxH > 0) {
+        curY += rowMaxH + gap;
+        maxZoneBottom = Math.max(maxZoneBottom, curY);
+      }
+    }
+  }
+
+  if (outsideNodes.length > 0) {
+    const outIds = new Set(outsideNodes.map(n => n.id));
+    const outEdges = activeEdges.filter(e => outIds.has(e.source) && outIds.has(e.target));
+    const outsidePos = runSubLayout(outsideNodes, outEdges, {
+      x: baseOx,
+      y: maxZoneBottom + gap * 0.5,
+    });
+    for (const [nid, pos] of Object.entries(outsidePos)) {
+      out[nid] = [Math.round(pos[0] * 100) / 100, Math.round(pos[1] * 100) / 100];
+    }
   }
 
   return out;
@@ -238,6 +331,8 @@ export interface IncrementalDocumentLayoutOptions {
   nodeSize?: { width: number; height: number };
   /** 确定性 PRNG 种子 */
   seed?: number;
+  /** 是否将隐藏节点纳入增量布局与碰撞检测（默认 false） */
+  includeHidden?: boolean;
 }
 
 export interface SubgraphLayoutOptions extends BatchLayoutOptions {
@@ -274,7 +369,7 @@ export function runDocumentIncrementalLayout(
   opts?: IncrementalDocumentLayoutOptions
 ): Record<ElementId, Vec2> {
   const view = doc.views[doc.activeView];
-  const nodes = doc.graph.nodes;
+  const nodes = collectVisibleLayoutNodes(doc, opts?.includeHidden);
   const n = nodes.length;
   if (n === 0) return {};
 
@@ -552,12 +647,13 @@ export function runSubgraphLayout(
     out[n.id] = [p[0] + shiftX, p[1] + shiftY];
   }
 
-  // 可选：针对未选中障碍节点执行局部 AABB 防重叠推离（只移动选中的非锁定节点）
+  // 可选：针对未选中障碍节点执行局部 AABB 防重叠推离（只移动选中的非锁定节点，忽略已隐藏节点）
   if (opts?.avoidOverlap !== false && view) {
+    const visibleObstaclePool = collectVisibleLayoutNodes(doc, opts?.includeHidden);
     const fallbackSize = opts?.nodeSize ?? { width: 170, height: 74 };
     const pad = opts?.padding ?? 16;
     const obstacles: Array<{ x: number; y: number; w: number; h: number }> = [];
-    for (const n of doc.graph.nodes) {
+    for (const n of visibleObstaclePool) {
       if (selectedSet.has(n.id)) continue;
       const p = view.positions[n.id];
       if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) continue;

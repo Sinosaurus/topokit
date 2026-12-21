@@ -108,6 +108,45 @@ function decodeKeySegment(seg: string): string {
 }
 
 /**
+ * 编译期协议字段穷举守卫：若 NodeRecord / EdgeRecord / GroupRecord 新增字段而未同步 CRDT 单元映射，TypeScript 编译期直接阻断。
+ */
+export const CRDT_NODE_FIELD_GUARD = {
+  type: true,
+  label: true,
+  attrs: true,
+  groupId: true,
+  ports: true,
+  zIndex: true,
+  visible: true,
+} as const satisfies Record<keyof Omit<NodeRecord, 'id'>, true>;
+
+export const CRDT_EDGE_FIELD_GUARD = {
+  type: true,
+  source: true,
+  target: true,
+  sourcePort: true,
+  targetPort: true,
+  directed: true,
+  label: true,
+  attrs: true,
+  zIndex: true,
+} as const satisfies Record<keyof Omit<EdgeRecord, 'id'>, true>;
+
+export const CRDT_GROUP_FIELD_GUARD = {
+  parentId: true,
+  label: true,
+  type: true,
+  attrs: true,
+  innerLayout: true,
+  expandPolicy: true,
+  collapsedTemplate: true,
+  aggregateEdges: true,
+  emptyPolicy: true,
+  zIndex: true,
+  visible: true,
+} as const satisfies Record<keyof Omit<GroupRecord, 'id'>, true>;
+
+/**
  * 扁平无数组 CRDT 拓扑文档存储：
  * - 所有集合（nodes / edges / groups / views.* / styles.* / dimensions / extensions）均为键控 Map；
  * - 节点坐标 `view:<vk>:pos:<id>` 以 `[x, y]` 原子元组整体作为 LWW 单元，避免 X/Y 撕裂；
@@ -258,10 +297,15 @@ export class CrdtTopoDoc {
         if ('ports' in op.patch) {
           write(`${prefix}:ports`, op.patch.ports ?? null, op.patch.ports === undefined);
         }
+        if ('zIndex' in op.patch) {
+          write(`${prefix}:zIndex`, op.patch.zIndex ?? null, op.patch.zIndex === undefined);
+        }
+        if ('visible' in op.patch) {
+          const isHidden = op.patch.visible === false;
+          write(`${prefix}:visible`, isHidden ? false : null, !isHidden);
+        }
         if (op.patch.attrs !== undefined) {
-          for (const [k, v] of Object.entries(op.patch.attrs)) {
-            write(`${prefix}:attr:${encodeKeySegment(k)}`, v);
-          }
+          this.syncAttrsMap(`${prefix}:attr:`, op.patch.attrs, write);
         }
         break;
       }
@@ -286,10 +330,11 @@ export class CrdtTopoDoc {
         if ('label' in op.patch) {
           write(`${prefix}:label`, op.patch.label ?? null, op.patch.label === undefined);
         }
+        if ('zIndex' in op.patch) {
+          write(`${prefix}:zIndex`, op.patch.zIndex ?? null, op.patch.zIndex === undefined);
+        }
         if (op.patch.attrs !== undefined) {
-          for (const [k, v] of Object.entries(op.patch.attrs)) {
-            write(`${prefix}:attr:${encodeKeySegment(k)}`, v);
-          }
+          this.syncAttrsMap(`${prefix}:attr:`, op.patch.attrs, write);
         }
         break;
       }
@@ -306,7 +351,9 @@ export class CrdtTopoDoc {
           write(`${prefix}:label`, op.patch.label ?? null, op.patch.label === undefined);
         }
         if (op.patch.type !== undefined) write(`${prefix}:type`, op.patch.type);
-        if (op.patch.innerLayout !== undefined) write(`${prefix}:innerLayout`, op.patch.innerLayout);
+        if ('innerLayout' in op.patch) {
+          write(`${prefix}:innerLayout`, op.patch.innerLayout ?? null, op.patch.innerLayout === undefined);
+        }
         if (op.patch.expandPolicy !== undefined) write(`${prefix}:expandPolicy`, op.patch.expandPolicy);
         if ('collapsedTemplate' in op.patch) {
           write(
@@ -317,10 +364,15 @@ export class CrdtTopoDoc {
         }
         if (op.patch.aggregateEdges !== undefined) write(`${prefix}:aggregateEdges`, op.patch.aggregateEdges);
         if (op.patch.emptyPolicy !== undefined) write(`${prefix}:emptyPolicy`, op.patch.emptyPolicy);
+        if ('zIndex' in op.patch) {
+          write(`${prefix}:zIndex`, op.patch.zIndex ?? null, op.patch.zIndex === undefined);
+        }
+        if ('visible' in op.patch) {
+          const isHidden = op.patch.visible === false;
+          write(`${prefix}:visible`, isHidden ? false : null, !isHidden);
+        }
         if (op.patch.attrs !== undefined) {
-          for (const [k, v] of Object.entries(op.patch.attrs)) {
-            write(`${prefix}:attr:${encodeKeySegment(k)}`, v);
-          }
+          this.syncAttrsMap(`${prefix}:attr:`, op.patch.attrs, write);
         }
         break;
       }
@@ -492,6 +544,8 @@ export class CrdtTopoDoc {
       const attrs = this.collectAttrs(`${p}:attr:`);
       const label = getVal<string>(`${p}:label`);
       const ports = getVal<NodeRecord['ports']>(`${p}:ports`);
+      const zIndex = getVal<number>(`${p}:zIndex`);
+      const visible = getVal<boolean>(`${p}:visible`);
       const node: NodeRecord = {
         id,
         type: getVal<string>(`${p}:type`) ?? 'default',
@@ -500,6 +554,8 @@ export class CrdtTopoDoc {
       };
       if (label !== undefined) node.label = label;
       if (ports !== undefined) node.ports = ports;
+      if (typeof zIndex === 'number') node.zIndex = zIndex;
+      if (visible === false) node.visible = false;
       return node;
     });
 
@@ -510,6 +566,7 @@ export class CrdtTopoDoc {
       const sourcePort = getVal<string>(`${p}:sourcePort`);
       const targetPort = getVal<string>(`${p}:targetPort`);
       const label = getVal<string>(`${p}:label`);
+      const zIndex = getVal<number>(`${p}:zIndex`);
       const edge: EdgeRecord = {
         id,
         type: getVal<string>(`${p}:type`) ?? 'default',
@@ -521,6 +578,7 @@ export class CrdtTopoDoc {
       if (sourcePort !== undefined) edge.sourcePort = sourcePort;
       if (targetPort !== undefined) edge.targetPort = targetPort;
       if (label !== undefined) edge.label = label;
+      if (typeof zIndex === 'number') edge.zIndex = zIndex;
       return edge;
     });
 
@@ -531,6 +589,8 @@ export class CrdtTopoDoc {
       const label = getVal<string>(`${p}:label`);
       const innerLayout = getVal<GroupRecord['innerLayout']>(`${p}:innerLayout`);
       const collapsedTemplate = getVal<string>(`${p}:collapsedTemplate`);
+      const zIndex = getVal<number>(`${p}:zIndex`);
+      const visible = getVal<boolean>(`${p}:visible`);
       const group: GroupRecord = {
         id,
         parentId: getVal<ElementId | null>(`${p}:parentId`) ?? null,
@@ -548,6 +608,8 @@ export class CrdtTopoDoc {
       if (label !== undefined) group.label = label;
       if (innerLayout !== undefined) group.innerLayout = innerLayout;
       if (collapsedTemplate !== undefined) group.collapsedTemplate = collapsedTemplate;
+      if (typeof zIndex === 'number') group.zIndex = zIndex;
+      if (visible === false) group.visible = false;
       return group;
     });
 
@@ -632,6 +694,31 @@ export class CrdtTopoDoc {
     return doc;
   }
 
+  private syncAttrsMap(
+    attrPrefix: string,
+    nextAttrs: Attrs,
+    write: (key: string, value: unknown, deleted?: boolean) => void
+  ): void {
+    const incomingKeys = new Set<string>();
+    for (const [k, v] of Object.entries(nextAttrs)) {
+      const fullKey = `${attrPrefix}${encodeKeySegment(k)}`;
+      incomingKeys.add(fullKey);
+      const existing = this.cells.get(fullKey);
+      if (!existing || existing.deleted || JSON.stringify(existing.value) !== JSON.stringify(v)) {
+        write(fullKey, v, false);
+      }
+    }
+    const toDelete: string[] = [];
+    for (const [k, cell] of this.cells) {
+      if (k.startsWith(attrPrefix) && !cell.deleted && !incomingKeys.has(k)) {
+        toDelete.push(k);
+      }
+    }
+    for (const k of toDelete) {
+      write(k, null, true);
+    }
+  }
+
   private collectAttrs(prefix: string): Attrs {
     const out: Attrs = {};
     const keys: string[] = [];
@@ -662,6 +749,8 @@ export class CrdtTopoDoc {
     if (node.label !== undefined) write(`${prefix}:label`, node.label);
     write(`${prefix}:groupId`, node.groupId);
     if (node.ports !== undefined) write(`${prefix}:ports`, node.ports);
+    if (node.zIndex !== undefined) write(`${prefix}:zIndex`, node.zIndex);
+    if (node.visible === false) write(`${prefix}:visible`, false);
     for (const [k, v] of Object.entries(node.attrs)) {
       write(`${prefix}:attr:${encodeKeySegment(k)}`, v);
     }
@@ -683,6 +772,7 @@ export class CrdtTopoDoc {
     if (edge.targetPort !== undefined) write(`${prefix}:targetPort`, edge.targetPort);
     write(`${prefix}:directed`, edge.directed);
     if (edge.label !== undefined) write(`${prefix}:label`, edge.label);
+    if (edge.zIndex !== undefined) write(`${prefix}:zIndex`, edge.zIndex);
     for (const [k, v] of Object.entries(edge.attrs)) {
       write(`${prefix}:attr:${encodeKeySegment(k)}`, v);
     }
@@ -705,6 +795,8 @@ export class CrdtTopoDoc {
     if (group.collapsedTemplate !== undefined) write(`${prefix}:collapsedTemplate`, group.collapsedTemplate);
     write(`${prefix}:aggregateEdges`, group.aggregateEdges);
     write(`${prefix}:emptyPolicy`, group.emptyPolicy);
+    if (group.zIndex !== undefined) write(`${prefix}:zIndex`, group.zIndex);
+    if (group.visible === false) write(`${prefix}:visible`, false);
     for (const [k, v] of Object.entries(group.attrs)) {
       write(`${prefix}:attr:${encodeKeySegment(k)}`, v);
     }

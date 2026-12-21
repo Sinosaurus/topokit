@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, ref, shallowRef } from 'vue';
+import { computed, defineAsyncComponent, ref, shallowRef } from 'vue';
 import {
   createTopologyDiffPlugin,
   type BuiltinLocaleId,
@@ -17,20 +17,27 @@ import {
 } from './demo-scenarios';
 import {
   DEFAULT_LOD_THRESHOLDS,
+  DEFAULT_VIEW_3D_CONFIG,
   TopoView,
   type ActiveRenderBackend,
   type InteractionMode,
   type LodThresholdConfig,
   type RendererPreference,
+  type View3DConfig,
+  type ViewMode,
   type WheelMode,
 } from '@nova-cbb/topo-vue';
 import ContextMenu from './ContextMenu.vue';
 import UiIcon from './UiIcon.vue';
 import HelpAndBenchModals from './components/HelpAndBenchModals.vue';
+import TacticalPlotDock from './components/TacticalPlotDock.vue';
+import VisibilityPanel from './components/VisibilityPanel.vue';
+import View3DControls from './components/View3DControls.vue';
 import { LAYOUT_OPTIONS, type ToolbarMenuId, type TopoViewExposed } from './types';
 import { useFlowAndAnalysis } from './composables/useFlowAndAnalysis';
 import { useGraphOperations } from './composables/useGraphOperations';
 import { useContextMenuActions } from './composables/useContextMenuActions';
+import { useTacticalPlotting } from './composables/useTacticalPlotting';
 import { MINIMAP_H, MINIMAP_W, useWorkbenchPanels } from './composables/useWorkbenchPanels';
 import { useWorkbenchCoreHelpers, useWorkbenchRuntime } from './composables/useWorkbenchRuntime';
 
@@ -48,6 +55,9 @@ const edgeAnchorMode = ref<'edge' | 'center'>('edge');
 const edgeWidthScale = ref<number>(1);
 const focusMode = ref<boolean>(false);
 const macroConstellation = ref<boolean>(false);
+const viewMode = ref<ViewMode>('2d');
+const view3dConfig = ref<View3DConfig>({ ...DEFAULT_VIEW_3D_CONFIG, mode: '2.5d' });
+const showView3dControls = ref(false);
 const interactionMode = ref<InteractionMode>('select');
 const wheelMode = ref<WheelMode>('auto');
 const rendererPref = ref<RendererPreference>('auto');
@@ -68,6 +78,7 @@ const showBenchModal = ref(false);
 const showCollabMode = ref(false);
 const showCommandPalette = ref(false);
 const showInspector = ref(false);
+const showVisibilityPanel = ref(false);
 const showMinimap = ref(true);
 const showLodJumpers = ref(false);
 const toastMessage = ref('');
@@ -79,6 +90,30 @@ const nextDynamicIndex = () => dynamicCounter++;
 
 const { t, flashToast, selectedEdgeIds, selectedNodeIds, canDetachSelection, handleUndo, handleRedo } =
   useWorkbenchCoreHelpers({ engineInstance, selectedIds, isReadonly, revisionTick, locale, toastMessage });
+
+const {
+  tacticalPlotPlugin,
+  showTacticalDock,
+  tacticalPlots,
+  tacticalTool,
+  tacticalFaction,
+  selectedPlot,
+  persistTacticalPlots,
+  defaultDashed,
+  defaultAnimated,
+  defaultMarkerIcon,
+  labelInputFocusTick,
+  toggleTacticalDock,
+  togglePersistTacticalPlots,
+  selectPlotTool,
+  setFaction,
+  updateSelectedPlot,
+  deleteSelectedPlot,
+  clearAllPlots,
+  undoPlot,
+  redoPlot,
+  loadRedBlueDemoPreset,
+} = useTacticalPlotting({ engineInstance, flashToast });
 
 const {
   searchQuery,
@@ -212,7 +247,13 @@ const {
 
 const engineOptions = {
   domainPacks: [itNetPack],
-  plugins: [createPathfinderPlugin(), createLegendFilterPlugin(), createTopologyDiffPlugin(), playgroundOpsPlugin],
+  plugins: [
+    createPathfinderPlugin(),
+    createLegendFilterPlugin(),
+    createTopologyDiffPlugin(),
+    tacticalPlotPlugin,
+    playgroundOpsPlugin,
+  ],
 };
 const activeScenario = ref<DemoScenarioId>('itnet-default');
 const currentDoc = shallowRef(createDemoDocumentById(activeScenario.value));
@@ -264,6 +305,34 @@ const {
   stopFlowAnimation,
   disposeFlowAndTelemetry,
 });
+
+const hiddenElementsCount = computed(() => {
+  void revisionTick.value;
+  const eng = engineInstance.value;
+  if (!eng) return 0;
+  const h = eng.visibility.getHiddenIds();
+  return h.nodes.length + h.groups.length;
+});
+
+function handleShowAllHidden() {
+  const eng = engineInstance.value;
+  if (!eng || isReadonly.value) return;
+  eng.visibility.showAll();
+  revisionTick.value += 1;
+  flashToast('已显示全部隐藏元素');
+}
+
+function toggleViewMode25D() {
+  if (viewMode.value === '2.5d') {
+    viewMode.value = '2d';
+    showView3dControls.value = false;
+    flashToast('已切换回 2D 平面视角');
+  } else {
+    viewMode.value = '2.5d';
+    showView3dControls.value = true;
+    flashToast('已切换至 2.5D 立体视角：支持等轴测地台、立牌节点与 3D 飞线');
+  }
+}
 </script>
 
 <template>
@@ -331,6 +400,22 @@ const {
             @click="macroConstellation = !macroConstellation; flashToast(macroConstellation ? '已开启宏观星图模式：L0 聚簇星云 + 跨簇边捆绑 + 视觉逃逸' : '已切换为标准全量渲染模式')"
           >
             <UiIcon name="sparkle" :size="13" /><span>宏观星图</span>
+          </button>
+          <button
+            type="button"
+            :class="{ accent: showTacticalDock || tacticalPlots.length > 0 }"
+            title="红蓝对抗战术标绘：在拓扑图上绘制突击箭头、椭圆区域、防线框、插旗与战术点标"
+            @click="toggleTacticalDock"
+          >
+            <UiIcon name="pin" :size="13" /><span>红蓝标绘{{ tacticalPlots.length ? ` (${tacticalPlots.length})` : '' }}</span>
+          </button>
+          <button
+            type="button"
+            :class="{ accent: viewMode === '2.5d' }"
+            title="切换 2D / 2.5D 立体视角（等轴测地台、浮空立牌节点与 3D 飞线）"
+            @click="toggleViewMode25D"
+          >
+            <UiIcon name="layout" :size="13" /><span>{{ viewMode === '2.5d' ? '2.5D 立体' : '2.5D 视角' }}</span>
           </button>
         </div>
 
@@ -406,6 +491,10 @@ const {
               <button type="button" @click="handleToggleAllGroups(true); closeMenus()">{{ t('menu.collapseAll') }}</button>
               <button type="button" @click="handleToggleAllGroups(false); closeMenus()">{{ t('menu.expandAll') }}</button>
             </div>
+            <button type="button" class="menu-item" @click="showVisibilityPanel = !showVisibilityPanel; closeMenus()">
+              <span class="ic-label"><UiIcon :name="hiddenElementsCount > 0 ? 'eye-off' : 'eye'" /><span>节点 / 分组显隐管理</span></span>
+              <span class="menu-hint">{{ hiddenElementsCount > 0 ? `${hiddenElementsCount} 隐藏` : '面板' }}</span>
+            </button>
             <div class="menu-divider"></div>
             <div class="menu-section">{{ selectedEdgeIds.length ? t('menu.edgeStyleSel', { n: selectedEdgeIds.length }) : t('menu.edgeStyleAll') }}</div>
             <div class="menu-pills">
@@ -592,6 +681,8 @@ const {
         :edge-width-scale="edgeWidthScale"
         :focus-mode="focusMode"
         :macro-constellation="macroConstellation"
+        :view-mode="viewMode"
+        :view3d-config="view3dConfig"
         :flow-animation="flowAnim"
         :interaction-mode="interactionMode"
         :wheel-mode="wheelMode"
@@ -625,7 +716,54 @@ const {
         </template>
       </TopoView>
 
-      <div v-if="liveTelemetryActive || diffActive" class="mode-pills-bar">
+      <TacticalPlotDock
+        v-if="showTacticalDock"
+        :light="themeId === 'light'"
+        :active-tool="tacticalTool"
+        :faction="tacticalFaction"
+        :dashed="defaultDashed"
+        :animated="defaultAnimated"
+        :marker-icon="defaultMarkerIcon"
+        :persist-to-doc="persistTacticalPlots"
+        :selected-plot="selectedPlot"
+        :plot-count="tacticalPlots.length"
+        :focus-label-tick="labelInputFocusTick"
+        @select-tool="selectPlotTool"
+        @set-faction="setFaction"
+        @update:dashed="defaultDashed = $event"
+        @update:animated="defaultAnimated = $event"
+        @update:marker-icon="defaultMarkerIcon = $event"
+        @toggle-persist="togglePersistTacticalPlots"
+        @undo-plot="undoPlot"
+        @redo-plot="redoPlot"
+        @update-selected="updateSelectedPlot"
+        @delete-selected="deleteSelectedPlot"
+        @load-preset="loadRedBlueDemoPreset"
+        @clear-all="clearAllPlots"
+        @close="toggleTacticalDock"
+      />
+
+      <VisibilityPanel
+        v-if="showVisibilityPanel"
+        :engine="engineInstance"
+        :revision-tick="revisionTick"
+        :light="themeId === 'light'"
+        :readonly="isReadonly"
+        @changed="revisionTick++"
+        @close="showVisibilityPanel = false"
+      />
+
+      <View3DControls
+        v-if="viewMode === '2.5d' && showView3dControls"
+        :config="view3dConfig"
+        :light="themeId === 'light'"
+        :offset-left="showVisibilityPanel ? 292 : 12"
+        @update:config="view3dConfig = $event"
+        @exit-25d="toggleViewMode25D"
+        @close="showView3dControls = false"
+      />
+
+      <div v-if="liveTelemetryActive || diffActive || hiddenElementsCount > 0" class="mode-pills-bar">
         <span v-if="liveTelemetryActive" class="mode-pill live">
           <UiIcon name="zap" :size="12" /> 实时遥测 2Hz · v{{ liveTelemetryVersion }}
           <button type="button" class="mode-pill-x" @click="toggleLiveTelemetry">停止</button>
@@ -633,6 +771,11 @@ const {
         <span v-if="diffActive" class="mode-pill diff">
           <UiIcon name="diff" :size="12" /> Diff 对比 {{ diffSummaryText }}
           <button type="button" class="mode-pill-x" @click="clearDiffOverlay">退出</button>
+        </span>
+        <span v-if="hiddenElementsCount > 0" class="mode-pill">
+          <UiIcon name="eye-off" :size="12" /> 已隐藏 {{ hiddenElementsCount }} 项
+          <button type="button" class="mode-pill-x" @click="showVisibilityPanel = true">管理</button>
+          <button v-if="!isReadonly" type="button" class="mode-pill-x" @click="handleShowAllHidden">全部显示</button>
         </span>
       </div>
 

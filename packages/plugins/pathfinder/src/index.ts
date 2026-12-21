@@ -1,9 +1,19 @@
-import type { Attrs, EdgeRecord, ElementId, TopoDocument, TopoEngineInstance, TopoPluginDefinition } from '@nova-cbb/topo-core';
+import {
+  computeEffectiveHiddenSets,
+  type Attrs,
+  type EdgeRecord,
+  type ElementId,
+  type TopoDocument,
+  type TopoEngineInstance,
+  type TopoPluginDefinition,
+} from '@nova-cbb/topo-core';
 
 export interface NHopOptions {
   maxHops?: number;
   direction?: 'out' | 'in' | 'both';
   edgeFilter?: (edge: EdgeRecord) => boolean;
+  /** 是否包含已隐藏（visible=false 或父分组隐藏）的节点与关联边（默认 false） */
+  includeHidden?: boolean;
 }
 
 export interface NHopResult {
@@ -23,10 +33,11 @@ export function computeNHopNeighborhood(
 ): NHopResult {
   const maxHops = Math.max(0, Math.min(16, opts?.maxHops ?? 2));
   const dir = opts?.direction ?? 'both';
-  const validNodes = new Set(doc.graph.nodes.map(n => n.id));
+  const hiddenNodes = opts?.includeHidden ? null : computeEffectiveHiddenSets(doc).hiddenNodes;
+  const validNodes = new Set(doc.graph.nodes.filter(n => !hiddenNodes?.has(n.id)).map(n => n.id));
 
   const adj = new Map<ElementId, Array<{ neighbor: ElementId; edgeId: ElementId }>>();
-  for (const n of doc.graph.nodes) adj.set(n.id, []);
+  for (const nid of validNodes) adj.set(nid, []);
 
   for (const e of doc.graph.edges) {
     if (opts?.edgeFilter && !opts.edgeFilter(e)) continue;
@@ -89,6 +100,8 @@ export interface KShortestOptions {
   respectDirected?: boolean;
   /** 可选数值权重属性路径（如 'cost' 或 'latencyMs'），默认每跳代价 1 */
   weightAttr?: string;
+  /** 是否允许路径穿过已隐藏（visible=false 或父分组隐藏）的节点（默认 false） */
+  includeHidden?: boolean;
 }
 
 function readEdgeWeight(attrs: Attrs, weightAttr?: string): number {
@@ -165,11 +178,12 @@ export function findKShortestPaths(
 ): ShortestPathEntry[] {
   const K = Math.max(1, Math.min(12, opts?.k ?? 3));
   const respectDirected = opts?.respectDirected ?? false;
-  const validNodes = new Set(doc.graph.nodes.map(n => n.id));
+  const hiddenNodes = opts?.includeHidden ? null : computeEffectiveHiddenSets(doc).hiddenNodes;
+  const validNodes = new Set(doc.graph.nodes.filter(n => !hiddenNodes?.has(n.id)).map(n => n.id));
   if (!validNodes.has(sourceId) || !validNodes.has(targetId)) return [];
 
   const adj = new Map<ElementId, Array<{ to: ElementId; edgeId: ElementId; cost: number }>>();
-  for (const n of doc.graph.nodes) adj.set(n.id, []);
+  for (const nid of validNodes) adj.set(nid, []);
 
   const edgeCostMap = new Map<ElementId, number>();
   for (const e of doc.graph.edges) {
@@ -253,16 +267,18 @@ export interface SearchHit {
 export function searchTopologyElements(
   doc: TopoDocument,
   rawQuery: string,
-  opts?: { maxResults?: number; budgetMs?: number }
+  opts?: { maxResults?: number; budgetMs?: number; includeHidden?: boolean }
 ): SearchHit[] {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return [];
   const maxResults = opts?.maxResults ?? 30;
   const budgetMs = opts?.budgetMs ?? 45;
+  const hidden = opts?.includeHidden ? null : computeEffectiveHiddenSets(doc);
   const t0 = Date.now();
   const hits: SearchHit[] = [];
 
   for (const n of doc.graph.nodes) {
+    if (hidden?.hiddenNodes.has(n.id)) continue;
     if (hits.length >= maxResults || Date.now() - t0 > budgetMs) break;
     if (n.id.toLowerCase().includes(q)) {
       hits.push({ kind: 'node', id: n.id, label: n.label ?? n.id, matchedField: 'id' });
@@ -281,6 +297,7 @@ export function searchTopologyElements(
   }
 
   for (const g of doc.groups) {
+    if (hidden?.hiddenGroups.has(g.id)) continue;
     if (hits.length >= maxResults || Date.now() - t0 > budgetMs) break;
     const gLabel = g.label ?? g.id;
     if (g.id.toLowerCase().includes(q) || gLabel.toLowerCase().includes(q)) {
@@ -289,6 +306,7 @@ export function searchTopologyElements(
   }
 
   for (const e of doc.graph.edges) {
+    if (hidden && (hidden.hiddenNodes.has(e.source) || hidden.hiddenNodes.has(e.target))) continue;
     if (hits.length >= maxResults || Date.now() - t0 > budgetMs) break;
     if (e.id.toLowerCase().includes(q) || (e.label ?? '').toLowerCase().includes(q)) {
       hits.push({ kind: 'edge', id: e.id, label: e.label ?? e.id, matchedField: 'label' });

@@ -117,6 +117,8 @@ export interface NodeRecord {
   ports?: PortRecord[];
   /** 显式图层层级（数值越大越靠前，用于置顶/置底/上移/下移） */
   zIndex?: number;
+  /** 是否显示（缺省或 true 为显示，false 时隐藏该节点及其关联连线） */
+  visible?: boolean;
 }
 
 export interface PortRecord {
@@ -275,6 +277,8 @@ export interface GroupRecord {
   emptyPolicy: 'keep' | 'auto-remove';
   /** 显式图层层级（同父级分组间数值越大越靠前，用于置顶/置底/上移/下移） */
   zIndex?: number;
+  /** 是否显示（缺省或 true 为显示，false 时隐藏该分组及其全部子孙分组与成员节点） */
+  visible?: boolean;
 }
 
 export interface ExpandPolicy {
@@ -1123,6 +1127,7 @@ export interface CommandMap {
   'layout.run': { payload: { view?: ViewKey; mode: 'full' | 'incremental'; scope?: AiScope }; result: Promise<LayoutResultSummary> };
   'ai.applyPlan': { payload: { plan: AiLayoutPlan; preview: boolean }; result: Promise<AiPlanValidation> };
   'element.setZOrder': { payload: { ids: ElementId[]; action: ZOrderAction }; result: void };
+  'element.setVisible': { payload: { ids: ElementId[]; visible: boolean }; result: void };
   'filter.set': { payload: FilterState | null; result: void };
   'theme.set': { payload: Partial<ThemeReference>; result: void };
 }

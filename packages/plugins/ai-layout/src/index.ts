@@ -1,5 +1,7 @@
 import {
   AI_DSL_LIMITS,
+  computeEffectiveHiddenSets,
+  computeZoneProjection,
   type AiLayoutAction,
   type AiLayoutPlan,
   type AiPlanValidation,
@@ -216,13 +218,15 @@ export function createTopologyAnonymizer(
 }
 
 function resolveSelectorNodes(doc: TopoDocument, sel: AiSelector): ElementId[] {
-  const nodeMap = new Map(doc.graph.nodes.map(n => [n.id, n]));
+  const { hiddenNodes } = computeEffectiveHiddenSets(doc);
+  const visibleNodes = doc.graph.nodes.filter(n => !hiddenNodes.has(n.id));
+  const nodeMap = new Map(visibleNodes.map(n => [n.id, n]));
   if (sel.kind === 'ids') {
     return sel.ids.filter(id => nodeMap.has(id));
   }
   if (sel.kind === 'group') {
     if (!sel.deep) {
-      return doc.graph.nodes.filter(n => n.groupId === sel.groupId).map(n => n.id);
+      return visibleNodes.filter(n => n.groupId === sel.groupId).map(n => n.id);
     }
     const childGroups = new Set<ElementId>([sel.groupId]);
     let changed = true;
@@ -235,20 +239,17 @@ function resolveSelectorNodes(doc: TopoDocument, sel: AiSelector): ElementId[] {
         }
       }
     }
-    return doc.graph.nodes.filter(n => n.groupId !== null && childGroups.has(n.groupId)).map(n => n.id);
+    return visibleNodes.filter(n => n.groupId !== null && childGroups.has(n.groupId)).map(n => n.id);
   }
   if (sel.kind === 'zone') {
     const activeDim = doc.activeView.startsWith('zone:')
       ? doc.zoneDimensions.find(d => `zone:${d.id}` === doc.activeView)
       : doc.zoneDimensions[0];
-    if (!activeDim || activeDim.resolver.resolver !== 'attr-value') return [];
-    const rawPath = String(activeDim.resolver.params.path ?? '');
-    const clean = rawPath.startsWith('attrs.') ? rawPath.slice(6) : rawPath;
-    return doc.graph.nodes
-      .filter(n => String(n.attrs[clean] ?? '') === sel.zoneKey)
-      .map(n => n.id);
+    if (!activeDim) return [];
+    const proj = computeZoneProjection(doc, activeDim);
+    return Array.from(proj.zones.get(sel.zoneKey)?.nodeIds ?? []);
   }
-  return doc.graph.nodes.map(n => n.id);
+  return visibleNodes.map(n => n.id);
 }
 
 /**
@@ -411,6 +412,7 @@ export function executeAiLayoutPlan(
           const newPositions = runDocumentLayout(snap, {
             algorithm: act.layout.algorithm,
             respectHardPins: true,
+            nodeZones: engine.zones.getProjection().nodeZone,
           });
           for (const [nid, pos] of Object.entries(newPositions)) {
             apply({ op: 'position.set', view: viewKey, id: nid, value: pos });

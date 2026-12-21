@@ -140,4 +140,48 @@ describe('Composite, Layered, Grid, and Radial Deterministic Layouts (FF-08)', (
       expect(Number.isFinite(y)).toBe(true);
     }
   });
+
+  it('excludes hidden nodes by default, supports injected nodeZones and treemap arrangement', () => {
+    const doc = createItNetDemoDocument();
+    const hiddenId = doc.graph.nodes[0]!.id;
+    doc.graph.nodes[0]!.visible = false;
+
+    const visibleOnly = runDocumentLayout(doc, { algorithm: 'grid' });
+    expect(visibleOnly[hiddenId]).toBeUndefined();
+    expect(Object.keys(visibleOnly)).toHaveLength(doc.graph.nodes.length - 1);
+
+    const withHidden = runDocumentLayout(doc, { algorithm: 'grid', includeHidden: true });
+    expect(withHidden[hiddenId]).toBeDefined();
+    expect(Object.keys(withHidden)).toHaveLength(doc.graph.nodes.length);
+
+    // 注入自定义 nodeZones 并启用 treemap 分区排布
+    doc.zoneDimensions.push({
+      id: 'customTreemap',
+      label: 'Treemap Zones',
+      resolver: { resolver: 'custom/tier', params: {} },
+      unmatched: 'outside',
+      multiValue: 'first',
+      arrangement: { kind: 'treemap', weight: 'node-count' },
+      innerLayout: { algorithm: 'grid' },
+      padding: 24,
+      gap: 40,
+      growAnchor: 'top-left',
+      emptyPolicy: 'remove',
+      compactOnShrink: false,
+    });
+    doc.activeView = 'zone:customTreemap';
+    doc.views['zone:customTreemap'] = { ...doc.views[Object.keys(doc.views)[0]!]!, viewKey: 'zone:customTreemap' };
+
+    const injectedZones = new Map<string, string | null>();
+    doc.graph.nodes.forEach((n, idx) => {
+      if (n.visible === false) return;
+      injectedZones.set(n.id, idx % 3 === 0 ? 'zone-a' : idx % 3 === 1 ? 'zone-b' : null);
+    });
+
+    const tmA = runDocumentLayout(doc, { algorithm: 'grid', nodeZones: injectedZones });
+    const tmB = runDocumentLayout(doc, { algorithm: 'grid', nodeZones: injectedZones });
+    expect(tmA).toEqual(tmB);
+    expect(tmA[hiddenId]).toBeUndefined();
+    expect(Object.keys(tmA)).toHaveLength(doc.graph.nodes.length - 1);
+  });
 });

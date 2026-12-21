@@ -80,6 +80,9 @@ importers:
       '@nova-cbb/topo-plugin-pathfinder':
         specifier: workspace:*
         version: link:../../packages/plugins/pathfinder
+      '@nova-cbb/topo-plugin-tactical-plot':
+        specifier: workspace:*
+        version: link:../../packages/plugins/tactical-plot
       '@nova-cbb/topo-preset-itnet':
         specifier: workspace:*
         version: link:../../packages/presets/itnet
@@ -173,6 +176,12 @@ importers:
         version: link:../../core
 
   packages/plugins/pathfinder:
+    dependencies:
+      '@nova-cbb/topo-core':
+        specifier: workspace:*
+        version: link:../../core
+
+  packages/plugins/tactical-plot:
     dependencies:
       '@nova-cbb/topo-core':
         specifier: workspace:*

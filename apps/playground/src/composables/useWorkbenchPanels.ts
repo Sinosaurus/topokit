@@ -210,9 +210,8 @@ export function useWorkbenchPanels(opts: WorkbenchPanelsOptions) {
 
   let minimapDragging = false;
 
-  const minimapProj = computed(() => {
+  const minimapStaticData = computed(() => {
     void revisionTick.value;
-    void viewportTick.value;
     const metrics = topoViewRef.value?.getSceneMetrics?.();
     const eng = engineInstance.value;
     if (!metrics || !eng) return null;
@@ -224,14 +223,25 @@ export function useWorkbenchPanels(opts: WorkbenchPanelsOptions) {
       const p = metrics.positions[id];
       if (p) nodes.push({ id, x: p[0], y: p[1] });
     }
+    return {
+      nodes,
+      zones: metrics.zones.map(z => ({ key: z.key, frame: z.frame })),
+    };
+  });
+
+  const minimapProj = computed(() => {
+    void viewportTick.value;
+    const staticData = minimapStaticData.value;
+    const metrics = topoViewRef.value?.getSceneMetrics?.();
+    if (!staticData || !metrics) return null;
     return computeMinimapProjection({
       minimapWidth: MINIMAP_W,
       minimapHeight: MINIMAP_H,
       canvasWidth: metrics.canvasWidth,
       canvasHeight: metrics.canvasHeight,
       camera: metrics.camera,
-      nodes,
-      zones: metrics.zones.map(z => ({ key: z.key, frame: z.frame })),
+      nodes: staticData.nodes,
+      zones: staticData.zones,
     });
   });
 

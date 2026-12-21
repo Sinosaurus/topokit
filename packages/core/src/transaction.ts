@@ -171,12 +171,14 @@ function applySingleOp(store: IndexedStore, op: AtomicOp, impact: ChangeImpact):
       const prevPatch: NodePatch = {};
       if (node) {
         for (const k of Object.keys(op.patch) as Array<keyof NodePatch>) {
-          (prevPatch as Record<string, unknown>)[k] = clonePlain(node[k]);
-          (node as unknown as Record<string, unknown>)[k] = clonePlain(op.patch[k]);
+          (prevPatch as Record<string, unknown>)[k] = node[k] !== undefined ? clonePlain(node[k]) : undefined;
+          const val = op.patch[k];
+          if (val === undefined) delete (node as unknown as Record<string, unknown>)[k];
+          else (node as unknown as Record<string, unknown>)[k] = clonePlain(val);
         }
       }
       impact.nodes.updated.push(op.id);
-      if ('groupId' in op.patch) impact.structureChanged = true;
+      if ('groupId' in op.patch || 'visible' in op.patch) impact.structureChanged = true;
       return { op, inverse: { op: 'node.update', id: op.id, patch: prevPatch } };
     }
     case 'edge.add': {
@@ -267,7 +269,7 @@ function applySingleOp(store: IndexedStore, op: AtomicOp, impact: ChangeImpact):
         }
       }
       impact.groups.updated.push(op.id);
-      if ('parentId' in op.patch) impact.structureChanged = true;
+      if ('parentId' in op.patch || 'visible' in op.patch) impact.structureChanged = true;
       return { op, inverse: { op: 'group.update', id: op.id, patch: prevPatch } };
     }
     case 'position.set': {

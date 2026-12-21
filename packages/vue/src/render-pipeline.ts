@@ -18,6 +18,7 @@ import type {
   NodeAnimationConfig,
   RendererPreference,
 } from './types';
+import type { ViewProjectionState } from './view-projection';
 
 // R-08：跨实例共享的 WebGL2 上下文管理器（上限 12 < Chrome 16 硬上限）
 const sharedGpuContextManager = new GpuContextManager(12);
@@ -35,6 +36,7 @@ export interface RenderPipelineDeps {
   getFlowAnimation: () => FlowAnimationState | null;
   getNodeAnimations?: () => Readonly<Record<ElementId, NodeAnimationConfig>> | null | undefined;
   getEdgeAnimations?: () => Readonly<Record<ElementId, EdgeAnimationConfig>> | null | undefined;
+  getViewProjection?: () => ViewProjectionState;
   getTelemetry: () => TelemetryCollector;
   drawSceneOnContext: (
     ctx: CanvasRenderingContext2D,
@@ -156,6 +158,7 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
             zoom: cam.zoom,
             includeOverlays: false,
             webglOverlayOnly: false,
+            viewProjection: deps.getViewProjection?.(),
           });
         }
       }
@@ -274,6 +277,7 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
     }
     const eng = engineRef.value;
     if (!eng) return false;
+    if (eng.plugins.getCanvasTools().some(t => t.hasActiveAnimation?.())) return true;
     if (eng.lenses.hasFlowAnimation()) return true;
     if (cachedHasPersistentFlow === null) {
       const doc = eng.getDocument();
@@ -325,7 +329,11 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const viewProj = deps.getViewProjection?.();
+    const is25DActive = Boolean(viewProj?.active);
+
     if (
+      !is25DActive &&
       ix.dragMode === 'node' &&
       ix.draggingIds.length > 0 &&
       engine.getDocument().graph.nodes.length >= DRAG_STATIC_CACHE_MIN_NODES &&
@@ -355,6 +363,7 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
             webglOverlayOnly: false,
             excludeNodeIds: ix.dragDynamicNodeSet,
             excludeEdgeIds: ix.dragIncidentEdgeIds,
+            viewProjection: viewProj,
           });
           ix.dragStaticValid = true;
         }
@@ -376,7 +385,8 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
       return;
     }
 
-    const useWebGL2 = activeBackendMirror.value === 'webgl2' && glRenderer !== null && !glRenderer.isLost();
+    const useWebGL2 =
+      !is25DActive && activeBackendMirror.value === 'webgl2' && glRenderer !== null && !glRenderer.isLost();
     if (useWebGL2) {
       const collectors = {
         bgShapes: [] as WebGL2ShapeInstance[],
@@ -395,6 +405,7 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
           zoom: cam.zoom,
           includeOverlays: true,
           webglOverlayOnly: true,
+          viewProjection: viewProj,
         },
         collectors
       );
@@ -420,6 +431,7 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
           zoom: cam.zoom,
           includeOverlays: true,
           webglOverlayOnly: false,
+          viewProjection: viewProj,
         });
       }
     } else {
@@ -436,6 +448,7 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
         cam.zoom < 0.999 &&
         ((fa?.active && (fa.keepNodesFixedSize ?? true)) || cachedHasFixedLodAttr);
       const canUseAffineCache =
+        !is25DActive &&
         isCameraInteracting &&
         !hasFixedLodActiveNow &&
         c2dCacheValid &&
@@ -465,8 +478,14 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
           zoom: cam.zoom,
           includeOverlays: true,
           webglOverlayOnly: false,
+          viewProjection: viewProj,
         });
-        if (!isCameraInteracting && nodeCount >= C2D_AFFINE_CACHE_MIN_NODES && !hasActiveFlowAnimation()) {
+        if (
+          !is25DActive &&
+          !isCameraInteracting &&
+          nodeCount >= C2D_AFFINE_CACHE_MIN_NODES &&
+          !hasActiveFlowAnimation()
+        ) {
           if (!c2dCacheCanvas) c2dCacheCanvas = document.createElement('canvas');
           if (c2dCacheCanvas.width !== pw || c2dCacheCanvas.height !== ph) {
             c2dCacheCanvas.width = pw;

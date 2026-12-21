@@ -39,6 +39,10 @@
 | `maxZoom` | `number` | `3.5` | 画布允许的最大缩放层级（类似地图 `maxZoom`，滚轮/捏合/API 均严格受限） |
 | `initialZoomRange` | `[number, number] \| { min?: number; max?: number }` | `undefined` | 默认进入（首次自适应视野）时的最小/最大缩放范围，自动收敛在 `[minZoom, maxZoom]` 内（默认 `[minZoom, Math.min(maxZoom, 1.5)]`） |
 | `defaultZoom` | `number` | `undefined` | 默认进入时的初始缩放层级（类似地图默认 zoom；设置后首次进入居中内容并应用该倍率，仍受 `[minZoom, maxZoom]` 约束） |
+| `viewMode` | `'2d' \| '2.5d'` | `'2d'` | 视图投影模式：`'2d'` 标准平面，`'2.5d'` 等轴测倾斜立体视角（支持 `v-model:viewMode`） |
+| `view3dConfig` | `Partial<View3DConfig> \| null` | `undefined` | 2.5D 视图参数（`pitch` 俯仰角、`yaw` 偏航角、`nodeElevation` 浮空高度、`groupExtrusion` 地台厚度、`arcLift` 飞线弧高、`billboardNodes` 立牌模式） |
+
+> 提示：红蓝对抗战术标绘已拆分为独立零 DOM 插件包 `@nova-cbb/topo-plugin-tactical-plot`，通过 `engineOptions.plugins: [createTacticalPlotPlugin(...)]` 按需挂载至画布工具 SPI（支持矢量 SVG/PNG 导出、锁定点击穿透与按序撤销）。
 
 ### 宏观星图配置（`MacroConstellationConfig`）
 
@@ -183,6 +187,8 @@ export interface FlowAnimationState {
 | `animations-removed` | `(payload: { edgeIds: readonly ElementId[] }) => void` | 批量去除或清空动画连线后触发，携带实际移除动画的边 ID 列表 |
 | `before-delete` | `(payload: DeleteConfirmPayload) => void` | 触发键盘 `Delete`/`Backspace` 或 `requestDelete()` 删除前触发，包含待删 `ids`/`nodeIds`/`edgeIds`/`groupIds` |
 | `delete-cancel` | `(payload: DeleteConfirmPayload) => void` | 用户在二次确认弹框中点击取消（或自定义确认回调返回 `false`）时触发 |
+| `update:viewMode` | `(mode: ViewMode) => void` | 切换 `2d` / `2.5d` 视角时触发（配合 `v-model:viewMode`） |
+| `view-mode-change` | `(mode: ViewMode) => void` | 视图投影模式变更时触发 |
 
 ### `NodeClickPayload` 与 `BadgeClickPayload` 类型定义
 
@@ -413,6 +419,18 @@ topoRef.value?.clearAnimatedEdges();
 ```
 
 > 在无头引擎侧也可直接导入纯函数 `removeEdgeAnimationsFromEngine(engine, edgeIds?)` 与 `setEdgeAnimationsOnEngine(engine, configs)`，单事务提交并支持 `Ctrl/Cmd + Z` 一键撤销。
+
+### 2.5D 立体视角与显隐快捷控制
+
+```ts
+setViewMode(mode: '2d' | '2.5d', opts?: { animate?: boolean; config?: Partial<View3DConfig> }): void
+getViewProjection(): ViewProjectionState
+setElementsVisible(ids: readonly ElementId[], visible: boolean): void
+hideElements(ids: readonly ElementId[]): void
+showElements(ids: readonly ElementId[]): void
+showAllElements(): void
+getHiddenElementIds(): { nodes: ElementId[]; groups: ElementId[] }
+```
 
 ### `worldToScreen(pt)` / `screenToWorld(pt)`
 

@@ -3,6 +3,8 @@ import type {
   ElementId,
   HitTarget,
   I18nProvider,
+  PluginCanvasPointerEvent,
+  PluginCanvasToolHost,
   Point,
   TopoDocument,
   TopoEngineInstance,
@@ -18,7 +20,7 @@ import {
   EXTERNAL_STUB_PREFIX,
   isOnGroupBorder,
 } from './geometry-helpers';
-import { hitTestMacroClusterBubble } from './macro-constellation';
+import { hitTestMacroClusterBubble, isMacroConstellationL0Active } from './macro-constellation';
 import { commitActiveDragOnPointerUp } from './pointer-drag-commit';
 import { updateActiveDragOnPointerMove } from './pointer-drag-move';
 import type { PickSnapshotResult } from './scene-builder';
@@ -30,6 +32,7 @@ import type {
   MacroConstellationConfig,
   NodeClickPayload,
 } from './types';
+import { screenDeltaToCameraDelta, type ViewProjectionState } from './view-projection';
 
 export interface PointerControllerDeps {
   ix: InteractionMutableState;
@@ -83,6 +86,8 @@ export interface PointerControllerDeps {
   emitEdgeCreate?: (payload: EdgeCreatePayload) => void;
   getMacroConstellation?: () => boolean | MacroConstellationConfig | undefined;
   getEffectiveLodConfig?: () => LodThresholdConfig;
+  getViewProjection?: () => ViewProjectionState;
+  getCanvasToolHost?: () => PluginCanvasToolHost;
 }
 
 export function createPointerController(deps: PointerControllerDeps) {
@@ -132,6 +137,12 @@ export function createPointerController(deps: PointerControllerDeps) {
     };
 
     const cancelActiveDrag = () => {
+      if (ix.activeCanvasToolId) {
+        const activeTool = engineRef.value?.plugins.getCanvasTool(ix.activeCanvasToolId);
+        const toolHost = deps.getCanvasToolHost?.();
+        if (toolHost) activeTool?.onPointerCancel?.(toolHost);
+        ix.activeCanvasToolId = null;
+      }
       ix.dragMode = 'none';
       ix.dragThresholdPassed = false;
       ix.readonlyPanCandidate = false;
@@ -191,32 +202,82 @@ export function createPointerController(deps: PointerControllerDeps) {
       }
 
       const { doc, baseResolved, zones, zoneOffsets, snap } = getStaticScene(engine);
+
+      // 通用画布工具插件拦截（如独立战术标绘插件：支持激活工具绘制与锁定图形智能点击穿透）
+      const canvasTools = engine.plugins?.getCanvasTools?.() ?? [];
+      const downToolHost = deps.getCanvasToolHost?.();
+      if (canvasTools.length > 0 && downToolHost) {
+        const preHit = runSpatialHitTest(ix.downWorld, snap);
+        const toolEv: PluginCanvasPointerEvent = {
+          world: ix.downWorld,
+          screen: ix.downScreen,
+          client: { x: e.clientX, y: e.clientY },
+          button: e.button,
+          shiftKey: e.shiftKey,
+          ctrlKey: e.ctrlKey,
+          metaKey: e.metaKey,
+          altKey: e.altKey,
+          underlyingTopologyHit: preHit.kind !== 'canvas',
+        };
+        for (let i = 0; i < canvasTools.length; i++) {
+          const tool = canvasTools[i]!;
+          if (tool.onPointerDown?.(toolEv, downToolHost)) {
+            ix.dragMode = 'canvas-tool';
+            ix.activeCanvasToolId = tool.id;
+            ix.dragThresholdPassed = true;
+            return;
+          }
+        }
+      }
+
       const macroCfg = deps.getMacroConstellation?.();
       if (macroCfg && deps.getEffectiveLodConfig) {
-        const bubbleGroupId = hitTestMacroClusterBubble({
-          screenX: ix.downScreen.x,
-          screenY: ix.downScreen.y,
+        const lodCfg = deps.getEffectiveLodConfig();
+        const macroL0Active = isMacroConstellationL0Active({
           zoom: cam.zoom,
-          tx: cam.tx,
-          ty: cam.ty,
           rawConfig: macroCfg,
-          lodCfg: deps.getEffectiveLodConfig(),
+          lodCfg,
           doc,
           engine,
           snapshot: snap,
         });
-        if (bubbleGroupId) {
-          ix.downHit = { kind: 'group-header', id: bubbleGroupId, world: ix.downWorld, index: -1 };
-          const curSel = selectionMirror.value;
-          if (e.shiftKey) {
-            engine.selection.set(
-              curSel.includes(bubbleGroupId) ? curSel.filter(id => id !== bubbleGroupId) : [...curSel, bubbleGroupId]
-            );
-          } else {
-            engine.selection.set([bubbleGroupId]);
+        if (macroL0Active) {
+          const bubbleGroupId = hitTestMacroClusterBubble({
+            screenX: ix.downScreen.x,
+            screenY: ix.downScreen.y,
+            zoom: cam.zoom,
+            tx: cam.tx,
+            ty: cam.ty,
+            viewProjection: deps.getViewProjection?.(),
+            rawConfig: macroCfg,
+            lodCfg,
+            doc,
+            engine,
+            snapshot: snap,
+          });
+          if (bubbleGroupId) {
+            ix.downHit = { kind: 'group-header', id: bubbleGroupId, world: ix.downWorld, index: -1 };
+            const curSel = selectionMirror.value;
+            if (e.shiftKey) {
+              engine.selection.set(
+                curSel.includes(bubbleGroupId) ? curSel.filter(id => id !== bubbleGroupId) : [...curSel, bubbleGroupId]
+              );
+            } else {
+              engine.selection.set([bubbleGroupId]);
+            }
+            // 在 L0 聚簇气泡上按住拖动 ≥4px 转为平移画布，避免误拖 100+ 成员节点
+            ix.readonlyPanCandidate = true;
+            return;
           }
-          // 在 L0 聚簇气泡上按住拖动 ≥4px 转为平移画布，避免误拖 100+ 成员节点
-          ix.readonlyPanCandidate = true;
+          // 宏观星图 L0 下气泡外区域（被吸收的不可见节点/淡化分组边框/背景边）直接平移画布或 Shift 框选，避免误拖触发吸附跳变与分组重影
+          if (e.shiftKey) {
+            ix.dragMode = 'brush';
+            ix.brushRect = { x: ix.downWorld.x, y: ix.downWorld.y, width: 0, height: 0 };
+          } else {
+            if (selectionMirror.value.length > 0) engine.selection.clear();
+            ix.dragMode = 'pan';
+            ix.dragThresholdPassed = true;
+          }
           return;
         }
       }
@@ -469,11 +530,41 @@ export function createPointerController(deps: PointerControllerDeps) {
 
       if (ix.dragMode === 'pan') {
         markCameraInteracting();
-        cam.tx += curScreen.x - ix.downScreen.x;
-        cam.ty += curScreen.y - ix.downScreen.y;
+        const dx = curScreen.x - ix.downScreen.x;
+        const dy = curScreen.y - ix.downScreen.y;
+        const proj = deps.getViewProjection?.();
+        if (proj?.active) {
+          const delta = screenDeltaToCameraDelta(proj, dx, dy);
+          cam.tx += delta.x;
+          cam.ty += delta.y;
+        } else {
+          cam.tx += dx;
+          cam.ty += dy;
+        }
         ix.downScreen = curScreen;
         engine.viewport.setState({ x: cam.tx, y: cam.ty, zoom: cam.zoom });
         requestRender();
+        return;
+      }
+
+      if (ix.dragMode === 'canvas-tool' && ix.activeCanvasToolId) {
+        const activeTool = engine.plugins.getCanvasTool(ix.activeCanvasToolId);
+        const toolHost = deps.getCanvasToolHost?.();
+        if (toolHost) {
+          activeTool?.onPointerMove?.(
+            {
+              world: curWorld,
+              screen: curScreen,
+              client: { x: e.clientX, y: e.clientY },
+              button: e.button,
+              shiftKey: e.shiftKey,
+              ctrlKey: e.ctrlKey,
+              metaKey: e.metaKey,
+              altKey: e.altKey,
+            },
+            toolHost
+          );
+        }
         return;
       }
 
@@ -499,24 +590,58 @@ export function createPointerController(deps: PointerControllerDeps) {
 
       const { doc, snap } = getStaticScene(engine);
       const macroCfg = deps.getMacroConstellation?.();
+      let macroL0Active = false;
       let bubbleHoverId: ElementId | null = null;
       if (macroCfg && deps.getEffectiveLodConfig) {
-        bubbleHoverId = hitTestMacroClusterBubble({
-          screenX: curScreen.x,
-          screenY: curScreen.y,
+        const lodCfg = deps.getEffectiveLodConfig();
+        macroL0Active = isMacroConstellationL0Active({
           zoom: cam.zoom,
-          tx: cam.tx,
-          ty: cam.ty,
           rawConfig: macroCfg,
-          lodCfg: deps.getEffectiveLodConfig(),
+          lodCfg,
           doc,
           engine,
           snapshot: snap,
         });
+        if (macroL0Active) {
+          bubbleHoverId = hitTestMacroClusterBubble({
+            screenX: curScreen.x,
+            screenY: curScreen.y,
+            zoom: cam.zoom,
+            tx: cam.tx,
+            ty: cam.ty,
+            viewProjection: deps.getViewProjection?.(),
+            rawConfig: macroCfg,
+            lodCfg,
+            doc,
+            engine,
+            snapshot: snap,
+          });
+        }
       }
-      const hit = bubbleHoverId
-        ? ({ kind: 'group-header', id: bubbleHoverId, world: curWorld, index: -1 } satisfies HitTarget)
-        : runSpatialHitTest(curWorld, snap);
+      const hit: HitTarget = bubbleHoverId
+        ? { kind: 'group-header', id: bubbleHoverId, world: curWorld, index: -1 }
+        : macroL0Active
+          ? { kind: 'canvas', id: null, world: curWorld, index: -1 }
+          : runSpatialHitTest(curWorld, snap);
+
+      const canvasTools = engine.plugins?.getCanvasTools?.() ?? [];
+      const hoverToolHost = deps.getCanvasToolHost?.();
+      if (canvasTools.length > 0 && hoverToolHost) {
+        const hoverToolEv: PluginCanvasPointerEvent = {
+          world: curWorld,
+          screen: curScreen,
+          client: { x: e.clientX, y: e.clientY },
+          button: e.button,
+          shiftKey: e.shiftKey,
+          ctrlKey: e.ctrlKey,
+          metaKey: e.metaKey,
+          altKey: e.altKey,
+          underlyingTopologyHit: hit.kind !== 'canvas',
+        };
+        for (let i = 0; i < canvasTools.length; i++) {
+          canvasTools[i]!.onPointerMove?.(hoverToolEv, hoverToolHost);
+        }
+      }
       const nextHover = hit.kind === 'canvas' ? null : hit;
       const prevHover = hoverTarget.value;
       const hoverChanged =
@@ -536,6 +661,33 @@ export function createPointerController(deps: PointerControllerDeps) {
     const onPointerUp = (e: PointerEvent) => {
       const engine = engineRef.value;
       if (!engine) return;
+
+      if (ix.dragMode === 'canvas-tool' && ix.activeCanvasToolId) {
+        const activeTool = engine.plugins.getCanvasTool(ix.activeCanvasToolId);
+        const canvas = canvasRef.value;
+        const rect = canvas?.getBoundingClientRect();
+        const toolHost = deps.getCanvasToolHost?.();
+        if (toolHost) {
+          activeTool?.onPointerUp?.(
+            {
+              world: ix.curDragWorld,
+              screen: rect ? { x: e.clientX - rect.left, y: e.clientY - rect.top } : { x: 0, y: 0 },
+              client: { x: e.clientX, y: e.clientY },
+              button: e.button,
+              shiftKey: e.shiftKey,
+              ctrlKey: e.ctrlKey,
+              metaKey: e.metaKey,
+              altKey: e.altKey,
+            },
+            toolHost
+          );
+        }
+        ix.activeCanvasToolId = null;
+        ix.dragMode = 'none';
+        ix.dragThresholdPassed = false;
+        requestRender();
+        return;
+      }
 
       if (!ix.dragThresholdPassed) {
         const clickHit = ix.downHit;

@@ -1,4 +1,12 @@
-import type { Attrs, ElementId, NodeRecord, TopoDocument, TopoEngineInstance, TopoPluginDefinition } from '@nova-cbb/topo-core';
+import {
+  computeEffectiveHiddenSets,
+  type Attrs,
+  type ElementId,
+  type NodeRecord,
+  type TopoDocument,
+  type TopoEngineInstance,
+  type TopoPluginDefinition,
+} from '@nova-cbb/topo-core';
 
 export interface DynamicLegendItem {
   readonly key: string;
@@ -237,6 +245,8 @@ export interface BuildDynamicLegendOptions {
   resolveLabel?: (item: Pick<DynamicLegendItem, 'key' | 'group' | 'attrPath' | 'value'>) => string | undefined;
   /** 静态键/值到显示标签的映射表（优先匹配完整 key，其次匹配 value） */
   labels?: Readonly<Record<string, string>>;
+  /** 是否把已隐藏（visible=false 或父分组隐藏）的节点与关联边计入动态图例数量（默认 false） */
+  includeHidden?: boolean;
 }
 
 function resolveLegendItemLabel(
@@ -258,6 +268,7 @@ export function buildDynamicLegend(
   options?: BuildDynamicLegendOptions
 ): DynamicLegendItem[] {
   const items: DynamicLegendItem[] = [];
+  const hiddenNodes = options?.includeHidden ? null : computeEffectiveHiddenSets(doc).hiddenNodes;
 
   for (const enc of doc.styles.encodings) {
     if (enc.appliesTo !== 'node') continue;
@@ -265,6 +276,7 @@ export function buildDynamicLegend(
       if (!ch || ch.kind !== 'categorical') continue;
       const counts = new Map<string, number>();
       for (const n of doc.graph.nodes) {
+        if (hiddenNodes?.has(n.id)) continue;
         const val = readAttrString(n.attrs, ch.path);
         if (val !== null) counts.set(val, (counts.get(val) ?? 0) + 1);
       }
@@ -290,6 +302,7 @@ export function buildDynamicLegend(
 
   const edgeTypeCounts = new Map<string, number>();
   for (const e of doc.graph.edges) {
+    if (hiddenNodes && (hiddenNodes.has(e.source) || hiddenNodes.has(e.target))) continue;
     edgeTypeCounts.set(e.type, (edgeTypeCounts.get(e.type) ?? 0) + 1);
   }
   for (const [etype, cnt] of Array.from(edgeTypeCounts.entries()).sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
@@ -325,6 +338,8 @@ export interface TopologyFilterCriteria {
   edgePolicy?: 'hide-if-any-end-hidden' | 'hide-if-both-ends-hidden';
   /** 不匹配元素的呈现策略：置灰 (dim) 或 隐藏 (hide) */
   unmatchedBehavior?: 'dim' | 'hide';
+  /** 是否在筛选输入中包含显式 visible=false 或随分组隐藏的节点（默认 false） */
+  includeHidden?: boolean;
 }
 
 export interface TopologyFilterEvaluation {
@@ -365,7 +380,9 @@ export function evaluateTopologyFilter(
   }
 
   const baseMatched = new Set<ElementId>();
+  const explicitHiddenNodes = criteria.includeHidden ? null : computeEffectiveHiddenSets(doc).hiddenNodes;
   for (const n of doc.graph.nodes) {
+    if (explicitHiddenNodes?.has(n.id)) continue;
     let pass = true;
     for (const rule of disabledNodeRules) {
       if (readAttrString(n.attrs, rule.path) === rule.val) {
@@ -392,6 +409,7 @@ export function evaluateTopologyFilter(
   if (keepNeighbors > 0 && baseMatched.size > 0) {
     const adj = new Map<ElementId, ElementId[]>();
     for (const e of doc.graph.edges) {
+      if (explicitHiddenNodes && (explicitHiddenNodes.has(e.source) || explicitHiddenNodes.has(e.target))) continue;
       let lu = adj.get(e.source);
       if (!lu) { lu = []; adj.set(e.source, lu); }
       lu.push(e.target);
@@ -422,6 +440,10 @@ export function evaluateTopologyFilter(
   const hiddenNodes = new Set<ElementId>();
 
   for (const n of doc.graph.nodes) {
+    if (explicitHiddenNodes?.has(n.id)) {
+      hiddenNodes.add(n.id);
+      continue;
+    }
     if (!matchedNodes.has(n.id)) {
       if (behavior === 'hide') hiddenNodes.add(n.id);
       else dimmedNodes.add(n.id);
@@ -433,6 +455,10 @@ export function evaluateTopologyFilter(
   const hiddenEdges = new Set<ElementId>();
 
   for (const e of doc.graph.edges) {
+    if (explicitHiddenNodes && (explicitHiddenNodes.has(e.source) || explicitHiddenNodes.has(e.target))) {
+      hiddenEdges.add(e.id);
+      continue;
+    }
     const typeBlocked = disabledEdgeTypes.has(e.type);
     const srcMatched = matchedNodes.has(e.source);
     const dstMatched = matchedNodes.has(e.target);

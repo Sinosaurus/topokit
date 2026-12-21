@@ -26,6 +26,7 @@
       "@nova-cbb/topo-plugin-legend-filter": ["packages/plugins/legend-filter/src/index.ts"],
       "@nova-cbb/topo-plugin-minimap": ["packages/plugins/minimap/src/index.ts"],
       "@nova-cbb/topo-plugin-ai-layout": ["packages/plugins/ai-layout/src/index.ts"],
+      "@nova-cbb/topo-plugin-tactical-plot": ["packages/plugins/tactical-plot/src/index.ts"],
       "@nova-cbb/topo-collab-yjs": ["packages/collab-yjs/src/index.ts"]
     }
   },

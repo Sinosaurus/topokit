@@ -52,6 +52,7 @@ export interface SceneDragViewState {
   connectable?: boolean;
   interactionMode?: InteractionMode;
   hoverNodeId?: ElementId | null;
+  suppressGroupHandles?: boolean;
 }
 
 export function getNodeBoxSize(
@@ -96,7 +97,7 @@ export function computeEffectivePositionsForDoc(
           let maxY = -Infinity;
           for (const nid of z.nodeIds) {
             const nodeRec = engine.state.getNode(nid);
-            if (!nodeRec) continue;
+            if (!nodeRec || !engine.visibility.isNodeVisible(nid)) continue;
             if (nodeRec.groupId && collapsed.has(nodeRec.groupId)) continue;
             const p = baseResolved[nid];
             if (!p) continue;
@@ -228,7 +229,9 @@ export function buildPickSnapshotForDoc(
 
       const groupRecById = new Map(doc.groups.map(g => [g.id, g]));
       const activeDrillId =
-        state.drillDownGroupId && groupRecById.has(state.drillDownGroupId)
+        state.drillDownGroupId &&
+        groupRecById.has(state.drillDownGroupId) &&
+        !vis.hiddenGroups.has(state.drillDownGroupId)
           ? state.drillDownGroupId
           : null;
       const drillAllowedGroups = activeDrillId
@@ -315,6 +318,7 @@ export function buildPickSnapshotForDoc(
 
       const draggingEmptyGroupSet = dragMode === 'group' && draggingGroupIds.length > 0 ? new Set(draggingGroupIds) : null;
       for (const gid of collapsed) {
+        if (vis.hiddenGroups.has(gid)) continue;
         if (drillAllowedGroups && !drillAllowedGroups.has(gid)) continue;
         const grpRec = groupRecById.get(gid);
         if (!grpRec) continue;
@@ -575,7 +579,7 @@ export function buildPickSnapshotForDoc(
           if (selNode.bounds.width * cam.zoom >= 44 && selNode.bounds.height * cam.zoom >= 28) {
             handles.push(...buildResizeHandles(selId, selNode.bounds));
           }
-        } else {
+        } else if (!state.suppressGroupHandles) {
           const selFrag = vis.groupFragments.find(f => f.groupId === selId && f.total === 1);
           if (selFrag && selFrag.frame.width * cam.zoom >= 64 && selFrag.frame.height * cam.zoom >= 44) {
             handles.push(...buildResizeHandles(selId, selFrag.frame));

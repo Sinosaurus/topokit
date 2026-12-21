@@ -258,6 +258,8 @@ export interface DrawSceneOptions {
   includeOverlays: boolean;
   /** true 时底层分区/分组/连线/节点几何由 WebGL2 绘制，Canvas2D 仅叠加清晰文本、图标、箭头与交互层 */
   webglOverlayOnly?: boolean;
+  /** 2D / 2.5D 视图投影状态（未传或 active=false 时按标准 2D 绘制） */
+  viewProjection?: import('./view-projection').ViewProjectionState;
   /** 拖拽静默缓存生成时跳过的动态节点与关联边 */
   excludeNodeIds?: ReadonlySet<ElementId>;
   excludeEdgeIds?: ReadonlySet<ElementId>;
@@ -278,7 +280,8 @@ export type DragMode =
   | 'endpoint'
   | 'connect'
   | 'resize'
-  | 'brush';
+  | 'brush'
+  | 'canvas-tool';
 
 export interface ConnectingEdgeState {
   sourceNodeId: ElementId;
@@ -361,6 +364,7 @@ export interface InteractionMutableState {
   dragStaticValid: boolean;
   dragDynamicNodeSet: Set<ElementId> | null;
   dragIncidentEdgeIds: Set<ElementId> | null;
+  activeCanvasToolId: string | null;
 }
 
 export function createInteractionState(): InteractionMutableState {
@@ -395,6 +399,7 @@ export function createInteractionState(): InteractionMutableState {
     dragStaticValid: false,
     dragDynamicNodeSet: null,
     dragIncidentEdgeIds: null,
+    activeCanvasToolId: null,
   };
 }
 

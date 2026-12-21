@@ -68,3 +68,44 @@ for (const file of goldenFiles) {
 }
 
 if (failed > 0) process.exit(1);
+
+// 额外校验最新协议扩展字段（节点/分组 visible 与扩展 LensBadgeAttachment 锚点）
+const baseFixture = JSON.parse(readFileSync(join(goldenDir.pathname, goldenFiles[0]), 'utf8'));
+const extendedDoc = structuredClone(baseFixture);
+if (extendedDoc.graph?.nodes?.[0]) {
+  extendedDoc.graph.nodes[0].visible = false;
+  extendedDoc.graph.nodes[0].zIndex = 3;
+}
+if (extendedDoc.groups?.[0]) {
+  extendedDoc.groups[0].visible = false;
+  extendedDoc.groups[0].zIndex = 2;
+}
+const av = extendedDoc.activeView;
+if (extendedDoc.views?.[av]?.settings) {
+  extendedDoc.views[av].settings.savedLenses = [
+    {
+      id: 'lens-badge-ext',
+      priority: 10,
+      nodeRules: [
+        {
+          when: { op: 'kind', value: 'node' },
+          badges: [
+            {
+              id: 'b1',
+              anchor: 'outside-top-right',
+              placement: 'outside',
+              shape: 'pill',
+              text: 'WARN',
+              fill: { literal: '#F59E0B' },
+            },
+          ],
+        },
+      ],
+    },
+  ];
+}
+if (!validate(extendedDoc)) {
+  console.error('[FAIL] Schema validation failed for extended protocol fields (visible / savedLenses):', validate.errors);
+  process.exit(1);
+}
+console.log('[PASS] Schema valid: extended protocol fields (visible / zIndex / LensBadgeAttachment)');

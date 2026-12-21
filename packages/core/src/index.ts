@@ -1,13 +1,20 @@
 export * from '../../../spec/topo-protocol';
 export { EventBus } from './event-bus';
-export { HistoryStack } from './history';
+export { HistoryStack, nextHistoryActionSeq } from './history';
 export {
   CommandVetoError,
   PluginHost,
   validateNodeTemplateBudget,
+  type CustomPrimitiveEvalPayload,
   type LocalTxHookContext,
+  type PluginCanvasKeyEvent,
+  type PluginCanvasPointerEvent,
+  type PluginCanvasRenderContext,
+  type PluginCanvasToolDefinition,
+  type PluginCanvasToolHost,
   type PluginCommandDefinition,
   type PluginContextMenuContribution,
+  type PluginCustomPrimitiveDefinition,
   type PluginIconDefinition,
   type PluginLayoutRunner,
   type PluginLocalTxHook,
@@ -56,6 +63,7 @@ export {
   type SemanticValidationResult,
 } from './validation';
 export {
+  computeEffectiveHiddenSets,
   computeZoneProjection,
   readAttrPath,
   resolveZoneOverlapsVpsc,

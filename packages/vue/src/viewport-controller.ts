@@ -29,6 +29,13 @@ import type {
   ViewportTransitionOptions,
   ZoomRangeConfig,
 } from './types';
+import {
+  computeProjectedFitCamera,
+  computeZoomCameraTarget,
+  projectWorldToScreen,
+  unprojectScreenToWorld,
+  type ViewProjectionState,
+} from './view-projection';
 
 export const DEFAULT_MIN_ZOOM = 0.08;
 export const DEFAULT_MAX_ZOOM = 3.5;
@@ -100,6 +107,7 @@ export interface ViewportControllerDeps {
   getMaxZoom?: () => number | undefined;
   getInitialZoomRange?: () => ZoomRangeConfig | null | undefined;
   getDefaultZoom?: () => number | undefined;
+  getViewProjection?: () => ViewProjectionState;
   getTelemetry: () => TelemetryCollector;
   computeEffectivePositions: (
     doc: TopoDocument,
@@ -275,6 +283,12 @@ export function createViewportController(deps: ViewportControllerDeps) {
     const cx = cw * 0.5;
     const cy = ch * 0.5;
     const clamped = clampZoom(targetZoom, getZoomBounds());
+    const proj = deps.getViewProjection?.();
+    if (proj?.active) {
+      const nextCam = computeZoomCameraTarget(proj, cx, cy, clamped);
+      applyCameraTarget({ tx: nextCam.tx, ty: nextCam.ty, zoom: clamped }, opts);
+      return;
+    }
     const ratio = clamped / Math.max(cam.zoom, 1e-4);
     const nextTx = cx - (cx - cam.tx) * ratio;
     const nextTy = cy - (cy - cam.ty) * ratio;
@@ -300,6 +314,14 @@ export function createViewportController(deps: ViewportControllerDeps) {
       maxX = Math.max(maxX, g.frame.x + g.frame.width + 24);
       maxY = Math.max(maxY, g.frame.y + g.frame.height + 24);
     }
+    for (const tool of engine.plugins.getCanvasTools()) {
+      const tb = tool.getWorldBounds?.();
+      if (!tb) continue;
+      minX = Math.min(minX, tb.x - 24);
+      minY = Math.min(minY, tb.y - 24);
+      maxX = Math.max(maxX, tb.x + tb.width + 24);
+      maxY = Math.max(maxY, tb.y + tb.height + 24);
+    }
     if (!Number.isFinite(minX)) return null;
     return { minX, minY, maxX, maxY };
   };
@@ -316,8 +338,21 @@ export function createViewportController(deps: ViewportControllerDeps) {
     const cw = el.clientWidth || 800;
     const ch = el.clientHeight || 600;
     const pad = typeof opts?.padding === 'number' && Number.isFinite(opts.padding) ? Math.max(0, opts.padding) : 40;
-    const rawFit = Math.min(Math.max(40, cw - pad * 2) / w, Math.max(40, ch - pad * 2) / hRect);
     const fitBounds = getInitialZoomBounds({ minZoom: opts?.minZoom, maxZoom: opts?.maxZoom });
+    const proj = deps.getViewProjection?.();
+    if (proj?.active) {
+      const target = computeProjectedFitCamera(
+        { x: bounds.minX, y: bounds.minY, width: w, height: hRect },
+        cw,
+        ch,
+        pad,
+        { pitchDeg: proj.pitchDeg, yawDeg: proj.yawDeg, nodeElevation: proj.nodeElevation },
+        fitBounds
+      );
+      applyCameraTarget(target, opts);
+      return;
+    }
+    const rawFit = Math.min(Math.max(40, cw - pad * 2) / w, Math.max(40, ch - pad * 2) / hRect);
     const nextZoom = clampZoom(rawFit, fitBounds);
     const nextTx = (cw - w * nextZoom) * 0.5 - bounds.minX * nextZoom;
     const nextTy = (ch - hRect * nextZoom) * 0.5 - bounds.minY * nextZoom;
@@ -362,7 +397,20 @@ export function createViewportController(deps: ViewportControllerDeps) {
     if (!pt) return;
     const cw = el.clientWidth || 800;
     const ch = el.clientHeight || 600;
-    const nextZoom = targetZoom ?? Math.max(0.9, Math.min(1.35, cam.zoom));
+    const nextZoom = clampZoom(targetZoom ?? Math.max(0.9, Math.min(1.35, cam.zoom)), getZoomBounds());
+    const proj = deps.getViewProjection?.();
+    if (proj?.active) {
+      const target = computeProjectedFitCamera(
+        { x: pt[0] - 1, y: pt[1] - 1, width: 2, height: 2 },
+        cw,
+        ch,
+        40,
+        { pitchDeg: proj.pitchDeg, yawDeg: proj.yawDeg, nodeElevation: proj.nodeElevation },
+        { min: nextZoom, max: nextZoom }
+      );
+      applyCameraTarget(target, opts);
+      return;
+    }
     const nextTx = cw * 0.5 - pt[0] * nextZoom;
     const nextTy = ch * 0.5 - pt[1] * nextZoom;
     applyCameraTarget({ tx: nextTx, ty: nextTy, zoom: nextZoom }, opts);
@@ -492,6 +540,139 @@ export function createViewportController(deps: ViewportControllerDeps) {
 
   const runSpatialHitTest = (worldPt: Point, snap: PickSnapshotResult): HitTarget => {
     const t0 = performance.now();
+    const proj = deps.getViewProjection?.();
+    if (proj?.active && proj.billboardNodes && snap.nodes.length > 0) {
+      const curScreen = projectWorldToScreen(proj, worldPt.x, worldPt.y, 0);
+
+      // 1) 2.5D 立牌模式下优先命中高优先级交互手柄（连接桩、缩放手柄、折点、端点），避免被节点主体遮挡
+      const handleRadiusPx = 9;
+      for (let i = snap.handles.length - 1; i >= 0; i--) {
+        const h = snap.handles[i]!;
+        let hx: number;
+        let hy: number;
+        const attachedNode =
+          (h.kind === 'connect-handle' || h.kind === 'resize-handle') && h.id
+            ? snap.nodeById.get(h.id)
+            : undefined;
+        if (attachedNode) {
+          const ncx = attachedNode.bounds.x + attachedNode.bounds.width * 0.5;
+          const ncy = attachedNode.bounds.y + attachedNode.bounds.height * 0.5;
+          const elev = attachedNode.isCollapsedGroup ? proj.nodeElevation * 1.1 : proj.nodeElevation;
+          const sp = projectWorldToScreen(proj, ncx, ncy, elev);
+          hx = sp.x + (h.pos.x - ncx) * proj.zoom;
+          hy = sp.y + (h.pos.y - ncy) * proj.zoom;
+        } else {
+          const hp = projectWorldToScreen(proj, h.pos.x, h.pos.y, 0);
+          hx = hp.x;
+          hy = hp.y;
+        }
+        if (Math.hypot(curScreen.x - hx, curScreen.y - hy) <= handleRadiusPx) {
+          getTelemetry().record('hitTestMs', performance.now() - t0);
+          return {
+            kind: h.kind,
+            id: h.id,
+            index: h.index,
+            world: worldPt,
+          };
+        }
+      }
+
+      // 2) 通过空间索引 O(log N + k) 检索可能投影到当前屏幕点的立牌节点候选集，消除 O(N) 线性扫描
+      const maxElev = proj.nodeElevation * 1.15;
+      const shiftedX = worldPt.x - proj.upWorldX * maxElev;
+      const shiftedY = worldPt.y - proj.upWorldY * maxElev;
+      const marginWorld = 180 + 28 / Math.max(proj.zoom * proj.cosP, 0.05);
+      const qMinX = Math.min(worldPt.x, shiftedX) - marginWorld;
+      const qMinY = Math.min(worldPt.y, shiftedY) - marginWorld;
+      const qMaxX = Math.max(worldPt.x, shiftedX) + marginWorld;
+      const qMaxY = Math.max(worldPt.y, shiftedY) + marginWorld;
+      const cands25D = nodeSpatialIndex.search({
+        x: qMinX,
+        y: qMinY,
+        width: qMaxX - qMinX,
+        height: qMaxY - qMinY,
+      });
+
+      let bestNode: PickableNode | null = null;
+      let bestSubId: string | undefined;
+      let bestIsToggle = false;
+      let bestDepth = -Infinity;
+      const padPx = 3;
+      for (let i = 0; i < cands25D.length; i++) {
+        const n = snap.nodeById.get(cands25D[i]!.id);
+        if (!n || !n.pickable) continue;
+        const cx = n.bounds.x + n.bounds.width * 0.5;
+        const cy = n.bounds.y + n.bounds.height * 0.5;
+        const elev = n.isCollapsedGroup ? proj.nodeElevation * 1.1 : proj.nodeElevation;
+        const sp = projectWorldToScreen(proj, cx, cy, elev);
+        const halfW = n.bounds.width * proj.zoom * 0.5;
+        const halfH = n.bounds.height * proj.zoom * 0.5;
+
+        let matchedToggle = false;
+        if (n.isCollapsedGroup && n.toggleRect) {
+          const tr = n.toggleRect;
+          const tx0 = sp.x + (tr.x - cx) * proj.zoom;
+          const ty0 = sp.y + (tr.y - cy) * proj.zoom;
+          const tw = tr.width * proj.zoom;
+          const th = tr.height * proj.zoom;
+          if (
+            curScreen.x >= tx0 - padPx &&
+            curScreen.x <= tx0 + tw + padPx &&
+            curScreen.y >= ty0 - padPx &&
+            curScreen.y <= ty0 + th + padPx
+          ) {
+            matchedToggle = true;
+          }
+        }
+
+        const inCard =
+          curScreen.x >= sp.x - halfW - padPx &&
+          curScreen.x <= sp.x + halfW + padPx &&
+          curScreen.y >= sp.y - halfH - padPx &&
+          curScreen.y <= sp.y + halfH + padPx;
+        let matchedSub: string | undefined;
+        if (!matchedToggle && n.subPrimitives) {
+          for (let j = n.subPrimitives.length - 1; j >= 0; j--) {
+            const sub = n.subPrimitives[j]!;
+            const sx0 = sp.x + (sub.bounds.x - cx) * proj.zoom;
+            const sy0 = sp.y + (sub.bounds.y - cy) * proj.zoom;
+            const sw = sub.bounds.width * proj.zoom;
+            const sh = sub.bounds.height * proj.zoom;
+            if (
+              curScreen.x >= sx0 - padPx &&
+              curScreen.x <= sx0 + sw + padPx &&
+              curScreen.y >= sy0 - padPx &&
+              curScreen.y <= sy0 + sh + padPx
+            ) {
+              matchedSub = sub.id;
+              break;
+            }
+          }
+        }
+        if ((matchedToggle || inCard || matchedSub) && sp.y >= bestDepth) {
+          bestDepth = sp.y;
+          bestNode = n;
+          bestSubId = matchedSub;
+          bestIsToggle = matchedToggle;
+        }
+      }
+      if (bestNode) {
+        getTelemetry().record('hitTestMs', performance.now() - t0);
+        if (bestIsToggle) {
+          return {
+            kind: 'group-toggle',
+            id: bestNode.id,
+            world: worldPt,
+          };
+        }
+        return {
+          kind: 'node',
+          id: bestNode.id,
+          primitiveId: bestSubId,
+          world: worldPt,
+        };
+      }
+    }
     const padNode = 4 / Math.max(cam.zoom, 1e-4);
     const padEdge = 10 / Math.max(cam.zoom, 1e-4);
     const nodeCandsRaw = nodeSpatialIndex.search({
@@ -554,6 +735,10 @@ export function createViewportController(deps: ViewportControllerDeps) {
     const rect = canvasRef.value!.getBoundingClientRect();
     const sx = clientX - rect.left;
     const sy = clientY - rect.top;
+    const proj = deps.getViewProjection?.();
+    if (proj?.active) {
+      return unprojectScreenToWorld(proj, sx, sy);
+    }
     return { x: (sx - cam.tx) / cam.zoom, y: (sy - cam.ty) / cam.zoom };
   };
 

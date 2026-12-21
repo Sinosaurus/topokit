@@ -59,7 +59,11 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
     if (!eng || isReadonly.value) return;
     selectedLayout.value = algorithm;
     const doc = eng.getDocument();
-    const nextPos = runDocumentLayout(doc, { algorithm, respectHardPins: false });
+    const nextPos = runDocumentLayout(doc, {
+      algorithm,
+      respectHardPins: false,
+      nodeZones: eng.zones.getProjection().nodeZone,
+    });
     const positions = Object.entries(nextPos).map(([id, value]) => ({ id, value }));
     eng.execute('node.setPosition', { positions }, { txLabel: `layout:${algorithm}` });
     revisionTick.value += 1;
@@ -388,6 +392,7 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
     if (!eng) return;
     const { exportDocumentToSvg } = await import('@nova-cbb/topo-export-svg');
     const svg = exportDocumentToSvg(eng.getDocument(), eng.theme.getCurrent(), {
+      engine: eng,
       collapsedGroups: eng.groups.getCollapsedIds(),
       watermark: 'TopoKit Safe Vector Export',
     });
