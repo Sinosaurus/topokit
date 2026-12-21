@@ -16,7 +16,7 @@ import { createViewportController } from './viewport-controller';
 import { createRenderPipeline } from './render-pipeline';
 import { createEdgeAnimationController } from './edge-animation-controller';
 import { createDeleteConfirmController } from './delete-confirm-modal';
-import { computeMacroLodState, normalizeMacroConstellationConfig } from './macro-constellation';
+import { computeMacroLodState, hasMacroConstellationCriticalPulse, normalizeMacroConstellationConfig } from './macro-constellation';
 import { createPropLensSyncer, dispatchContextMenuAtClientPoint, renderTopoViewRoot, topoViewEmits, topoViewProps } from './topo-view-vnode';
 import { normalizeView3DConfig, projectWorldToScreen, resolveViewProjection, unprojectScreenToWorld, type View3DConfig, type ViewMode, type ViewProjectionState } from './view-projection';
 
@@ -273,6 +273,19 @@ export const TopoView = defineComponent({
       getFlowAnimation: () => edgeAnimCtrl.getEffectiveFlowAnimation(),
       getNodeAnimations: () => props.nodeAnimations,
       getEdgeAnimations: () => edgeAnimCtrl.getEffectiveEdgeAnimations(),
+      hasMacroPulse: () => {
+        const eng = engineRef.value;
+        if (!eng || !props.macroConstellation || drillDownGroupIdRef.value) return false;
+        const sc = viewportCtrl?.getStaticScene(eng);
+        return hasMacroConstellationCriticalPulse({
+          rawConfig: props.macroConstellation,
+          zoom: cam.zoom,
+          lodCfg: getEffectiveLodConfig(),
+          doc: eng.getDocument(),
+          engine: eng,
+          snapshot: sc?.snap,
+        });
+      },
       getViewProjection,
       getTelemetry,
       drawSceneOnContext,
@@ -443,7 +456,7 @@ export const TopoView = defineComponent({
       hoverTarget.value = null;
       invalidateStaticCache();
       invalidateC2dCache();
-      fitView();
+      fitView(emitEvents ? { animate: true, durationMs: 280 } : undefined);
       requestRender();
       if (emitEvents) {
         emit('update:drillDownGroupId', resolvedId);
@@ -567,6 +580,7 @@ export const TopoView = defineComponent({
       getViewProjection,
       commitViewportZoom,
       zoomToCenter,
+      focusNode,
       fitView,
       openContextMenuAt,
       markCameraInteracting,
@@ -766,6 +780,7 @@ export const TopoView = defineComponent({
       },
       { deep: true }
     );
+    watch(zoomMirror, () => ensureFlowLoop());
     watch(() => props.edgeAnimations, () => edgeAnimCtrl.resetEdgeSuppression(), { deep: true });
     watch(() => props.flowAnimation, () => edgeAnimCtrl.resetFlowSuppression(), { deep: true });
 

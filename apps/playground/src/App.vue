@@ -322,6 +322,39 @@ function handleShowAllHidden() {
   flashToast('已显示全部隐藏元素');
 }
 
+const macroAlertIds = computed<ElementId[]>(() => {
+  void revisionTick.value;
+  if (!macroConstellation.value) return [];
+  const eng = engineInstance.value;
+  if (!eng) return [];
+  const ids: ElementId[] = [];
+  for (const n of eng.getDocument().graph.nodes) {
+    const st = String(n.attrs?.status ?? '').toLowerCase();
+    const sev = String(n.attrs?.severity ?? '').toLowerCase();
+    if (st === 'down' || st === 'error' || sev === 'critical' || n.attrs?.alarm === true) {
+      ids.push(n.id);
+    }
+  }
+  return ids;
+});
+
+const macroAlertCursor = ref(0);
+function focusNextMacroAlert() {
+  const ids = macroAlertIds.value;
+  if (ids.length === 0) {
+    flashToast('当前拓扑无故障节点');
+    return;
+  }
+  const idx = macroAlertCursor.value % ids.length;
+  const targetId = ids[idx]!;
+  macroAlertCursor.value = (idx + 1) % ids.length;
+  topoViewRef.value?.exitDrillDown?.();
+  selectedIds.value = [targetId];
+  topoViewRef.value?.focusNode?.(targetId, 1.12, { animate: true, durationMs: 380 });
+  const label = engineInstance.value?.state.getNode(targetId)?.label ?? targetId;
+  flashToast(`已定位故障 (${idx + 1}/${ids.length})：${label}`);
+}
+
 function toggleViewMode25D() {
   if (viewMode.value === '2.5d') {
     viewMode.value = '2d';
@@ -763,7 +796,13 @@ function toggleViewMode25D() {
         @close="showView3dControls = false"
       />
 
-      <div v-if="liveTelemetryActive || diffActive || hiddenElementsCount > 0" class="mode-pills-bar">
+      <div v-if="macroConstellation || liveTelemetryActive || diffActive || hiddenElementsCount > 0" class="mode-pills-bar">
+        <span v-if="macroConstellation" class="mode-pill">
+          <UiIcon name="sparkle" :size="12" /> 宏观星图 · {{ activeLodTier }} · {{ statsSummary.groups }} 簇{{ macroAlertIds.length > 0 ? ` · ${macroAlertIds.length} 故障` : '' }}
+          <button v-if="macroAlertIds.length > 0" type="button" class="mode-pill-x" @click="focusNextMacroAlert">定位故障</button>
+          <button type="button" class="mode-pill-x" @click="topoViewRef?.exitDrillDown?.(); topoViewRef?.fitView?.({ animate: true, durationMs: 320 })">全景</button>
+          <button type="button" class="mode-pill-x" @click="macroConstellation = false">退出</button>
+        </span>
         <span v-if="liveTelemetryActive" class="mode-pill live">
           <UiIcon name="zap" :size="12" /> 实时遥测 2Hz · v{{ liveTelemetryVersion }}
           <button type="button" class="mode-pill-x" @click="toggleLiveTelemetry">停止</button>

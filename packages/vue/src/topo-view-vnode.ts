@@ -237,6 +237,8 @@ export function renderTopoViewRoot(p: RenderTopoViewRootParams) {
         selection: p.selection,
         hoverTarget: p.hoverTarget,
         hoverScreen: p.hoverScreen,
+        containerWidth: p.containerRef.value?.clientWidth,
+        containerHeight: p.containerRef.value?.clientHeight,
         drillDownGroupId: p.drillDownGroupId,
         setDrillDownGroup: p.setDrillDownGroup,
         resolveTargetWorld: p.resolveTargetWorld,

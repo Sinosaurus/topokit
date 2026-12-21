@@ -407,9 +407,21 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
     revisionTick.value += 1;
   }
 
+  let lastHoverKey = '';
+  let lastHoverVal: { badge: string; title: string; rows: Array<[string, string]> } | null = null;
+
   function inspectHover(target: HitTarget) {
-    void revisionTick.value;
-    void locale.value;
+    const rev = revisionTick.value;
+    const loc = locale.value;
+    const key = `${rev}|${loc}|${target.kind}|${target.id ?? ''}`;
+    if (key === lastHoverKey) return lastHoverVal;
+    const val = computeInspectHover(target);
+    lastHoverKey = key;
+    lastHoverVal = val;
+    return val;
+  }
+
+  function computeInspectHover(target: HitTarget): { badge: string; title: string; rows: Array<[string, string]> } | null {
     const eng = engineInstance.value;
     if (!eng || !target.id) return null;
     if (target.kind === 'node') {
@@ -429,6 +441,41 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
       };
     }
     if (target.kind === 'edge' || target.kind === 'edge-label') {
+      if (target.id.startsWith('agg:mc:')) {
+        const pair = target.id.slice('agg:mc:'.length).split('|');
+        const srcRaw = (pair[0] ?? '').replace(/^grp:|^zone:/, '');
+        const tgtRaw = (pair[1] ?? '').replace(/^grp:|^zone:/, '');
+        const srcLabel = eng.state.getGroup(srcRaw)?.label ?? srcRaw;
+        const tgtLabel = eng.state.getGroup(tgtRaw)?.label ?? tgtRaw;
+        const srcG = eng.state.getGroup(srcRaw);
+        const tgtG = eng.state.getGroup(tgtRaw);
+        const doc = eng.getDocument();
+        let count = 0;
+        let alertCount = 0;
+        if (srcG && tgtG) {
+          const srcNodes = new Set(doc.graph.nodes.filter(n => n.groupId === srcRaw).map(n => n.id));
+          const tgtNodes = new Set(doc.graph.nodes.filter(n => n.groupId === tgtRaw).map(n => n.id));
+          for (const ed of doc.graph.edges) {
+            const match =
+              (srcNodes.has(ed.source) && tgtNodes.has(ed.target)) ||
+              (tgtNodes.has(ed.source) && srcNodes.has(ed.target));
+            if (!match) continue;
+            count += 1;
+            const sSt = String(eng.state.getNode(ed.source)?.attrs?.status ?? '');
+            const tSt = String(eng.state.getNode(ed.target)?.attrs?.status ?? '');
+            if (sSt === 'down' || tSt === 'down') alertCount += 1;
+          }
+        }
+        return {
+          badge: '跨簇主干',
+          title: `${srcLabel} ↔ ${tgtLabel}`,
+          rows: [
+            ['聚合链路数', String(count)],
+            ['涉故障链路', alertCount > 0 ? `${alertCount} 条` : '0 条'],
+            ['交互提示', '单击两端星团查看聚光明细'],
+          ],
+        };
+      }
       const e = eng.state.getEdge(target.id);
       if (!e) return null;
       const ov = eng.state.getView(eng.state.activeView)?.edgeRoutes?.[e.id];
@@ -446,13 +493,44 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
       const g = eng.state.getGroup(target.id);
       if (!g) return null;
       const phase = eng.groups.getPhase(g.id).phase;
+      const doc = eng.getDocument();
+      const memberIds = new Set<string>();
+      let alertCount = 0;
+      let warnCount = 0;
+      for (const n of doc.graph.nodes) {
+        if (n.groupId !== g.id) continue;
+        memberIds.add(n.id);
+        const st = String(n.attrs?.status ?? '').toLowerCase();
+        const sev = String(n.attrs?.severity ?? '').toLowerCase();
+        if (st === 'down' || st === 'error' || sev === 'critical' || n.attrs?.alarm === true) alertCount += 1;
+        else if (st === 'degraded' || st === 'warn' || sev === 'warning') warnCount += 1;
+      }
+      let crossEdges = 0;
+      const neighborGroups = new Set<string>();
+      for (const ed of doc.graph.edges) {
+        const sIn = memberIds.has(ed.source);
+        const tIn = memberIds.has(ed.target);
+        if (sIn === tIn) continue;
+        crossEdges += 1;
+        const otherId = sIn ? ed.target : ed.source;
+        const otherGid = eng.state.getNode(otherId)?.groupId;
+        if (otherGid) neighborGroups.add(otherGid);
+      }
+      const rows: Array<[string, string]> = [
+        ['成员节点', `${memberIds.size} 台`],
+        ['告警 / 警告', `${alertCount} 故障 · ${warnCount} 警告`],
+      ];
+      if (crossEdges > 0) {
+        rows.push(['跨簇互联', `${neighborGroups.size} 星团 · ${crossEdges} 条链路`]);
+      } else {
+        rows.push([t('tooltip.parentGroup'), g.parentId ?? t('tooltip.topLevel')]);
+        rows.push([t('tooltip.status'), t(`groupPhase.${phase}`)]);
+      }
+      rows.push(['交互提示', '单击聚光灯 · 双击下钻明细']);
       return {
-        badge: t('tooltip.group'),
+        badge: crossEdges > 0 ? '星团' : t('tooltip.group'),
         title: g.label ?? g.id,
-        rows: [
-          [t('tooltip.parentGroup'), g.parentId ?? t('tooltip.topLevel')],
-          [t('tooltip.status'), t(`groupPhase.${phase}`)],
-        ],
+        rows,
       };
     }
     return null;

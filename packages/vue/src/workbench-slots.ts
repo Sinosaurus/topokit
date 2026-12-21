@@ -14,6 +14,8 @@ export interface RenderWorkbenchSlotsArgs {
   readonly selection: readonly ElementId[];
   readonly hoverTarget: HitTarget | null;
   readonly hoverScreen: Point;
+  readonly containerWidth?: number;
+  readonly containerHeight?: number;
   readonly drillDownGroupId: ElementId | null;
   readonly setDrillDownGroup: (nextId: ElementId | null) => void;
   readonly resolveTargetWorld: (id: ElementId) => Point | null;
@@ -159,6 +161,10 @@ export function renderWorkbenchSlots(args: RenderWorkbenchSlotsArgs): VNodeChild
   const nodes: VNodeChild[] = [];
 
   if (hoverTarget && slots.tooltip) {
+    const cw = args.containerWidth ?? 0;
+    const ch = args.containerHeight ?? 0;
+    const flipX = cw > 260 && hoverScreen.x > cw - 260;
+    const flipY = ch > 200 && hoverScreen.y > ch - 200;
     nodes.push(
       h(
         'div',
@@ -166,8 +172,9 @@ export function renderWorkbenchSlots(args: RenderWorkbenchSlotsArgs): VNodeChild
           class: 'topo-slot-tooltip',
           style: {
             position: 'absolute',
-            left: `${hoverScreen.x + 14}px`,
-            top: `${hoverScreen.y + 14}px`,
+            left: `${hoverScreen.x + (flipX ? -14 : 14)}px`,
+            top: `${hoverScreen.y + (flipY ? -14 : 14)}px`,
+            transform: `${flipX ? 'translateX(-100%)' : 'translateX(0)'} ${flipY ? 'translateY(-100%)' : 'translateY(0)'}`,
             pointerEvents: 'none',
             zIndex: 20,
           },

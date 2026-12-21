@@ -122,7 +122,6 @@ export function createMacroConstellationDemoDocument(): TopoDocument {
       zIndex: cIdx + 1,
     });
     overrides[c.id] = {
-      fill: { literal: 'rgba(15, 23, 42, 0.24)' },
       stroke: { literal: c.color },
     };
 

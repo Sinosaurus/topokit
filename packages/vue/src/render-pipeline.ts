@@ -36,6 +36,7 @@ export interface RenderPipelineDeps {
   getFlowAnimation: () => FlowAnimationState | null;
   getNodeAnimations?: () => Readonly<Record<ElementId, NodeAnimationConfig>> | null | undefined;
   getEdgeAnimations?: () => Readonly<Record<ElementId, EdgeAnimationConfig>> | null | undefined;
+  hasMacroPulse?: () => boolean;
   getViewProjection?: () => ViewProjectionState;
   getTelemetry: () => TelemetryCollector;
   drawSceneOnContext: (
@@ -277,6 +278,7 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
     }
     const eng = engineRef.value;
     if (!eng) return false;
+    if (deps.hasMacroPulse?.()) return true;
     if (eng.plugins.getCanvasTools().some(t => t.hasActiveAnimation?.())) return true;
     if (eng.lenses.hasFlowAnimation()) return true;
     if (cachedHasPersistentFlow === null) {

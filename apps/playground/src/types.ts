@@ -55,8 +55,8 @@ export interface CommandPaletteItem {
 
 export interface TopoViewExposed {
   activeBackend?: ActiveRenderBackend;
-  fitView?: () => void;
-  focusNode?: (id: ElementId, zoom?: number) => void;
+  fitView?: (opts?: { animate?: boolean; durationMs?: number }) => void;
+  focusNode?: (id: ElementId, zoom?: number, opts?: { animate?: boolean; durationMs?: number }) => void;
   setCamera?: (next: { tx?: number; ty?: number; zoom?: number }) => void;
   zoomToCenter?: (targetZoom: number) => void;
   setRenderer?: (pref: RendererPreference) => void;

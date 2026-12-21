@@ -195,8 +195,19 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
               : (customStroke ?? groupDefaultBorder);
         const grpLineW = isDropHover ? 3.2 : isSourceDetaching ? 2.0 : isGrpSelected ? 2.2 : (customStrokeW ?? 1.4);
 
+        const isGrpHovered = Boolean(
+          opts.includeOverlays &&
+            args.hoverTarget?.kind === 'group-header' &&
+            args.hoverTarget.id === frag.groupId
+        );
         const grpAlphaMul =
-          !isDropHover && !isGrpSelected && macroGroupFrameAlpha !== undefined ? macroGroupFrameAlpha : 1;
+          !isDropHover && !isGrpSelected && macroGroupFrameAlpha !== undefined
+            ? isGrpHovered
+              ? Math.max(macroGroupFrameAlpha, 0.58)
+              : macroGroupFrameAlpha
+            : 1;
+        // 深 L0 宏观星图默认隐退矩形分组底框，仅在 hover/选中或放大至 L1 时平滑浮现
+        if (grpAlphaMul <= 0.015) continue;
         if (glCollectors) {
           const rawFill = parseCssColorToRgbaFloat(grpFillCss);
           const rawStroke = parseCssColorToRgbaFloat(grpStrokeCss);
@@ -276,10 +287,10 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
         const title = groupById.get(frag.groupId)?.label ?? frag.groupId;
         const suffix = frag.total > 1 ? ` (${frag.index}/${frag.total})` : '';
         if (semLod === 0) {
-          if (macroGroupFrameAlpha === undefined || macroGroupFrameAlpha >= 0.48) {
+          if (macroGroupFrameAlpha === undefined || grpAlphaMul >= 0.48) {
             ctx.save();
-            if (macroGroupFrameAlpha !== undefined && macroGroupFrameAlpha < 0.99) {
-              ctx.globalAlpha = macroGroupFrameAlpha;
+            if (macroGroupFrameAlpha !== undefined && grpAlphaMul < 0.99) {
+              ctx.globalAlpha = grpAlphaMul;
             }
             const macroFont = Math.min(22, Math.max(12, 11.5 / Math.max(opts.zoom, 0.14)));
             ctx.fillStyle = isSourceDetaching ? '#F59E0B' : textPrim;

@@ -3,15 +3,24 @@ import { ref, shallowRef } from 'vue';
 import { DEFAULT_LOD_THRESHOLDS, HybridSpatialIndex } from '@nova-cbb/topo-scene';
 import {
   classifyNodeEscapePriority,
+  clearMacroRenderedHits,
   computeAdaptiveEdgeAlpha,
   computeBundledControlPoint,
+  computeClusterBubbleScreenRadius,
   computeMacroLodState,
+  getMacroClusterSummary,
+  hasMacroConstellationCriticalPulse,
   hitTestMacroClusterBubble,
+  hitTestMacroClusterLink,
+  hitTestMacroEscapeNode,
   isMacroConstellationL0Active,
   normalizeMacroConstellationConfig,
   prepareMacroConstellationFrame,
+  recordMacroRenderedHits,
+  renderMacroConstellationOverlay,
   ScreenSpaceCollisionGrid,
 } from '../macro-constellation';
+import { createInputHandlers } from '../input-handlers';
 import { createPointerController } from '../pointer-controller';
 import { createInteractionState } from '../types';
 
@@ -48,6 +57,7 @@ describe('macro-constellation LOD & bundling helpers', () => {
     expect(l0Deep.semLod).toBe(0);
     expect(l0Deep.clusterMix).toBe(1);
     expect(l0Deep.ordinaryNodeAlphaMul).toBe(0);
+    expect(l0Deep.groupFrameAlphaMul).toBe(0);
     expect(l0Deep.showEscapeLabels).toBe(true);
     expect(l0Deep.bundleFactor).toBeCloseTo(cfg.bundleStrength, 2);
 
@@ -426,5 +436,435 @@ describe('macro-constellation LOD & bundling helpers', () => {
     expect(cam.ty).toBe(35);
     expect(markCameraInteracting).toHaveBeenCalled();
     expect(setViewportState).toHaveBeenCalledWith({ x: 60, y: 35, zoom: 0.14 });
+  });
+
+  it('aggregates inter-cluster trunk links, neighbor adjacency, alert summaries, and zoom-aware orb radii', () => {
+    const rNormal = computeClusterBubbleScreenRadius(140, 0.2);
+    const rUltraFar = computeClusterBubbleScreenRadius(140, 0.05);
+    expect(rUltraFar).toBeLessThan(rNormal);
+    expect(rUltraFar).toBeGreaterThanOrEqual(17);
+
+    const mockNodes = [
+      { id: 'n1', bounds: { x: 0, y: 0, width: 100, height: 60 }, isCollapsedGroup: false, isExternalStub: false },
+      { id: 'n2', bounds: { x: 100, y: 0, width: 100, height: 60 }, isCollapsedGroup: false, isExternalStub: false },
+      { id: 'n3', bounds: { x: 1000, y: 0, width: 100, height: 60 }, isCollapsedGroup: false, isExternalStub: false },
+    ];
+    const mockEdges = [
+      { id: 'e1' },
+      { id: 'e2' },
+      { id: 'e3' },
+    ];
+    const groupById = new Map<string, { id: string; label: string }>([
+      ['g1', { id: 'g1', label: 'Cluster 1' }],
+      ['g2', { id: 'g2', label: 'Cluster 2' }],
+    ]);
+    const mockDoc = {
+      groups: [
+        { id: 'g1', label: 'Cluster 1' },
+        { id: 'g2', label: 'Cluster 2' },
+      ],
+      graph: {
+        nodes: [
+          { id: 'n1', attrs: { status: 'down' } },
+          { id: 'n2', attrs: { status: 'up' } },
+          { id: 'n3', attrs: { severity: 'warning' } },
+        ],
+        edges: mockEdges,
+      },
+      styles: { overrides: {} },
+    } as never;
+    const mockEngine = {
+      state: {
+        getNode: (id: string) => ({
+          id,
+          label: id,
+          groupId: id === 'n3' ? 'g2' : 'g1',
+          attrs: id === 'n1' ? { status: 'down' } : id === 'n3' ? { severity: 'warning' } : {},
+        }),
+      },
+      liveMetrics: { resolveNodeAttrs: (rec: { attrs: Record<string, unknown> }) => rec.attrs },
+    } as never;
+    const mockSnap = {
+      nodes: mockNodes,
+      edges: mockEdges,
+      edgeEndpoints: new Map([
+        ['e1', { source: 'n1', target: 'n2' }], // intra-cluster
+        ['e2', { source: 'n1', target: 'n3' }], // cross-cluster (critical)
+        ['e3', { source: 'n2', target: 'n3' }], // cross-cluster (warn)
+      ]),
+      nodeDegreeMap: new Map([
+        ['n1', 2],
+        ['n2', 2],
+        ['n3', 2],
+      ]),
+    } as never;
+
+    const frame = prepareMacroConstellationFrame({
+      rawConfig: true,
+      zoom: 0.14,
+      lodCfg: DEFAULT_LOD_THRESHOLDS,
+      doc: mockDoc,
+      engine: mockEngine,
+      zoneList: [],
+      snapshot: mockSnap,
+      groupById: groupById as never,
+      isLightTheme: false,
+      hasLiveMetrics: false,
+    })!;
+
+    expect(frame.clusterLinks.length).toBe(1);
+    expect(frame.clusterLinks[0]!.edgeCount).toBe(2);
+    expect(frame.clusterLinks[0]!.alertEdgeCount).toBe(1);
+    expect(frame.clusterLinks[0]!.warnEdgeCount).toBe(1);
+    expect(frame.clusterAdjacency.get('grp:g1')?.has('grp:g2')).toBe(true);
+    expect(frame.totalAlertCount).toBe(1);
+    expect(frame.totalWarnCount).toBe(1);
+    expect(frame.hasCriticalAlerts).toBe(true);
+
+    const summary = getMacroClusterSummary(mockSnap, 'g1')!;
+    expect(summary.memberCount).toBe(2);
+    expect(summary.alertCount).toBe(1);
+    expect(summary.neighborClusterCount).toBe(1);
+    expect(summary.crossClusterEdgeCount).toBe(2);
+
+    expect(
+      hasMacroConstellationCriticalPulse({
+        rawConfig: true,
+        zoom: 0.14,
+        lodCfg: DEFAULT_LOD_THRESHOLDS,
+        doc: mockDoc,
+        engine: mockEngine,
+        snapshot: mockSnap,
+      })
+    ).toBe(true);
+    expect(
+      hasMacroConstellationCriticalPulse({
+        rawConfig: true,
+        zoom: 1.0,
+        lodCfg: DEFAULT_LOD_THRESHOLDS,
+        doc: mockDoc,
+        engine: mockEngine,
+        snapshot: mockSnap,
+      })
+    ).toBe(false);
+  });
+
+  it('supports clicking and double-clicking escaped beacons/pills and hitting aggregated trunk arcs', () => {
+    const mockSnap = {
+      nodes: [
+        { id: 'n1', bounds: { x: 0, y: 0, width: 100, height: 60 }, isCollapsedGroup: false, isExternalStub: false },
+        { id: 'n2', bounds: { x: 1000, y: 0, width: 100, height: 60 }, isCollapsedGroup: false, isExternalStub: false },
+      ],
+      edges: [],
+      groups: [],
+      handles: [],
+      vis: { groupFragments: [] },
+    } as never;
+
+    recordMacroRenderedHits(mockSnap, {
+      active: true,
+      orbs: [
+        { clusterId: 'grp:g1', groupId: 'g1', sx: 100, sy: 100, radius: 30 },
+        { clusterId: 'grp:g2', groupId: 'g2', sx: 400, sy: 100, radius: 30 },
+      ],
+      escapes: [
+        {
+          nodeId: 'n1',
+          clusterId: 'grp:g1',
+          sx: 108,
+          sy: 92,
+          beaconRadius: 6,
+          pillBox: { x: 120, y: 60, w: 96, h: 20 },
+        },
+      ],
+      links: [
+        {
+          linkId: 'agg:mc:grp:g1|grp:g2',
+          sourceClusterId: 'grp:g1',
+          targetClusterId: 'grp:g2',
+          sourceGroupId: 'g1',
+          targetGroupId: 'g2',
+          x0: 100,
+          y0: 100,
+          cx: 250,
+          cy: 60,
+          x2: 400,
+          y2: 100,
+          edgeCount: 16,
+        },
+      ],
+    });
+
+    // Hit floating pill label
+    expect(hitTestMacroEscapeNode(mockSnap, 150, 70)).toBe('n1');
+    // Hit beacon core
+    expect(hitTestMacroEscapeNode(mockSnap, 109, 93)).toBe('n1');
+    // Hit curved trunk arc midpoint (t=0.5 -> (250, 80))
+    expect(hitTestMacroClusterLink(mockSnap, 250, 80)?.linkId).toBe('agg:mc:grp:g1|grp:g2');
+
+    const mockDoc = {
+      activeView: '__none__',
+      groups: [{ id: 'g1' }, { id: 'g2' }],
+      graph: { nodes: [{ id: 'n1' }, { id: 'n2' }], edges: [] },
+      views: { __none__: { positions: { n1: [50, 30], n2: [1050, 30] } } },
+    } as never;
+    const setSel = vi.fn();
+    const clearSel = vi.fn();
+    const focusNode = vi.fn();
+    const mockEngine = {
+      isReadonly: () => false,
+      state: {
+        getNode: (id: string) => ({ id, groupId: id === 'n1' ? 'g1' : 'g2' }),
+        getGroup: (id: string) => (id === 'g1' || id === 'g2' ? { id } : undefined),
+      },
+      selection: { set: setSel, clear: clearSel },
+      viewport: { setState: vi.fn() },
+    } as never;
+    const mockCanvas = {
+      setPointerCapture: vi.fn(),
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 700 }),
+    } as unknown as HTMLCanvasElement;
+
+    const ix = createInteractionState();
+    const cam = { tx: 0, ty: 0, zoom: 0.14 };
+    const selMirror = shallowRef<readonly string[]>([]);
+    const pCtrl = createPointerController({
+      ix,
+      engineRef: shallowRef(mockEngine),
+      containerRef: ref(null),
+      canvasRef: ref(mockCanvas),
+      selectionMirror: selMirror,
+      hoverTarget: shallowRef(null),
+      hoverScreen: ref({ x: 0, y: 0 }),
+      spacePanning: ref(false),
+      cam,
+      nodeSpatialIndex: new HybridSpatialIndex(),
+      getNodeSize: () => ({ width: 164, height: 64 }),
+      getEdgeAnchorMode: () => 'edge',
+      getInteractionMode: () => 'select',
+      getI18n: () => ({ t: (k: string) => k }) as never,
+      getStaticScene: () => ({
+        doc: mockDoc,
+        baseResolved: { n1: [50, 30], n2: [1050, 30] },
+        zones: [],
+        zoneOffsets: {},
+        snap: mockSnap,
+      }),
+      computeEffectivePositions: () => ({
+        baseResolved: { n1: [50, 30], n2: [1050, 30] },
+        positions: { n1: [50, 30], n2: [1050, 30] },
+        zones: [],
+        zoneOffsets: {},
+      }),
+      buildPickSnapshot: () => mockSnap,
+      runSpatialHitTest: () => ({ kind: 'canvas', id: null, world: { x: 0, y: 0 } }),
+      toWorld: (cx, cy) => ({ x: (cx - cam.tx) / cam.zoom, y: (cy - cam.ty) / cam.zoom }),
+      invalidateStaticCache: vi.fn(),
+      invalidateC2dCache: vi.fn(),
+      markCameraInteracting: vi.fn(),
+      requestRender: vi.fn(),
+      announceA11y: vi.fn(),
+      emitSelection: vi.fn(),
+      emitViewportChange: vi.fn(),
+      getMacroConstellation: () => true,
+      getEffectiveLodConfig: () => DEFAULT_LOD_THRESHOLDS,
+    });
+
+    // Click floating escape pill selects the node immediately
+    pCtrl.onPointerDown({
+      button: 0,
+      pointerId: 1,
+      clientX: 150,
+      clientY: 70,
+      shiftKey: false,
+      ctrlKey: false,
+      altKey: false,
+      metaKey: false,
+    } as PointerEvent);
+    expect(setSel).toHaveBeenCalledWith(['n1']);
+
+    // Double-click floating escape pill smoothly focuses right onto the node
+    const iHandlers = createInputHandlers({
+      ix: createInteractionState(),
+      engineRef: shallowRef(mockEngine),
+      canvasRef: ref(mockCanvas),
+      selectionMirror: selMirror,
+      hoverTarget: shallowRef(null),
+      spacePanning: ref(false),
+      cam,
+      getInteractionMode: () => 'select',
+      getWheelMode: () => 'auto',
+      getI18n: () => ({ t: (k: string) => k }) as never,
+      getMacroConstellation: () => true,
+      getEffectiveLodConfig: () => DEFAULT_LOD_THRESHOLDS,
+      getStaticScene: () => ({
+        doc: mockDoc,
+        baseResolved: { n1: [50, 30], n2: [1050, 30] },
+        snap: mockSnap,
+      }),
+      runSpatialHitTest: () => ({ kind: 'canvas', id: null, world: { x: 0, y: 0 } }),
+      toWorld: (cx, cy) => ({ x: (cx - cam.tx) / cam.zoom, y: (cy - cam.ty) / cam.zoom }),
+      cancelActiveDrag: vi.fn(),
+      commitViewportZoom: z => z,
+      zoomToCenter: vi.fn(),
+      focusNode,
+      fitView: vi.fn(),
+      openContextMenuAt: vi.fn(),
+      markCameraInteracting: vi.fn(),
+      requestRender: vi.fn(),
+      announceA11y: vi.fn(),
+      emitSelection: vi.fn(),
+      emitViewportChange: vi.fn(),
+    });
+    iHandlers.onDblClick({ clientX: 150, clientY: 70, button: 0, shiftKey: false } as MouseEvent);
+    expect(focusNode).toHaveBeenCalledWith('n1', 1.12, { animate: true, durationMs: 380 });
+
+    // Clicking an already-selected cluster orb clears spotlight
+    selMirror.value = ['g2'];
+    pCtrl.onPointerDown({
+      button: 0,
+      pointerId: 2,
+      clientX: 400,
+      clientY: 100,
+      shiftKey: false,
+      ctrlKey: false,
+      altKey: false,
+      metaKey: false,
+    } as PointerEvent);
+    expect(clearSel).toHaveBeenCalled();
+
+    clearMacroRenderedHits(mockSnap);
+    expect(hitTestMacroEscapeNode(mockSnap, 150, 70)).toBeNull();
+  });
+
+  it('always draws cluster names, hides noisy hub dots in deep L0, and compacts redundant escape prefixes', () => {
+    const drawnTexts: string[] = [];
+    const mockCtx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      setTransform: vi.fn(),
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      quadraticCurveTo: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+      setLineDash: vi.fn(),
+      createRadialGradient: () => ({ addColorStop: vi.fn() }),
+      createLinearGradient: () => ({ addColorStop: vi.fn() }),
+      measureText: (t: string) => ({ width: t.length * 7 }),
+      fillText: (t: string) => {
+        drawnTexts.push(t);
+      },
+      globalAlpha: 1,
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      lineCap: 'butt',
+      font: '',
+      textAlign: 'left',
+      textBaseline: 'alphabetic',
+      shadowColor: '',
+      shadowBlur: 0,
+      shadowOffsetY: 0,
+    } as unknown as CanvasRenderingContext2D;
+
+    const c1 = {
+      id: 'grp:g1',
+      groupId: 'g1',
+      label: '华东 BGP 出口',
+      cx: 1500,
+      cy: 1500,
+      worldRadius: 200,
+      memberCount: 140,
+      alertCount: 1,
+      warnCount: 0,
+      accentColor: '#818CF8',
+    };
+    const c2 = {
+      id: 'grp:g2',
+      groupId: 'g2',
+      label: '支付核心区',
+      cx: 3500,
+      cy: 1500,
+      worldRadius: 200,
+      memberCount: 165,
+      alertCount: 0,
+      warnCount: 0,
+      accentColor: '#34D399',
+    };
+    const mockSnap = { nodes: [], edges: [] } as never;
+    const cfg = normalizeMacroConstellationConfig(true)!;
+
+    renderMacroConstellationOverlay({
+      ctx: mockCtx,
+      opts: {
+        pixelWidth: 1200,
+        pixelHeight: 800,
+        dpr: 1,
+        tx: 0,
+        ty: 0,
+        zoom: 0.2,
+        includeOverlays: true,
+        webglOverlayOnly: false,
+      },
+      frame: {
+        config: cfg,
+        lodState: computeMacroLodState(0.2, DEFAULT_LOD_THRESHOLDS, cfg),
+        clusters: [c1, c2],
+        clusterById: new Map([
+          ['grp:g1', c1],
+          ['grp:g2', c2],
+        ]),
+        clusterLinks: [],
+        clusterAdjacency: new Map(),
+        nodeClusterMap: new Map(),
+        escapedNodes: [
+          {
+            id: 'n-crit',
+            clusterId: 'grp:g1',
+            label: '华东 BGP 出口·故障节点-4',
+            cx: 1500,
+            cy: 1120,
+            level: 'critical',
+            score: 1000,
+            degree: 4,
+          },
+          {
+            id: 'n-hub',
+            clusterId: 'grp:g2',
+            label: '支付核心区·汇聚交换机',
+            cx: 3500,
+            cy: 1120,
+            level: 'hub',
+            score: 360,
+            degree: 12,
+          },
+        ],
+        escapedNodeSet: new Set(['n-crit', 'n-hub']),
+        graphCenter: { x: 1100, y: 300 },
+        densityAlphaMul: 1,
+        totalAlertCount: 1,
+        totalWarnCount: 0,
+        hasCriticalAlerts: true,
+      },
+      snapshot: mockSnap,
+      isLightTheme: true,
+      flowPhase: 0,
+      selectedSet: new Set(),
+      dimSet: new Set(),
+    });
+
+    // 非 hover 状态下，两个星团名称胶囊必须全部可见
+    expect(drawnTexts).toContain('华东 BGP 出口');
+    expect(drawnTexts).toContain('支付核心区');
+    // 气泡内不再重复“1 告警”，统一显示“节点”
+    expect(drawnTexts).toContain('节点');
+    expect(drawnTexts).not.toContain('1 告警');
+    // 逃逸标签自动剥离重复的星团前缀，保留完整编号；普通 hub 节点在深 L0 隐藏
+    expect(drawnTexts).toContain('● 故障节点-4');
+    expect(drawnTexts.some(t => t.includes('汇聚交换机'))).toBe(false);
   });
 });

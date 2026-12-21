@@ -255,11 +255,21 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
         );
         const hubAlphaFactor = isHubDeclutter && !isClusterSpotlitEdge ? (maxEndDeg >= 12 ? 0.36 : 0.56) : 1;
         const baseEdgeAlpha = isDim ? 0.14 : semLod === 0 && !isSel && !isHi && !isClusterSpotlitEdge ? 0.42 : 1;
+        // 当 L0 聚合主干光弧接管跨簇关系时，平滑淡出原始细密跨簇连线，消除视觉“毛线团”
+        const rawCrossClusterFade =
+          macroFrame &&
+          macroFrame.config.showClusterBubbles &&
+          !isSameCluster &&
+          !isProtectedEdge &&
+          macroFrame.lodState.clusterMix > 0.25
+            ? Math.max(0, 1 - (macroFrame.lodState.clusterMix - 0.25) / 0.48)
+            : 1;
         const macroAlphaMul = macroFrame
           ? isClusterSpotlitEdge
             ? 0.82
             : !isProtectedEdge
               ? macroDensityAlphaMul *
+                rawCrossClusterFade *
                 (isSameCluster ? macroFrame.lodState.intraEdgeAlphaMul : 1) *
                 (hasClusterSpotlight ? 0.22 : 1)
               : 1

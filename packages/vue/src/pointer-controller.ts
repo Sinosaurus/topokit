@@ -20,7 +20,12 @@ import {
   EXTERNAL_STUB_PREFIX,
   isOnGroupBorder,
 } from './geometry-helpers';
-import { hitTestMacroClusterBubble, isMacroConstellationL0Active } from './macro-constellation';
+import {
+  hitTestMacroClusterBubble,
+  hitTestMacroClusterLink,
+  hitTestMacroEscapeNode,
+  isMacroConstellationL0Active,
+} from './macro-constellation';
 import { commitActiveDragOnPointerUp } from './pointer-drag-commit';
 import { updateActiveDragOnPointerMove } from './pointer-drag-move';
 import type { PickSnapshotResult } from './scene-builder';
@@ -242,6 +247,20 @@ export function createPointerController(deps: PointerControllerDeps) {
           snapshot: snap,
         });
         if (macroL0Active) {
+          const escNodeId = hitTestMacroEscapeNode(snap, ix.downScreen.x, ix.downScreen.y, 5);
+          if (escNodeId) {
+            ix.downHit = { kind: 'node', id: escNodeId, world: ix.downWorld };
+            const curSel = selectionMirror.value;
+            if (e.shiftKey) {
+              engine.selection.set(
+                curSel.includes(escNodeId) ? curSel.filter(id => id !== escNodeId) : [...curSel, escNodeId]
+              );
+            } else {
+              engine.selection.set([escNodeId]);
+            }
+            ix.readonlyPanCandidate = true;
+            return;
+          }
           const bubbleGroupId = hitTestMacroClusterBubble({
             screenX: ix.downScreen.x,
             screenY: ix.downScreen.y,
@@ -262,6 +281,9 @@ export function createPointerController(deps: PointerControllerDeps) {
               engine.selection.set(
                 curSel.includes(bubbleGroupId) ? curSel.filter(id => id !== bubbleGroupId) : [...curSel, bubbleGroupId]
               );
+            } else if (curSel.length === 1 && curSel[0] === bubbleGroupId) {
+              // 再次单击已聚光星团可快捷解除聚光灯
+              engine.selection.clear();
             } else {
               engine.selection.set([bubbleGroupId]);
             }
@@ -591,7 +613,9 @@ export function createPointerController(deps: PointerControllerDeps) {
       const { doc, snap } = getStaticScene(engine);
       const macroCfg = deps.getMacroConstellation?.();
       let macroL0Active = false;
+      let escHoverId: ElementId | null = null;
       let bubbleHoverId: ElementId | null = null;
+      let linkHoverId: string | null = null;
       if (macroCfg && deps.getEffectiveLodConfig) {
         const lodCfg = deps.getEffectiveLodConfig();
         macroL0Active = isMacroConstellationL0Active({
@@ -603,26 +627,36 @@ export function createPointerController(deps: PointerControllerDeps) {
           snapshot: snap,
         });
         if (macroL0Active) {
-          bubbleHoverId = hitTestMacroClusterBubble({
-            screenX: curScreen.x,
-            screenY: curScreen.y,
-            zoom: cam.zoom,
-            tx: cam.tx,
-            ty: cam.ty,
-            viewProjection: deps.getViewProjection?.(),
-            rawConfig: macroCfg,
-            lodCfg,
-            doc,
-            engine,
-            snapshot: snap,
-          });
+          escHoverId = hitTestMacroEscapeNode(snap, curScreen.x, curScreen.y, 4);
+          if (!escHoverId) {
+            bubbleHoverId = hitTestMacroClusterBubble({
+              screenX: curScreen.x,
+              screenY: curScreen.y,
+              zoom: cam.zoom,
+              tx: cam.tx,
+              ty: cam.ty,
+              viewProjection: deps.getViewProjection?.(),
+              rawConfig: macroCfg,
+              lodCfg,
+              doc,
+              engine,
+              snapshot: snap,
+            });
+          }
+          if (!escHoverId && !bubbleHoverId) {
+            linkHoverId = hitTestMacroClusterLink(snap, curScreen.x, curScreen.y, 8)?.linkId ?? null;
+          }
         }
       }
-      const hit: HitTarget = bubbleHoverId
-        ? { kind: 'group-header', id: bubbleHoverId, world: curWorld, index: -1 }
-        : macroL0Active
-          ? { kind: 'canvas', id: null, world: curWorld, index: -1 }
-          : runSpatialHitTest(curWorld, snap);
+      const hit: HitTarget = escHoverId
+        ? { kind: 'node', id: escHoverId, world: curWorld }
+        : bubbleHoverId
+          ? { kind: 'group-header', id: bubbleHoverId, world: curWorld, index: -1 }
+          : linkHoverId
+            ? { kind: 'edge', id: linkHoverId, world: curWorld }
+            : macroL0Active
+              ? { kind: 'canvas', id: null, world: curWorld, index: -1 }
+              : runSpatialHitTest(curWorld, snap);
 
       const canvasTools = engine.plugins?.getCanvasTools?.() ?? [];
       const hoverToolHost = deps.getCanvasToolHost?.();

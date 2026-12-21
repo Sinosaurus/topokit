@@ -30,7 +30,7 @@ import {
 } from './scene-node-primitives';
 import { drawNodeUnderlay } from './node-decorations';
 import { computeGrowProgress, resolveEdgeAnimation } from './animation-helpers';
-import { prepareMacroConstellationFrame, renderMacroConstellationOverlay } from './macro-constellation';
+import { clearMacroRenderedHits, prepareMacroConstellationFrame, renderMacroConstellationOverlay } from './macro-constellation';
 import { renderSceneOverlaysAndWatermark, renderZonesAndGroups } from './scene-overlays';
 import { renderSceneEdges } from './scene-edges';
 import {
@@ -597,16 +597,21 @@ export function renderSceneOnContext(
         let extraAlpha = 1;
         if (macroFrame) {
           const isEscaped = macroFrame.escapedNodeSet.has(pn.id);
-          const isProtectedNode =
+          const isStrongProtected =
             isSel ||
             isHi ||
-            isEscaped ||
             flowActiveNodes.has(pn.id) ||
             flowCompletedNodes.has(pn.id) ||
             (opts.includeOverlays && hoverTarget.value?.id === pn.id);
-          if (!isProtectedNode) {
+          if (isEscaped && !isStrongProtected && macroFrame.config.showClusterBubbles && macroFrame.lodState.clusterMix > 0.65) {
+            // 深 L0 阶段逃逸节点由高清脉动信标 + 防重叠胶囊接管，不再叠加微缩不可读卡片底框
+            continue;
+          }
+          if (!isStrongProtected && !isEscaped) {
             if (macroFrame.lodState.ordinaryNodeAlphaMul <= 0.01) continue;
             extraAlpha = macroFrame.lodState.ordinaryNodeAlphaMul;
+          } else if (isEscaped && !isStrongProtected && macroFrame.config.showClusterBubbles && macroFrame.lodState.clusterMix > 0.25) {
+            extraAlpha = Math.max(0, 1 - (macroFrame.lodState.clusterMix - 0.25) / 0.4);
           }
         }
         if (is25d && viewProj) {
@@ -820,6 +825,7 @@ export function renderSceneOnContext(
           ctx,
           opts,
           frame: macroFrame,
+          snapshot,
           isLightTheme: theme.colorScheme === 'light',
           flowPhase,
           selectedSet,
@@ -827,6 +833,8 @@ export function renderSceneOnContext(
           hoverTarget: deps.hoverTarget,
           accentCss,
         });
+      } else {
+        clearMacroRenderedHits(snapshot);
       }
 
       // 4c. 通用画布工具插件矢量叠加层（如独立战术标绘插件等）

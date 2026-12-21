@@ -10,7 +10,12 @@ import type {
 } from '@nova-cbb/topo-core';
 import { worldToBendRelative, type LodThresholdConfig } from '@nova-cbb/topo-scene';
 import { EXTERNAL_STUB_PREFIX, isEditableEventTarget, isOnGroupBorder, RESIZE_CURSORS } from './geometry-helpers';
-import { computeMacroLodState, hitTestMacroClusterBubble, normalizeMacroConstellationConfig } from './macro-constellation';
+import {
+  computeMacroLodState,
+  hitTestMacroClusterBubble,
+  hitTestMacroEscapeNode,
+  normalizeMacroConstellationConfig,
+} from './macro-constellation';
 import type { PickSnapshotResult } from './scene-builder';
 import type { InteractionMode, InteractionMutableState, MacroConstellationConfig, WheelMode } from './types';
 import {
@@ -46,6 +51,7 @@ export interface InputHandlersDeps {
   getViewProjection?: () => ViewProjectionState;
   commitViewportZoom: (nextZoom: number) => number;
   zoomToCenter: (targetZoom: number) => void;
+  focusNode?: (targetId: ElementId, targetZoom?: number, opts?: { animate?: boolean; durationMs?: number }) => void;
   fitView: () => void;
   openContextMenuAt: (clientX: number, clientY: number) => void;
   markCameraInteracting: () => void;
@@ -277,15 +283,23 @@ export function createInputHandlers(deps: InputHandlersDeps) {
         }
       }
 
-      // 宏观星图 L0 阶段：优先检测是否双击了聚簇气泡中心，直接下钻展开该分组
+      // 宏观星图 L0 阶段：优先检测双击逃逸信标/标签（飞跃定位至该设备），其次检测双击聚簇气泡（平滑下钻展开分组）
       const rawMacro = deps.getMacroConstellation?.();
       const lodCfg = deps.getEffectiveLodConfig?.();
       const canvas = canvasRef.value;
       if (rawMacro && lodCfg && canvas) {
         const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const escNodeId = hitTestMacroEscapeNode(snap, sx, sy, 5);
+        if (escNodeId) {
+          engine.selection.set([escNodeId]);
+          deps.focusNode?.(escNodeId, 1.12, { animate: true, durationMs: 380 });
+          return;
+        }
         const bubbleGroupId = hitTestMacroClusterBubble({
-          screenX: e.clientX - rect.left,
-          screenY: e.clientY - rect.top,
+          screenX: sx,
+          screenY: sy,
           zoom: cam.zoom,
           tx: cam.tx,
           ty: cam.ty,

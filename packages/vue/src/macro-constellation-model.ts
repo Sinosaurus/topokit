@@ -7,6 +7,7 @@ import {
   type SemanticLodLevel,
   type ViewProjectionState,
 } from '@nova-cbb/topo-scene';
+import { hitTestRenderedMacroOrb } from './macro-constellation-hits';
 import type { PickSnapshotResult } from './scene-builder';
 import type { MacroConstellationConfig } from './types';
 
@@ -65,15 +66,44 @@ export interface MacroEscapedNode {
   degree: number;
 }
 
+export interface MacroClusterLink {
+  id: string;
+  sourceClusterId: string;
+  targetClusterId: string;
+  sourceGroupId?: ElementId;
+  targetGroupId?: ElementId;
+  edgeCount: number;
+  alertEdgeCount: number;
+  warnEdgeCount: number;
+  trunkEdgeCount: number;
+}
+
 export interface MacroConstellationFrame {
   config: NormalizedMacroConstellationConfig;
   lodState: MacroLodState;
   clusters: MacroClusterEntry[];
+  clusterById: Map<string, MacroClusterEntry>;
+  clusterLinks: MacroClusterLink[];
+  clusterAdjacency: Map<string, Set<string>>;
   nodeClusterMap: Map<ElementId, MacroClusterEntry>;
   escapedNodes: MacroEscapedNode[];
   escapedNodeSet: Set<ElementId>;
   graphCenter: { x: number; y: number };
   densityAlphaMul: number;
+  totalAlertCount: number;
+  totalWarnCount: number;
+  hasCriticalAlerts: boolean;
+}
+
+export interface MacroClusterSummary {
+  groupId: ElementId;
+  label: string;
+  memberCount: number;
+  alertCount: number;
+  warnCount: number;
+  neighborClusterCount: number;
+  crossClusterEdgeCount: number;
+  accentColor: string;
 }
 
 export interface ScreenBox {
@@ -86,17 +116,23 @@ export interface ScreenBox {
 interface CachedClusterTopology {
   cacheKey: string;
   clusters: MacroClusterEntry[];
+  clusterById: Map<string, MacroClusterEntry>;
+  clusterLinks: MacroClusterLink[];
+  clusterAdjacency: Map<string, Set<string>>;
   nodeClusterMap: Map<ElementId, MacroClusterEntry>;
   escapedNodes: MacroEscapedNode[];
   escapedNodeSet: Set<ElementId>;
   graphCenter: { x: number; y: number };
+  totalAlertCount: number;
+  totalWarnCount: number;
+  hasCriticalAlerts: boolean;
 }
 
 interface CachedGroupBubble {
   groupId: ElementId;
   cx: number;
   cy: number;
-  screenRadius: number;
+  memberCount: number;
 }
 
 const DEFAULT_ALERT_ATTR_KEYS: readonly string[] = ['severity', 'status', 'alertLevel'];
@@ -151,8 +187,13 @@ function hashString(str: string): number {
   return Math.abs(h);
 }
 
-export function computeClusterBubbleScreenRadius(memberCount: number): number {
-  return Math.max(24, Math.min(44, 18 + Math.sqrt(memberCount) * 1.85));
+export function computeClusterBubbleScreenRadius(memberCount: number, zoom?: number): number {
+  const base = Math.max(24, Math.min(44, 18 + Math.sqrt(memberCount) * 1.85));
+  if (typeof zoom !== 'number' || !Number.isFinite(zoom) || zoom >= 0.14) {
+    return base;
+  }
+  const scale = Math.max(0.7, Math.min(1, 0.7 + ((zoom - 0.04) / 0.1) * 0.3));
+  return Math.max(17, base * scale);
 }
 
 export function normalizeMacroConstellationConfig(
@@ -223,7 +264,8 @@ export function computeMacroLodState(
       ? 0
       : clamp01(1 - clusterMix * 0.88);
 
-  const groupFrameAlphaMul = config.showClusterBubbles ? 0.24 + 0.76 * (1 - clusterMix) : 1;
+  const frameFade = smoothstep(lodCfg.l0MaxZoom * 0.85, lodCfg.l1MaxZoom * 0.92, zoom);
+  const groupFrameAlphaMul = config.showClusterBubbles ? frameFade : 1;
   const showEscapeLabels = config.enableVisualEscape && semLod <= 1;
 
   return {
@@ -504,8 +546,11 @@ function computeClusterTopology(params: {
   escapedNodes.sort((a, b) => b.score - a.score);
 
   const clusters: MacroClusterEntry[] = [];
+  const clusterById = new Map<string, MacroClusterEntry>();
   const nodeClusterMap = new Map<ElementId, MacroClusterEntry>();
   const bubbles: CachedGroupBubble[] = [];
+  let totalAlertCount = 0;
+  let totalWarnCount = 0;
   for (const acc of accMap.values()) {
     if (acc.memberCount === 0) continue;
     const cx = acc.sumX / acc.memberCount;
@@ -525,12 +570,15 @@ function computeClusterTopology(params: {
       accentColor: acc.accentColor,
     };
     clusters.push(entry);
+    clusterById.set(entry.id, entry);
+    totalAlertCount += entry.alertCount;
+    totalWarnCount += entry.warnCount;
     if (acc.groupId) {
       bubbles.push({
         groupId: acc.groupId,
         cx,
         cy,
-        screenRadius: computeClusterBubbleScreenRadius(acc.memberCount),
+        memberCount: acc.memberCount,
       });
     }
     for (let i = 0; i < acc.nodes.length; i++) {
@@ -538,15 +586,72 @@ function computeClusterTopology(params: {
     }
   }
 
+  // 聚合跨簇主干链路（O(E) 仅在快照变更时计算一次，平移/缩放帧 O(1) 复用）
+  const nodeEscLevel = new Map<ElementId, Exclude<MacroEscapeLevel, 'none'>>();
+  for (let i = 0; i < escapedNodes.length; i++) {
+    const en = escapedNodes[i]!;
+    nodeEscLevel.set(en.id, en.level);
+  }
+  const linkAcc = new Map<string, MacroClusterLink>();
+  const clusterAdjacency = new Map<string, Set<string>>();
+  const ensureAdj = (id: string): Set<string> => {
+    let s = clusterAdjacency.get(id);
+    if (!s) {
+      s = new Set<string>();
+      clusterAdjacency.set(id, s);
+    }
+    return s;
+  };
+  for (let i = 0; i < snapshot.edges.length; i++) {
+    const e = snapshot.edges[i]!;
+    const ep = snapshot.edgeEndpoints?.get(e.id);
+    if (!ep) continue;
+    const sc = nodeClusterMap.get(ep.source);
+    const tc = nodeClusterMap.get(ep.target);
+    if (!sc || !tc || sc.id === tc.id) continue;
+    const [a, b] = sc.id < tc.id ? [sc, tc] : [tc, sc];
+    const key = `${a.id}|${b.id}`;
+    let item = linkAcc.get(key);
+    if (!item) {
+      item = {
+        id: `agg:mc:${key}`,
+        sourceClusterId: a.id,
+        targetClusterId: b.id,
+        sourceGroupId: a.groupId,
+        targetGroupId: b.groupId,
+        edgeCount: 0,
+        alertEdgeCount: 0,
+        warnEdgeCount: 0,
+        trunkEdgeCount: 0,
+      };
+      linkAcc.set(key, item);
+      ensureAdj(a.id).add(b.id);
+      ensureAdj(b.id).add(a.id);
+    }
+    item.edgeCount += 1;
+    const sLv = nodeEscLevel.get(ep.source);
+    const tLv = nodeEscLevel.get(ep.target);
+    if (sLv === 'critical' || tLv === 'critical') item.alertEdgeCount += 1;
+    else if (sLv === 'warn' || tLv === 'warn') item.warnEdgeCount += 1;
+    if (sLv === 'hub' && tLv === 'hub') item.trunkEdgeCount += 1;
+  }
+  const clusterLinks = Array.from(linkAcc.values()).sort((a, b) => b.edgeCount - a.edgeCount);
+
   groupBubbleCache.set(snapshot, bubbles);
 
   return {
     cacheKey,
     clusters,
+    clusterById,
+    clusterLinks,
+    clusterAdjacency,
     nodeClusterMap,
     escapedNodes,
     escapedNodeSet,
     graphCenter: totalNodes > 0 ? { x: totalX / totalNodes, y: totalY / totalNodes } : { x: 0, y: 0 },
+    totalAlertCount,
+    totalWarnCount,
+    hasCriticalAlerts: totalAlertCount > 0,
   };
 }
 
@@ -612,11 +717,17 @@ export function prepareMacroConstellationFrame(params: {
     config,
     lodState: effectiveLodState,
     clusters: cached.clusters,
+    clusterById: cached.clusterById,
+    clusterLinks: cached.clusterLinks,
+    clusterAdjacency: cached.clusterAdjacency,
     nodeClusterMap: cached.nodeClusterMap,
     escapedNodes: cached.escapedNodes,
     escapedNodeSet: cached.escapedNodeSet,
     graphCenter: cached.graphCenter,
     densityAlphaMul,
+    totalAlertCount: cached.totalAlertCount,
+    totalWarnCount: cached.totalWarnCount,
+    hasCriticalAlerts: cached.hasCriticalAlerts,
   };
 }
 
@@ -654,7 +765,7 @@ function getOrBuildGroupBubbles(
       groupId: gid,
       cx: acc.sumX / acc.count,
       cy: acc.sumY / acc.count,
-      screenRadius: computeClusterBubbleScreenRadius(acc.count),
+      memberCount: acc.count,
     });
   }
   groupBubbleCache.set(snapshot, bubbles);
@@ -686,7 +797,7 @@ export function isMacroConstellationL0Active(params: {
 
 /**
  * O(K) 命中测试 L0 宏观星图聚簇气泡（用于悬停反馈、单击聚光灯与双击下钻）。
- * 仅在宏观星图启用且 clusterMix > 0.12 且存在多个聚簇时生效。
+ * 优先使用最新帧像素精确的热区半径，若尚未渲染则按相同缩放公式回退计算。
  */
 export function hitTestMacroClusterBubble(params: {
   screenX: number;
@@ -703,6 +814,9 @@ export function hitTestMacroClusterBubble(params: {
 }): ElementId | null {
   if (!isMacroConstellationL0Active(params)) return null;
 
+  const renderedOrb = hitTestRenderedMacroOrb(params.snapshot, params.screenX, params.screenY, 7);
+  if (renderedOrb?.groupId) return renderedOrb.groupId;
+
   const bubbles = getOrBuildGroupBubbles(params.snapshot, params.doc, params.engine);
   if (bubbles.length <= 1) return null;
 
@@ -714,7 +828,7 @@ export function hitTestMacroClusterBubble(params: {
     const pt = proj?.active
       ? projectWorldToScreen(proj, b.cx, b.cy, 0)
       : { x: b.cx * params.zoom + params.tx, y: b.cy * params.zoom + params.ty };
-    const r = b.screenRadius + 8;
+    const r = computeClusterBubbleScreenRadius(b.memberCount, params.zoom) + 8;
     const d = Math.hypot(params.screenX - pt.x, params.screenY - pt.y);
     if (d <= r && d < bestDist) {
       bestDist = d;
@@ -722,4 +836,67 @@ export function hitTestMacroClusterBubble(params: {
     }
   }
   return bestId;
+}
+
+/**
+ * 判断宏观星图当前是否需要维持平滑告警脉冲动画（仅在 L0 聚簇可见且存在故障节点时激活，L2/L3 零额外开销）。
+ */
+export function hasMacroConstellationCriticalPulse(params: {
+  rawConfig: boolean | MacroConstellationConfig | null | undefined;
+  zoom: number;
+  lodCfg: LodThresholdConfig;
+  doc: TopoDocument;
+  engine: TopoEngineInstance;
+  snapshot?: PickSnapshotResult | null;
+}): boolean {
+  const config = normalizeMacroConstellationConfig(params.rawConfig);
+  if (!config || !config.enableVisualEscape) return false;
+  if (params.doc.graph.nodes.length < config.minNodeCount) return false;
+  const lodState = computeMacroLodState(params.zoom, params.lodCfg, config);
+  if (lodState.clusterMix <= 0.12) return false;
+  if (params.snapshot) {
+    const cached = topologyCache.get(params.snapshot);
+    if (cached) return cached.hasCriticalAlerts && cached.clusters.length > 1;
+  }
+  const nodes = params.doc.graph.nodes;
+  for (let i = 0; i < nodes.length; i++) {
+    const attrs = nodes[i]!.attrs as Record<string, unknown> | undefined;
+    if (!attrs) continue;
+    if (attrs.alarm === true || (typeof attrs.alarmCount === 'number' && attrs.alarmCount > 0)) return true;
+    for (let k = 0; k < config.alertAttrKeys.length; k++) {
+      const v = attrs[config.alertAttrKeys[k]!];
+      if (typeof v === 'string' && CRITICAL_VALUES.has(v.trim().toLowerCase())) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * 从快照缓存读取指定分组的星团聚合统计，供工作台 Tooltip / 属性面板直接展示。
+ */
+export function getMacroClusterSummary(
+  snapshot: PickSnapshotResult,
+  groupId: ElementId
+): MacroClusterSummary | null {
+  const cached = topologyCache.get(snapshot);
+  if (!cached) return null;
+  const cluster = cached.clusterById.get(`grp:${groupId}`);
+  if (!cluster) return null;
+  let crossClusterEdgeCount = 0;
+  for (let i = 0; i < cached.clusterLinks.length; i++) {
+    const l = cached.clusterLinks[i]!;
+    if (l.sourceClusterId === cluster.id || l.targetClusterId === cluster.id) {
+      crossClusterEdgeCount += l.edgeCount;
+    }
+  }
+  return {
+    groupId,
+    label: cluster.label,
+    memberCount: cluster.memberCount,
+    alertCount: cluster.alertCount,
+    warnCount: cluster.warnCount,
+    neighborClusterCount: cached.clusterAdjacency.get(cluster.id)?.size ?? 0,
+    crossClusterEdgeCount,
+    accentColor: cluster.accentColor,
+  };
 }
