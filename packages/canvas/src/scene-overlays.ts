@@ -25,7 +25,7 @@ import type {
   DrawSceneOptions,
   FlowAnimationState,
   ResizingState,
-} from './types';
+} from './canvas-types';
 import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from './webgl2-renderer';
 
 export interface ZonesAndGroupsRenderArgs {

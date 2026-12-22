@@ -1,6 +1,6 @@
 import type { ElementId } from '@nova-cbb/topo-core';
 import type { EdgeAnchorMode } from '@nova-cbb/topo-scene';
-import type { InteractionMode, ZoomRangeConfig } from './types';
+import type { InteractionMode, ZoomRangeConfig } from './canvas-types';
 
 export const DEFAULT_MIN_ZOOM = 0.08;
 export const DEFAULT_MAX_ZOOM = 3.5;

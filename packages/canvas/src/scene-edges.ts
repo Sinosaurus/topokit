@@ -32,7 +32,7 @@ import {
   getOrCreateSnapshotEdgeCache,
   type BatchedC2dEdge,
 } from './scene-edges-cache';
-import type { DrawSceneOptions, EdgeAnimationConfig, FlowAnimationState } from './types';
+import type { DrawSceneOptions, EdgeAnimationConfig, FlowAnimationState } from './canvas-types';
 import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from './webgl2-renderer';
 
 export interface SceneEdgesRenderArgs {

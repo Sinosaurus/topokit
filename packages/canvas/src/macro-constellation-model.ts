@@ -26,7 +26,7 @@ import {
   type ScreenBox,
 } from './macro-constellation-types';
 import type { PickSnapshotResult } from './scene-builder';
-import type { MacroConstellationConfig } from './types';
+import type { MacroConstellationConfig } from './canvas-types';
 
 export {
   classifyNodeEscapePriority,

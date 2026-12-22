@@ -16,7 +16,7 @@
     "protocol:check": "node tooling/extract-protocol.mjs --check",
     "protocol:validate": "node tooling/validate-schema.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "typecheck:dom": "tsc -p packages/vue/tsconfig.json --noEmit && tsc -p apps/poc-r1/tsconfig.json --noEmit && vue-tsc -p apps/playground/tsconfig.json --noEmit",
+    "typecheck:dom": "tsc -p packages/canvas/tsconfig.json --noEmit && tsc -p packages/vue/tsconfig.json --noEmit && tsc -p apps/poc-r1/tsconfig.json --noEmit && vue-tsc -p apps/playground/tsconfig.json --noEmit",
     "lint": "oxlint --deny-warnings --format unix packages apps tooling spec",
     "check:deps": "node tooling/check-deps.mjs",
     "check:domain-leak": "node tooling/check-domain-leak.mjs",

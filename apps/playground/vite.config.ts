@@ -19,6 +19,9 @@ export default defineConfig({
           if (id.includes('/packages/core/') || id.includes('/packages/scene/') || id.includes('/packages/layout/')) {
             return 'topo-engine';
           }
+          if (id.includes('/packages/canvas/')) {
+            return 'topo-canvas';
+          }
           if (id.includes('/packages/vue/')) {
             return 'topo-vue';
           }

@@ -3,7 +3,7 @@ import { resolveScreenSpaceSeparation, type PickableNode } from '@nova-cbb/topo-
 import { computeGrowProgress, resolveEdgeAnimation } from './animation-helpers';
 import type { resolveFlowPalette } from './canvas-primitives';
 import { drawEvaluatedSceneNode, type NodeRenderSharedContext } from './scene-node-primitives';
-import type { DrawSceneOptions, EdgeAnimationConfig, FlowAnimationState } from './types';
+import type { DrawSceneOptions, EdgeAnimationConfig, FlowAnimationState } from './canvas-types';
 import { drawNodeGroundShadow25D, type ViewProjectionState } from './view-projection';
 
 export interface FixedNodeQueueItem {

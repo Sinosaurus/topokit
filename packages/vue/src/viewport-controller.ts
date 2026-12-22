@@ -20,9 +20,9 @@ import {
   type SemanticLodLevel,
   type SpatialItem,
 } from '@nova-cbb/topo-scene';
-import { evaluateEasing } from './animation-helpers';
-import { collectGroupDescendantNodes, pointInsideRect } from './geometry-helpers';
-import { computeGroupWorldWidthsForEngine, type PickSnapshotResult } from './scene-builder';
+import { evaluateEasing } from '@nova-cbb/topo-canvas';
+import { collectGroupDescendantNodes, pointInsideRect } from '@nova-cbb/topo-canvas';
+import { computeGroupWorldWidthsForEngine, type PickSnapshotResult } from '@nova-cbb/topo-canvas';
 import type {
   InteractionMode,
   InteractionMutableState,
@@ -40,7 +40,7 @@ import {
   resolveZoomBounds,
   type ResolvedZoomBounds,
   type StaticSceneCacheKeyInput,
-} from './viewport-zoom-helpers';
+} from '@nova-cbb/topo-canvas';
 
 export {
   buildStaticSceneCacheKey,
@@ -59,7 +59,7 @@ import {
   projectWorldToScreen,
   unprojectScreenToWorld,
   type ViewProjectionState,
-} from './view-projection';
+} from '@nova-cbb/topo-canvas';
 
 export interface ViewportControllerDeps {
   ix: InteractionMutableState;

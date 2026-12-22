@@ -23,7 +23,7 @@ function walkTs(dir) {
 
 const violations = [];
 
-for (const pkg of ['core', 'scene', 'layout']) {
+for (const pkg of ['core', 'scene', 'layout', 'canvas']) {
   const srcDir = join(ROOT, 'packages', pkg, 'src');
   for (const file of walkTs(srcDir)) {
     const code = readFileSync(file, 'utf8');

@@ -22,7 +22,7 @@ import type {
   DraggingEndpointState,
   DraggingOrthoState,
   RenderedEdgeMeta,
-} from './types';
+} from './canvas-types';
 
 export interface BuildScenePickEdgesParams {
   doc: TopoDocument;

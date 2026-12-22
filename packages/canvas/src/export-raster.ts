@@ -1,7 +1,7 @@
 import type { I18nProvider, Rect, TelemetryCollector, TopoDocument, TopoEngineInstance, ZoneInstance } from '@nova-cbb/topo-core';
 import type { PickableEdge, PickableNode } from '@nova-cbb/topo-scene';
 import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
-import type { DrawSceneOptions, ExportFullGraphPngOptions } from './types';
+import type { DrawSceneOptions, ExportFullGraphPngOptions } from './canvas-types';
 import type { ViewProjectionState } from './view-projection';
 
 export interface RasterExportDeps {

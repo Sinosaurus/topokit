@@ -1,9 +1,9 @@
 import type { ShallowRef } from 'vue';
 import type { ElementId, HitTarget, TopoEngineInstance } from '@nova-cbb/topo-core';
-import { clearCanvasImageCache } from './canvas-image-cache';
-import { clearIconSpriteCaches } from './canvas-primitives';
-import { clearNodeDecorationCaches } from './node-decorations';
-import { clearTintedIconCache } from './svg-icon-cache';
+import { clearCanvasImageCache } from '@nova-cbb/topo-canvas';
+import { clearIconSpriteCaches } from '@nova-cbb/topo-canvas';
+import { clearNodeDecorationCaches } from '@nova-cbb/topo-canvas';
+import { clearTintedIconCache } from '@nova-cbb/topo-canvas';
 import type { ViewportFitOptions } from './types';
 
 let activeTopoViewInstances = 0;

@@ -35,6 +35,7 @@
   },
   "dependencies": {
     "@nova-cbb/topo-adapter-kit": "workspace:*",
+    "@nova-cbb/topo-canvas": "workspace:*",
     "@nova-cbb/topo-core": "workspace:*",
     "@nova-cbb/topo-export-png": "workspace:*",
     "@nova-cbb/topo-scene": "workspace:*"

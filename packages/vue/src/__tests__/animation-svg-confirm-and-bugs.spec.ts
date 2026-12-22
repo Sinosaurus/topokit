@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createTopoEngine, TOPO_PROTOCOL_VERSION, type GroupFrameState, type TopoDocument } from '@nova-cbb/topo-core';
 import { DEFAULT_LOD_THRESHOLDS, evaluateNodeTemplate, hitTest } from '@nova-cbb/topo-scene';
-import { normalizeEdgeOrderLabel, resolveEdgeAnimation } from '../animation-helpers';
+import { normalizeEdgeOrderLabel, resolveEdgeAnimation } from '@nova-cbb/topo-canvas';
 import {
   createEdgeAnimationController,
   removeEdgeAnimationsFromEngine,
   setEdgeAnimationsOnEngine,
-} from '../edge-animation-controller';
+} from '@nova-cbb/topo-canvas';
 import {
   buildDeleteConfirmPayload,
   createDeleteConfirmController,
@@ -18,10 +18,10 @@ import {
   extractSvgMarkup,
   isSvgIconSource,
   recolorSvgMarkup,
-} from '../svg-icon-cache';
-import { resolveCollapsedGroupCenter } from '../geometry-helpers';
-import { buildPickSnapshotForDoc } from '../scene-builder';
-import { commitActiveDragOnPointerUp } from '../pointer-drag-commit';
+} from '@nova-cbb/topo-canvas';
+import { resolveCollapsedGroupCenter } from '@nova-cbb/topo-canvas';
+import { buildPickSnapshotForDoc } from '@nova-cbb/topo-canvas';
+import { commitActiveDragOnPointerUp } from '@nova-cbb/topo-canvas';
 import { createInteractionState, type FlowAnimationState } from '../types';
 
 function makeBaseDoc(overrides?: {

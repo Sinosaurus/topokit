@@ -12,7 +12,7 @@ import {
   type TopoDocument,
 } from '@nova-cbb/topo-core';
 import { createPointerController } from '../pointer-controller';
-import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc, getNodeBoxSize } from '../scene-builder';
+import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc, getNodeBoxSize } from '@nova-cbb/topo-canvas';
 import {
   buildStaticSceneCacheKey,
   createViewportController,

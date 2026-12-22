@@ -23,7 +23,7 @@ import {
   type MacroConstellationFrame,
 } from './macro-constellation-model';
 import type { PickSnapshotResult } from './scene-builder';
-import type { DrawSceneOptions } from './types';
+import type { DrawSceneOptions } from './canvas-types';
 
 /**
  * 在 Canvas2D 叠加层绘制 L0 密度星云光晕、跨簇主干光弧、玻璃拟态聚簇气泡（含健康环与外置无截断标签）、

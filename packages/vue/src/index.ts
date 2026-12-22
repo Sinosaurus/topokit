@@ -3,25 +3,25 @@ import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
 import { normalizeLodThresholds, resolveNodeTemplateSize, type LodThresholdConfig, type RgbaFloat } from '@nova-cbb/topo-scene';
 import { FrameworkAdapterBridge } from '@nova-cbb/topo-adapter-kit';
 import { defineComponent, markRaw, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
-import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from './webgl2-renderer';
-import { isEditableEventTarget } from './geometry-helpers';
+import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from '@nova-cbb/topo-canvas';
+import { isEditableEventTarget } from '@nova-cbb/topo-canvas';
 import { createInteractionState, TOPO_CTX_KEY, type ActiveRenderBackend, type DrawSceneOptions, type ExportFullGraphPngOptions, type RendererPreference, type TopoCameraSnapshot } from './types';
-import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc } from './scene-builder';
-import { captureViewportRgbaSnapshot, exportTopologyFullGraphPng } from './export-raster';
-import { renderDragDynamicOverlay } from './drag-overlay';
-import { renderSceneOnContext } from './scene-renderer';
+import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc } from '@nova-cbb/topo-canvas';
+import { captureViewportRgbaSnapshot, exportTopologyFullGraphPng } from '@nova-cbb/topo-canvas';
+import { renderDragDynamicOverlay } from '@nova-cbb/topo-canvas';
+import { renderSceneOnContext } from '@nova-cbb/topo-canvas';
 import { createPointerController } from './pointer-controller';
 import { createInputHandlers } from './input-handlers';
 import { createViewportController } from './viewport-controller';
 import { createRenderPipeline } from './render-pipeline';
-import { createEdgeAnimationController } from './edge-animation-controller';
+import { createEdgeAnimationController } from '@nova-cbb/topo-canvas';
 import { createDeleteConfirmController } from './delete-confirm-modal';
-import { computeMacroLodState, hasMacroConstellationCriticalPulse, normalizeMacroConstellationConfig } from './macro-constellation';
+import { computeMacroLodState, hasMacroConstellationCriticalPulse, normalizeMacroConstellationConfig } from '@nova-cbb/topo-canvas';
 import { createPropLensSyncer, dispatchContextMenuAtClientPoint, renderTopoViewRoot, topoViewEmits, topoViewProps } from './topo-view-vnode';
 import { createTopoViewProjectionController } from './topo-view-projection';
 import { applyDrillDownGroupChange, releaseTopoViewCaches, retainTopoViewCaches } from './topo-view-lifecycle';
 import { setupTopoViewWatchers } from './topo-view-watchers';
-import { projectWorldToScreen, type ViewMode } from './view-projection';
+import { projectWorldToScreen, type ViewMode } from '@nova-cbb/topo-canvas';
 
 export type { ActiveRenderBackend, AggregatedBadgeConfig, BadgeClickPayload, ConfirmDeleteHandler, ConfirmDeleteProp, DeleteConfirmConfig, DeleteConfirmPayload, EdgeAnimationConfig, EdgeAnimationDirection, EdgeAnimationEffect, EdgeAnimationOrderLabelConfig, EdgeCreatePayload, ExportFullGraphPngOptions, FlowAnimationState, FlowAnimationStep, InteractionMode, MacroConstellationConfig, NodeAnimationConfig, NodeAnimationEffect, NodeClickPayload, RendererPreference, TopoCameraSnapshot, TopoProvidedContext, ViewportEasing, ViewportFitOptions, ViewportTransitionOptions, WheelMode, ZoomRangeConfig } from './types';
 
@@ -787,11 +787,11 @@ export const TopoView = /* @__PURE__ */ defineComponent({
   },
 });
 
-export { removeEdgeAnimationsFromEngine, setEdgeAnimationsOnEngine } from './edge-animation-controller';
-export { isSvgIconSource, recolorSvgMarkup, buildTintedSvgDataUri } from './svg-icon-cache';
-export { resolveBadgeImageSource, extractAggregatedBadgeConfig } from './canvas-primitives';
+export { removeEdgeAnimationsFromEngine, setEdgeAnimationsOnEngine } from '@nova-cbb/topo-canvas';
+export { isSvgIconSource, recolorSvgMarkup, buildTintedSvgDataUri } from '@nova-cbb/topo-canvas';
+export { resolveBadgeImageSource, extractAggregatedBadgeConfig } from '@nova-cbb/topo-canvas';
 export { DEFAULT_FIT_MAX_ZOOM, DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, clampZoom, resolveInitialZoomBounds, resolveZoomBounds, type ResolvedZoomBounds } from './viewport-controller';
 export { useTopoBackend, useTopoContext, useTopoEngine, useTopoHistory, useTopoLenses, useTopoSelection, useTopoTheme, useTopoViewport } from './composables';
 export { DEFAULT_LOD_THRESHOLDS, normalizeLodThresholds, resolveSemanticLodLevel, type LodThresholdConfig, type SemanticLodLevel } from '@nova-cbb/topo-scene';
-export { computeAdaptiveEdgeAlpha, computeBundledControlPoint, computeMacroLodState, normalizeMacroConstellationConfig, ScreenSpaceCollisionGrid, type MacroConstellationFrame, type MacroLodState } from './macro-constellation';
-export { DEFAULT_VIEW_3D_CONFIG, computeProjectedFitCamera, computeZoomCameraTarget, normalizeView3DConfig, projectWorldToScreen, resolveViewProjection, screenDeltaToCameraDelta, unprojectScreenToWorld, type View3DConfig, type View3DConfigInput, type ViewMode, type ViewProjectionState } from './view-projection';
+export { computeAdaptiveEdgeAlpha, computeBundledControlPoint, computeMacroLodState, normalizeMacroConstellationConfig, ScreenSpaceCollisionGrid, type MacroConstellationFrame, type MacroLodState } from '@nova-cbb/topo-canvas';
+export { DEFAULT_VIEW_3D_CONFIG, computeProjectedFitCamera, computeZoomCameraTarget, normalizeView3DConfig, projectWorldToScreen, resolveViewProjection, screenDeltaToCameraDelta, unprojectScreenToWorld, type View3DConfig, type View3DConfigInput, type ViewMode, type ViewProjectionState } from '@nova-cbb/topo-canvas';

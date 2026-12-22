@@ -19,7 +19,7 @@ import {
   pointInsideRect,
   setAttrByPath,
 } from './geometry-helpers';
-import type { EdgeCreatePayload, InteractionMutableState } from './types';
+import type { EdgeCreatePayload, InteractionMutableState } from './canvas-types';
 
 export interface CommitPointerDragDeps {
   getEdgeAnchorMode: () => EdgeAnchorMode;
