@@ -235,7 +235,7 @@ export interface TopoProvidedContext {
   fitView: (opts?: ViewportFitOptions) => void;
 }
 
-export const TOPO_CTX_KEY: InjectionKey<TopoProvidedContext> = Symbol('TopoContext');
+export const TOPO_CTX_KEY: InjectionKey<TopoProvidedContext> = /* @__PURE__ */ Symbol('TopoContext');
 
 export interface RenderedEdgeMeta {
   mode: 'auto-curve' | 'straight' | 'orthogonal' | 'manual-curve' | 'manual-bends';

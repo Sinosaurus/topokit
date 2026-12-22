@@ -20,8 +20,14 @@ import type {
 } from './types';
 import type { ViewProjectionState } from './view-projection';
 
-// R-08：跨实例共享的 WebGL2 上下文管理器（上限 12 < Chrome 16 硬上限）
-const sharedGpuContextManager = new GpuContextManager(12);
+// R-08：跨实例共享的 WebGL2 上下文管理器（上限 12 < Chrome 16 硬上限），懒初始化以保证零顶层副作用
+let sharedGpuContextManager: GpuContextManager | null = null;
+function getSharedGpuContextManager(): GpuContextManager {
+  if (!sharedGpuContextManager) {
+    sharedGpuContextManager = new GpuContextManager(12);
+  }
+  return sharedGpuContextManager;
+}
 let nextTopoViewInstanceSeq = 0;
 
 export interface RenderPipelineDeps {
@@ -186,7 +192,7 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
     rendererPref = pref;
     invalidateC2dCache();
     if (pref === 'canvas2d') {
-      sharedGpuContextManager.release(instanceId);
+      getSharedGpuContextManager().release(instanceId);
       isGpuFrozen = false;
       glRenderer?.dispose();
       glRenderer = null;
@@ -198,7 +204,7 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
     if (glRenderer && !glRenderer.isLost()) {
       lastActiveTs = Date.now();
       isGpuFrozen = false;
-      sharedGpuContextManager.acquire(managedGpuInstance);
+      getSharedGpuContextManager().acquire(managedGpuInstance);
       setActiveBackend('webgl2', reason);
       requestRender();
       return;
@@ -233,7 +239,7 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
           });
           lastActiveTs = Date.now();
           isGpuFrozen = false;
-          sharedGpuContextManager.acquire(managedGpuInstance);
+          getSharedGpuContextManager().acquire(managedGpuInstance);
           setActiveBackend('webgl2', reason);
         } catch {
           glRenderer = null;
@@ -255,8 +261,8 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
     isElementVisible = visible;
     if (visible) {
       lastActiveTs = Date.now();
-      if (rendererPref !== 'canvas2d' && sharedGpuContextManager.isFrozen(instanceId)) {
-        sharedGpuContextManager.acquire(managedGpuInstance);
+      if (rendererPref !== 'canvas2d' && getSharedGpuContextManager().isFrozen(instanceId)) {
+        getSharedGpuContextManager().acquire(managedGpuInstance);
       }
     }
   };
@@ -512,7 +518,7 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
     cancelAnimationFrame(rafId);
     if (flowRafId) cancelAnimationFrame(flowRafId);
     if (c2dInteractTimer) window.clearTimeout(c2dInteractTimer);
-    sharedGpuContextManager.release(instanceId);
+    getSharedGpuContextManager().release(instanceId);
     if (frozenSnapshotCanvas) {
       frozenSnapshotCanvas.width = 1;
       frozenSnapshotCanvas.height = 1;

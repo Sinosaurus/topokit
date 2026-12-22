@@ -77,6 +77,42 @@ export interface MacroConstellationConfig {
 />
 ```
 
+> 交互与视觉演进说明（L0 → L3）：
+> - 深 L0 阶段默认渲染**玻璃拟态星团气泡 + 健康度比例环 + 外置无截断分组名胶囊 + 聚合跨簇主干光弧**，矩形分组底框默认隐退，仅在 **hover / 选中** 或放大至 L1 时平滑浮现。
+> - 深 L0 阶段自动过滤普通高连接度 `hub` 蓝点噪音，仅保留 `critical` / `warn` 故障逃逸信标（双通道先点后字防遮挡），并剥离标签中重复的星团前缀。
+> - 支持悬停星团查看相邻星团与链路数、单击聚光/再次单击解除、双击星团平滑下钻、双击故障信标飞跃定位至设备详情。
+
+### 2.5D 立体视角配置（`View3DConfig`）
+
+```ts
+export type ViewMode = '2d' | '2.5d';
+
+export interface View3DConfig {
+  /** 视图模式：'2d'（平面）| '2.5d'（等轴测倾斜立体） */
+  mode: ViewMode;
+  /** 俯仰倾角（度，0 = 纯 2D 俯视，建议 20 ~ 65，默认 46） */
+  pitch: number;
+  /** 平面偏航旋转角（度，-60 ~ 60，默认 -22） */
+  yaw: number;
+  /** 节点浮空高度（世界像素，默认 14） */
+  nodeElevation: number;
+  /** 分组/分区立体地台厚度（世界像素，默认 12） */
+  groupExtrusion: number;
+  /** 跨组/高亮/流转连线 3D 飞线弧高（世界像素，默认 52） */
+  arcLift: number;
+  /** 是否开启立牌模式（节点卡片正对屏幕保持文字锐利，默认 true） */
+  billboardNodes: boolean;
+}
+```
+
+| 常量 / 函数（`@nova-cbb/topo-scene` 与 `@nova-cbb/topo-vue` 共享） | 说明 |
+| :--- | :--- |
+| `DEFAULT_VIEW_3D_CONFIG` | 默认 2.5D 配置（`pitch: 46`、`yaw: -22`、`nodeElevation: 14`、`groupExtrusion: 12`、`arcLift: 52`、`billboardNodes: true`） |
+| `resolveViewProjection(cam, width, height, cfg)` | 计算地面仿射投影矩阵、抬升偏移与状态 |
+| `projectWorldToScreen(proj, x, y, z?)` | 世界坐标（含浮空高度 `z`）投影至屏幕坐标 |
+| `unprojectScreenToWorld(proj, sx, sy)` | 屏幕坐标反解至地面世界坐标 |
+| `computeProjectedFitCamera(bounds, cw, ch, pad, cfg, zoomBounds)` | 闭式计算 2.5D 视角下完整居中适配的相机参数 |
+
 ### 动画类型定义（`FlowAnimationState` / `EdgeAnimationConfig` / `NodeAnimationConfig`）
 
 ```ts
@@ -431,6 +467,18 @@ showElements(ids: readonly ElementId[]): void
 showAllElements(): void
 getHiddenElementIds(): { nodes: ElementId[]; groups: ElementId[] }
 ```
+
+底层引擎同时提供完整显隐控制器 `engine.visibility`（默认从渲染、命中、Zone 分区投影、路径分析、图例统计与布局算法中排除隐藏元素，支持 `includeHidden?: boolean` 显式放开）：
+
+| 方法名 | 签名 | 说明 |
+| :--- | :--- | :--- |
+| `engine.visibility.setVisible` | `(ids: readonly ElementId[], visible: boolean) => void` | 批量设置节点/分组显隐，隐藏时自动剔除已选隐藏元素 |
+| `engine.visibility.hide` | `(ids: readonly ElementId[]) => void` | 快捷隐藏指定节点或分组（支持分组级联隐藏） |
+| `engine.visibility.show` | `(ids: readonly ElementId[]) => void` | 快捷恢复显示指定节点或分组 |
+| `engine.visibility.showAll` | `() => void` | 一键恢复全部被隐藏的节点与分组 |
+| `engine.visibility.isNodeVisible` | `(id: ElementId) => boolean` | 查询节点当前有效可见性（含祖先分组隐显判定） |
+| `engine.visibility.isGroupVisible` | `(id: ElementId) => boolean` | 查询分组当前有效可见性 |
+| `engine.visibility.getHiddenIds` | `() => { nodes: ElementId[]; groups: ElementId[] }` | 返回当前所有处于隐藏状态的节点与分组 ID 列表 |
 
 ### `worldToScreen(pt)` / `screenToWorld(pt)`
 

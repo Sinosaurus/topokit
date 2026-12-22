@@ -8,7 +8,15 @@ import { fileURLToPath } from 'node:url';
 import { listPublishablePackages, replImportMap, sourceAliases } from '../../../tooling/workspace-packages.mjs';
 
 const DOCS_DIR = resolve(import.meta.dirname, '..');
-const DOCS_BASE = process.env.DOCS_BASE || '/';
+const normalizeBase = (raw: string): string => {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '/') return '/';
+  return `/${trimmed.replace(/^\/+|\/+$/g, '')}/`;
+};
+
+const DOCS_BASE = normalizeBase(process.env.DOCS_BASE || '/');
+// 内网/子路径部署自动同源指向 ${DOCS_BASE}playground/；如演练场独立部署可通过 PLAYGROUND_URL 覆盖
+const PLAYGROUND_URL = (process.env.PLAYGROUND_URL || '').trim() || '/playground/';
 const novaVite = themeViteConfig();
 
 // 在 pnpm 严格隔离下，vitepress-demo-plugin / @vue/repl / es-module-shims 作为 vitepress-theme-nova 的间接依赖存在，
@@ -74,14 +82,14 @@ export default defineConfig<ThemeConfig>({
       { text: '示例', link: '/examples/', activeMatch: '/examples/' },
       { text: 'API', link: '/api/', activeMatch: '/api/' },
       { text: '协议接入', link: '/protocols/', activeMatch: '/protocols/' },
-      { text: '演练场', link: 'https://sinosaurus.github.io/topokit/playground/', target: '_blank' },
+      { text: '演练场', link: PLAYGROUND_URL, target: '_blank', rel: 'noreferrer' },
       {
         text: '生态包',
         items: [
           { text: '@nova-cbb/topo-vue 组件层', link: '/api/topo-view' },
           { text: '@nova-cbb/topo-core 引擎内核', link: '/api/engine-core' },
           { text: '@nova-cbb/topo-adapter-x6 X6 适配器', link: '/protocols/antv-x6' },
-          { text: '全量 14 包按需矩阵', link: '/api/' },
+          { text: '全量 15 包按需矩阵', link: '/api/' },
         ],
       },
     ],
@@ -128,6 +136,8 @@ export default defineConfig<ThemeConfig>({
             { text: 'AI 智能体 DAG 流程编排', link: '/examples/showcase-dag-workflow' },
             { text: '最小拓扑与纯展示轻量模式', link: '/examples/basic-topology' },
             { text: '大规模千级节点与 WebGL2 / LOD', link: '/examples/large-scale-webgl' },
+            { text: '宏观星图（聚簇与跨簇光弧）', link: '/examples/macro-constellation' },
+            { text: '2D / 2.5D（3D）立体视角切换', link: '/examples/view-2d-3d' },
             { text: '外部属性检查器与双向编辑表单', link: '/examples/inspector-form' },
           ],
         },
@@ -178,6 +188,8 @@ export default defineConfig<ThemeConfig>({
           text: '企业级高级能力',
           items: [
             { text: 'N 跳邻域、K 最短路与动态图例过滤', link: '/examples/pathfinder-and-legend' },
+            { text: '节点与分组显隐控制', link: '/examples/node-visibility' },
+            { text: '战术标绘与矢量态势标注', link: '/examples/tactical-plot' },
             { text: '微内核插件注入开发', link: '/examples/plugin-development' },
             { text: '上下文右键菜单、工具栏与鹰眼', link: '/examples/context-menu-and-overlay' },
             { text: '删除节点与连线前二次确认弹框', link: '/examples/delete-confirm' },

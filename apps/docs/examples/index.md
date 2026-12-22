@@ -1,6 +1,6 @@
 # 拓扑场景示例库
 
-对标 [AntV X6 官方示例库](https://x6.antv.antgroup.com/zh/examples/) 的 **5 大分类、16 个子类**，并结合 TopoKit 企业级扩展能力，这里提供 **32 个完整可运行的 Vue 3 交互示例**。所有示例均基于 TopoKit 真实公开 API 编写，支持页面内直接操作并展开源码复制。
+对标 [AntV X6 官方示例库](https://x6.antv.antgroup.com/zh/examples/) 的 **5 大分类、16 个子类**，并结合 TopoKit 企业级扩展能力，这里提供 **36 个完整可运行的 Vue 3 交互示例**。所有示例均基于 TopoKit 真实公开 API 编写，支持页面内直接操作并展开源码复制。
 
 ## 场景案例（Showcase）
 
@@ -9,6 +9,8 @@
 | 使用场景（DAG / 流程） | [AI 智能体 DAG 流程编排](/examples/showcase-dag-workflow) | 多分支 DAG 编排、Dagre `LR/TB` 排版、`flowAnimation` 流动动画、`focusMode` 链路隔离 |
 | 使用场景（基础拓扑） | [最小拓扑与纯展示轻量模式](/examples/basic-topology) | `TopoDocument` 最小构建、`readonly` 只读大屏、Tooltip 悬浮提示、零布局轻量引入 |
 | 使用场景（大规模性能） | [大规模千级节点与 WebGL2 / LOD](/examples/large-scale-webgl) | 500~5,000 节点生成、`webgl2 / canvas2d` 双后端热切换、4 档语义 LOD 自动降级 |
+| 使用场景（宏观星图） | [宏观星图（聚簇与跨簇光弧）](/examples/macro-constellation) | L0 玻璃拟态气泡与健康环、聚合跨簇主干光弧、故障逃逸信标、单击聚光与双击下钻/飞跃 |
+| 使用场景（立体视角） | [2D / 2.5D（3D）立体视角切换](/examples/view-2d-3d) | `v-model:viewMode` 平滑切换、等轴测地台厚度、节点浮空阴影、3D 飞线与立牌文字锐利 |
 | 使用场景（编辑器表单） | [外部属性检查器与双向编辑表单](/examples/inspector-form) | `v-model:selection` 联动表单、`allowMerge` 连续输入合并撤销、`serialize()` 实时快照 |
 
 ## 节点（Node）
@@ -60,6 +62,8 @@
 | 能力模块 | TopoKit 示例 | 覆盖能力 |
 | :--- | :--- | :--- |
 | 图分析与筛选 | [N 跳邻域、K 最短路与动态图例过滤](/examples/pathfinder-and-legend) | `computeNHopNeighborhood`、`findKShortestPaths`、`buildDynamicLegend` + `evaluateTopologyFilter` |
+| 元素显隐管理 | [节点与分组显隐控制](/examples/node-visibility) | `engine.visibility` 全链路显隐（渲染/命中/Zone/分析/布局联动）、分组级联与选区自动剔除 |
+| 战术标绘插件 | [战术标绘与矢量态势标注](/examples/tactical-plot) | `@nova-cbb/topo-plugin-tactical-plot` 8 类图元、空心命中/锁定穿透、交错撤销与矢量导出 |
 | 微内核插件 | [微内核插件注入开发](/examples/plugin-development) | `TopoPluginDefinition` 6 大扩展点（图标、模板、自定义绘制层、命令、校验器、右键菜单） |
 | 交互与 HUD | [上下文右键菜单、悬浮工具栏与鹰眼](/examples/context-menu-and-overlay) | `@contextmenu` 上下文敏感菜单、`#overlay` 自定义 HUD 工具栏、`@nova-cbb/topo-plugin-minimap` |
 | 删除安全确认 | [删除节点与连线前二次确认弹框](/examples/delete-confirm) | `confirmDelete` 内置弹框/自定义动态文案/外部异步确认回调、`requestDelete()`、`@before-delete` 与 `@delete-cancel` |

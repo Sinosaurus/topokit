@@ -51,7 +51,7 @@ TopoKit 将外部图协议与内核解耦，提供独立可发布适配器包 **
 | 撤销 / 重做与高频实时遥测（不进撤销栈） | `engine.history.undo()` / `engine.liveMetrics.patch({ nodes, edges })` | [无头引擎内核 API](/api/engine-core) |
 | 全图布局、子图重排、路径分析、协同与导出 | `runDocumentLayout` / `findKShortestPaths` / `YjsCollabAdapter` / `exportFullGraphPng` | [布局、插件、协同与导出](/api/layout-and-plugins) |
 
-## 全量 14 包按需安装矩阵
+## 全量 15 包按需安装矩阵
 
 TopoKit 采用 Monorepo 分包发布，核心与渲染零冗余，所有能力按需引入：
 
@@ -61,13 +61,14 @@ TopoKit 采用 Monorepo 分包发布，核心与渲染零冗余，所有能力�
 | **`@nova-cbb/topo-scene`** | 几何与场景图 | 平行边/正交折线/拐点路由、空间索引、语义 LOD、图元绘制原语 | 零框架依赖，纯 TS 数学与 2D/WebGL2 辅助 |
 | **`@nova-cbb/topo-adapter-kit`** | 框架桥接层 | 统一 Props 同步、受控选区与外部事件防循环桥接 | 供 Vue/React 适配层复用 |
 | **`@nova-cbb/topo-adapter-x6`** | X6 协议与 API 适配器 | 独立 AntV X6 双向协议转换、Graph/View 适配与通用 `TopoProtocolAdapter` 契约 | 零 Vue 依赖，仅依赖 `@nova-cbb/topo-core`，按需引入 |
-| **`@nova-cbb/topo-vue`** | Vue 3 渲染组件 | `<TopoView>`、双后端渲染管线、全套交互手势、7 个 `useTopo*` Composables | 仅 peer 依赖 `vue >= 3.4` |
+| **`@nova-cbb/topo-vue`** | Vue 3 渲染组件 | `<TopoView>`、双后端渲染管线、全套交互手势、8 个 `useTopo*` Composables | 仅 peer 依赖 `vue >= 3.4` |
 | **`@nova-cbb/topo-layout`** | 确定性布局引擎 | `dagre` / `elk-layered` / `grid` / `force` / `circular` / `concentric` / `radial`、子图与增量布局 | 零 DOM，可放 Web Worker |
 | **`@nova-cbb/topo-preset-itnet`** | IT 运维领域包 | 设备卡片模板、矢量图标集、安全域/网段/设备类型三维度与双语词典 | 开箱即用演示与生产模板 |
 | **`@nova-cbb/topo-plugin-pathfinder`** | 路径与搜索插件 | N 跳邻域提取、Yen K 最短路、多字段搜索、折叠祖先自动展开规划 | 纯函数 + 标准微内核插件 |
 | **`@nova-cbb/topo-plugin-legend-filter`** | 动态图例与过滤 | 数据编码自动生成图例计数、预编译过滤谓词、ReDoS 安全正则执行器 | O(\|V\|+\|E\|) 实时过滤 |
 | **`@nova-cbb/topo-plugin-minimap`** | 鹰眼缩略图插件 | 视口矩形映射、点击/拖拽快速漫游 | 轻量无侵入 |
 | **`@nova-cbb/topo-plugin-ai-layout`** | 内网私有 AI 布局 | 双向脱敏、外网硬熔断、`AiLayoutPlan` 确定性转译 | 严禁公网数据外泄 |
+| **`@nova-cbb/topo-plugin-tactical-plot`** | 独立战术标绘插件 | 8 类矢量态势图元、空心命中与锁定穿透、交错撤销及无头 SVG/PNG 导出 | 零 DOM，经 `PluginHost.canvasTools` 按需挂载 |
 | **`@nova-cbb/topo-collab-yjs`** | CRDT 实时协同 | `InMemoryCollabHub`、`YjsCollabAdapter`、在线 Presence 与软锁 | 远端变更不污染本地撤销栈 |
 | **`@nova-cbb/topo-export-svg`** | 矢量 SVG 导出 | 四层语义 `<g>`、`<defs>` 符号复用、`escapeXml` 防 XSS | 零 DOM，支持 Node 服务端导出 |
 | **`@nova-cbb/topo-export-png`** | 流式 PNG 导出 | 水平条带 + 列切片单 zlib 流编码、pHYs DPI 元数据、超限自动钳位 | 防万级大图 OOM |

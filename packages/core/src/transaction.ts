@@ -16,16 +16,15 @@ import type {
   ZoneProjection,
 } from '../../../spec/topo-protocol';
 
-const nativeStructuredClone = (
-  globalThis as { structuredClone?: <V>(input: V) => V }
-).structuredClone;
-
 /**
  * 优先使用现代 Web 标准 structuredClone 进行深拷贝，
  * 针对 Chrome < 98 / 老旧环境或 Vue Proxy 对象自动回退至纯 JSON 深拷贝。
  */
 export function clonePlain<T>(value: T): T {
   if (value === null || typeof value !== 'object') return value;
+  const nativeStructuredClone = (
+    globalThis as { structuredClone?: <V>(input: V) => V }
+  ).structuredClone;
   if (typeof nativeStructuredClone === 'function') {
     try {
       return nativeStructuredClone(value);

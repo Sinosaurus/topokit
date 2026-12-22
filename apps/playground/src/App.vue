@@ -49,7 +49,7 @@ const topoViewRef = ref<TopoViewExposed | null>(null);
 const modalsRef = ref<InstanceType<typeof HelpAndBenchModals> | null>(null);
 
 const selectedIds = shallowRef<readonly ElementId[]>([]);
-const themeId = ref<'dark' | 'light'>('dark');
+const themeId = ref<'dark' | 'light'>('light');
 const zoneDim = ref<string | null>(null);
 const edgeAnchorMode = ref<'edge' | 'center'>('edge');
 const edgeWidthScale = ref<number>(1);

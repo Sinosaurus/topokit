@@ -17,14 +17,16 @@ hero:
       link: /examples/
     - theme: alt
       text: 在线演练场
-      link: https://sinosaurus.github.io/topokit/playground/
+      link: /playground/
+      target: _blank
+      rel: noreferrer
     - theme: alt
       text: API 参考
       link: /api/
 
 features:
   - title: 渐进式按需加载
-    details: 13 个独立 ESM 包严格分层。纯展示场景只需 @nova-cbb/topo-core + @nova-cbb/topo-scene + @nova-cbb/topo-vue（核心合计约 86 kB gzip），布局、导出、协同与插件全部按需引入。
+    details: 15 个独立 ESM 包严格分层。纯展示场景只需 @nova-cbb/topo-core + @nova-cbb/topo-scene + @nova-cbb/topo-vue（核心合计约 86 kB gzip），布局、导出、协同与插件全部按需引入。
   - title: WebGL2 + Canvas2D 双后端
     details: 内置混合 BVH 空间索引与 4 级语义 LOD，大规模拓扑自动切换 WebGL2 实例化渲染，环境受限时无感回退 Canvas2D。
   - title: 业务分区与嵌套分组正交

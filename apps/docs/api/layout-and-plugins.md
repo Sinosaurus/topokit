@@ -188,6 +188,38 @@ function evaluateTopologyFilter(
 }
 ```
 
+## `@nova-cbb/topo-plugin-tactical-plot` 战术标绘插件
+
+独立零 DOM 交互式标绘插件包，通过 `PluginHost.canvasTools` 标准 SPI 挂载至画布渲染、指针交互、按真实时间序交错撤销/重做与 SVG/PNG 导出管线。
+
+### `createTacticalPlotPlugin(options?)`
+
+| 配置项 | 类型 | 默认值 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `initialPlots` | `readonly TacticalPlotItem[]` | `[]` | 初始标绘图元列表 |
+| `persistToDoc` | `boolean` | `false` | 是否持久化到 `TopoDocument.extensions`；`false` 时走瞬态图层并与图引擎按序交错撤销 |
+| `extensionKey` | `string` | `DEFAULT_TACTICAL_PLOT_EXTENSION_KEY` | 持久化写入的扩展字段键名 |
+| `defaultFaction` | `'red' \| 'blue' \| 'amber' \| 'neutral'` | `'red'` | 默认阵营配色 |
+| `defaultStyle` | `Partial<TacticalPlotStyle>` | `undefined` | 默认虚线、流动动画、填充透明度、点标图标等样式 |
+| `onPlotsChange` / `onSelectionChange` / `onToolChange` | 回调函数 | `undefined` | 图形集合、选中 ID 或激活工具变更回调 |
+
+### `TacticalPlotPluginApi`（通过 `engine.plugins.getApi(TACTICAL_PLOT_PLUGIN_NAME)` 获取）
+
+| 方法名 | 签名 | 说明 |
+| :--- | :--- | :--- |
+| `getState` | `() => TacticalPlotPluginStateSnapshot` | 获取标绘列表、工具、阵营、选中态与撤销/重做状态快照 |
+| `setActiveTool` / `getActiveTool` | `(tool: TacticalPlotTool) => void` | 切换标绘工具（`'select' \| 'attack-arrow' \| 'arrow' \| 'ellipse' \| 'rect' \| 'flag' \| 'marker' \| 'freehand' \| 'text'`） |
+| `setFaction` / `getFaction` | `(faction: TacticalFaction) => void` | 切换默认阵营配色 |
+| `setPlots` / `getPlots` | `(next, opts?) => void` | 批量设置或读取全部标绘图元 |
+| `updatePlot` / `deletePlot` / `clearPlots` | 方法 | 更新单个图元（含 `locked`）、删除（受锁定保护）或清空全部 |
+| `undo` / `redo` / `canUndo` / `canRedo` | 方法 | 撤销/重做标绘操作（支持与 `engine.history` 全局按序交错） |
+| `saveToDocument` / `loadFromDocument` | 方法 | 手动与 `TopoDocument.extensions` 同步保存或回读 |
+| `onStateChange` | `(cb) => Disposable` | 订阅插件状态变更 |
+
+### 无头矢量导出
+
+- `renderTacticalPlotsToSvg(plots, opts?)`：在无头 Node / Worker 环境下将标绘图元直接渲染为 SVG 片段（`exportDocumentToSvg` 传入 `engine` 时会自动叠加导出）。
+
 ## `@nova-cbb/topo-collab-yjs` 多人实时协同
 
 ### `InMemoryCollabHub` / `YjsCollabAdapter` / `attachCollabToEngine`

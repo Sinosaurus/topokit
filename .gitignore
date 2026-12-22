@@ -11,3 +11,4 @@ apps/docs/public/repl-libs/
 *.mov
 !apps/docs/public/videos/*.mp4
 wldx-offline-bundle*
+site-dist/

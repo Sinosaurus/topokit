@@ -316,7 +316,25 @@ async function buildJs(pkg, rootConfigFile, mode) {
         fileName: () => 'index.js',
       },
       [bundlerKey]: {
+        // 保留 ESM 模块边界，配合 sideEffects: false 实现跨打包器（Vite/Rollup/Webpack/Rspack/esbuild）精准 tree-shaking
+        treeshake: {
+          moduleSideEffects: false,
+          propertyReadSideEffects: false,
+        },
         output: {
+          preserveModules: true,
+          preserveModulesRoot: pkg.hasSpecImport ? ROOT_DIR : resolve(pkgAbs, 'src'),
+          entryFileNames: chunkInfo => {
+            const name = chunkInfo.name.replace(/\\/g, '/');
+            if (pkg.hasSpecImport && name.endsWith('spec/topo-protocol')) {
+              return 'topo-protocol.js';
+            }
+            const prefix = `${pkg.dir.replace(/\\/g, '/')}/src/`;
+            if (pkg.hasSpecImport && name.startsWith(prefix)) {
+              return `${name.slice(prefix.length)}.js`;
+            }
+            return `${name}.js`;
+          },
           chunkFileNames: 'chunks/[name]-[hash].js',
         },
       },
@@ -332,12 +350,32 @@ async function buildJs(pkg, rootConfigFile, mode) {
   merged.configFile = false;
   merged.root = pkgAbs;
   merged.build = merged.build ?? {};
+  const existingBundler = merged.build[bundlerKey] ?? {};
   merged.build[bundlerKey] = {
-    ...merged.build[bundlerKey],
+    ...existingBundler,
     external: composeExternals(isExternalImport, rootNorm.external, pkgNorm.external),
   };
 
   await viteBuild(merged);
+
+  // 对直接引用根 spec/topo-protocol.ts 的包（如 topo-core），归一化编译产物中的相对路径
+  if (pkg.hasSpecImport) {
+    const collectJs = (dir, out = []) => {
+      if (!existsSync(dir)) return out;
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) collectJs(full, out);
+        else if (entry.name.endsWith('.js')) out.push(full);
+      }
+      return out;
+    };
+    for (const jsFile of collectJs(distDir)) {
+      const content = readFileSync(jsFile, 'utf8');
+      if (content.includes('spec/topo-protocol')) {
+        writeFileSync(jsFile, content.replace(/(?:\.\.\/)+spec\/topo-protocol\.js/g, './topo-protocol.js'));
+      }
+    }
+  }
 }
 
 function formatKb(bytes) {

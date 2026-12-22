@@ -49,14 +49,14 @@ export interface ComposedLensState {
   readonly edgeFlows: ReadonlyMap<ElementId, ResolvedLensEdgeFlow>;
 }
 
-export const EMPTY_COMPOSED_LENS_STATE: ComposedLensState = Object.freeze({
-  activeLensIds: Object.freeze([] as string[]),
-  highlightedIds: new Set<ElementId>(),
-  dimmedIds: new Set<ElementId>(),
-  nodeStyles: new Map<ElementId, Readonly<Record<string, StyleScalar>>>(),
-  nodeBadges: new Map<ElementId, readonly ResolvedLensBadge[]>(),
-  edgeStyles: new Map<ElementId, Readonly<Record<string, StyleScalar>>>(),
-  edgeFlows: new Map<ElementId, ResolvedLensEdgeFlow>(),
+export const EMPTY_COMPOSED_LENS_STATE: ComposedLensState = /* @__PURE__ */ Object.freeze({
+  activeLensIds: /* @__PURE__ */ Object.freeze([] as string[]),
+  highlightedIds: /* @__PURE__ */ new Set<ElementId>(),
+  dimmedIds: /* @__PURE__ */ new Set<ElementId>(),
+  nodeStyles: /* @__PURE__ */ new Map<ElementId, Readonly<Record<string, StyleScalar>>>(),
+  nodeBadges: /* @__PURE__ */ new Map<ElementId, readonly ResolvedLensBadge[]>(),
+  edgeStyles: /* @__PURE__ */ new Map<ElementId, Readonly<Record<string, StyleScalar>>>(),
+  edgeFlows: /* @__PURE__ */ new Map<ElementId, ResolvedLensEdgeFlow>(),
 });
 
 /**

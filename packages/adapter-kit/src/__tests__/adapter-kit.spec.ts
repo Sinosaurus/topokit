@@ -42,6 +42,18 @@ describe('FrameworkAdapterBridge prop diffing & selection anti-loop', () => {
     engine.selection.set(['srv-app-01'], 'local');
     expect(emittedSelections).toEqual([['srv-app-01']]);
 
+    // 切换到一个内嵌 themeId: 'dark' 的新文档时，显式传入的 theme: 'light' prop 必须继续生效
+    const doc2 = createItNetDemoDocument();
+    expect(doc2.theme.themeId).toBe('dark');
+    bridge.syncProps({
+      document: doc2,
+      theme: 'light',
+      zoneDimension: 'subnet',
+      selection: ['srv-app-01'],
+      readonly: true,
+    });
+    expect(engine.theme.getCurrent().id).toBe('light');
+
     bridge.dispose();
     engine.dispose();
   });

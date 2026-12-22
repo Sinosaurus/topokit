@@ -22,7 +22,7 @@ import { normalizeView3DConfig, projectWorldToScreen, resolveViewProjection, unp
 
 export type { ActiveRenderBackend, AggregatedBadgeConfig, BadgeClickPayload, ConfirmDeleteHandler, ConfirmDeleteProp, DeleteConfirmConfig, DeleteConfirmPayload, EdgeAnimationConfig, EdgeAnimationDirection, EdgeAnimationEffect, EdgeAnimationOrderLabelConfig, ExportFullGraphPngOptions, FlowAnimationState, FlowAnimationStep, InteractionMode, MacroConstellationConfig, NodeAnimationConfig, NodeAnimationEffect, NodeClickPayload, RendererPreference, TopoCameraSnapshot, TopoProvidedContext, ViewportEasing, ViewportFitOptions, ViewportTransitionOptions, WheelMode, ZoomRangeConfig } from './types';
 
-export const TopoView = defineComponent({
+export const TopoView = /* @__PURE__ */ defineComponent({
   name: 'TopoView',
   props: topoViewProps,
   emits: topoViewEmits,

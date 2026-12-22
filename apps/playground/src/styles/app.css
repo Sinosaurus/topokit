@@ -567,7 +567,7 @@ button.help-btn {
   color: inherit;
   font-size: 11.5px;
 }
-.theme-light .lod-field input {
+.is-light .lod-field input {
   background: rgba(248, 250, 252, 0.9);
 }
 .cmd-trigger-btn {

@@ -52,7 +52,8 @@ export class FrameworkAdapterBridge implements Disposable {
     this.syncingFromProps = true;
     try {
       // 1. document 仅比较对象引用（禁止深度遍历万级图）
-      if (next.document && next.document !== this.prev.document) {
+      const docChanged = Boolean(next.document && next.document !== this.prev.document);
+      if (docChanged && next.document) {
         this.engine.load(next.document);
       }
 
@@ -61,8 +62,8 @@ export class FrameworkAdapterBridge implements Disposable {
         this.engine.setReadonly(false);
       }
 
-      // 3. 主题切换（零重布局）
-      if (next.theme !== undefined && next.theme !== this.prev.theme) {
+      // 3. 主题切换（零重布局；文档切换时显式 theme prop 优先覆盖文档内嵌的 themeId）
+      if (next.theme !== undefined && (docChanged || next.theme !== this.prev.theme)) {
         this.engine.theme.apply(next.theme);
       }
 

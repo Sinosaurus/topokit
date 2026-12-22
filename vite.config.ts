@@ -2,7 +2,7 @@
  * TopoKit Monorepo 根目录统一构建配置（基于 Vite 8 + Rolldown + Oxc，完全摆脱 esbuild）
  *
  * 使用说明：
- * 1. 这里配置的 build / plugins / define / oxc 等 Vite 8 选项会自动合并到全部 13 个可发布子包的构建中；
+ * 1. 这里配置的 build / plugins / define / oxc 等 Vite 8 选项会自动合并到全部 15 个可发布子包的构建中；
  * 2. 若需针对单个子包定制，可通过 process.env.TOPO_BUILD_PACKAGE 区分，或在对应子包目录下放置 vite.config.ts；
  * 3. 也可通过 CLI 指定其他配置文件：pnpm run build:packages -- --config ./custom.vite.config.ts --mode production
  */
