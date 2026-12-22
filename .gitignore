@@ -10,5 +10,3 @@ apps/docs/public/repl-libs/
 *.mp4
 *.mov
 !apps/docs/public/videos/*.mp4
-wldx-offline-bundle*
-site-dist/

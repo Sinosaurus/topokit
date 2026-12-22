@@ -1,0 +1,44 @@
+{
+  "skillName": "topokit-skill",
+  "skillVersion": "1.1.0",
+  "language": "zh-CN",
+  "topokitVersion": "3.0.0",
+  "protocolVersion": "1.0.0",
+  "sourceCommit": "3ee322f",
+  "updatedAt": "2026-12-23",
+  "vuePeerRequirement": ">=3.4.0",
+  "nodeRequirement": ">=20.0.0",
+  "referenceFiles": [
+    "references/01-document-and-protocol.md",
+    "references/02-engine-core-api.md",
+    "references/03-vue-component-and-slots.md",
+    "references/04-style-theme-and-lenses.md",
+    "references/05-layout-and-plugins.md",
+    "references/06-x6-adapter-and-protocols.md",
+    "references/07-collab-export-and-recipes.md"
+  ],
+  "packages": [
+    { "name": "@nova-cbb/topo-core", "version": "3.0.0", "role": "零 DOM 无头微内核：文档协议、19 个命令、31 种原子操作、主题、镜头、显隐、实时遥测与 Diff" },
+    { "name": "@nova-cbb/topo-scene", "version": "3.0.0", "role": "几何与场景图引擎：BVH 空间索引、5 种边路由、吸附参考线、语义 LOD 与 2.5D 投影计算" },
+    { "name": "@nova-cbb/topo-adapter-kit", "version": "3.0.0", "role": "框架桥接层：浅层 Props 同步、受控选区防循环与 WebGL 上下文配额管理" },
+    { "name": "@nova-cbb/topo-adapter-x6", "version": "3.0.0", "role": "独立 AntV X6 协议/Graph/View 适配器、轻量 Cell/Node/Edge 代理与通用 TopoProtocolAdapter 契约" },
+    { "name": "@nova-cbb/topo-vue", "version": "3.0.0", "role": "Vue 3 <TopoView> 渲染组件：WebGL2/Canvas2D 双后端、8 大具名插槽与 8 个 Composables" },
+    { "name": "@nova-cbb/topo-layout", "version": "3.0.0", "role": "确定性零 DOM 布局引擎：7 种批量布局、子图局部重排与增量锚定布局" },
+    { "name": "@nova-cbb/topo-preset-itnet", "version": "3.0.0", "role": "IT 网络运维领域包（itNetPack）：设备卡片模板、演示文档、矢量图标、3 个分区维度与双语词典" },
+    { "name": "@nova-cbb/topo-plugin-pathfinder", "version": "3.0.0", "role": "路径与检索插件：N 跳邻域、Yen K 最短路、多字段检索与折叠祖先自动展开规划" },
+    { "name": "@nova-cbb/topo-plugin-legend-filter", "version": "3.0.0", "role": "动态图例与过滤插件：数据编码自动统计与 O(|V|+|E|) 预编译过滤求值" },
+    { "name": "@nova-cbb/topo-plugin-minimap", "version": "3.0.0", "role": "鹰眼缩略图插件：视口矩形映射与点击/拖拽快速漫游" },
+    { "name": "@nova-cbb/topo-plugin-ai-layout", "version": "3.0.0", "role": "内网私有 AI 布局插件：双向脱敏、外网硬熔断与确定性布局转译" },
+    { "name": "@nova-cbb/topo-plugin-tactical-plot", "version": "3.0.0", "role": "独立战术标绘插件：8 类矢量态势图元、锁定穿透、按序交错撤销与无头 SVG/PNG 导出" },
+    { "name": "@nova-cbb/topo-collab-yjs", "version": "3.0.0", "role": "Yjs CRDT 多人实时协同适配器：InMemoryCollabHub、在线 Presence 与软锁冲突策略" },
+    { "name": "@nova-cbb/topo-export-svg", "version": "3.0.0", "role": "零 DOM 矢量 SVG 导出器：4 层语义分组、符号复用与防 XSS 转义" },
+    { "name": "@nova-cbb/topo-export-png", "version": "3.0.0", "role": "流式瓦片 PNG 导出器：pHYs DPI 元数据与超限防 OOM 自动钳位" }
+  ],
+  "upgradeChecklist": [
+    "对比当前安装的 @nova-cbb/topo-core package.json 版本号与本文件的 topokitVersion。",
+    "检查 spec/topo-protocol.ts 是否有 protocolVersion 或协议字段新增，同步更新 references/01-document-and-protocol.md。",
+    "核对 packages/core 的命令、事件与子系统变动，同步更新 references/02-engine-core-api.md。",
+    "核对 packages/vue/src/topo-view-vnode.ts 的 props/emits 与 packages/vue/src/index.ts 的 expose 方法，同步更新 references/03-vue-component-and-slots.md。",
+    "同步递增 SKILL.md frontmatter 与 VERSION.json 中的 skillVersion、topokitVersion、sourceCommit 与 updatedAt。"
+  ]
+}
