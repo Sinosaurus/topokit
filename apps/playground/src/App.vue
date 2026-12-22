@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, shallowRef } from 'vue';
+import { defineAsyncComponent, ref, shallowRef } from 'vue';
 import {
   createTopologyDiffPlugin,
   type BuiltinLocaleId,
@@ -33,6 +33,7 @@ import HelpAndBenchModals from './components/HelpAndBenchModals.vue';
 import TacticalPlotDock from './components/TacticalPlotDock.vue';
 import VisibilityPanel from './components/VisibilityPanel.vue';
 import View3DControls from './components/View3DControls.vue';
+import StageOverlays from './components/StageOverlays.vue';
 import { LAYOUT_OPTIONS, type ToolbarMenuId, type TopoViewExposed } from './types';
 import { useFlowAndAnalysis } from './composables/useFlowAndAnalysis';
 import { useGraphOperations } from './composables/useGraphOperations';
@@ -40,6 +41,7 @@ import { useContextMenuActions } from './composables/useContextMenuActions';
 import { useTacticalPlotting } from './composables/useTacticalPlotting';
 import { MINIMAP_H, MINIMAP_W, useWorkbenchPanels } from './composables/useWorkbenchPanels';
 import { useWorkbenchCoreHelpers, useWorkbenchRuntime } from './composables/useWorkbenchRuntime';
+import { useAppStageHelpers } from './composables/useAppStageHelpers';
 
 const CollabSplitDemo = defineAsyncComponent(() => import('./CollabSplitDemo.vue'));
 const CommandPalette = defineAsyncComponent(() => import('./CommandPalette.vue'));
@@ -307,66 +309,18 @@ const {
   disposeFlowAndTelemetry,
 });
 
-const hiddenElementsCount = computed(() => {
-  void revisionTick.value;
-  const eng = engineInstance.value;
-  if (!eng) return 0;
-  const h = eng.visibility.getHiddenIds();
-  return h.nodes.length + h.groups.length;
-});
-
-function handleShowAllHidden() {
-  const eng = engineInstance.value;
-  if (!eng || isReadonly.value) return;
-  eng.visibility.showAll();
-  revisionTick.value += 1;
-  flashToast('已显示全部隐藏元素');
-}
-
-const macroAlertIds = computed<ElementId[]>(() => {
-  void revisionTick.value;
-  if (!macroConstellation.value) return [];
-  const eng = engineInstance.value;
-  if (!eng) return [];
-  const ids: ElementId[] = [];
-  for (const n of eng.getDocument().graph.nodes) {
-    const st = String(n.attrs?.status ?? '').toLowerCase();
-    const sev = String(n.attrs?.severity ?? '').toLowerCase();
-    if (st === 'down' || st === 'error' || sev === 'critical' || n.attrs?.alarm === true) {
-      ids.push(n.id);
-    }
-  }
-  return ids;
-});
-
-const macroAlertCursor = ref(0);
-function focusNextMacroAlert() {
-  const ids = macroAlertIds.value;
-  if (ids.length === 0) {
-    flashToast('当前拓扑无故障节点');
-    return;
-  }
-  const idx = macroAlertCursor.value % ids.length;
-  const targetId = ids[idx]!;
-  macroAlertCursor.value = (idx + 1) % ids.length;
-  topoViewRef.value?.exitDrillDown?.();
-  selectedIds.value = [targetId];
-  topoViewRef.value?.focusNode?.(targetId, 1.12, { animate: true, durationMs: 380 });
-  const label = engineInstance.value?.state.getNode(targetId)?.label ?? targetId;
-  flashToast(`已定位故障 (${idx + 1}/${ids.length})：${label}`);
-}
-
-function toggleViewMode25D() {
-  if (viewMode.value === '2.5d') {
-    viewMode.value = '2d';
-    showView3dControls.value = false;
-    flashToast('已切换回 2D 平面视角');
-  } else {
-    viewMode.value = '2.5d';
-    showView3dControls.value = true;
-    flashToast('已切换至 2.5D 立体视角：支持等轴测地台、立牌节点与 3D 飞线');
-  }
-}
+const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroAlert, toggleViewMode25D } =
+  useAppStageHelpers({
+    engineInstance,
+    topoViewRef,
+    selectedIds,
+    revisionTick,
+    isReadonly,
+    macroConstellation,
+    viewMode,
+    showView3dControls,
+    flashToast,
+  });
 </script>
 
 <template>
@@ -802,147 +756,67 @@ function toggleViewMode25D() {
         @close="showView3dControls = false"
       />
 
-      <div v-if="macroConstellation || liveTelemetryActive || diffActive || hiddenElementsCount > 0" class="mode-pills-bar">
-        <span v-if="macroConstellation" class="mode-pill">
-          <UiIcon name="sparkle" :size="12" /> 宏观星图 · {{ activeLodTier }} · {{ statsSummary.groups }} 簇{{ macroAlertIds.length > 0 ? ` · ${macroAlertIds.length} 故障` : '' }}
-          <button v-if="macroAlertIds.length > 0" type="button" class="mode-pill-x" @click="focusNextMacroAlert">定位故障</button>
-          <button type="button" class="mode-pill-x" @click="topoViewRef?.exitDrillDown?.(); topoViewRef?.fitView?.({ animate: true, durationMs: 320 })">全景</button>
-          <button type="button" class="mode-pill-x" @click="macroConstellation = false">退出</button>
-        </span>
-        <span v-if="liveTelemetryActive" class="mode-pill live">
-          <UiIcon name="zap" :size="12" /> 实时遥测 2Hz · v{{ liveTelemetryVersion }}
-          <button type="button" class="mode-pill-x" @click="toggleLiveTelemetry">停止</button>
-        </span>
-        <span v-if="diffActive" class="mode-pill diff">
-          <UiIcon name="diff" :size="12" /> Diff 对比 {{ diffSummaryText }}
-          <button type="button" class="mode-pill-x" @click="clearDiffOverlay">退出</button>
-        </span>
-        <span v-if="hiddenElementsCount > 0" class="mode-pill">
-          <UiIcon name="eye-off" :size="12" /> 已隐藏 {{ hiddenElementsCount }} 项
-          <button type="button" class="mode-pill-x" @click="showVisibilityPanel = true">管理</button>
-          <button v-if="!isReadonly" type="button" class="mode-pill-x" @click="handleShowAllHidden">全部显示</button>
-        </span>
-      </div>
-
       <div v-if="toastMessage || analysisSummary" class="toast-banner">
         <span>{{ toastMessage || analysisSummary }}</span>
       </div>
 
-      <div class="legend-bar">
-        <span class="legend-title">{{ t('legend.title') }}</span>
-        <button
-          v-for="item in legendItems"
-          :key="item.key"
-          type="button"
-          class="legend-chip"
-          :class="{ 'is-off': disabledLegendKeys.has(item.key) }"
-          @click="toggleLegendKey(item.key)"
-        >
-          <span class="legend-swatch" :style="{ background: getLegendSwatchColor(item.tokenOrColor) }"></span>
-          <span>{{ item.label }}</span><strong>{{ item.count }}</strong>
-        </button>
-      </div>
-
-      <div class="lod-hud" :class="{ 'above-minimap': showMinimap && minimapProj }" role="region" :aria-label="t('lod.hudAria')">
-        <button type="button" class="lod-btn" :title="t('lod.zoomOut')" @click="stepZoom(1 / 1.25)">−</button>
-        <button type="button" class="lod-zoom-readout" :title="t('lod.resetZoom')" @click="topoViewRef?.zoomToCenter?.(1)">
-          {{ Math.round(currentZoom * 100) }}%
-        </button>
-        <button type="button" class="lod-btn" :title="t('lod.zoomIn')" @click="stepZoom(1.25)">+</button>
-        <div class="lod-sep"></div>
-        <button type="button" class="lod-pill" :data-tier="activeLodTier" title="点击展开/收起 LOD 快捷档位" @click="showLodJumpers = !showLodJumpers">
-          {{ activeLodTier }} ▾
-        </button>
-        <template v-if="showLodJumpers">
-          <button
-            v-for="tier in (['L0', 'L1', 'L2', 'L3', 'L3+'] as const)"
-            :key="tier"
-            type="button"
-            class="lod-tier-btn"
-            :class="{ active: activeLodTier === tier }"
-            @click="jumpToLodTier(tier); showLodJumpers = false"
-          >
-            {{ tier }}
-          </button>
-        </template>
-        <div class="lod-sep"></div>
-        <button type="button" class="lod-btn" :title="showMinimap ? '收起缩略图' : '展开缩略图'" @click="showMinimap = !showMinimap">
-          <UiIcon name="map" :size="13" />
-        </button>
-      </div>
-
-      <aside v-if="showInspector" class="inspector">
-        <div v-if="selectedPrimaryDetail" class="panel-section">
-          <h4>
-            <span>{{ selectedPrimaryDetail.kind }}：{{ selectedPrimaryDetail.title }}</span>
-            <button type="button" class="inspector-close" @click="showInspector = false">✕</button>
-          </h4>
-          <div v-for="[k, v] in selectedPrimaryDetail.rows" :key="k" class="kv-row"><span>{{ k }}</span><code>{{ v }}</code></div>
-        </div>
-        <div class="panel-section">
-          <h4>
-            <span>{{ t('inspector.runtime') }}</span>
-            <button v-if="!selectedPrimaryDetail" type="button" class="inspector-close" @click="showInspector = false">✕</button>
-          </h4>
-          <div class="kv-row"><span>{{ t('inspector.backend') }}</span><code>{{ activeBackend.toUpperCase() }}</code></div>
-          <div class="kv-row"><span>{{ t('inspector.counts') }}</span><code>{{ statsSummary.nodes }} / {{ statsSummary.edges }} / {{ statsSummary.groups }}</code></div>
-          <div v-if="telemetrySnap" class="kv-row">
-            <span>{{ t('inspector.frameMs') }}</span>
-            <code>{{ telemetrySnap.metrics.frameMs.p50.toFixed(1) }} / {{ telemetrySnap.metrics.frameMs.p95.toFixed(1) }} ms</code>
-          </div>
-          <div v-if="telemetrySnap" class="kv-row">
-            <span>{{ t('inspector.hitMs') }}</span>
-            <code>{{ telemetrySnap.metrics.hitTestMs.p95.toFixed(2) }} ms</code>
-          </div>
-          <div class="kv-row"><span>快捷键</span><a href="#" @click.prevent="showHelpModal = true">{{ t('inspector.helpLink') }}</a></div>
-        </div>
-      </aside>
-
-      <div
-        v-if="showMinimap && minimapProj"
-        class="minimap-card"
-        :style="{ width: `${MINIMAP_W}px`, height: `${MINIMAP_H}px` }"
-        @pointerdown="onMinimapDown"
-        @pointermove="onMinimapMove"
-        @pointerup="onMinimapUp"
-      >
-        <svg :width="MINIMAP_W" :height="MINIMAP_H">
-          <rect
-            v-for="z in minimapProj.zones"
-            :key="z.key"
-            :x="z.rect.x"
-            :y="z.rect.y"
-            :width="z.rect.width"
-            :height="z.rect.height"
-            fill="rgba(56, 189, 248, 0.08)"
-            stroke="rgba(148, 163, 184, 0.35)"
-            stroke-width="1"
-          />
-          <path v-if="minimapProj.nodesPath" :d="minimapProj.nodesPath" fill="#94A3B8" />
-          <template v-if="selectedIds.length > 0">
-            <rect
-              v-for="n in minimapProj.nodes.filter(item => selectedIds.includes(item.id))"
-              :key="n.id"
-              :x="n.rect.x"
-              :y="n.rect.y"
-              :width="n.rect.width"
-              :height="n.rect.height"
-              rx="1.5"
-              fill="#38BDF8"
-            />
-          </template>
-          <rect
-            :x="minimapProj.viewportRect.x"
-            :y="minimapProj.viewportRect.y"
-            :width="minimapProj.viewportRect.width"
-            :height="minimapProj.viewportRect.height"
-            fill="rgba(244, 63, 94, 0.12)"
-            stroke="#F43F5E"
-            stroke-width="1.4"
-          />
-        </svg>
-        <span class="minimap-tag">缩略导航</span>
-      </div>
+      <StageOverlays
+        :light="themeId === 'light'"
+        :macro-constellation="macroConstellation"
+        :active-lod-tier="activeLodTier"
+        :group-count="statsSummary.groups"
+        :macro-alert-count="macroAlertIds.length"
+        :live-telemetry-active="liveTelemetryActive"
+        :live-telemetry-version="liveTelemetryVersion"
+        :diff-active="diffActive"
+        :diff-summary-text="diffSummaryText"
+        :hidden-elements-count="hiddenElementsCount"
+        :is-readonly="isReadonly"
+        :legend-title="t('legend.title')"
+        :legend-items="legendItems"
+        :disabled-legend-keys="disabledLegendKeys"
+        :get-legend-swatch-color="getLegendSwatchColor"
+        :current-zoom="currentZoom"
+        :show-lod-jumpers="showLodJumpers"
+        :show-minimap="showMinimap"
+        :minimap-proj="minimapProj"
+        :minimap-w="MINIMAP_W"
+        :minimap-h="MINIMAP_H"
+        :selected-ids="selectedIds"
+        :show-inspector="showInspector"
+        :selected-primary-detail="selectedPrimaryDetail"
+        :active-backend="activeBackend"
+        :stats-summary="statsSummary"
+        :telemetry-snap="telemetrySnap"
+        :hud-aria="t('lod.hudAria')"
+        :zoom-out-title="t('lod.zoomOut')"
+        :reset-zoom-title="t('lod.resetZoom')"
+        :zoom-in-title="t('lod.zoomIn')"
+        :inspector-runtime-label="t('inspector.runtime')"
+        :inspector-backend-label="t('inspector.backend')"
+        :inspector-counts-label="t('inspector.counts')"
+        :inspector-frame-ms-label="t('inspector.frameMs')"
+        :inspector-hit-ms-label="t('inspector.hitMs')"
+        :inspector-help-link-label="t('inspector.helpLink')"
+        @focus-macro-alert="focusNextMacroAlert"
+        @reset-macro="topoViewRef?.exitDrillDown?.(); topoViewRef?.fitView?.({ animate: true, durationMs: 320 })"
+        @exit-macro="macroConstellation = false"
+        @stop-live-telemetry="toggleLiveTelemetry"
+        @clear-diff="clearDiffOverlay"
+        @open-visibility="showVisibilityPanel = true"
+        @show-all-hidden="handleShowAllHidden"
+        @toggle-legend="toggleLegendKey"
+        @step-zoom="stepZoom"
+        @reset-zoom="topoViewRef?.zoomToCenter?.(1)"
+        @toggle-lod-jumpers="showLodJumpers = !showLodJumpers"
+        @jump-lod-tier="tier => { jumpToLodTier(tier); showLodJumpers = false; }"
+        @toggle-minimap="showMinimap = !showMinimap"
+        @close-inspector="showInspector = false"
+        @open-help="showHelpModal = true"
+        @minimap-down="onMinimapDown"
+        @minimap-move="onMinimapMove"
+        @minimap-up="onMinimapUp"
+      />
 
       <ContextMenu
         :state="ctxMenu"
