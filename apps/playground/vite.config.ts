@@ -10,6 +10,22 @@ export default defineConfig({
   },
   build: {
     target: 'chrome90',
+    rolldownOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (id.includes('/node_modules/vue') || id.includes('/node_modules/@vue/')) {
+            return 'vendor-vue';
+          }
+          if (id.includes('/packages/core/') || id.includes('/packages/scene/') || id.includes('/packages/layout/')) {
+            return 'topo-engine';
+          }
+          if (id.includes('/packages/vue/')) {
+            return 'topo-vue';
+          }
+          return undefined;
+        },
+      },
+    },
   },
   server: {
     host: '127.0.0.1',
