@@ -229,12 +229,11 @@ export function useWorkbenchPanels(opts: WorkbenchPanelsOptions) {
     };
   });
 
-  const minimapProj = computed(() => {
-    void viewportTick.value;
+  const minimapStaticProj = computed(() => {
     const staticData = minimapStaticData.value;
     const metrics = topoViewRef.value?.getSceneMetrics?.();
     if (!staticData || !metrics) return null;
-    return computeMinimapProjection({
+    const proj = computeMinimapProjection({
       minimapWidth: MINIMAP_W,
       minimapHeight: MINIMAP_H,
       canvasWidth: metrics.canvasWidth,
@@ -242,7 +241,38 @@ export function useWorkbenchPanels(opts: WorkbenchPanelsOptions) {
       camera: metrics.camera,
       nodes: staticData.nodes,
       zones: staticData.zones,
+      includeViewportInBounds: false,
     });
+    const pathParts = new Array<string>(proj.nodes.length);
+    for (let i = 0; i < proj.nodes.length; i++) {
+      const r = proj.nodes[i]!.rect;
+      pathParts[i] = `M${r.x.toFixed(1)} ${r.y.toFixed(1)}h${r.width.toFixed(1)}v${r.height.toFixed(1)}h${(-r.width).toFixed(1)}Z`;
+    }
+    return {
+      ...proj,
+      nodesPath: pathParts.join(''),
+    };
+  });
+
+  const minimapProj = computed(() => {
+    void viewportTick.value;
+    const base = minimapStaticProj.value;
+    const metrics = topoViewRef.value?.getSceneMetrics?.();
+    if (!base || !metrics) return null;
+    const zoom = Math.max(0.05, metrics.camera.zoom);
+    const vpX = -metrics.camera.tx / zoom;
+    const vpY = -metrics.camera.ty / zoom;
+    const vpW = metrics.canvasWidth / zoom;
+    const vpH = metrics.canvasHeight / zoom;
+    return {
+      ...base,
+      viewportRect: {
+        x: vpX * base.scale + base.offsetX,
+        y: vpY * base.scale + base.offsetY,
+        width: Math.max(2, vpW * base.scale),
+        height: Math.max(2, vpH * base.scale),
+      },
+    };
   });
 
   function panFromMinimapEvent(e: PointerEvent) {

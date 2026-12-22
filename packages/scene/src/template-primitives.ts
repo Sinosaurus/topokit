@@ -273,38 +273,51 @@ export function rgbaTupleToCss(rgba?: readonly [number, number, number, number],
   return `rgba(${rgba[0]},${rgba[1]},${rgba[2]},${(rgba[3] / 255).toFixed(3)})`;
 }
 
+const MAX_CSS_COLOR_CACHE = 512;
+const CSS_COLOR_RGBA_CACHE = new Map<string, RgbaFloat>();
+const TRANSPARENT_RGBA_CONST: RgbaFloat = [0, 0, 0, 0];
+
 export function parseCssColorToRgbaFloat(
   css: string | null | undefined,
   fallback: RgbaFloat = [0.4, 0.45, 0.54, 1]
 ): RgbaFloat {
   if (!css) return fallback;
+  const cached = CSS_COLOR_RGBA_CACHE.get(css);
+  if (cached) return cached;
   const s = css.trim();
-  if (s.toLowerCase() === 'transparent') return [0, 0, 0, 0];
-  if (s.startsWith('#')) {
+  let result: RgbaFloat | null = null;
+  if (s.toLowerCase() === 'transparent') {
+    result = TRANSPARENT_RGBA_CONST;
+  } else if (s.startsWith('#')) {
     const hex = s.slice(1);
     if (hex.length === 3) {
       const r = parseInt(hex[0]! + hex[0]!, 16) / 255;
       const g = parseInt(hex[1]! + hex[1]!, 16) / 255;
       const b = parseInt(hex[2]! + hex[2]!, 16) / 255;
-      return [r, g, b, 1];
-    }
-    if (hex.length === 6 || hex.length === 8) {
+      result = [r, g, b, 1];
+    } else if (hex.length === 6 || hex.length === 8) {
       const r = parseInt(hex.slice(0, 2), 16) / 255;
       const g = parseInt(hex.slice(2, 4), 16) / 255;
       const b = parseInt(hex.slice(4, 6), 16) / 255;
       const a = hex.length === 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1;
-      return [r, g, b, a];
+      result = [r, g, b, a];
+    }
+  } else {
+    const m = s.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+    if (m) {
+      const r = Math.max(0, Math.min(255, Number(m[1]))) / 255;
+      const g = Math.max(0, Math.min(255, Number(m[2]))) / 255;
+      const b = Math.max(0, Math.min(255, Number(m[3]))) / 255;
+      const a = m[4] !== undefined ? Math.max(0, Math.min(1, Number(m[4]))) : 1;
+      result = [r, g, b, a];
     }
   }
-  const m = s.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
-  if (m) {
-    const r = Math.max(0, Math.min(255, Number(m[1]))) / 255;
-    const g = Math.max(0, Math.min(255, Number(m[2]))) / 255;
-    const b = Math.max(0, Math.min(255, Number(m[3]))) / 255;
-    const a = m[4] !== undefined ? Math.max(0, Math.min(1, Number(m[4]))) : 1;
-    return [r, g, b, a];
+  if (!result) return fallback;
+  if (CSS_COLOR_RGBA_CACHE.size >= MAX_CSS_COLOR_CACHE) {
+    CSS_COLOR_RGBA_CACHE.clear();
   }
-  return fallback;
+  CSS_COLOR_RGBA_CACHE.set(css, result);
+  return result;
 }
 
 export function resolveMetricSize(

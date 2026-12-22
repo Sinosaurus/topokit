@@ -93,6 +93,7 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
   let c2dCacheCam: { tx: number; ty: number; zoom: number } | null = null;
   let c2dCacheValid = false;
   let c2dInteractTimer = 0;
+  let c2dSnapshotTimer = 0;
   let isCameraInteracting = false;
 
   let dragStaticCanvas: HTMLCanvasElement | null = null;
@@ -494,19 +495,25 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
           nodeCount >= C2D_AFFINE_CACHE_MIN_NODES &&
           !hasActiveFlowAnimation()
         ) {
-          if (!c2dCacheCanvas) c2dCacheCanvas = document.createElement('canvas');
-          if (c2dCacheCanvas.width !== pw || c2dCacheCanvas.height !== ph) {
-            c2dCacheCanvas.width = pw;
-            c2dCacheCanvas.height = ph;
-          }
-          const cacheCtx = c2dCacheCanvas.getContext('2d');
-          if (cacheCtx) {
-            cacheCtx.setTransform(1, 0, 0, 1, 0, 0);
-            cacheCtx.clearRect(0, 0, pw, ph);
-            cacheCtx.drawImage(canvas, 0, 0);
-            c2dCacheCam = { ...cam };
-            c2dCacheValid = true;
-          }
+          if (c2dSnapshotTimer) window.clearTimeout(c2dSnapshotTimer);
+          const snapCam = { ...cam };
+          c2dSnapshotTimer = window.setTimeout(() => {
+            c2dSnapshotTimer = 0;
+            if (!canvasRef.value || isCameraInteracting) return;
+            if (!c2dCacheCanvas) c2dCacheCanvas = document.createElement('canvas');
+            if (c2dCacheCanvas.width !== pw || c2dCacheCanvas.height !== ph) {
+              c2dCacheCanvas.width = pw;
+              c2dCacheCanvas.height = ph;
+            }
+            const cacheCtx = c2dCacheCanvas.getContext('2d');
+            if (cacheCtx) {
+              cacheCtx.setTransform(1, 0, 0, 1, 0, 0);
+              cacheCtx.clearRect(0, 0, pw, ph);
+              cacheCtx.drawImage(canvas, 0, 0);
+              c2dCacheCam = snapCam;
+              c2dCacheValid = true;
+            }
+          }, 80);
         }
       }
     }
@@ -518,6 +525,7 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
     cancelAnimationFrame(rafId);
     if (flowRafId) cancelAnimationFrame(flowRafId);
     if (c2dInteractTimer) window.clearTimeout(c2dInteractTimer);
+    if (c2dSnapshotTimer) window.clearTimeout(c2dSnapshotTimer);
     getSharedGpuContextManager().release(instanceId);
     if (frozenSnapshotCanvas) {
       frozenSnapshotCanvas.width = 1;

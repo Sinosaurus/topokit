@@ -76,7 +76,89 @@ const BUNDLED_EDGE_PTS = new Float32Array(6);
 /** 2.5D 空中飞线复用缓冲 */
 const ARC_25D_EDGE_PTS = new Float32Array(6);
 
-export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
+interface CachedEdgeVisual {
+  edgeEval: EvaluatedEdgeVisual;
+  isPersistentFlow: boolean;
+  effectiveEdgeAttrs: Record<string, unknown> | undefined;
+}
+
+interface SnapshotEdgeCache {
+  /** 4 floats per edge: [minX, minY, maxX, maxY] */
+  bounds: Float32Array;
+  theme: ReturnType<TopoEngineInstance['theme']['getCurrent']>;
+  liveVer: number;
+  evals: Map<ElementId, CachedEdgeVisual>;
+}
+
+const SNAPSHOT_EDGE_CACHE = new WeakMap<PickSnapshotResult, SnapshotEdgeCache>();
+
+function getOrCreateSnapshotEdgeCache(
+  snapshot: PickSnapshotResult,
+  theme: ReturnType<TopoEngineInstance['theme']['getCurrent']>,
+  liveVer: number
+): SnapshotEdgeCache {
+  let cache = SNAPSHOT_EDGE_CACHE.get(snapshot);
+  if (!cache) {
+    const n = snapshot.edges.length;
+    const bounds = new Float32Array(n * 4);
+    for (let idx = 0; idx < n; idx++) {
+      const pts = snapshot.edges[idx]!.points;
+      let eMinX = Infinity;
+      let eMinY = Infinity;
+      let eMaxX = -Infinity;
+      let eMaxY = -Infinity;
+      for (let j = 0; j + 1 < pts.length; j += 2) {
+        const px = pts[j]!;
+        const py = pts[j + 1]!;
+        if (px < eMinX) eMinX = px;
+        if (py < eMinY) eMinY = py;
+        if (px > eMaxX) eMaxX = px;
+        if (py > eMaxY) eMaxY = py;
+      }
+      const off = idx * 4;
+      bounds[off] = eMinX;
+      bounds[off + 1] = eMinY;
+      bounds[off + 2] = eMaxX;
+      bounds[off + 3] = eMaxY;
+    }
+    cache = { bounds, theme, liveVer, evals: new Map() };
+    SNAPSHOT_EDGE_CACHE.set(snapshot, cache);
+  } else if (cache.theme !== theme || cache.liveVer !== liveVer) {
+    cache.theme = theme;
+    cache.liveVer = liveVer;
+    cache.evals.clear();
+  }
+  return cache;
+}
+
+interface BatchedC2dEdge {
+  pts: Float32Array;
+  curveKind: 0 | 1 | 2;
+}
+
+function appendTriangleArrow(
+  ctx: CanvasRenderingContext2D,
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+  size: number
+): void {
+  const dx = toX - fromX;
+  const dy = toY - fromY;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-4) return;
+  const ux = dx / len;
+  const uy = dy / len;
+  const px = -uy;
+  const py = ux;
+  ctx.moveTo(toX, toY);
+  ctx.lineTo(toX - ux * size + px * (size * 0.52), toY - uy * size + py * (size * 0.52));
+  ctx.lineTo(toX - ux * size - px * (size * 0.52), toY - uy * size - py * (size * 0.52));
+  ctx.closePath();
+}
+
+export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
   const {
     ctx,
     opts,
@@ -111,28 +193,37 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
     runPluginRenderStage,
   } = args;
   const hoverTarget = { value: args.hoverTarget };
+  let drewOnCanvas = false;
+  const liveVer = hasLiveMetrics ? engine.liveMetrics.getVersion() : 0;
+  const edgeCache = getOrCreateSnapshotEdgeCache(snapshot, theme, liveVer);
+  const bounds = edgeCache.bounds;
+  const hasAnyEdgeAnimProp = Boolean(edgeAnimations);
+  const hasLensEdges = Boolean(args.lensState && (args.lensState.edgeStyles.size > 0 || args.lensState.edgeFlows.size > 0));
+  const viewProj = opts.viewProjection;
+  const is25dActive = Boolean(viewProj?.active && viewProj.arcLift > 2 && viewProj.sinP > 0.08);
+  const widthScale = Number.isFinite(edgeWidthScale) ? Math.max(0.35, Math.min(3.0, edgeWidthScale)) : 1;
+  const edgeRoutes = doc.views[doc.activeView]?.edgeRoutes;
       // 3. 连线层（通过声明式 EdgeTemplate 求值 + WebGL2/Canvas2D 渲染，含 CPU 视口裁剪）
       const excludeEdges = opts.excludeEdgeIds;
       const visibleEdges: PickSnapshotResult['edges'] = [];
       for (let idx = 0; idx < snapshot.edges.length; idx++) {
         const e = snapshot.edges[idx]!;
         if (excludeEdges && excludeEdges.has(e.id)) continue;
-        const pts = e.points;
-        let eMinX = Infinity;
-        let eMinY = Infinity;
-        let eMaxX = -Infinity;
-        let eMaxY = -Infinity;
-        for (let j = 0; j + 1 < pts.length; j += 2) {
-          const px = pts[j]!;
-          const py = pts[j + 1]!;
-          if (px < eMinX) eMinX = px;
-          if (py < eMinY) eMinY = py;
-          if (px > eMaxX) eMaxX = px;
-          if (py > eMaxY) eMaxY = py;
+        const off = idx * 4;
+        if (
+          bounds[off + 2]! < viewMinX ||
+          bounds[off]! > viewMaxX ||
+          bounds[off + 3]! < viewMinY ||
+          bounds[off + 1]! > viewMaxY
+        ) {
+          continue;
         }
-        if (eMaxX < viewMinX || eMinX > viewMaxX || eMaxY < viewMinY || eMinY > viewMaxY) continue;
         visibleEdges.push(e);
       }
+      const c2dBatches = glCollectors
+        ? null
+        : new Map<string, { color: string; width: number; alpha: number; dash: readonly number[]; items: BatchedC2dEdge[] }>();
+      const arrowTriBatches = new Map<string, Array<[number, number, number, number, number]>>();
       const macroDensityAlphaMul = macroFrame
         ? computeAdaptiveEdgeAlpha(visibleEdges.length, semLod, macroFrame.config.adaptiveEdgeAlpha)
         : 1;
@@ -147,60 +238,79 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
       for (let edgeIdx = 0; edgeIdx < visibleEdges.length; edgeIdx++) {
         const e = visibleEdges[edgeIdx]!;
         const pts = e.points;
-        const rawEdge = engine.state.getEdge(e.id);
-        const isPersistentFlow = Boolean(rawEdge?.attrs?.flowHighlight === true);
-        const lensFlow = args.lensState?.edgeFlows.get(e.id) ?? null;
+        const isSel = selectedSet.has(e.id);
+        const lensFlow = hasLensEdges ? (args.lensState?.edgeFlows.get(e.id) ?? null) : null;
+        const lensEdgeProps = hasLensEdges ? args.lensState?.edgeStyles.get(e.id) : undefined;
+        let cachedVis = !isSel && !lensEdgeProps ? edgeCache.evals.get(e.id) : undefined;
+        let rawEdge: ReturnType<typeof engine.state.getEdge> | undefined;
+        let effectiveEdgeAttrs: Record<string, unknown> | undefined;
+        let edgeEval: EvaluatedEdgeVisual;
+        let isPersistentFlow: boolean;
+        if (cachedVis) {
+          edgeEval = cachedVis.edgeEval;
+          isPersistentFlow = cachedVis.isPersistentFlow;
+          effectiveEdgeAttrs = cachedVis.effectiveEdgeAttrs;
+        } else {
+          rawEdge = engine.state.getEdge(e.id);
+          isPersistentFlow = Boolean(rawEdge?.attrs?.flowHighlight === true);
+          effectiveEdgeAttrs = rawEdge
+            ? hasLiveMetrics
+              ? engine.liveMetrics.resolveEdgeAttrs(rawEdge)
+              : (rawEdge.attrs as Record<string, unknown>)
+            : undefined;
+          const baseEdgeStyle = rawEdge
+            ? resolveElementStyle({
+                elementId: rawEdge.id,
+                kind: 'edge',
+                templateDefaults: {},
+                styleSheet: doc.styles,
+                attrs: effectiveEdgeAttrs!,
+                ancestorGroupClasses: [],
+                stateBits: isSel ? StateBit.Selected : 0,
+                theme,
+                overridePolicy: doc.theme.overridePolicy,
+                filterFns: name => engine.plugins.getFilterFn(name),
+              })
+            : undefined;
+          const edgeStyle =
+            baseEdgeStyle && lensEdgeProps
+              ? {
+                  props: { ...baseEdgeStyle.props, ...(lensEdgeProps as Record<string, StyleScalar>) },
+                  modifiers: baseEdgeStyle.modifiers,
+                }
+              : baseEdgeStyle;
+
+          edgeEval = evaluateEdgeTemplate({
+            edge: (rawEdge && hasLiveMetrics ? { ...rawEdge, attrs: effectiveEdgeAttrs } : rawEdge) as never,
+            template: rawEdge ? engine.plugins.getEdgeTemplate(rawEdge.type) : undefined,
+            style: edgeStyle,
+            theme,
+            bindingMappers: name => engine.plugins.getBindingMapper(name),
+          });
+          if (!isSel && !lensEdgeProps) {
+            cachedVis = { edgeEval, isPersistentFlow, effectiveEdgeAttrs };
+            edgeCache.evals.set(e.id, cachedVis);
+          }
+        }
         const baseFlowActive = flowActiveEdges.has(e.id) || isPersistentFlow;
-        const resolvedEdgeAnim = resolveEdgeAnimation({
-          edgeId: e.id,
-          propConfig: edgeAnimations?.[e.id],
-          attrRaw: rawEdge?.attrs?.animation,
-          lensFlow,
-          flowAnim,
-          isFlowActive: baseFlowActive,
-        });
+        const propEdgeAnim = hasAnyEdgeAnimProp ? edgeAnimations?.[e.id] : undefined;
+        const attrEdgeAnim = effectiveEdgeAttrs?.animation;
+        const resolvedEdgeAnim =
+          propEdgeAnim || attrEdgeAnim || lensFlow || flowAnim || baseFlowActive
+            ? resolveEdgeAnimation({
+                edgeId: e.id,
+                propConfig: propEdgeAnim,
+                attrRaw: attrEdgeAnim,
+                lensFlow,
+                flowAnim,
+                isFlowActive: baseFlowActive,
+              })
+            : null;
         const isFlowActive = baseFlowActive || Boolean(resolvedEdgeAnim?.enabled);
         const isFlowDone = !isFlowActive && flowCompletedEdges.has(e.id);
-        const isSel = selectedSet.has(e.id);
         const isHi = (hiSet?.has(e.id) ?? false) || isFlowActive || isFlowDone;
         const isDim = !isSel && !isHi && (dimSet?.has(e.id) ?? false);
         const meta = snapshot.edgeMeta.get(e.id);
-
-        const effectiveEdgeAttrs = rawEdge
-          ? hasLiveMetrics
-            ? engine.liveMetrics.resolveEdgeAttrs(rawEdge)
-            : (rawEdge.attrs as Record<string, unknown>)
-          : undefined;
-        const baseEdgeStyle = rawEdge
-          ? resolveElementStyle({
-              elementId: rawEdge.id,
-              kind: 'edge',
-              templateDefaults: {},
-              styleSheet: doc.styles,
-              attrs: effectiveEdgeAttrs!,
-              ancestorGroupClasses: [],
-              stateBits: isSel ? StateBit.Selected : 0,
-              theme,
-              overridePolicy: doc.theme.overridePolicy,
-              filterFns: name => engine.plugins.getFilterFn(name),
-            })
-          : undefined;
-        const lensEdgeProps = args.lensState?.edgeStyles.get(e.id);
-        const edgeStyle =
-          baseEdgeStyle && lensEdgeProps
-            ? {
-                props: { ...baseEdgeStyle.props, ...(lensEdgeProps as Record<string, StyleScalar>) },
-                modifiers: baseEdgeStyle.modifiers,
-              }
-            : baseEdgeStyle;
-
-        const edgeEval: EvaluatedEdgeVisual = evaluateEdgeTemplate({
-          edge: (rawEdge && hasLiveMetrics ? { ...rawEdge, attrs: effectiveEdgeAttrs } : rawEdge) as never,
-          template: rawEdge ? engine.plugins.getEdgeTemplate(rawEdge.type) : undefined,
-          style: edgeStyle,
-          theme,
-          bindingMappers: name => engine.plugins.getBindingMapper(name),
-        });
 
         const isEdgeHover =
           opts.includeOverlays &&
@@ -223,8 +333,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
         );
         const isHubFocus = isEndFocused && maxEndDeg >= 4;
         const isHubDeclutter = !isSel && !isHi && !isEdgeHover && !isEndFocused && maxEndDeg >= 6;
-        const lensFlowColor = args.lensState?.edgeFlows.get(e.id)?.color;
-        const widthScale = Number.isFinite(edgeWidthScale) ? Math.max(0.35, Math.min(3.0, edgeWidthScale)) : 1;
+        const lensFlowColor = lensFlow?.color;
         const scaledEvalWidth = Math.max(0.4, edgeEval.width * widthScale);
         const isFlowStyled = (isFlowActive || isFlowDone) && !isDim;
         const srcCluster = macroFrame && ep ? macroFrame.nodeClusterMap.get(ep.source) : undefined;
@@ -287,7 +396,14 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
                 ? Math.max(0.6, scaledEvalWidth * (maxEndDeg >= 12 ? 0.72 : 0.82))
                 : scaledEvalWidth;
         const lineWidth = semLod === 0 && !isSel && !isHi && !isClusterSpotlitEdge ? Math.max(0.55, baseLineWidth * 0.7) : baseLineWidth;
-        const effectiveDash = edgeEval.dash.length > 0 ? edgeEval.dash : isExternalDrillEdge ? [6, 4] : [];
+        const effectiveDash =
+          edgeEval.dash.length > 0
+            ? semLod === 0 && !isSel && !isHi && !isEdgeHover
+              ? []
+              : edgeEval.dash
+            : isExternalDrillEdge
+              ? [6, 4]
+              : [];
         const dashPeriod = effectiveDash.length >= 2 ? effectiveDash[0]! + effectiveDash[1]! : 0;
         const edgeFlowColor = resolvedEdgeAnim?.color
           ? resolvedEdgeAnim.color
@@ -308,11 +424,9 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
         const arrowSz = semLod === 1 ? baseArrowSz * 0.75 : baseArrowSz;
         const showArrows = (semLod >= 1 && !isCrossClusterBundled) || isSel || isHi;
         const trimK = isFlowStyled ? 0.85 : 0.72;
-        const viewProj = opts.viewProjection;
-        const is25dActive = Boolean(viewProj?.active && viewProj.arcLift > 2 && viewProj.sinP > 0.08);
-        const srcGroupId = ep ? engine.state.getNode(ep.source)?.groupId ?? null : null;
-        const tgtGroupId = ep ? engine.state.getNode(ep.target)?.groupId ?? null : null;
-        const isCrossGroupEdge = Boolean(ep && srcGroupId !== tgtGroupId);
+        const srcGroupId = is25dActive && ep ? engine.state.getNode(ep.source)?.groupId ?? null : null;
+        const tgtGroupId = is25dActive && ep ? engine.state.getNode(ep.target)?.groupId ?? null : null;
+        const isCrossGroupEdge = Boolean(is25dActive && ep && srcGroupId !== tgtGroupId);
         const is25dFlyingArc = Boolean(
           is25dActive &&
             !isCrossClusterBundled &&
@@ -425,38 +539,61 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
               }
             }
           } else {
-            const tracePath = () => {
-              if (renderCurveKind === 1 && drawPts.length >= 6) {
-                ctx.beginPath();
-                ctx.moveTo(drawPts[0]!, drawPts[1]!);
-                ctx.quadraticCurveTo(drawPts[2]!, drawPts[3]!, drawPts[4]!, drawPts[5]!);
-              } else if (meta?.mode === 'orthogonal') {
-                const cr = doc.views[doc.activeView]?.edgeRoutes?.[e.id]?.cornerRadius ?? 6;
-                drawRoundedPolyline(ctx, drawPts, cr);
-              } else {
-                drawRoundedPolyline(ctx, drawPts, meta?.smooth ? 10 : 0);
+            const hasHalo = (isSel || isEdgeHover || isHubFocus || isHi) && !isDim;
+            const canBatch =
+              c2dBatches !== null &&
+              !hasHalo &&
+              effectiveDash.length === 0 &&
+              ((semLod === 0 && !isCrossClusterBundled) ||
+                (renderCurveKind === 0 && meta?.mode !== 'orthogonal' && !meta?.smooth));
+            if (canBatch && c2dBatches) {
+              const dashKey = effectiveDash.length > 0 ? effectiveDash.join(',') : '';
+              const key = `${strokeColor}|${lineWidth}|${edgeAlpha.toFixed(2)}|${dashKey}`;
+              let batch = c2dBatches.get(key);
+              if (!batch) {
+                batch = { color: strokeColor, width: lineWidth, alpha: edgeAlpha, dash: effectiveDash, items: [] };
+                c2dBatches.set(key, batch);
               }
-            };
-            ctx.save();
-            if ((isSel || isEdgeHover || isHubFocus || isHi) && !isDim) {
-              ctx.strokeStyle = bgCss;
-              ctx.lineWidth = lineWidth + 2.2;
-              ctx.globalAlpha = 0.72;
+              batch.items.push({
+                pts: drawPts === BUNDLED_EDGE_PTS || drawPts === ARC_25D_EDGE_PTS ? new Float32Array(drawPts) : drawPts,
+                curveKind: renderCurveKind,
+              });
+            } else {
+              drewOnCanvas = true;
+              const tracePath = () => {
+                if (renderCurveKind === 1 && drawPts.length >= 6) {
+                  ctx.beginPath();
+                  ctx.moveTo(drawPts[0]!, drawPts[1]!);
+                  ctx.quadraticCurveTo(drawPts[2]!, drawPts[3]!, drawPts[4]!, drawPts[5]!);
+                } else if (meta?.mode === 'orthogonal') {
+                  const cr = edgeRoutes?.[e.id]?.cornerRadius ?? 6;
+                  drawRoundedPolyline(ctx, drawPts, cr);
+                } else {
+                  drawRoundedPolyline(ctx, drawPts, meta?.smooth ? 10 : 0);
+                }
+              };
+              ctx.save();
+              if (hasHalo) {
+                ctx.strokeStyle = bgCss;
+                ctx.lineWidth = lineWidth + 2.2;
+                ctx.globalAlpha = 0.72;
+                tracePath();
+                ctx.stroke();
+              }
+              ctx.globalAlpha = edgeAlpha;
+              ctx.strokeStyle = strokeColor;
+              ctx.lineWidth = lineWidth;
+              if (effectiveDash.length > 0) ctx.setLineDash(effectiveDash);
               tracePath();
               ctx.stroke();
+              ctx.restore();
             }
-            ctx.globalAlpha = edgeAlpha;
-            ctx.strokeStyle = strokeColor;
-            ctx.lineWidth = lineWidth;
-            if (effectiveDash.length > 0) ctx.setLineDash(effectiveDash);
-            tracePath();
-            ctx.stroke();
-            ctx.restore();
           }
         }
 
         // 特殊加粗流转连线：仅由 Canvas2D 单通道绘制，并对共线/二次贝塞尔做显式折线采样，避免浏览器 quadraticCurveTo + setLineDash 偏心错位
         if (isFlowStyled) {
+          drewOnCanvas = true;
           const drawPath = () => {
             if (renderCurveKind === 1 && drawPts.length >= 6) {
               const x0 = drawPts[0]!, y0 = drawPts[1]!;
@@ -539,52 +676,123 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): void {
           isFlowActive && resolvedEdgeAnim?.enabled && resolvedEdgeAnim.effect === 'grow'
         );
         if (showArrows && meta && !isDim && !isGrowAnimActive) {
+          // 边端箭头仅贴节点外边界，不影响内部 overlay 抠除标记（避免 WebGL2 触发海量 destination-out）
           if (edgeEval.arrowTarget !== 'none') {
-            drawArrowHead(
-              ctx,
-              meta.arrowFrom.x,
-              meta.arrowFrom.y,
-              meta.arrowTo.x,
-              meta.arrowTo.y,
-              arrowColor,
-              arrowSz,
-              edgeEval.arrowTarget
-            );
+            if (edgeEval.arrowTarget === 'triangle') {
+              let list = arrowTriBatches.get(arrowColor);
+              if (!list) {
+                list = [];
+                arrowTriBatches.set(arrowColor, list);
+              }
+              list.push([meta.arrowFrom.x, meta.arrowFrom.y, meta.arrowTo.x, meta.arrowTo.y, arrowSz]);
+            } else {
+              drawArrowHead(
+                ctx,
+                meta.arrowFrom.x,
+                meta.arrowFrom.y,
+                meta.arrowTo.x,
+                meta.arrowTo.y,
+                arrowColor,
+                arrowSz,
+                edgeEval.arrowTarget
+              );
+            }
           }
           if (edgeEval.arrowSource !== 'none') {
-            drawArrowHead(
-              ctx,
-              meta.sourceArrowFrom.x,
-              meta.sourceArrowFrom.y,
-              meta.sourceArrowTo.x,
-              meta.sourceArrowTo.y,
-              arrowColor,
-              arrowSz,
-              edgeEval.arrowSource
-            );
+            if (edgeEval.arrowSource === 'triangle') {
+              let list = arrowTriBatches.get(arrowColor);
+              if (!list) {
+                list = [];
+                arrowTriBatches.set(arrowColor, list);
+              }
+              list.push([meta.sourceArrowFrom.x, meta.sourceArrowFrom.y, meta.sourceArrowTo.x, meta.sourceArrowTo.y, arrowSz]);
+            } else {
+              drawArrowHead(
+                ctx,
+                meta.sourceArrowFrom.x,
+                meta.sourceArrowFrom.y,
+                meta.sourceArrowTo.x,
+                meta.sourceArrowTo.y,
+                arrowColor,
+                arrowSz,
+                edgeEval.arrowSource
+              );
+            }
           }
         }
 
-        const labelText = edgeEval.labelText || (e.id.startsWith('agg:') ? i18n.t('canvas.aggregateEdge') : '');
-        const routeOv = doc.views[doc.activeView]?.edgeRoutes?.[e.id];
-        const edgeLabels = collectEdgeLabels(effectiveEdgeAttrs, labelText, routeOv?.labelPosition);
         const showEdgeLabel = semLod >= 3 || (semLod === 2 && (isEdgeHover || isSel || isHi));
-        if (edgeLabels.length > 0 && meta && showEdgeLabel && !isDim) {
-          drawEdgeLabels({
-            ctx,
-            pts,
-            curveKind: e.curveKind,
-            defaultLabelPos: meta.labelPos,
-            items: edgeLabels,
-            bgCss,
-            defaultTextColor: isHi ? '#F59E0B' : isSel ? accentCss : textSec,
-          });
+        if (showEdgeLabel && meta && !isDim) {
+          const labelText = edgeEval.labelText || (e.id.startsWith('agg:') ? i18n.t('canvas.aggregateEdge') : '');
+          const routeOv = edgeRoutes?.[e.id];
+          const edgeLabels = collectEdgeLabels(effectiveEdgeAttrs, labelText, routeOv?.labelPosition);
+          if (edgeLabels.length > 0) {
+            drewOnCanvas = true;
+            drawEdgeLabels({
+              ctx,
+              pts,
+              curveKind: e.curveKind,
+              defaultLabelPos: meta.labelPos,
+              items: edgeLabels,
+              bgCss,
+              defaultTextColor: isHi ? '#F59E0B' : isSel ? accentCss : textSec,
+            });
+          }
         }
         if (isFlowStyled && resolvedEdgeAnim?.orderLabel && meta) {
+          drewOnCanvas = true;
           drawEdgeOrderLabel(ctx, pts, e.curveKind, meta.labelPos, resolvedEdgeAnim.orderLabel, edgeFlowColor);
         }
       }
 
-      runPluginRenderStage('afterEdges');
+      if (c2dBatches && c2dBatches.size > 0) {
+        drewOnCanvas = true;
+        ctx.save();
+        for (const batch of c2dBatches.values()) {
+          ctx.globalAlpha = batch.alpha;
+          ctx.strokeStyle = batch.color;
+          ctx.lineWidth = batch.width;
+          ctx.setLineDash(batch.dash as number[]);
+          ctx.beginPath();
+          for (let i = 0; i < batch.items.length; i++) {
+            const it = batch.items[i]!;
+            const p = it.pts;
+            if (it.curveKind === 1 && p.length >= 6) {
+              ctx.moveTo(p[0]!, p[1]!);
+              if (semLod === 0) {
+                ctx.lineTo(p[4]!, p[5]!);
+              } else {
+                ctx.quadraticCurveTo(p[2]!, p[3]!, p[4]!, p[5]!);
+              }
+            } else if (p.length >= 4) {
+              ctx.moveTo(p[0]!, p[1]!);
+              const nPts = p.length >> 1;
+              for (let k = 1; k < nPts; k++) ctx.lineTo(p[k * 2]!, p[k * 2 + 1]!);
+            }
+            if ((i & 63) === 63 && i + 1 < batch.items.length) {
+              ctx.stroke();
+              ctx.beginPath();
+            }
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
 
+      if (arrowTriBatches.size > 0) {
+        ctx.save();
+        for (const [color, list] of arrowTriBatches) {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          for (let i = 0; i < list.length; i++) {
+            const a = list[i]!;
+            appendTriangleArrow(ctx, a[0], a[1], a[2], a[3], a[4]);
+          }
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      runPluginRenderStage('afterEdges');
+      return drewOnCanvas;
 }

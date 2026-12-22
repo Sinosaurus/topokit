@@ -75,6 +75,15 @@ out float vCoreHalfPx;
 out float vCoverage;
 
 void main() {
+  vec2 minW = min(aP0, min(aP1, aP2));
+  vec2 maxW = max(aP0, max(aP1, aP2));
+  vec2 minS = minW * uCamera.z + uCamera.xy - 4.0;
+  vec2 maxS = maxW * uCamera.z + uCamera.xy + 4.0;
+  if (maxS.x < 0.0 || minS.x > uResolution.x || maxS.y < 0.0 || minS.y > uResolution.y) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
+
   float t = aVert.x;
   float side = aVert.y;
 
@@ -295,8 +304,12 @@ function packEdges(edges: readonly WebGL2EdgeInstance[], scratch: Float32Array<A
   let ptr = 0;
   for (let i = 0; i < edges.length; i++) {
     const e = edges[i]!;
-    const len01 = Math.hypot(e.p1x - e.p0x, e.p1y - e.p0y);
-    const len12 = Math.hypot(e.p2x - e.p1x, e.p2y - e.p1y);
+    let approxLen = 1;
+    if (e.dashPeriod > 0.5) {
+      const len01 = Math.hypot(e.p1x - e.p0x, e.p1y - e.p0y);
+      const len12 = Math.hypot(e.p2x - e.p1x, e.p2y - e.p1y);
+      approxLen = Math.max(1, len01 + len12);
+    }
     buf[ptr++] = e.p0x;
     buf[ptr++] = e.p0y;
     buf[ptr++] = e.p1x;
@@ -309,7 +322,7 @@ function packEdges(edges: readonly WebGL2EdgeInstance[], scratch: Float32Array<A
     buf[ptr++] = e.color[3];
     buf[ptr++] = e.width;
     buf[ptr++] = e.dashPeriod;
-    buf[ptr++] = Math.max(1, len01 + len12);
+    buf[ptr++] = approxLen;
   }
   return buf;
 }
@@ -343,6 +356,8 @@ export class TopoWebGL2Renderer {
 
   private shapeScratch = new Float32Array(256 * SHAPE_FLOATS);
   private edgeScratch = new Float32Array(256 * EDGE_FLOATS);
+  private shapeBufCap = 0;
+  private edgeBufCap = 0;
 
   private readonly handleContextLost = (e: Event) => {
     e.preventDefault();
@@ -352,6 +367,8 @@ export class TopoWebGL2Renderer {
 
   private readonly handleContextRestored = () => {
     this.contextLost = false;
+    this.shapeBufCap = 0;
+    this.edgeBufCap = 0;
     if (this.disposed) return;
     try {
       this.initResources();
@@ -393,7 +410,7 @@ export class TopoWebGL2Renderer {
     this.edgeLocRes = gl.getUniformLocation(this.edgeProg, 'uResolution');
     this.edgeLocCam = gl.getUniformLocation(this.edgeProg, 'uCamera');
 
-    const SEGMENTS = 16;
+    const SEGMENTS = 8;
     const stripVerts = new Float32Array((SEGMENTS + 1) * 4);
     let ptr = 0;
     for (let i = 0; i <= SEGMENTS; i++) {
@@ -460,13 +477,18 @@ export class TopoWebGL2Renderer {
     if (!gl || !this.shapeProg || !this.shapeVao || !this.shapeInstBuf || shapes.length === 0) return;
 
     this.shapeScratch = packShapes(shapes, this.shapeScratch);
+    const neededFloats = shapes.length * SHAPE_FLOATS;
     gl.useProgram(this.shapeProg);
     gl.uniform2f(this.shapeLocRes, cssW, cssH);
     gl.uniform3f(this.shapeLocCam, cam.tx, cam.ty, cam.zoom);
     gl.uniform1f(this.shapeLocZoom, cam.zoom);
     gl.bindVertexArray(this.shapeVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.shapeInstBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, this.shapeScratch.subarray(0, shapes.length * SHAPE_FLOATS), gl.DYNAMIC_DRAW);
+    if (neededFloats > this.shapeBufCap) {
+      this.shapeBufCap = Math.max(neededFloats, this.shapeScratch.length);
+      gl.bufferData(gl.ARRAY_BUFFER, this.shapeBufCap * 4, gl.DYNAMIC_DRAW);
+    }
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.shapeScratch.subarray(0, neededFloats));
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, shapes.length);
   }
 
@@ -480,12 +502,17 @@ export class TopoWebGL2Renderer {
     if (!gl || !this.edgeProg || !this.edgeVao || !this.edgeInstBuf || edges.length === 0) return;
 
     this.edgeScratch = packEdges(edges, this.edgeScratch);
+    const neededFloats = edges.length * EDGE_FLOATS;
     gl.useProgram(this.edgeProg);
     gl.uniform2f(this.edgeLocRes, cssW, cssH);
     gl.uniform3f(this.edgeLocCam, cam.tx, cam.ty, cam.zoom);
     gl.bindVertexArray(this.edgeVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.edgeInstBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, this.edgeScratch.subarray(0, edges.length * EDGE_FLOATS), gl.DYNAMIC_DRAW);
+    if (neededFloats > this.edgeBufCap) {
+      this.edgeBufCap = Math.max(neededFloats, this.edgeScratch.length);
+      gl.bufferData(gl.ARRAY_BUFFER, this.edgeBufCap * 4, gl.DYNAMIC_DRAW);
+    }
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.edgeScratch.subarray(0, neededFloats));
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, this.edgeVertCount, edges.length);
   }
 

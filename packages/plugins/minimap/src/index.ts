@@ -9,6 +9,8 @@ export interface MinimapInput {
   camera: { tx: number; ty: number; zoom: number };
   nodes: ReadonlyArray<{ id: ElementId; x: number; y: number; width?: number; height?: number }>;
   zones?: ReadonlyArray<{ key: string; frame: Rect }>;
+  /** 是否将当前视口矩形纳入 worldBounds 计算（默认 true；关闭后平移/缩放时节点坐标保持稳定，零 SVG 重排） */
+  includeViewportInBounds?: boolean;
 }
 
 export interface MinimapProjection {
@@ -34,10 +36,10 @@ export function computeMinimapProjection(input: MinimapInput): MinimapProjection
     height: input.canvasHeight / zoom,
   };
 
-  let minX = vpWorld.x;
-  let minY = vpWorld.y;
-  let maxX = vpWorld.x + vpWorld.width;
-  let maxY = vpWorld.y + vpWorld.height;
+  let minX = input.includeViewportInBounds === false ? Infinity : vpWorld.x;
+  let minY = input.includeViewportInBounds === false ? Infinity : vpWorld.y;
+  let maxX = input.includeViewportInBounds === false ? -Infinity : vpWorld.x + vpWorld.width;
+  let maxY = input.includeViewportInBounds === false ? -Infinity : vpWorld.y + vpWorld.height;
 
   for (const n of input.nodes) {
     const hw = (n.width ?? 164) * 0.5;
@@ -52,6 +54,12 @@ export function computeMinimapProjection(input: MinimapInput): MinimapProjection
     minY = Math.min(minY, z.frame.y);
     maxX = Math.max(maxX, z.frame.x + z.frame.width);
     maxY = Math.max(maxY, z.frame.y + z.frame.height);
+  }
+  if (!Number.isFinite(minX)) {
+    minX = vpWorld.x;
+    minY = vpWorld.y;
+    maxX = vpWorld.x + vpWorld.width;
+    maxY = vpWorld.y + vpWorld.height;
   }
 
   const worldW = Math.max(200, maxX - minX);

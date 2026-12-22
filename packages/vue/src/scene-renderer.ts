@@ -23,6 +23,7 @@ import {
   truncateText,
 } from './canvas-primitives';
 import type { PickSnapshotResult } from './scene-builder';
+import { EMPTY_GROUP_MAP, EMPTY_ID_SET, getOrCreateSnapshotNodeCache } from './scene-render-cache';
 import {
   drawCollapsedGroupNodeCard,
   drawEvaluatedSceneNode,
@@ -98,8 +99,6 @@ export interface SceneRendererDeps {
   setLastFixedHitBoxes: (boxes: Array<{ id: ElementId; rect: Rect }>) => void;
   onImageLoaded?: () => void;
 }
-
-const EMPTY_ID_SET: ReadonlySet<ElementId> = new Set<ElementId>();
 
 export function renderSceneOnContext(
   ctx: CanvasRenderingContext2D,
@@ -281,7 +280,9 @@ export function renderSceneOnContext(
       }
 
       const hasLiveMetrics = engine.liveMetrics.hasData();
-      const docGroupById = new Map(doc.groups.map(g => [g.id, g]));
+      const liveVer = hasLiveMetrics ? engine.liveMetrics.getVersion() : 0;
+      const nodeCache = getOrCreateSnapshotNodeCache(snapshot, engine, theme, semLod, liveVer);
+      const docGroupById = doc.groups.length > 0 ? new Map(doc.groups.map(g => [g.id, g])) : EMPTY_GROUP_MAP;
       const macroFrame = prepareMacroConstellationFrame({
         rawConfig: deps.macroConstellation,
         zoom: opts.zoom,
@@ -349,14 +350,22 @@ export function renderSceneOnContext(
         });
       }
 
+      const hasBeforeEdgesLayers = engine.plugins.getRenderLayers('beforeEdges').length > 0;
+      const hasAfterEdgesLayers = engine.plugins.getRenderLayers('afterEdges').length > 0;
+      const hasAfterNodesLayers = engine.plugins.getRenderLayers('afterNodes').length > 0;
+      const hasAfterOverlayLayers = engine.plugins.getRenderLayers('afterOverlay').length > 0;
+      const hasAnyPluginLayer =
+        hasBeforeEdgesLayers || hasAfterEdgesLayers || hasAfterNodesLayers || hasAfterOverlayLayers;
       const liveNodePositions: Record<ElementId, readonly [number, number]> = {};
-      for (let i = 0; i < snapshot.nodes.length; i++) {
-        const pn = snapshot.nodes[i]!;
-        if (pn.isCollapsedGroup) continue;
-        liveNodePositions[pn.id] = [
-          pn.bounds.x + pn.bounds.width * 0.5,
-          pn.bounds.y + pn.bounds.height * 0.5,
-        ];
+      if (hasAnyPluginLayer) {
+        for (let i = 0; i < snapshot.nodes.length; i++) {
+          const pn = snapshot.nodes[i]!;
+          if (pn.isCollapsedGroup) continue;
+          liveNodePositions[pn.id] = [
+            pn.bounds.x + pn.bounds.width * 0.5,
+            pn.bounds.y + pn.bounds.height * 0.5,
+          ];
+        }
       }
       const pluginFrame = {
         tx: opts.tx,
@@ -406,7 +415,7 @@ export function renderSceneOnContext(
 
       // 2.5 节点底部衬底置底层（在连线与节点卡片之前绘制，绝不遮挡连线、节点边框或角标）
       const underlayNodeIds = new Set<ElementId>();
-      if (semLod > 0) {
+      if (semLod > 0 && nodeCache.hasAnyUnderlay) {
         for (const pn of snapshot.nodes) {
           if (pn.isExternalStub || pn.isCollapsedGroup) continue;
           if (excludeNodes && excludeNodes.has(pn.id)) continue;
@@ -428,7 +437,7 @@ export function renderSceneOnContext(
 
       runPluginRenderStage('beforeEdges');
 
-      renderSceneEdges({
+      const edgesDrewOnCanvas = renderSceneEdges({
         ctx,
         opts,
         glCollectors,
@@ -466,6 +475,15 @@ export function renderSceneOnContext(
 
       // 4. 节点卡片（声明式 NodeTemplate 求值）与折叠分组聚合卡片（含 CPU 视口裁剪）
 
+      const overlayDirtyRef = {
+        value:
+          nodeCache.hasOverlappingNodes ||
+          edgesDrewOnCanvas ||
+          hasBeforeEdgesLayers ||
+          hasAfterEdgesLayers ||
+          is25d ||
+          nodeCache.hasAnyUnderlay,
+      };
       const nodeShared: NodeRenderSharedContext = {
         ctx,
         opts,
@@ -501,6 +519,8 @@ export function renderSceneOnContext(
         surfaceRgba,
         borderDefaultRgba,
         onImageLoaded: deps.onImageLoaded,
+        overlayDirtyRef,
+        nodeEvalCache: nodeCache.evals,
       };
 
       // 4a. 折叠分组与普通节点（支持 WebGL2 实例化、LOD 降级与 2.5D 深度排序立牌）

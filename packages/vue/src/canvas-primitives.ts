@@ -291,10 +291,45 @@ export function truncateText(
 
 const MAX_ICON_PATH2D_CACHE = 512;
 const ICON_PATH2D_CACHE = new Map<string, Path2D>();
+const MAX_ICON_SPRITE_CACHE = 256;
+const ICON_SPRITE_CACHE = new Map<string, HTMLCanvasElement>();
+
+function getOrCreateIconSprite(
+  svgPath: string,
+  viewBox: number,
+  tint: string,
+  spritePx: number
+): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const key = `${svgPath}|${viewBox}|${tint}|${spritePx}`;
+  const cached = ICON_SPRITE_CACHE.get(key);
+  if (cached) return cached;
+  const off = document.createElement('canvas');
+  off.width = spritePx;
+  off.height = spritePx;
+  const octx = off.getContext('2d');
+  if (!octx) return null;
+  let p2d = ICON_PATH2D_CACHE.get(svgPath);
+  if (!p2d) {
+    if (ICON_PATH2D_CACHE.size >= MAX_ICON_PATH2D_CACHE) ICON_PATH2D_CACHE.clear();
+    p2d = new Path2D(svgPath);
+    ICON_PATH2D_CACHE.set(svgPath, p2d);
+  }
+  const scale = spritePx / viewBox;
+  octx.scale(scale, scale);
+  octx.strokeStyle = tint;
+  octx.lineWidth = 1.6 / (spritePx / 2 / viewBox);
+  octx.lineCap = 'round';
+  octx.lineJoin = 'round';
+  octx.stroke(p2d);
+  if (ICON_SPRITE_CACHE.size >= MAX_ICON_SPRITE_CACHE) ICON_SPRITE_CACHE.clear();
+  ICON_SPRITE_CACHE.set(key, off);
+  return off;
+}
 
 /**
  * 可扩展模板图标渲染器：优先从 PluginHost 图标注册表加载 SVG Path2D 或自定义绘制回调，
- * 未注册时回退至领域中立圆角方框图元，彻底解耦渲染层与业务领域图标。
+ * 对 Path2D 图标按 (path, tint, size) 预光栅化为离屏精灵，高频缩放帧用 drawImage 替代逐笔 stroke(Path2D)。
  */
 export function drawTemplateIcon(
   ctx: CanvasRenderingContext2D,
@@ -320,6 +355,17 @@ export function drawTemplateIcon(
     return;
   }
   if (registered?.svgPath && typeof Path2D !== 'undefined') {
+    const vb = registered.viewBox ?? 24;
+    const size = Math.min(rect.width, rect.height) * 0.86;
+    const ox = rect.x + (rect.width - size) * 0.5;
+    const oy = rect.y + (rect.height - size) * 0.5;
+    // 以 2x 超采样缓存离屏精灵，保证 Retina 与放大视角均清晰
+    const spritePx = Math.min(96, Math.max(24, Math.ceil(size * 2)));
+    const sprite = getOrCreateIconSprite(registered.svgPath, vb, tint, spritePx);
+    if (sprite) {
+      ctx.drawImage(sprite, ox, oy, size, size);
+      return;
+    }
     let p2d = ICON_PATH2D_CACHE.get(registered.svgPath);
     if (!p2d) {
       if (ICON_PATH2D_CACHE.size >= MAX_ICON_PATH2D_CACHE) {
@@ -328,11 +374,7 @@ export function drawTemplateIcon(
       p2d = new Path2D(registered.svgPath);
       ICON_PATH2D_CACHE.set(registered.svgPath, p2d);
     }
-    const vb = registered.viewBox ?? 24;
-    const size = Math.min(rect.width, rect.height) * 0.86;
     const scale = size / vb;
-    const ox = rect.x + (rect.width - size) * 0.5;
-    const oy = rect.y + (rect.height - size) * 0.5;
     ctx.save();
     ctx.translate(ox, oy);
     ctx.scale(scale, scale);

@@ -918,16 +918,19 @@ function toggleViewMode25D() {
             stroke="rgba(148, 163, 184, 0.35)"
             stroke-width="1"
           />
-          <rect
-            v-for="n in minimapProj.nodes"
-            :key="n.id"
-            :x="n.rect.x"
-            :y="n.rect.y"
-            :width="n.rect.width"
-            :height="n.rect.height"
-            rx="1.5"
-            :fill="selectedIds.includes(n.id) ? '#38BDF8' : '#94A3B8'"
-          />
+          <path v-if="minimapProj.nodesPath" :d="minimapProj.nodesPath" fill="#94A3B8" />
+          <template v-if="selectedIds.length > 0">
+            <rect
+              v-for="n in minimapProj.nodes.filter(item => selectedIds.includes(item.id))"
+              :key="n.id"
+              :x="n.rect.x"
+              :y="n.rect.y"
+              :width="n.rect.width"
+              :height="n.rect.height"
+              rx="1.5"
+              fill="#38BDF8"
+            />
+          </template>
           <rect
             :x="minimapProj.viewportRect.x"
             :y="minimapProj.viewportRect.y"

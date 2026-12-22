@@ -80,6 +80,10 @@ export interface NodeRenderSharedContext {
   surfaceRgba: RgbaFloat;
   borderDefaultRgba: RgbaFloat;
   onImageLoaded?: () => void;
+  /** 可选：本帧 Canvas2D 叠加层是否已有已绘制内容（用于跳过无意义的 destination-out 抠除） */
+  overlayDirtyRef?: { value: boolean };
+  /** 可选：当前 snapshot/LOD/主题 下的节点求值缓存 */
+  nodeEvalCache?: Map<ElementId, EvaluatedNodeVisual>;
 }
 
 /**
@@ -192,26 +196,40 @@ export function drawEvaluatedSceneNode(
     ? engine.liveMetrics.resolveNodeAttrs(nodeRec)
     : (nodeRec.attrs as Record<string, unknown>);
 
-  const evaluated: EvaluatedNodeVisual = evaluateSceneNodeVisual({
-    node: {
-      id: nodeRec.id,
-      type: nodeRec.type,
-      label: nodeRec.label,
-      attrs: effectiveNodeAttrs as TopoDocument['graph']['nodes'][number]['attrs'],
-    },
-    center: [cx, cy],
-    doc,
-    theme,
-    zoom: isSpecialFixed ? Math.max(1, opts.zoom) : opts.zoom,
-    template: engine.plugins.getNodeTemplate(nodeRec.type),
-    lensState,
-    stateBits: bits,
-    lodThresholds: isSpecialFixed ? undefined : lodCfg,
-    ignoreLod: isSpecialFixed,
-    sizeOverride: { width: b.width, height: b.height },
-    filterFns: name => engine.plugins.getFilterFn(name),
-    bindingMappers: name => engine.plugins.getBindingMapper(name),
-  });
+  const canCacheNodeEval =
+    !isSpecialFixed &&
+    !isSel &&
+    !isHover &&
+    shared.nodeEvalCache !== undefined &&
+    (!lensState || (lensState.nodeStyles.size === 0 && lensState.nodeBadges.size === 0));
+  let evaluated: EvaluatedNodeVisual | undefined = canCacheNodeEval
+    ? shared.nodeEvalCache!.get(pn.id)
+    : undefined;
+  if (!evaluated) {
+    evaluated = evaluateSceneNodeVisual({
+      node: {
+        id: nodeRec.id,
+        type: nodeRec.type,
+        label: nodeRec.label,
+        attrs: effectiveNodeAttrs as TopoDocument['graph']['nodes'][number]['attrs'],
+      },
+      center: [cx, cy],
+      doc,
+      theme,
+      zoom: isSpecialFixed ? Math.max(1, opts.zoom) : opts.zoom,
+      template: engine.plugins.getNodeTemplate(nodeRec.type),
+      lensState,
+      stateBits: bits,
+      lodThresholds: isSpecialFixed ? undefined : lodCfg,
+      ignoreLod: isSpecialFixed,
+      sizeOverride: { width: b.width, height: b.height },
+      filterFns: name => engine.plugins.getFilterFn(name),
+      bindingMappers: name => engine.plugins.getBindingMapper(name),
+    });
+    if (canCacheNodeEval) {
+      shared.nodeEvalCache!.set(pn.id, evaluated);
+    }
+  }
 
   const isNodePersistentFlow = Boolean(nodeRec.attrs?.flowHighlight === true);
   const isNodeFlowActive = flowActiveNodes.has(pn.id) || isNodePersistentFlow;
@@ -304,8 +322,18 @@ export function drawEvaluatedSceneNode(
     }
   }
 
-  ctx.save();
-  if (isFaded) ctx.globalAlpha = alphaMul;
+  const rawAggCount =
+    typeof effectiveNodeAttrs?.aggregatedCount === 'number'
+      ? effectiveNodeAttrs.aggregatedCount
+      : Array.isArray(effectiveNodeAttrs?.aggregatedNodeIds)
+        ? effectiveNodeAttrs.aggregatedNodeIds.length
+        : 0;
+  const isAggregatedNode = rawAggCount > 1;
+  const needsCanvasSave = isFaded || isAggregatedNode || hasUnderlay || evaluated.lodMode !== 'dot';
+  if (needsCanvasSave) {
+    ctx.save();
+    if (isFaded) ctx.globalAlpha = alphaMul;
+  }
 
   if (isSpecialFixed && hasUnderlay) {
     drawNodeUnderlay(
@@ -318,14 +346,6 @@ export function drawEvaluatedSceneNode(
       onImageLoaded
     );
   }
-
-  const rawAggCount =
-    typeof effectiveNodeAttrs?.aggregatedCount === 'number'
-      ? effectiveNodeAttrs.aggregatedCount
-      : Array.isArray(effectiveNodeAttrs?.aggregatedNodeIds)
-        ? effectiveNodeAttrs.aggregatedNodeIds.length
-        : 0;
-  const isAggregatedNode = rawAggCount > 1;
 
   if (isAggregatedNode && evaluated.lodMode !== 'dot') {
     ctx.save();
@@ -360,7 +380,7 @@ export function drawEvaluatedSceneNode(
           fill: dotFill,
           stroke: TRANSPARENT_RGBA,
         });
-        if (opts.webglOverlayOnly) {
+        if (opts.webglOverlayOnly && (shared.overlayDirtyRef === undefined || shared.overlayDirtyRef.value)) {
           punchCanvasOverlayCircle(ctx, prim.cx, prim.cy, prim.radius, dotFill[3]);
         }
       } else {
@@ -400,7 +420,7 @@ export function drawEvaluatedSceneNode(
           fill: rectFill,
           stroke: hasStroke ? (prim.strokeRgba ? withAlpha(prim.strokeRgba, alphaMul) : withAlpha(borderDefaultRgba, alphaMul)) : TRANSPARENT_RGBA,
         });
-        if (opts.webglOverlayOnly && hasFill) {
+        if (opts.webglOverlayOnly && hasFill && (shared.overlayDirtyRef === undefined || shared.overlayDirtyRef.value)) {
           punchCanvasOverlayRoundRect(ctx, prim.rect, prim.radius, rectFill[3]);
         }
       } else {
@@ -490,7 +510,7 @@ export function drawEvaluatedSceneNode(
           fill: badgeFill,
           stroke: TRANSPARENT_RGBA,
         });
-        if (opts.webglOverlayOnly) {
+        if (opts.webglOverlayOnly && (shared.overlayDirtyRef === undefined || shared.overlayDirtyRef.value)) {
           punchCanvasOverlayCircle(ctx, prim.cx, prim.cy, prim.radius, badgeFill[3]);
         }
       }
@@ -632,7 +652,7 @@ export function drawEvaluatedSceneNode(
     }
   }
 
-  ctx.restore();
+  if (needsCanvasSave) ctx.restore();
   if (isSpecialFixed || hasAnimTransform) {
     ctx.restore();
   }
