@@ -109,6 +109,10 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
 
   const invalidateC2dCache = () => {
     c2dCacheValid = false;
+    if (c2dSnapshotTimer) {
+      window.clearTimeout(c2dSnapshotTimer);
+      c2dSnapshotTimer = 0;
+    }
   };
 
   const getFlowPhase = () => flowPhase;
@@ -489,14 +493,18 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
           webglOverlayOnly: false,
           viewProjection: viewProj,
         });
+        if (c2dSnapshotTimer) {
+          window.clearTimeout(c2dSnapshotTimer);
+          c2dSnapshotTimer = 0;
+        }
         if (
           !is25DActive &&
           !isCameraInteracting &&
           nodeCount >= C2D_AFFINE_CACHE_MIN_NODES &&
           !hasActiveFlowAnimation()
         ) {
-          if (c2dSnapshotTimer) window.clearTimeout(c2dSnapshotTimer);
           const snapCam = { ...cam };
+          // 仅在真正静止超过 260ms 后快照一次，避免连续平移/缩放帧触发 cacheCtx.drawImage(canvas) 同步 flush 反馈环
           c2dSnapshotTimer = window.setTimeout(() => {
             c2dSnapshotTimer = 0;
             if (!canvasRef.value || isCameraInteracting) return;
@@ -513,7 +521,7 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
               c2dCacheCam = snapCam;
               c2dCacheValid = true;
             }
-          }, 80);
+          }, 260);
         }
       }
     }

@@ -235,6 +235,10 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
         }
       }
       const hasClusterSpotlight = selectedClusterGroupIds.size > 0;
+      const c2dDenseDashSkip =
+        !glCollectors &&
+        ((semLod <= 1 && visibleEdges.length >= 180) ||
+          (semLod === 2 && visibleEdges.length >= 250));
       for (let edgeIdx = 0; edgeIdx < visibleEdges.length; edgeIdx++) {
         const e = visibleEdges[edgeIdx]!;
         const pts = e.points;
@@ -363,7 +367,12 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
             pts.length >= 4
         );
         const hubAlphaFactor = isHubDeclutter && !isClusterSpotlitEdge ? (maxEndDeg >= 12 ? 0.36 : 0.56) : 1;
-        const baseEdgeAlpha = isDim ? 0.14 : semLod === 0 && !isSel && !isHi && !isClusterSpotlitEdge ? 0.42 : 1;
+        const hasEdgeDash = edgeEval.dash.length > 0;
+        const suppressDenseDash =
+          hasEdgeDash && c2dDenseDashSkip && !isSel && !isHi && !isEdgeHover;
+        const baseEdgeAlpha =
+          (isDim ? 0.14 : semLod === 0 && !isSel && !isHi && !isClusterSpotlitEdge ? 0.42 : 1) *
+          (suppressDenseDash ? 0.85 : 1);
         // 当 L0 聚合主干光弧接管跨簇关系时，平滑淡出原始细密跨簇连线，消除视觉“毛线团”
         const rawCrossClusterFade =
           macroFrame &&
@@ -396,14 +405,13 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
                 ? Math.max(0.6, scaledEvalWidth * (maxEndDeg >= 12 ? 0.72 : 0.82))
                 : scaledEvalWidth;
         const lineWidth = semLod === 0 && !isSel && !isHi && !isClusterSpotlitEdge ? Math.max(0.55, baseLineWidth * 0.7) : baseLineWidth;
-        const effectiveDash =
-          edgeEval.dash.length > 0
-            ? semLod === 0 && !isSel && !isHi && !isEdgeHover
-              ? []
-              : edgeEval.dash
-            : isExternalDrillEdge
-              ? [6, 4]
-              : [];
+        const effectiveDash = hasEdgeDash
+          ? (semLod === 0 || suppressDenseDash) && !isSel && !isHi && !isEdgeHover
+            ? []
+            : edgeEval.dash
+          : isExternalDrillEdge
+            ? [6, 4]
+            : [];
         const dashPeriod = effectiveDash.length >= 2 ? effectiveDash[0]! + effectiveDash[1]! : 0;
         const edgeFlowColor = resolvedEdgeAnim?.color
           ? resolvedEdgeAnim.color
@@ -748,11 +756,18 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
       if (c2dBatches && c2dBatches.size > 0) {
         drewOnCanvas = true;
         ctx.save();
+        let prevDashWasNonEmpty = false;
         for (const batch of c2dBatches.values()) {
           ctx.globalAlpha = batch.alpha;
           ctx.strokeStyle = batch.color;
           ctx.lineWidth = batch.width;
-          ctx.setLineDash(batch.dash as number[]);
+          if (batch.dash.length > 0) {
+            ctx.setLineDash(batch.dash as number[]);
+            prevDashWasNonEmpty = true;
+          } else if (prevDashWasNonEmpty) {
+            ctx.setLineDash([]);
+            prevDashWasNonEmpty = false;
+          }
           ctx.beginPath();
           for (let i = 0; i < batch.items.length; i++) {
             const it = batch.items[i]!;
