@@ -19,6 +19,7 @@ import { createDeleteConfirmController } from './delete-confirm-modal';
 import { computeMacroLodState, hasMacroConstellationCriticalPulse, normalizeMacroConstellationConfig } from './macro-constellation';
 import { createPropLensSyncer, dispatchContextMenuAtClientPoint, renderTopoViewRoot, topoViewEmits, topoViewProps } from './topo-view-vnode';
 import { createTopoViewProjectionController } from './topo-view-projection';
+import { applyDrillDownGroupChange, releaseTopoViewCaches, retainTopoViewCaches } from './topo-view-lifecycle';
 import { setupTopoViewWatchers } from './topo-view-watchers';
 import { projectWorldToScreen, type ViewMode } from './view-projection';
 
@@ -369,12 +370,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       getEngine: () => engineRef.value,
       getContainer: () => containerRef.value,
       getCamera: () => cam,
-      getI18n,
-      getTelemetry,
-      getViewProjection,
-      computeEffectivePositions,
-      buildPickSnapshot,
-      drawSceneOnContext,
+      getI18n, getTelemetry, getViewProjection, computeEffectivePositions, buildPickSnapshot, drawSceneOnContext,
     });
     const captureRgbaSnapshot = () => captureViewportRgbaSnapshot(getRasterExportDeps());
     const exportFullGraphPng = (opts?: ExportFullGraphPngOptions): Promise<TiledPngExportResult | null> =>
@@ -385,34 +381,28 @@ export const TopoView = /* @__PURE__ */ defineComponent({
 
     const openContextMenuAt = (clientX: number, clientY: number) =>
       dispatchContextMenuAtClientPoint({
-        clientX,
-        clientY,
-        engine: engineRef.value,
-        canvas: canvasRef.value,
-        selection: selectionMirror.value,
+        clientX, clientY, engine: engineRef.value, canvas: canvasRef.value, selection: selectionMirror.value,
         toWorld,
         hitTestAtWorld: (eng, world) => runSpatialHitTest(world, getStaticScene(eng).snap),
         emitContextmenu: payload => emit('contextmenu', payload),
       });
 
-    const setDrillDownGroup = (nextId: ElementId | null, emitEvents = true) => {
-      const engine = engineRef.value;
-      const resolvedId = nextId && engine?.state.getGroup(nextId) ? nextId : null;
-      if (resolvedId && engine && engine.groups.getPhase(resolvedId).phase === 'collapsed') {
-        engine.execute('group.toggle', { groupId: resolvedId, state: 'expanded' });
-      }
-      if (drillDownGroupIdRef.value === resolvedId) return;
-      drillDownGroupIdRef.value = resolvedId;
-      hoverTarget.value = null;
-      invalidateStaticCache();
-      invalidateC2dCache();
-      fitView(emitEvents ? { animate: true, durationMs: 280 } : undefined);
-      requestRender();
-      if (emitEvents) {
-        emit('update:drillDownGroupId', resolvedId);
-        emit('drill-down-change', resolvedId);
-      }
-    };
+    const setDrillDownGroup = (nextId: ElementId | null, emitEvents = true) =>
+      applyDrillDownGroupChange({
+        nextId,
+        emitEvents,
+        engine: engineRef.value,
+        drillDownGroupIdRef,
+        hoverTarget,
+        invalidateStaticCache,
+        invalidateC2dCache,
+        fitView,
+        requestRender,
+        onChanged: resolvedId => {
+          emit('update:drillDownGroupId', resolvedId);
+          emit('drill-down-change', resolvedId);
+        },
+      });
 
     const emitSelection = (ids: readonly ElementId[]) => emit('update:selection', ids);
     const deleteConfirmCtrl = createDeleteConfirmController({
@@ -562,6 +552,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
     };
 
     onMounted(() => {
+      retainTopoViewCaches();
       window.addEventListener('keydown', onWindowKeyDown);
       window.addEventListener('keyup', onWindowKeyUp);
       window.addEventListener('blur', onWindowBlur);
@@ -750,6 +741,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       liveMetricsUnsub = null;
       bridge?.dispose();
       engineRef.value?.dispose();
+      releaseTopoViewCaches();
     });
 
     return () => {
