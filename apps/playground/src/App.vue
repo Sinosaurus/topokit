@@ -275,6 +275,7 @@ const {
   onBackendChange,
   onNodeClick,
   onBadgeClick,
+  onEdgeCreate,
 } = useWorkbenchRuntime({
   engineInstance,
   topoViewRef,
@@ -411,6 +412,9 @@ function toggleViewMode25D() {
           </button>
           <button type="button" :class="{ accent: interactionMode === 'pan' }" :title="t('mode.panTitle')" @click="interactionMode = 'pan'">
             <UiIcon name="hand" :size="13" /><span>{{ t('mode.pan') }}</span>
+          </button>
+          <button type="button" :disabled="isReadonly" :class="{ accent: interactionMode === 'connect' }" :title="t('mode.connectTitle')" @click="interactionMode = 'connect'">
+            <UiIcon name="route" :size="13" /><span>{{ t('mode.connect') }}</span>
           </button>
         </div>
 
@@ -718,6 +722,7 @@ function toggleViewMode25D() {
         :view3d-config="view3dConfig"
         :flow-animation="flowAnim"
         :interaction-mode="interactionMode"
+        :connectable="true"
         :wheel-mode="wheelMode"
         :renderer="rendererPref"
         :locale="locale"
@@ -734,6 +739,7 @@ function toggleViewMode25D() {
         @backend-change="onBackendChange"
         @node-click="onNodeClick"
         @badge-click="onBadgeClick"
+        @edge-create="onEdgeCreate"
         @contextmenu="onCanvasContextMenu"
       >
         <template #tooltip="{ target }">

@@ -35,6 +35,7 @@ export interface RunHeadlessGateOptions {
   screenshotDir?: string;
   executablePath?: string;
   bundleGzipBytes?: number;
+  skipStress?: boolean;
 }
 
 export interface RunHeadlessGateResult {
@@ -126,6 +127,19 @@ export async function runHeadlessBrowserGate(
         detail: JSON.stringify(a11y),
       });
 
+      if (typeof api.runEdgeConnectCheck === 'function') {
+        const conn = await api.runEdgeConnectCheck();
+        rows.push({
+          name: 'edge-connect-and-undo',
+          pass:
+            conn.portDragCreated &&
+            conn.portDragUndone &&
+            conn.connectModeCreated &&
+            conn.connectModeUndone,
+          detail: conn.detail,
+        });
+      }
+
       return rows;
     });
 
@@ -149,34 +163,36 @@ export async function runHeadlessBrowserGate(
       (globalThis as unknown as { __TOPOKIT_E2E__: any }).__TOPOKIT_E2E__.runTiledPngBenchmark({ scale: 2 })
     );
 
-    // 4. 规模压测（默认 2,000 节点 / 4,000 边，WebGL2 与 Canvas2D 双后端平移缩放）
+    // 4. 规模压测（默认 2,000 节点 / 4,000 边，WebGL2 与 Canvas2D 双后端平移缩放；skipStress 时跳过以加速功能门禁）
     const hb = options.budgets.headlessBrowser;
-    const stress = await page.evaluate<
-      HeadlessE2EReport['stress'],
-      { nodeCount: number; edgeCount: number; frames: number }
-    >(
-      async cfg => {
-        const api = (globalThis as unknown as { __TOPOKIT_E2E__: any }).__TOPOKIT_E2E__;
-        const loaded = await api.loadSyntheticScale({
-          nodeCount: cfg.nodeCount,
-          edgeCount: cfg.edgeCount,
-          seed: 42,
-        });
-        const webgl = await api.runPanZoomBenchmark({ frames: cfg.frames, backend: 'webgl2' });
-        const c2d = await api.runPanZoomBenchmark({ frames: cfg.frames, backend: 'canvas2d' });
-        return {
-          nodeCount: loaded.nodeCount as number,
-          edgeCount: loaded.edgeCount as number,
-          loadMs: loaded.loadMs as number,
-          samples: [webgl, c2d] as HeadlessStressSample[],
-        };
-      },
-      {
-        nodeCount: hb.stressNodeCount,
-        edgeCount: hb.stressEdgeCount,
-        frames: hb.panZoomFrames,
-      }
-    );
+    const stress: HeadlessE2EReport['stress'] = options.skipStress
+      ? { nodeCount: 0, edgeCount: 0, loadMs: 0, samples: [] }
+      : await page.evaluate<
+          HeadlessE2EReport['stress'],
+          { nodeCount: number; edgeCount: number; frames: number }
+        >(
+          async cfg => {
+            const api = (globalThis as unknown as { __TOPOKIT_E2E__: any }).__TOPOKIT_E2E__;
+            const loaded = await api.loadSyntheticScale({
+              nodeCount: cfg.nodeCount,
+              edgeCount: cfg.edgeCount,
+              seed: 42,
+            });
+            const webgl = await api.runPanZoomBenchmark({ frames: cfg.frames, backend: 'webgl2' });
+            const c2d = await api.runPanZoomBenchmark({ frames: cfg.frames, backend: 'canvas2d' });
+            return {
+              nodeCount: loaded.nodeCount as number,
+              edgeCount: loaded.edgeCount as number,
+              loadMs: loaded.loadMs as number,
+              samples: [webgl, c2d] as HeadlessStressSample[],
+            };
+          },
+          {
+            nodeCount: hb.stressNodeCount,
+            edgeCount: hb.stressEdgeCount,
+            frames: hb.panZoomFrames,
+          }
+        );
 
     if (pageErrors.length > 0) {
       functionalChecks.push({

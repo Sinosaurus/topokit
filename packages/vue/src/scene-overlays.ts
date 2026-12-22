@@ -570,41 +570,65 @@ export function renderSceneOverlaysAndWatermark(args: SceneOverlaysRenderArgs): 
 
         if (dragMode === 'connect' && args.connectingState) {
           const cs = args.connectingState;
-          const sPos = cs.sourceWorld;
+          let sPos = cs.sourceWorld;
           let tPos = cs.previewWorld;
-          if (cs.hoverNodeId) {
-            const targetPn = snapshot.nodeById.get(cs.hoverNodeId);
-            if (targetPn) {
-              tPos = {
-                x: targetPn.bounds.x + targetPn.bounds.width * 0.5,
-                y: targetPn.bounds.y + targetPn.bounds.height * 0.5,
-              };
+          const targetPn = cs.hoverNodeId ? snapshot.nodeById.get(cs.hoverNodeId) : undefined;
+          if (targetPn) {
+            tPos = {
+              x: targetPn.bounds.x + targetPn.bounds.width * 0.5,
+              y: targetPn.bounds.y + targetPn.bounds.height * 0.5,
+            };
+          }
+          ctx.save();
+          let lineW = 2.2 / opts.zoom;
+          let dashA = 6 / opts.zoom;
+          let dashB = 4 / opts.zoom;
+          let hl = 10 / opts.zoom;
+          if (isBillboard25D && viewProj) {
+            const srcPn = snapshot.nodeById.get(cs.sourceNodeId);
+            if (srcPn) {
+              const scx = srcPn.bounds.x + srcPn.bounds.width * 0.5;
+              const scy = srcPn.bounds.y + srcPn.bounds.height * 0.5;
+              const sElev = srcPn.isCollapsedGroup ? viewProj.nodeElevation * 1.1 : viewProj.nodeElevation;
+              const sp = projectWorldToScreen(viewProj, scx, scy, sElev);
+              sPos = { x: sp.x + (cs.sourceWorld.x - scx) * opts.zoom, y: sp.y + (cs.sourceWorld.y - scy) * opts.zoom };
+            } else {
+              sPos = projectWorldToScreen(viewProj, sPos.x, sPos.y, 0);
             }
+            if (targetPn) {
+              const tElev = targetPn.isCollapsedGroup ? viewProj.nodeElevation * 1.1 : viewProj.nodeElevation;
+              tPos = projectWorldToScreen(viewProj, tPos.x, tPos.y, tElev);
+            } else {
+              tPos = projectWorldToScreen(viewProj, tPos.x, tPos.y, 0);
+            }
+            ctx.setTransform(opts.dpr, 0, 0, opts.dpr, 0, 0);
+            lineW = 2.2;
+            dashA = 6;
+            dashB = 4;
+            hl = 10;
           }
           const dx = tPos.x - sPos.x;
           const dy = tPos.y - sPos.y;
           const dist = Math.hypot(dx, dy);
           if (dist > 2) {
-            ctx.save();
             ctx.strokeStyle = cs.hoverNodeId ? '#10B981' : accentCss;
             ctx.fillStyle = cs.hoverNodeId ? '#10B981' : accentCss;
-            ctx.lineWidth = 2.2 / opts.zoom;
-            ctx.setLineDash([6 / opts.zoom, 4 / opts.zoom]);
+            ctx.lineWidth = lineW;
+            ctx.setLineDash([dashA, dashB]);
             ctx.beginPath();
             ctx.moveTo(sPos.x, sPos.y);
             ctx.lineTo(tPos.x, tPos.y);
             ctx.stroke();
             ctx.setLineDash([]);
             const ang = Math.atan2(dy, dx);
-            const hl = 10 / opts.zoom;
             ctx.beginPath();
             ctx.moveTo(tPos.x, tPos.y);
             ctx.lineTo(tPos.x - hl * Math.cos(ang - 0.42), tPos.y - hl * Math.sin(ang - 0.42));
             ctx.lineTo(tPos.x - hl * Math.cos(ang + 0.42), tPos.y - hl * Math.sin(ang + 0.42));
             ctx.closePath();
             ctx.fill();
-            ctx.restore();
           }
+          ctx.restore();
         }
 
         if (dragMode === 'resize' && resizingState) {

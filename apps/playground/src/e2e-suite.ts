@@ -68,6 +68,17 @@ export async function runBrowserE2ERegression(defaults: {
     detail: `选中=${a11y.tabSelectedId ?? '-'}, Δx=${a11y.movedDeltaX}, undo=${a11y.undoRestored}, esc=${a11y.escapeCleared}`,
   });
 
+  const conn = await api.runEdgeConnectCheck();
+  rows.push({
+    name: '手动连线创建 (端口拖拽 + 连线模式 + Undo)',
+    pass:
+      conn.portDragCreated &&
+      conn.portDragUndone &&
+      conn.connectModeCreated &&
+      conn.connectModeUndone,
+    detail: conn.detail,
+  });
+
   const png = await api.runTiledPngBenchmark({ scale: 2 });
   rows.push({
     name: '2x 全图分块高清 PNG 导出',

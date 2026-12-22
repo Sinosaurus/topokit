@@ -20,7 +20,7 @@ import { computeMacroLodState, hasMacroConstellationCriticalPulse, normalizeMacr
 import { createPropLensSyncer, dispatchContextMenuAtClientPoint, renderTopoViewRoot, topoViewEmits, topoViewProps } from './topo-view-vnode';
 import { normalizeView3DConfig, projectWorldToScreen, resolveViewProjection, unprojectScreenToWorld, type View3DConfig, type ViewMode, type ViewProjectionState } from './view-projection';
 
-export type { ActiveRenderBackend, AggregatedBadgeConfig, BadgeClickPayload, ConfirmDeleteHandler, ConfirmDeleteProp, DeleteConfirmConfig, DeleteConfirmPayload, EdgeAnimationConfig, EdgeAnimationDirection, EdgeAnimationEffect, EdgeAnimationOrderLabelConfig, ExportFullGraphPngOptions, FlowAnimationState, FlowAnimationStep, InteractionMode, MacroConstellationConfig, NodeAnimationConfig, NodeAnimationEffect, NodeClickPayload, RendererPreference, TopoCameraSnapshot, TopoProvidedContext, ViewportEasing, ViewportFitOptions, ViewportTransitionOptions, WheelMode, ZoomRangeConfig } from './types';
+export type { ActiveRenderBackend, AggregatedBadgeConfig, BadgeClickPayload, ConfirmDeleteHandler, ConfirmDeleteProp, DeleteConfirmConfig, DeleteConfirmPayload, EdgeAnimationConfig, EdgeAnimationDirection, EdgeAnimationEffect, EdgeAnimationOrderLabelConfig, EdgeCreatePayload, ExportFullGraphPngOptions, FlowAnimationState, FlowAnimationStep, InteractionMode, MacroConstellationConfig, NodeAnimationConfig, NodeAnimationEffect, NodeClickPayload, RendererPreference, TopoCameraSnapshot, TopoProvidedContext, ViewportEasing, ViewportFitOptions, ViewportTransitionOptions, WheelMode, ZoomRangeConfig } from './types';
 
 export const TopoView = /* @__PURE__ */ defineComponent({
   name: 'TopoView',
@@ -118,6 +118,11 @@ export const TopoView = /* @__PURE__ */ defineComponent({
         draggingIds: ix.draggingIds,
       });
 
+    const getHoverNodeId = (): ElementId | null =>
+      hoverTarget.value?.kind === 'node' || hoverTarget.value?.kind === 'connect-handle'
+        ? (hoverTarget.value.id ?? null)
+        : null;
+
     const buildPickSnapshot = (
       doc: TopoDocument,
       positions: Record<string, [number, number]>,
@@ -150,7 +155,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
         drillDownGroupId: drillDownGroupIdRef.value,
         connectable: props.connectable,
         interactionMode: props.interactionMode,
-        hoverNodeId: hoverTarget.value?.kind === 'node' || hoverTarget.value?.kind === 'connect-handle' ? (hoverTarget.value.id ?? null) : null,
+        hoverNodeId: getHoverNodeId(),
         suppressGroupHandles,
       });
     };
@@ -305,6 +310,9 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       getEdgeAnchorMode: () => props.edgeAnchorMode,
       getAutoGroupCollapseOnZoom: () => props.autoGroupCollapseOnZoom,
       getDrillDownGroupId: () => drillDownGroupIdRef.value,
+      getConnectable: () => props.connectable,
+      getInteractionMode: () => props.interactionMode,
+      getHoverNodeId,
       getMinZoom: () => props.minZoom,
       getMaxZoom: () => props.maxZoom,
       getInitialZoomRange: () => props.initialZoomRange,
@@ -770,6 +778,8 @@ export const TopoView = /* @__PURE__ */ defineComponent({
           props.flowAnimation,
           props.nodeAnimations,
           props.edgeAnimations,
+          props.connectable,
+          props.interactionMode,
         ] as const,
       ([doc, th, zd, ro, sel]) => {
         invalidateStaticCache();

@@ -21,22 +21,23 @@ export const RESIZE_CURSORS: readonly string[] = [
   'ew-resize',
 ];
 
-export function buildResizeHandles(id: ElementId, r: Rect): HitHandle[] {
+export function buildResizeHandles(id: ElementId, r: Rect, includeMidpoints = true): HitHandle[] {
   const mx = r.x + r.width * 0.5;
   const my = r.y + r.height * 0.5;
   const x2 = r.x + r.width;
   const y2 = r.y + r.height;
-  const pts: Point[] = [
-    { x: r.x, y: r.y },
-    { x: mx, y: r.y },
-    { x: x2, y: r.y },
-    { x: x2, y: my },
-    { x: x2, y: y2 },
-    { x: mx, y: y2 },
-    { x: r.x, y: y2 },
-    { x: r.x, y: my },
+  const pts: Array<{ index: number; pos: Point }> = [
+    { index: 0, pos: { x: r.x, y: r.y } },
+    { index: 1, pos: { x: mx, y: r.y } },
+    { index: 2, pos: { x: x2, y: r.y } },
+    { index: 3, pos: { x: x2, y: my } },
+    { index: 4, pos: { x: x2, y: y2 } },
+    { index: 5, pos: { x: mx, y: y2 } },
+    { index: 6, pos: { x: r.x, y: y2 } },
+    { index: 7, pos: { x: r.x, y: my } },
   ];
-  return pts.map((pos, index) => ({ kind: 'resize-handle', id, index, pos }));
+  const filtered = includeMidpoints ? pts : pts.filter(p => p.index % 2 === 0);
+  return filtered.map(({ index, pos }) => ({ kind: 'resize-handle', id, index, pos }));
 }
 
 export function computeResizedRect(

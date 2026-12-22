@@ -8,7 +8,8 @@ import {
   type TopoEngineInstance,
 } from '@nova-cbb/topo-core';
 import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
-import type { ActiveRenderBackend, RendererPreference } from '@nova-cbb/topo-vue';
+import { resolveNodeTemplateSize } from '@nova-cbb/topo-scene';
+import type { ActiveRenderBackend, InteractionMode, RendererPreference } from '@nova-cbb/topo-vue';
 
 export interface E2EBridgeBindings {
   getEngine: () => TopoEngineInstance | null;
@@ -17,6 +18,13 @@ export interface E2EBridgeBindings {
   getThemeId: () => 'dark' | 'light';
   getZoneDim: () => string | null;
   getSelection: () => readonly ElementId[];
+  getInteractionMode?: () => InteractionMode;
+  setInteractionMode?: (mode: InteractionMode) => void;
+  getSceneMetrics?: () => {
+    positions: Record<string, [number, number]>;
+    camera: { tx: number; ty: number; zoom: number };
+  } | null;
+  worldToScreen?: (worldPt: { x: number; y: number }) => { x: number; y: number };
   getTelemetrySnapshot: () => TelemetrySnapshot | null;
   setRenderer: (pref: RendererPreference) => void;
   setLocale: (loc: BuiltinLocaleId) => void;
@@ -77,6 +85,13 @@ export interface TopoKitE2EHandle {
     movedDeltaX: number;
     undoRestored: boolean;
     escapeCleared: boolean;
+  }>;
+  runEdgeConnectCheck(): Promise<{
+    portDragCreated: boolean;
+    portDragUndone: boolean;
+    connectModeCreated: boolean;
+    connectModeUndone: boolean;
+    detail: string;
   }>;
 }
 
@@ -355,6 +370,103 @@ export function installE2EBridge(bindings: E2EBridgeBindings): () => void {
         movedDeltaX,
         undoRestored,
         escapeCleared,
+      };
+    },
+
+    async runEdgeConnectCheck() {
+      const eng = bindings.getEngine();
+      const canvas = document.querySelector<HTMLCanvasElement>('.topo-view-root canvas:last-of-type')
+        ?? document.querySelector<HTMLCanvasElement>('.topo-view-root canvas');
+      if (!eng || !canvas) throw new Error('TopoView canvas not mounted');
+      const metrics = bindings.getSceneMetrics?.();
+      if (!metrics || !bindings.worldToScreen) {
+        throw new Error('Scene metrics or worldToScreen unavailable');
+      }
+
+      const doc = eng.getDocument();
+      const collapsed = eng.groups.getCollapsedIds();
+      const visibleNodes = doc.graph.nodes.filter(n => {
+        if (n.visible === false) return false;
+        if (!metrics.positions[n.id]) return false;
+        if (n.groupId && collapsed.has(n.groupId)) return false;
+        return true;
+      });
+      if (visibleNodes.length < 2) {
+        return {
+          portDragCreated: false,
+          portDragUndone: false,
+          connectModeCreated: false,
+          connectModeUndone: false,
+          detail: 'visible nodes < 2',
+        };
+      }
+
+      const src = visibleNodes[0]!;
+      const tgt = visibleNodes[1]!;
+      const sp = metrics.positions[src.id]!;
+      const tp = metrics.positions[tgt.id]!;
+      const sz = resolveNodeTemplateSize(
+        eng.plugins.getNodeTemplate(src.type),
+        undefined,
+        src.attrs as Record<string, unknown>
+      );
+      const rect = canvas.getBoundingClientRect();
+      const toClient = (world: { x: number; y: number }) => {
+        const sc = bindings.worldToScreen!(world);
+        return { x: rect.left + sc.x, y: rect.top + sc.y };
+      };
+      const dragCanvas = async (fromW: { x: number; y: number }, toW: { x: number; y: number }) => {
+        const from = toClient(fromW);
+        const to = toClient(toW);
+        const mid = { x: (from.x + to.x) * 0.5, y: (from.y + to.y) * 0.5 };
+        canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: from.x, clientY: from.y, pointerId: 1, bubbles: true }));
+        await nextFrames(2);
+        canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: from.x, clientY: from.y, button: 0, pointerId: 1, bubbles: true }));
+        await nextFrames(1);
+        canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: mid.x, clientY: mid.y, pointerId: 1, bubbles: true }));
+        canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: to.x, clientY: to.y, pointerId: 1, bubbles: true }));
+        canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: to.x, clientY: to.y, button: 0, pointerId: 1, bubbles: true }));
+        await nextFrames(2);
+      };
+
+      const prevMode = bindings.getInteractionMode?.() ?? 'select';
+      const baseEdges = eng.getDocument().graph.edges.length;
+      eng.selection.clear();
+
+      // 1) select + connectable: hover node and drag from right port midpoint
+      bindings.setInteractionMode?.('select');
+      await nextFrames(2);
+      await dragCanvas({ x: sp[0], y: sp[1] }, { x: sp[0], y: sp[1] });
+      const rightPortWorld = { x: sp[0] + sz.width * 0.5, y: sp[1] };
+      await dragCanvas(rightPortWorld, { x: tp[0], y: tp[1] });
+      const portDragCreated = eng.getDocument().graph.edges.length === baseEdges + 1;
+      if (portDragCreated) {
+        eng.history.undo();
+        await nextFrames(2);
+      }
+      const portDragUndone = eng.getDocument().graph.edges.length === baseEdges;
+
+      // 2) interactionMode='connect': drag directly from node center to target center
+      bindings.setInteractionMode?.('connect');
+      await nextFrames(2);
+      await dragCanvas({ x: sp[0], y: sp[1] }, { x: tp[0], y: tp[1] });
+      const connectModeCreated = eng.getDocument().graph.edges.length === baseEdges + 1;
+      if (connectModeCreated) {
+        eng.history.undo();
+        await nextFrames(2);
+      }
+      const connectModeUndone = eng.getDocument().graph.edges.length === baseEdges;
+
+      bindings.setInteractionMode?.(prevMode);
+      eng.selection.clear();
+      await nextFrames(1);
+
+      return {
+        portDragCreated,
+        portDragUndone,
+        connectModeCreated,
+        connectModeUndone,
+        detail: `${src.id}→${tgt.id} port=${portDragCreated}/${portDragUndone} mode=${connectModeCreated}/${connectModeUndone}`,
       };
     },
   };

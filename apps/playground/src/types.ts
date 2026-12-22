@@ -76,6 +76,7 @@ export interface TopoViewExposed {
     positions: Record<string, [number, number]>;
     zones: ZoneInstance[];
   } | null;
+  worldToScreen?: (worldPt: { x: number; y: number }) => { x: number; y: number };
   getTelemetrySnapshot?: () => TelemetrySnapshot;
   captureRgbaSnapshot?: () => { width: number; height: number; rgba: Uint8Array } | null;
   exportFullGraphPng?: (opts?: {

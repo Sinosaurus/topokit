@@ -13,6 +13,7 @@ import {
   resolveSemanticLodLevel,
   type ActiveRenderBackend,
   type BadgeClickPayload,
+  type EdgeCreatePayload,
   type InteractionMode,
   type LodThresholdConfig,
   type NodeClickPayload,
@@ -232,6 +233,7 @@ export function useWorkbenchRuntime(params: UseWorkbenchRuntimeParams) {
     const key = e.key.toLowerCase();
     if (key === 'v') interactionMode.value = 'select';
     else if (key === 'h') interactionMode.value = 'pan';
+    else if (key === 'c') interactionMode.value = 'connect';
   }
 
   function onReady(engine: TopoEngineInstance) {
@@ -262,6 +264,14 @@ export function useWorkbenchRuntime(params: UseWorkbenchRuntimeParams) {
     flashToast(`点击了节点角标 [${ev.badgeId}] · 所属节点：${label} (${ev.nodeId})`);
   }
 
+  function onEdgeCreate(ev: EdgeCreatePayload) {
+    revisionTick.value += 1;
+    const eng = engineInstance.value;
+    const srcLabel = eng?.state.getNode(ev.sourceNodeId)?.label || ev.sourceNodeId;
+    const tgtLabel = eng?.state.getNode(ev.targetNodeId)?.label || ev.targetNodeId;
+    flashToast(`已创建连线：${srcLabel} → ${tgtLabel}`);
+  }
+
   const statsSummary = computed(() => {
     void revisionTick.value;
     const eng = engineInstance.value;
@@ -289,6 +299,12 @@ export function useWorkbenchRuntime(params: UseWorkbenchRuntimeParams) {
       getThemeId: () => themeId.value,
       getZoneDim: () => zoneDim.value,
       getSelection: () => selectedIds.value,
+      getInteractionMode: () => interactionMode.value,
+      setInteractionMode: mode => {
+        interactionMode.value = mode;
+      },
+      getSceneMetrics: () => topoViewRef.value?.getSceneMetrics?.() ?? null,
+      worldToScreen: pt => topoViewRef.value?.worldToScreen?.(pt) ?? pt,
       getTelemetrySnapshot: () => topoViewRef.value?.getTelemetrySnapshot?.() ?? null,
       setRenderer: pref => {
         rendererPref.value = pref;
@@ -350,5 +366,6 @@ export function useWorkbenchRuntime(params: UseWorkbenchRuntimeParams) {
     onBackendChange,
     onNodeClick,
     onBadgeClick,
+    onEdgeCreate,
   };
 }

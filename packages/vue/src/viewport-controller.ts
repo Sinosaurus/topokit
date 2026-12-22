@@ -24,6 +24,7 @@ import { evaluateEasing } from './animation-helpers';
 import { collectGroupDescendantNodes, pointInsideRect } from './geometry-helpers';
 import { computeGroupWorldWidthsForEngine, type PickSnapshotResult } from './scene-builder';
 import type {
+  InteractionMode,
   InteractionMutableState,
   ViewportFitOptions,
   ViewportTransitionOptions,
@@ -91,6 +92,36 @@ export function clampZoom(zoom: number, bounds: ResolvedZoomBounds): number {
   return Math.max(bounds.min, Math.min(bounds.max, zoom));
 }
 
+export interface StaticSceneCacheKeyInput {
+  revision: number;
+  activeView: string;
+  collapsedKey: string;
+  selKey: string;
+  zoomBucket: number;
+  edgeAnchorMode: EdgeAnchorMode;
+  readonly: boolean;
+  drillKey: string;
+  connectable: boolean;
+  interactionMode: InteractionMode;
+  hoverPortNodeId: ElementId | '';
+}
+
+export function buildStaticSceneCacheKey(input: StaticSceneCacheKeyInput): string {
+  return [
+    input.revision,
+    input.activeView,
+    input.collapsedKey,
+    input.selKey,
+    input.zoomBucket,
+    input.edgeAnchorMode,
+    input.readonly ? 1 : 0,
+    input.drillKey,
+    input.connectable ? 1 : 0,
+    input.interactionMode,
+    input.hoverPortNodeId,
+  ].join('|');
+}
+
 export interface ViewportControllerDeps {
   ix: InteractionMutableState;
   engineRef: ShallowRef<TopoEngineInstance | null>;
@@ -103,6 +134,9 @@ export interface ViewportControllerDeps {
   getEdgeAnchorMode: () => EdgeAnchorMode;
   getAutoGroupCollapseOnZoom: () => boolean;
   getDrillDownGroupId?: () => ElementId | null;
+  getConnectable?: () => boolean;
+  getInteractionMode?: () => InteractionMode;
+  getHoverNodeId?: () => ElementId | null;
   getMinZoom?: () => number | undefined;
   getMaxZoom?: () => number | undefined;
   getInitialZoomRange?: () => ZoomRangeConfig | null | undefined;
@@ -442,9 +476,26 @@ export function createViewportController(deps: ViewportControllerDeps) {
     const doc = engine.getDocument();
     const collapsedKey = Array.from(engine.groups.getCollapsedIds()).sort().join(',');
     const selKey = selectionMirror.value.join(',');
-    const zoomBucket = selectionMirror.value.length === 1 ? Math.round(cam.zoom * 20) : 0;
+    const connectable = Boolean(deps.getConnectable?.());
+    const interactionMode: InteractionMode = deps.getInteractionMode?.() ?? 'select';
+    const portModeActive = connectable || interactionMode === 'connect';
+    const hoverPortNodeId = portModeActive ? (deps.getHoverNodeId?.() ?? '') : '';
+    const zoomBucket =
+      selectionMirror.value.length === 1 || hoverPortNodeId ? Math.round(cam.zoom * 20) : 0;
     const drillKey = deps.getDrillDownGroupId?.() ?? '';
-    const key = `${engine.state.revision}|${doc.activeView}|${collapsedKey}|${selKey}|${zoomBucket}|${getEdgeAnchorMode()}|${engine.isReadonly() ? 1 : 0}|${drillKey}`;
+    const key = buildStaticSceneCacheKey({
+      revision: engine.state.revision,
+      activeView: doc.activeView,
+      collapsedKey,
+      selKey,
+      zoomBucket,
+      edgeAnchorMode: getEdgeAnchorMode(),
+      readonly: engine.isReadonly(),
+      drillKey,
+      connectable,
+      interactionMode,
+      hoverPortNodeId,
+    });
     if (key === staticCacheKey && cachedStaticSnap) {
       return {
         doc,

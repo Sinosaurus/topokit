@@ -552,6 +552,7 @@ export function buildPickSnapshotForDoc(
       }));
 
       // 启用连线创建时，为悬停节点或单选节点发射四侧连接端口（connect-handle，0=上,1=右,2=下,3=左）
+      const connectedHandleNodeIds = new Set<ElementId>();
       if (!engine.isReadonly() && (state.connectable || state.interactionMode === 'connect')) {
         const portNodeIds = new Set<ElementId>();
         if (state.hoverNodeId) portNodeIds.add(state.hoverNodeId);
@@ -562,6 +563,7 @@ export function buildPickSnapshotForDoc(
           if (pn.bounds.width * cam.zoom < 32 || pn.bounds.height * cam.zoom < 24) continue;
           const cx = pn.bounds.x + pn.bounds.width * 0.5;
           const cy = pn.bounds.y + pn.bounds.height * 0.5;
+          connectedHandleNodeIds.add(pn.id);
           handles.push(
             { kind: 'connect-handle', id: pn.id, index: 0, pos: { x: cx, y: pn.bounds.y } },
             { kind: 'connect-handle', id: pn.id, index: 1, pos: { x: pn.bounds.x + pn.bounds.width, y: cy } },
@@ -571,13 +573,17 @@ export function buildPickSnapshotForDoc(
         }
       }
 
-      // 单选节点或单选已展开分组时发射 8 方向缩放手柄（低缩放比元素过小时自动隐藏防遮挡）
+      // 单选节点或单选已展开分组时发射缩放手柄（connect 模式下隐藏节点缩放手柄；与连接端口共存时仅发射四角手柄防重叠冲突）
       if (!engine.isReadonly() && selectionMirror.value.length === 1) {
         const selId = selectionMirror.value[0]!;
         const selNode = nodes.find(n => n.id === selId && !n.isCollapsedGroup && !n.isExternalStub);
         if (selNode) {
-          if (selNode.bounds.width * cam.zoom >= 44 && selNode.bounds.height * cam.zoom >= 28) {
-            handles.push(...buildResizeHandles(selId, selNode.bounds));
+          if (
+            state.interactionMode !== 'connect' &&
+            selNode.bounds.width * cam.zoom >= 44 &&
+            selNode.bounds.height * cam.zoom >= 28
+          ) {
+            handles.push(...buildResizeHandles(selId, selNode.bounds, !connectedHandleNodeIds.has(selId)));
           }
         } else if (!state.suppressGroupHandles) {
           const selFrag = vis.groupFragments.find(f => f.groupId === selId && f.total === 1);

@@ -39,3 +39,7 @@ jobs:
         run: |
           pnpm run playground:build
           pnpm run docs:build
+      - name: Install Playwright Chromium for Browser E2E
+        run: pnpm exec playwright-core install --with-deps chromium
+      - name: Real Browser Functional E2E (incl. Edge Connect & Undo)
+        run: pnpm run test:e2e:browser
