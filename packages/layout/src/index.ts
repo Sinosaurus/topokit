@@ -18,3 +18,8 @@ export {
   type IncrementalDocumentLayoutOptions,
   type SubgraphLayoutOptions,
 } from './doc-layout';
+export {
+  AsyncLayoutScheduler,
+  type AsyncLayoutJobOutcome,
+  type LayoutWorkerTransport,
+} from './scheduler';

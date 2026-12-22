@@ -568,8 +568,9 @@ export function drawEvaluatedSceneNode(
             props: prim.props,
             isLightTheme: theme.colorScheme === 'light',
           });
-        } catch {
+        } catch (err) {
           // 隔离自定义图元绘制异常，防止阻断节点渲染管线
+          console.warn(`[TopoView] custom primitive "${prim.primitive}" drawCanvas failed:`, err);
         } finally {
           ctx.restore();
         }

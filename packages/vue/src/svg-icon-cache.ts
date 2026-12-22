@@ -1,9 +1,8 @@
 import type { Rect } from '@nova-cbb/topo-core';
-import { getOrLoadCanvasImage } from './canvas-primitives';
+import { createLruCache, getOrLoadCanvasImage } from './canvas-image-cache';
 
 const SVG_URL_RE = /\.svg(?:[?#].*)?$/i;
-const MAX_TINTED_CANVAS_CACHE = 128;
-const TINTED_CANVAS_CACHE = new Map<string, HTMLCanvasElement>();
+const TINTED_CANVAS_CACHE = createLruCache<string, HTMLCanvasElement>(128);
 
 /**
  * 判断图标字符串是否为 SVG 图标源：
@@ -154,10 +153,6 @@ function getOrBuildTintedOffscreenCanvas(
     octx.fillStyle = tint;
     octx.fillRect(0, 0, pixelW, pixelH);
     octx.globalCompositeOperation = 'source-over';
-    if (TINTED_CANVAS_CACHE.size >= MAX_TINTED_CANVAS_CACHE) {
-      const oldest = TINTED_CANVAS_CACHE.keys().next().value;
-      if (oldest !== undefined) TINTED_CANVAS_CACHE.delete(oldest);
-    }
     TINTED_CANVAS_CACHE.set(cacheKey, off);
     return off;
   } catch {

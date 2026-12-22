@@ -7,7 +7,9 @@ import type {
   TopoDocument,
   Vec2,
 } from '@nova-cbb/topo-core';
-import { rebaseAndApplyLayout, runDocumentLayout, runIncrementalLayout, type BatchLayoutOptions } from './index';
+import type { BatchLayoutOptions } from './batch-algorithms';
+import { runDocumentLayout } from './doc-layout';
+import { rebaseAndApplyLayout, runIncrementalLayout } from './incremental-core';
 
 export interface LayoutWorkerTransport {
   runIncremental(req: LayoutRequest, signal: { aborted: boolean }): Promise<LayoutResult>;

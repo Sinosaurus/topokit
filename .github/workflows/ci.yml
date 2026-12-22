@@ -35,6 +35,7 @@ jobs:
         run: |
           pnpm run build:packages
           pnpm run check:publish
+          pnpm run check:treeshaking
       - name: Build Playground & Docs
         run: |
           pnpm run playground:build

@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn"],
+  "plugins": ["typescript", "unicorn", "import"],
   "ignorePatterns": [
     "**/dist/**",
     "**/node_modules/**",
@@ -11,6 +11,8 @@
   ],
   "rules": {
     "unicorn/no-new-array": "off",
-    "eslint/no-control-regex": "off"
+    "eslint/no-control-regex": "off",
+    "import/default": "off",
+    "import/no-cycle": "error"
   }
 }

@@ -1,6 +1,10 @@
 import type { BadgeImageFit, BadgeShape, Rect, ResolvedTheme, TopoEngineInstance } from '@nova-cbb/topo-core';
+import { rgbaTupleToCss as sceneRgbaTupleToCss } from '@nova-cbb/topo-scene';
+import { createLruCache, getOrLoadCanvasImage, type CanvasImageCacheEntry } from './canvas-image-cache';
 import { buildTintedSvgDataUri, drawSvgIconOnCanvas, isSvgIconSource } from './svg-icon-cache';
 import type { AggregatedBadgeConfig } from './types';
+
+export { getOrLoadCanvasImage, type CanvasImageCacheEntry };
 
 export interface FlowOverlayPalette {
   /** 流式激活主色 */
@@ -25,11 +29,7 @@ export interface FlowOverlayPalette {
 }
 
 function rgbaTupleToCss(rgba: readonly [number, number, number, number] | undefined): string | undefined {
-  if (!rgba) return undefined;
-  const a = rgba[3] / 255;
-  return a >= 0.995
-    ? `rgb(${rgba[0]}, ${rgba[1]}, ${rgba[2]})`
-    : `rgba(${rgba[0]}, ${rgba[1]}, ${rgba[2]}, ${a.toFixed(3)})`;
+  return rgba ? sceneRgbaTupleToCss(rgba) : undefined;
 }
 
 /**
@@ -289,10 +289,8 @@ export function truncateText(
   return lo > 0 ? text.slice(0, lo) + suffix : suffix;
 }
 
-const MAX_ICON_PATH2D_CACHE = 512;
-const ICON_PATH2D_CACHE = new Map<string, Path2D>();
-const MAX_ICON_SPRITE_CACHE = 256;
-const ICON_SPRITE_CACHE = new Map<string, HTMLCanvasElement>();
+const ICON_PATH2D_CACHE = createLruCache<string, Path2D>(512);
+const ICON_SPRITE_CACHE = createLruCache<string, HTMLCanvasElement>(256);
 
 function getOrCreateIconSprite(
   svgPath: string,
@@ -311,7 +309,6 @@ function getOrCreateIconSprite(
   if (!octx) return null;
   let p2d = ICON_PATH2D_CACHE.get(svgPath);
   if (!p2d) {
-    if (ICON_PATH2D_CACHE.size >= MAX_ICON_PATH2D_CACHE) ICON_PATH2D_CACHE.clear();
     p2d = new Path2D(svgPath);
     ICON_PATH2D_CACHE.set(svgPath, p2d);
   }
@@ -322,7 +319,6 @@ function getOrCreateIconSprite(
   octx.lineCap = 'round';
   octx.lineJoin = 'round';
   octx.stroke(p2d);
-  if (ICON_SPRITE_CACHE.size >= MAX_ICON_SPRITE_CACHE) ICON_SPRITE_CACHE.clear();
   ICON_SPRITE_CACHE.set(key, off);
   return off;
 }
@@ -347,8 +343,9 @@ export function drawTemplateIcon(
     ctx.save();
     try {
       registered.draw(ctx, rect, tint);
-    } catch {
+    } catch (err) {
       // 插件图标绘制异常隔离，不影响主画布渲染
+      console.warn(`[TopoView] plugin icon "${iconName}" draw failed:`, err);
     } finally {
       ctx.restore();
     }
@@ -368,9 +365,6 @@ export function drawTemplateIcon(
     }
     let p2d = ICON_PATH2D_CACHE.get(registered.svgPath);
     if (!p2d) {
-      if (ICON_PATH2D_CACHE.size >= MAX_ICON_PATH2D_CACHE) {
-        ICON_PATH2D_CACHE.clear();
-      }
       p2d = new Path2D(registered.svgPath);
       ICON_PATH2D_CACHE.set(registered.svgPath, p2d);
     }
@@ -395,48 +389,6 @@ export function drawTemplateIcon(
   drawRoundRectPath(ctx, { x: cx - r * 0.75, y: cy - r * 0.75, width: r * 1.5, height: r * 1.5 }, 3);
   ctx.stroke();
   ctx.restore();
-}
-
-export interface CanvasImageCacheEntry {
-  status: 'loading' | 'loaded' | 'error';
-  img: HTMLImageElement;
-  listeners: Set<() => void>;
-}
-
-const MAX_BADGE_IMAGE_CACHE = 256;
-const BADGE_IMAGE_CACHE = new Map<string, CanvasImageCacheEntry>();
-
-export function getOrLoadCanvasImage(src: string, onLoaded?: () => void): CanvasImageCacheEntry | null {
-  if (!src || typeof Image === 'undefined') return null;
-  let entry = BADGE_IMAGE_CACHE.get(src);
-  if (!entry) {
-    if (BADGE_IMAGE_CACHE.size >= MAX_BADGE_IMAGE_CACHE) {
-      const oldestKey = BADGE_IMAGE_CACHE.keys().next().value;
-      if (oldestKey !== undefined) BADGE_IMAGE_CACHE.delete(oldestKey);
-    }
-    const img = new Image();
-    if (!src.startsWith('data:') && !src.startsWith('blob:')) {
-      img.crossOrigin = 'anonymous';
-    }
-    const listeners = new Set<() => void>();
-    entry = { status: 'loading', img, listeners };
-    BADGE_IMAGE_CACHE.set(src, entry);
-    img.onload = () => {
-      entry!.status = 'loaded';
-      const cbs = Array.from(entry!.listeners);
-      entry!.listeners.clear();
-      for (const cb of cbs) cb();
-    };
-    img.onerror = () => {
-      entry!.status = 'error';
-      entry!.listeners.clear();
-    };
-    img.src = src;
-  }
-  if (entry.status === 'loading' && onLoaded) {
-    entry.listeners.add(onLoaded);
-  }
-  return entry;
 }
 
 /** 将角标/徽章图片源（PNG/JPG/WebP URL、Data URI、内联 <svg> 源码）统一解析为可供 Canvas Image 加载的地址 */

@@ -369,8 +369,9 @@ export function renderDragDynamicOverlay(
                   props: prim.props,
                   isLightTheme: theme.colorScheme === 'light',
                 });
-              } catch {
+              } catch (err) {
                 // 隔离自定义图元绘制异常
+                console.warn(`[TopoView] custom primitive "${prim.primitive}" drawCanvas failed:`, err);
               } finally {
                 ctx.restore();
               }
@@ -402,8 +403,9 @@ export function renderDragDynamicOverlay(
           ctx.save();
           try {
             afterNodeLayers[i]!.render(ctx, dragPluginFrame);
-          } catch {
+          } catch (err) {
             // 插件渲染钩子异常隔离，确保拖拽帧不崩溃
+            console.warn('[TopoView] plugin afterNodes layer failed during drag:', err);
           } finally {
             ctx.restore();
           }

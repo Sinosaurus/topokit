@@ -384,8 +384,9 @@ export function renderSceneOnContext(
           ctx.save();
           try {
             layers[i]!.render(ctx, pluginFrame);
-          } catch {
-            // 插件渲染钩子异常隔离，确保主画布不崩溃
+          } catch (err) {
+            // 插件渲染钩子异常隔离，确保主画布不崩溃；记录告警便于排查
+            console.warn(`[TopoView] plugin renderLayer failed at stage "${stage}":`, err);
           } finally {
             ctx.restore();
           }

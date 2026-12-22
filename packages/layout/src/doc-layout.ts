@@ -736,9 +736,3 @@ export function runSubgraphLayout(
   }
   return out;
 }
-
-export {
-  AsyncLayoutScheduler,
-  type AsyncLayoutJobOutcome,
-  type LayoutWorkerTransport,
-} from './scheduler';
