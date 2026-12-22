@@ -13,6 +13,7 @@ export type IrKindValue = (typeof IrKind)[keyof typeof IrKind];
 
 export {
   hitTest,
+  pointInRect,
   type HitHandle,
   type PickableEdge,
   type PickableGroup,

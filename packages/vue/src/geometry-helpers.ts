@@ -1,5 +1,5 @@
 import type { ElementId, Point, Rect, TopoDocument, TopoEngineInstance } from '@nova-cbb/topo-core';
-import type { HitHandle, RgbaFloat } from '@nova-cbb/topo-scene';
+import { pointInRect, type HitHandle, type RgbaFloat } from '@nova-cbb/topo-scene';
 
 export const DETACH_MARGIN = 4;
 export const C2D_AFFINE_CACHE_MIN_NODES = 150;
@@ -115,6 +115,7 @@ export function collectGroupDescendantGroups(engine: TopoEngineInstance, groupId
 }
 
 export function pointInsideRect(pt: Point, r: Rect, margin = 0): boolean {
+  if (margin === 0) return pointInRect(pt, r);
   return (
     pt.x >= r.x - margin &&
     pt.x <= r.x + r.width + margin &&

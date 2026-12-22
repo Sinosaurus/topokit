@@ -75,7 +75,7 @@ const HANDLE_PRIORITY: Record<HitHandle['kind'], number> = {
   'edge-endpoint': 1,
 };
 
-function pointInRect(pt: Point, r: Rect): boolean {
+export function pointInRect(pt: Point, r: Rect): boolean {
   return pt.x >= r.x && pt.x <= r.x + r.width && pt.y >= r.y && pt.y <= r.y + r.height;
 }
 

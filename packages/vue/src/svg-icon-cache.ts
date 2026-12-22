@@ -1,8 +1,12 @@
 import type { Rect } from '@nova-cbb/topo-core';
-import { createLruCache, getOrLoadCanvasImage } from './canvas-image-cache';
+import { createLruCache, disposeOffscreenCanvas, getOrLoadCanvasImage } from './canvas-image-cache';
 
 const SVG_URL_RE = /\.svg(?:[?#].*)?$/i;
-const TINTED_CANVAS_CACHE = createLruCache<string, HTMLCanvasElement>(128);
+const TINTED_CANVAS_CACHE = createLruCache<string, HTMLCanvasElement>(128, disposeOffscreenCanvas);
+
+export function clearTintedIconCache(): void {
+  TINTED_CANVAS_CACHE.clear();
+}
 
 /**
  * 判断图标字符串是否为 SVG 图标源：

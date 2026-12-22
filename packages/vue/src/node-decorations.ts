@@ -5,18 +5,23 @@ import {
   resolveNodeOverlayIconGeometry,
   resolveNodeUnderlayGeometry,
 } from '@nova-cbb/topo-scene';
+import { createLruCache, type LruCache } from './canvas-image-cache';
 import { drawRoundRectPath, getOrLoadCanvasImage } from './canvas-primitives';
 
 export { normalizeNodeOverlayIcon, normalizeNodeUnderlay };
 
-const UNDERLAY_PATH2D_CACHE = new Map<string, Path2D>();
-const OVERLAY_PATH2D_CACHE = new Map<string, Path2D>();
+const UNDERLAY_PATH2D_CACHE = createLruCache<string, Path2D>(256);
+const OVERLAY_PATH2D_CACHE = createLruCache<string, Path2D>(256);
 
-function getCachedPath2D(cache: Map<string, Path2D>, svgPath: string, limit: number): Path2D | null {
+export function clearNodeDecorationCaches(): void {
+  UNDERLAY_PATH2D_CACHE.clear();
+  OVERLAY_PATH2D_CACHE.clear();
+}
+
+function getCachedPath2D(cache: LruCache<string, Path2D>, svgPath: string): Path2D | null {
   if (typeof Path2D === 'undefined') return null;
   let p2d = cache.get(svgPath);
   if (!p2d) {
-    if (cache.size >= limit) cache.clear();
     p2d = new Path2D(svgPath);
     cache.set(svgPath, p2d);
   }
@@ -68,7 +73,7 @@ function drawSvgPathInRect(
   strokeWidth: number,
   lineDash?: readonly number[]
 ): void {
-  const p2d = getCachedPath2D(UNDERLAY_PATH2D_CACHE, svgPath, 256);
+  const p2d = getCachedPath2D(UNDERLAY_PATH2D_CACHE, svgPath);
   if (!p2d) return;
   const sx = rect.width / vbW;
   const sy = rect.height / vbH;
@@ -240,7 +245,7 @@ export function drawNodeOverlayIcon(
   }
 
   if (geom.svgPath) {
-    const p2d = getCachedPath2D(OVERLAY_PATH2D_CACHE, geom.svgPath, 128);
+    const p2d = getCachedPath2D(OVERLAY_PATH2D_CACHE, geom.svgPath);
     if (p2d) {
       const scale = size / 24;
       ctx.save();

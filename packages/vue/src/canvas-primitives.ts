@@ -1,6 +1,6 @@
 import type { BadgeImageFit, BadgeShape, Rect, ResolvedTheme, TopoEngineInstance } from '@nova-cbb/topo-core';
 import { rgbaTupleToCss as sceneRgbaTupleToCss } from '@nova-cbb/topo-scene';
-import { createLruCache, getOrLoadCanvasImage, type CanvasImageCacheEntry } from './canvas-image-cache';
+import { createLruCache, disposeOffscreenCanvas, getOrLoadCanvasImage, type CanvasImageCacheEntry } from './canvas-image-cache';
 import { buildTintedSvgDataUri, drawSvgIconOnCanvas, isSvgIconSource } from './svg-icon-cache';
 import type { AggregatedBadgeConfig } from './types';
 
@@ -290,7 +290,12 @@ export function truncateText(
 }
 
 const ICON_PATH2D_CACHE = createLruCache<string, Path2D>(512);
-const ICON_SPRITE_CACHE = createLruCache<string, HTMLCanvasElement>(256);
+const ICON_SPRITE_CACHE = createLruCache<string, HTMLCanvasElement>(256, disposeOffscreenCanvas);
+
+export function clearIconSpriteCaches(): void {
+  ICON_SPRITE_CACHE.clear();
+  ICON_PATH2D_CACHE.clear();
+}
 
 function getOrCreateIconSprite(
   svgPath: string,
