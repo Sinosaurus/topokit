@@ -20,7 +20,7 @@ import {
   pointInsideRect,
 } from './geometry-helpers';
 import type { PickSnapshotResult } from './scene-builder';
-import type { InteractionMutableState } from './types';
+import type { InteractionMutableState } from './canvas-types';
 
 export interface PointerDragMoveDeps {
   cam: { tx: number; ty: number; zoom: number };

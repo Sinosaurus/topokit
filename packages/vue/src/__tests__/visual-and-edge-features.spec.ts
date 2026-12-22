@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createTopoEngine, TOPO_PROTOCOL_VERSION, type TopoDocument } from '@nova-cbb/topo-core';
-import { normalizeNodeOverlayIcon, normalizeNodeUnderlay } from '../node-decorations';
-import { collectEdgeLabels, drawEdgeLabels, normalizeUprightAngle, sampleEdgePointAndNormalAtT } from '../edge-labels';
-import { computeGrowProgress, samplePartialEdgePolyline } from '../animation-helpers';
-import { commitActiveDragOnPointerUp } from '../pointer-drag-commit';
+import { normalizeNodeOverlayIcon, normalizeNodeUnderlay } from '@nova-cbb/topo-canvas';
+import { collectEdgeLabels, drawEdgeLabels, normalizeUprightAngle, sampleEdgePointAndNormalAtT } from '@nova-cbb/topo-canvas';
+import { computeGrowProgress, samplePartialEdgePolyline } from '@nova-cbb/topo-canvas';
+import { commitActiveDragOnPointerUp } from '@nova-cbb/topo-canvas';
 import { createInteractionState } from '../types';
 
 function makeTwoNodeDoc(): TopoDocument {

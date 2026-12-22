@@ -5,8 +5,8 @@ import {
   blendRgbaOverOpaque,
   drawEvaluatedSceneNode,
   type NodeRenderSharedContext,
-} from '../scene-node-primitives';
-import { resolveFlowPalette } from '../canvas-primitives';
+} from '@nova-cbb/topo-canvas';
+import { resolveFlowPalette } from '@nova-cbb/topo-canvas';
 
 function makeDoc(): TopoDocument {
   const now = new Date().toISOString();

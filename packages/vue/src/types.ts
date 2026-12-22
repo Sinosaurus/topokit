@@ -1,8 +1,8 @@
 import type { InjectionKey, ShallowRef } from 'vue';
 import type { ElementId, HitTarget, Point, TopoEngineInstance } from '@nova-cbb/topo-core';
-import type { ActiveRenderBackend, TopoCameraSnapshot, ViewportFitOptions } from './canvas-types';
+import type { ActiveRenderBackend, TopoCameraSnapshot, ViewportFitOptions } from '@nova-cbb/topo-canvas';
 
-export * from './canvas-types';
+export * from '@nova-cbb/topo-canvas';
 
 export interface TopoProvidedContext {
   engine: ShallowRef<TopoEngineInstance | null>;

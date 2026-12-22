@@ -93,12 +93,12 @@ export const topoViewProps = {
   defaultZoom: { type: Number as PropType<number | undefined>, default: undefined },
   /** 视图显示模式：'2d'（默认平面）| '2.5d'（等轴测倾斜立体效果） */
   viewMode: {
-    type: String as PropType<import('./view-projection').ViewMode>,
+    type: String as PropType<import('@nova-cbb/topo-canvas').ViewMode>,
     default: '2d',
   },
   /** 2.5D 视图参数（俯仰角 pitch、偏航角 yaw、节点浮空高度、地台厚度、3D 飞线弧高、立牌模式） */
   view3dConfig: {
-    type: Object as PropType<Partial<import('./view-projection').View3DConfig> | null>,
+    type: Object as PropType<Partial<import('@nova-cbb/topo-canvas').View3DConfig> | null>,
     default: undefined,
   },
 } as const;
@@ -121,8 +121,8 @@ export const topoViewEmits = {
   'node-click': (_payload: NodeClickPayload) => true,
   'badge-click': (_payload: BadgeClickPayload) => true,
   'edge-create': (_payload: EdgeCreatePayload) => true,
-  'update:viewMode': (_mode: import('./view-projection').ViewMode) => true,
-  'view-mode-change': (_mode: import('./view-projection').ViewMode) => true,
+  'update:viewMode': (_mode: import('@nova-cbb/topo-canvas').ViewMode) => true,
+  'view-mode-change': (_mode: import('@nova-cbb/topo-canvas').ViewMode) => true,
 };
 
 export interface RenderTopoViewRootParams {

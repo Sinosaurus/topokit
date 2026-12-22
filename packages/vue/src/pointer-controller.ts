@@ -19,16 +19,16 @@ import {
   collectGroupDescendantNodes,
   EXTERNAL_STUB_PREFIX,
   isOnGroupBorder,
-} from './geometry-helpers';
+} from '@nova-cbb/topo-canvas';
 import {
   hitTestMacroClusterBubble,
   hitTestMacroClusterLink,
   hitTestMacroEscapeNode,
   isMacroConstellationL0Active,
-} from './macro-constellation';
-import { commitActiveDragOnPointerUp } from './pointer-drag-commit';
-import { updateActiveDragOnPointerMove } from './pointer-drag-move';
-import type { PickSnapshotResult } from './scene-builder';
+} from '@nova-cbb/topo-canvas';
+import { commitActiveDragOnPointerUp } from '@nova-cbb/topo-canvas';
+import { updateActiveDragOnPointerMove } from '@nova-cbb/topo-canvas';
+import type { PickSnapshotResult } from '@nova-cbb/topo-canvas';
 import type {
   BadgeClickPayload,
   EdgeCreatePayload,
@@ -37,7 +37,7 @@ import type {
   MacroConstellationConfig,
   NodeClickPayload,
 } from './types';
-import { screenDeltaToCameraDelta, type ViewProjectionState } from './view-projection';
+import { screenDeltaToCameraDelta, type ViewProjectionState } from '@nova-cbb/topo-canvas';
 
 export interface PointerControllerDeps {
   ix: InteractionMutableState;

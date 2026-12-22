@@ -7,7 +7,7 @@ import {
   drawBadgePrimitive,
   extractAggregatedBadgeConfig,
   resolveBadgeImageSource,
-} from '../canvas-primitives';
+} from '@nova-cbb/topo-canvas';
 import {
   clampZoom,
   createViewportController,
@@ -307,7 +307,7 @@ describe('map-like zoom bounds & initial viewport range', () => {
           nodeOrder: new Map(),
           edgeOrder: new Map(),
           renderedEdgeMeta: new Map(),
-        }) as unknown as ReturnType<typeof import('../scene-builder').buildPickSnapshotForDoc>,
+        }) as unknown as ReturnType<typeof import('@nova-cbb/topo-canvas').buildPickSnapshotForDoc>,
       invalidateC2dCache: () => {},
       invalidateFlowCache: () => {},
       requestRender: () => {},

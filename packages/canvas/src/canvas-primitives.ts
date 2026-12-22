@@ -2,7 +2,7 @@ import type { BadgeImageFit, BadgeShape, Rect, ResolvedTheme, TopoEngineInstance
 import { rgbaTupleToCss as sceneRgbaTupleToCss } from '@nova-cbb/topo-scene';
 import { createLruCache, disposeOffscreenCanvas, getOrLoadCanvasImage, type CanvasImageCacheEntry } from './canvas-image-cache';
 import { buildTintedSvgDataUri, drawSvgIconOnCanvas, isSvgIconSource } from './svg-icon-cache';
-import type { AggregatedBadgeConfig } from './types';
+import type { AggregatedBadgeConfig } from './canvas-types';
 
 export { getOrLoadCanvasImage, type CanvasImageCacheEntry };
 

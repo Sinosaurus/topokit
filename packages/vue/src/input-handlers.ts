@@ -9,20 +9,20 @@ import type {
   TopoEngineInstance,
 } from '@nova-cbb/topo-core';
 import { worldToBendRelative, type LodThresholdConfig } from '@nova-cbb/topo-scene';
-import { EXTERNAL_STUB_PREFIX, isEditableEventTarget, isOnGroupBorder, RESIZE_CURSORS } from './geometry-helpers';
+import { EXTERNAL_STUB_PREFIX, isEditableEventTarget, isOnGroupBorder, RESIZE_CURSORS } from '@nova-cbb/topo-canvas';
 import {
   computeMacroLodState,
   hitTestMacroClusterBubble,
   hitTestMacroEscapeNode,
   normalizeMacroConstellationConfig,
-} from './macro-constellation';
-import type { PickSnapshotResult } from './scene-builder';
+} from '@nova-cbb/topo-canvas';
+import type { PickSnapshotResult } from '@nova-cbb/topo-canvas';
 import type { InteractionMode, InteractionMutableState, MacroConstellationConfig, WheelMode } from './types';
 import {
   computeZoomCameraTarget,
   screenDeltaToCameraDelta,
   type ViewProjectionState,
-} from './view-projection';
+} from '@nova-cbb/topo-canvas';
 
 export interface InputHandlersDeps {
   ix: InteractionMutableState;

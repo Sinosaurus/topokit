@@ -3,7 +3,7 @@ import type { ElementId, I18nProvider, TopoDocument, TopoEngineInstance } from '
 import type { FrameworkAdapterBridge } from '@nova-cbb/topo-adapter-kit';
 import { resolveSemanticLodLevel, type LodThresholdConfig } from '@nova-cbb/topo-scene';
 import type { EdgeAnimationConfig, FlowAnimationState, RendererPreference } from './types';
-import type { View3DConfig, ViewMode } from './view-projection';
+import type { View3DConfig, ViewMode } from '@nova-cbb/topo-canvas';
 import type { createPropLensSyncer, topoViewProps } from './topo-view-vnode';
 
 type TopoViewProps = ExtractPropTypes<typeof topoViewProps>;

@@ -1,5 +1,5 @@
 import { clonePlain, type ElementId, type TopoEngineInstance } from '@nova-cbb/topo-core';
-import type { EdgeAnimationConfig, FlowAnimationState } from './types';
+import type { EdgeAnimationConfig, FlowAnimationState } from './canvas-types';
 import { normalizeEdgeAnimationConfig } from './animation-helpers';
 
 /**

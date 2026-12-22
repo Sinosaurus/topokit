@@ -6,7 +6,7 @@ import {
   computeGroupWorldWidthsForEngine,
   getNodeBoxSize,
   type SceneDragViewState,
-} from '../scene-builder';
+} from '@nova-cbb/topo-canvas';
 
 function makeSceneDoc(): TopoDocument {
   const doc = createTopoEngine().getDocument();

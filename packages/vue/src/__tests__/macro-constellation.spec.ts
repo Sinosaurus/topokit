@@ -19,7 +19,7 @@ import {
   recordMacroRenderedHits,
   renderMacroConstellationOverlay,
   ScreenSpaceCollisionGrid,
-} from '../macro-constellation';
+} from '@nova-cbb/topo-canvas';
 import { createInputHandlers } from '../input-handlers';
 import { createPointerController } from '../pointer-controller';
 import { createInteractionState } from '../types';

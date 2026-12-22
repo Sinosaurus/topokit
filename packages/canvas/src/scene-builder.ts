@@ -32,7 +32,7 @@ import type {
   DraggingOrthoState,
   InteractionMode,
   ResizingState,
-} from './types';
+} from './canvas-types';
 
 export interface SceneDragViewState {
   dragMode: DragMode;

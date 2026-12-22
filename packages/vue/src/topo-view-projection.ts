@@ -9,7 +9,7 @@ import {
   type View3DConfigInput,
   type ViewMode,
   type ViewProjectionState,
-} from './view-projection';
+} from '@nova-cbb/topo-canvas';
 
 export interface TopoViewProjectionControllerDeps {
   cam: { tx: number; ty: number; zoom: number };

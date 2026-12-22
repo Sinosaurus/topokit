@@ -9,7 +9,7 @@ import {
   type TopoDocument,
 } from '@nova-cbb/topo-core';
 import { createInputHandlers } from '../input-handlers';
-import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc, type SceneDragViewState } from '../scene-builder';
+import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc, type SceneDragViewState } from '@nova-cbb/topo-canvas';
 import { createViewportController } from '../viewport-controller';
 import { createInteractionState, type InteractionMutableState } from '../types';
 

@@ -11,7 +11,7 @@ import {
   pointInsideRect,
   setAttrByPath,
   withAlpha,
-} from '../geometry-helpers';
+} from '@nova-cbb/topo-canvas';
 
 describe('@nova-cbb/topo-vue geometry-helpers', () => {
   it('buildResizeHandles generates 8 corner/edge handles and computeResizedRect clamps to minW/minH', () => {

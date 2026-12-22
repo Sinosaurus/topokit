@@ -1,4 +1,4 @@
-import type { BadgeImageFit, BadgeShape, ElementId, HitTarget, Point, Rect, TopoEngineInstance } from '@nova-cbb/topo-core';
+import type { BadgeImageFit, BadgeShape, ElementId, HitTarget, Point, Rect } from '@nova-cbb/topo-core';
 import type { OrthogonalRouteResult } from '@nova-cbb/topo-scene';
 
 export interface NodeClickPayload {

@@ -4,7 +4,7 @@ import {
   type LodThresholdConfig,
   type SemanticLodLevel,
 } from '@nova-cbb/topo-scene';
-import type { MacroConstellationConfig } from './types';
+import type { MacroConstellationConfig } from './canvas-types';
 
 export interface NormalizedMacroConstellationConfig {
   enabled: boolean;

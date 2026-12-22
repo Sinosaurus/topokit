@@ -11,7 +11,7 @@ import type {
   NodeAnimationConfig,
   NodeAnimationEffect,
   ViewportEasing,
-} from './types';
+} from './canvas-types';
 
 export interface ResolvedEdgeOrderLabel {
   text: string;
