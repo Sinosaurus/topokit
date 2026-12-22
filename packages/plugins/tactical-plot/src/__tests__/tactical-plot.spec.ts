@@ -289,4 +289,122 @@ describe('@nova-cbb/topo-plugin-tactical-plot SPI, lock protection & chronologic
     expect(plots).toHaveLength(1);
     engine.dispose();
   });
+
+  it('supports 4-corner handle resizing and label-pill hit testing for flag, marker, and text plots', () => {
+    const flag: TacticalPlotItem = {
+      id: 'f1',
+      kind: 'flag',
+      faction: 'red',
+      points: [{ x: 200, y: 200 }],
+      label: '夺旗点',
+    };
+    const marker: TacticalPlotItem = {
+      id: 'm1',
+      kind: 'marker',
+      faction: 'blue',
+      points: [{ x: 400, y: 200 }],
+      label: '防守核心',
+    };
+    const textPlot: TacticalPlotItem = {
+      id: 't1',
+      kind: 'text',
+      faction: 'amber',
+      points: [{ x: 600, y: 200 }],
+      label: '态势标注',
+    };
+
+    expect(getTacticalPlotHandles(flag)).toHaveLength(4);
+    expect(getTacticalPlotHandles(marker)).toHaveLength(4);
+    expect(getTacticalPlotHandles(textPlot)).toHaveLength(4);
+    expect(getTacticalPlotHandles({ ...flag, locked: true })).toHaveLength(0);
+
+    // Dragging marker top-right corner to 2x distance scales marker to ~2.0
+    const mHandles = getTacticalPlotHandles(marker);
+    const enlargedMarker = updateTacticalPlotHandle(marker, 1, {
+      x: 400 + (mHandles[1]!.x - 400) * 2,
+      y: 200 + (mHandles[1]!.y - 200) * 2,
+    });
+    expect(enlargedMarker.style?.scale).toBeCloseTo(2, 2);
+
+    // Clamps to [0.4, 4.0]
+    const tinyFlag = updateTacticalPlotHandle(flag, 1, { x: 200, y: 200 });
+    expect(tinyFlag.style?.scale).toBe(0.4);
+    const hugeText = updateTacticalPlotHandle(textPlot, 2, { x: 2000, y: 2000 });
+    expect(hugeText.style?.scale).toBe(4);
+    expect(getTacticalPlotBounds(hugeText).width).toBeGreaterThan(getTacticalPlotBounds(textPlot).width * 3);
+
+    // Bottom label pills of flag & marker are clickable
+    expect(hitTestTacticalPlots({ x: 206, y: 218 }, 1, [flag, marker], null)?.plotId).toBe('f1');
+    expect(hitTestTacticalPlots({ x: 400, y: 233 }, 1, [flag, marker], null)?.plotId).toBe('m1');
+  });
+
+  it('auto-exits drawing tool after creation so generated plots can be re-selected and resized, while Shift allows continuous drawing', () => {
+    const engine = createTopoEngine({
+      plugins: [createTacticalPlotPlugin({ persistToDoc: false })],
+    });
+    const api = engine.plugins.getApi<ReturnType<ReturnType<typeof createTacticalPlotPlugin>['setup']>>(
+      TACTICAL_PLOT_PLUGIN_NAME
+    )!;
+    const tool = engine.plugins.getCanvasTool('tactical-plot')!;
+    const hostStub = {
+      requestRender: vi.fn(),
+      invalidateCache: vi.fn(),
+      ensureAnimationLoop: vi.fn(),
+      isReadonly: () => false,
+      clearTopologySelection: vi.fn(),
+      getZoom: () => 1,
+      toWorld: (x: number, y: number) => ({ x, y }),
+      projectWorldToScreen: (x: number, y: number) => ({ x, y }),
+    };
+    const mkEv = (x: number, y: number, shiftKey = false) => ({
+      world: { x, y },
+      screen: { x, y },
+      client: { x, y },
+      button: 0,
+      shiftKey,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      underlyingTopologyHit: false,
+    });
+
+    // 1. Place a flag -> auto-selects it and returns activeTool to null
+    api.setActiveTool('flag');
+    expect(tool.onPointerDown!(mkEv(100, 100), hostStub)).toBe(true);
+    expect(api.getPlots()).toHaveLength(1);
+    const firstFlagId = api.getPlots()[0]!.id;
+    expect(api.getSelectedPlotId()).toBe(firstFlagId);
+    expect(api.getActiveTool()).toBeNull();
+
+    // 2. Click empty canvas to deselect, then click the generated flag again -> re-selected cleanly!
+    expect(tool.onPointerDown!(mkEv(800, 800), hostStub)).toBe(false);
+    expect(api.getSelectedPlotId()).toBeNull();
+    expect(tool.onPointerDown!(mkEv(105, 85), hostStub)).toBe(true);
+    expect(api.getSelectedPlotId()).toBe(firstFlagId);
+    tool.onPointerUp!(mkEv(105, 85), hostStub);
+
+    // 3. Drag top-right corner handle of the selected flag to resize it
+    const handlePt = getTacticalPlotHandles(api.getPlots()[0]!)[1]!;
+    expect(tool.onPointerDown!(mkEv(handlePt.x, handlePt.y), hostStub)).toBe(true);
+    const targetPt = { x: 100 + (handlePt.x - 100) * 1.8, y: 100 + (handlePt.y - 100) * 1.8 };
+    tool.onPointerMove!(mkEv(targetPt.x, targetPt.y), hostStub);
+    tool.onPointerUp!(mkEv(targetPt.x, targetPt.y), hostStub);
+    expect(api.getPlots()[0]!.style?.scale).toBeCloseTo(1.8, 1);
+
+    // 4. Holding Shift keeps activeTool enabled for continuous placement
+    api.setActiveTool('marker');
+    tool.onPointerDown!(mkEv(300, 300, true), hostStub);
+    expect(api.getActiveTool()).toBe('marker');
+    expect(api.getPlots()).toHaveLength(2);
+
+    // 5. Drag-drawn arrow also auto-resets activeTool on pointerUp
+    api.setActiveTool('arrow');
+    tool.onPointerDown!(mkEv(400, 400), hostStub);
+    tool.onPointerMove!(mkEv(560, 460), hostStub);
+    tool.onPointerUp!(mkEv(560, 460), hostStub);
+    expect(api.getPlots()).toHaveLength(3);
+    expect(api.getActiveTool()).toBeNull();
+
+    engine.dispose();
+  });
 });

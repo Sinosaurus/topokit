@@ -87,10 +87,10 @@ export function getTacticalPlotBounds(plot: TacticalPlotItem): Rect {
 
   if (plot.kind === 'text') {
     const p = pts[0]!;
-    const fontSize = plot.style?.fontSize ?? 13;
+    const fontSize = (plot.style?.fontSize ?? 13) * scale;
     const textLen = Math.max(4, (plot.label ?? '态势标注').length);
-    const w = Math.max(84, textLen * fontSize * 0.92 + 28);
-    const h = fontSize + 16;
+    const w = Math.max(84 * scale, textLen * fontSize * 0.92 + 28 * scale);
+    const h = fontSize + 16 * scale;
     return { x: p.x - w * 0.5, y: p.y - h * 0.5, width: w, height: h };
   }
 
@@ -144,6 +144,13 @@ export function getTacticalPlotsWorldBounds(plots: readonly TacticalPlotItem[]):
   return { x: minX, y: minY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY) };
 }
 
+const MIN_POINT_PLOT_SCALE = 0.4;
+const MAX_POINT_PLOT_SCALE = 4;
+
+function isPointScalableKind(kind: TacticalPlotItem['kind']): boolean {
+  return kind === 'flag' || kind === 'marker' || kind === 'text';
+}
+
 export function getTacticalPlotHandles(plot: TacticalPlotItem): Point[] {
   if (plot.locked) return [];
   const pts = plot.points;
@@ -160,6 +167,15 @@ export function getTacticalPlotHandles(plot: TacticalPlotItem): Point[] {
       { x: x1, y: y0 },
       { x: x1, y: y1 },
       { x: x0, y: y1 },
+    ];
+  }
+  if (isPointScalableKind(plot.kind) && pts.length >= 1) {
+    const b = getTacticalPlotBounds(plot);
+    return [
+      { x: b.x, y: b.y },
+      { x: b.x + b.width, y: b.y },
+      { x: b.x + b.width, y: b.y + b.height },
+      { x: b.x, y: b.y + b.height },
     ];
   }
   return [];
@@ -197,6 +213,32 @@ export function updateTacticalPlotHandle(
     if (handleIndex === 2) return { ...plot, points: [{ x: x0, y: y0 }, { ...worldPt }] };
     if (handleIndex === 3) return { ...plot, points: [{ x: worldPt.x, y: y0 }, { x: x1, y: worldPt.y }] };
   }
+  if (isPointScalableKind(plot.kind) && pts.length >= 1 && handleIndex >= 0 && handleIndex < 4) {
+    const anchor = pts[0]!;
+    const baseBounds = getTacticalPlotBounds({
+      ...plot,
+      style: { ...plot.style, scale: 1 },
+    });
+    const baseCorners: readonly Point[] = [
+      { x: baseBounds.x, y: baseBounds.y },
+      { x: baseBounds.x + baseBounds.width, y: baseBounds.y },
+      { x: baseBounds.x + baseBounds.width, y: baseBounds.y + baseBounds.height },
+      { x: baseBounds.x, y: baseBounds.y + baseBounds.height },
+    ];
+    const baseCorner = baseCorners[handleIndex]!;
+    const baseDist = Math.hypot(baseCorner.x - anchor.x, baseCorner.y - anchor.y);
+    const curDist = Math.hypot(worldPt.x - anchor.x, worldPt.y - anchor.y);
+    const rawScale = baseDist > 1e-3 ? curDist / baseDist : 1;
+    const clamped = Math.max(MIN_POINT_PLOT_SCALE, Math.min(MAX_POINT_PLOT_SCALE, rawScale));
+    const nextScale = Math.round(clamped * 100) / 100;
+    return {
+      ...plot,
+      style: {
+        ...plot.style,
+        scale: nextScale,
+      },
+    };
+  }
   return plot;
 }
 
@@ -209,15 +251,27 @@ function hitTestSinglePlotBody(
   if (plot.visible === false || plot.points.length === 0) return false;
   const pts = plot.points;
 
-  if (plot.kind === 'flag' || plot.kind === 'text') {
+  if (plot.kind === 'flag') {
+    const b = getTacticalPlotBounds(plot);
+    if (pointInRect(world, b, tol * 0.5)) return true;
+    const p = pts[0]!;
+    const s = plot.style?.scale ?? 1;
+    const pill = estimateLabelPillRect(plot.label, p.x + 6 * s, p.y + 18 * s, plot.style?.fontSize ?? 12);
+    return Boolean(pill && pointInRect(world, pill, tol * 0.4));
+  }
+
+  if (plot.kind === 'text') {
     const b = getTacticalPlotBounds(plot);
     return pointInRect(world, b, tol * 0.5);
   }
 
   if (plot.kind === 'marker') {
     const p = pts[0]!;
-    const r = 22 * (plot.style?.scale ?? 1) + tol * 0.5;
-    return Math.hypot(world.x - p.x, world.y - p.y) <= r;
+    const s = plot.style?.scale ?? 1;
+    const r = 22 * s + tol * 0.5;
+    if (Math.hypot(world.x - p.x, world.y - p.y) <= r) return true;
+    const pill = estimateLabelPillRect(plot.label, p.x, p.y + 18 * s + 15 * s, plot.style?.fontSize ?? 12);
+    return Boolean(pill && pointInRect(world, pill, tol * 0.4));
   }
 
   if (plot.kind === 'ellipse' && pts.length >= 2) {

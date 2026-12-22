@@ -662,33 +662,34 @@ function drawTacticalText(
   isLightTheme: boolean
 ): void {
   const text = (item.label ?? '态势标注').trim() || '态势标注';
-  const fontSize = item.style?.fontSize ?? 13;
+  const s = item.style?.scale ?? 1;
+  const fontSize = (item.style?.fontSize ?? 13) * s;
   ctx.save();
   ctx.font = `600 ${fontSize}px system-ui, -apple-system, sans-serif`;
   const tw = ctx.measureText(text).width;
-  const h = fontSize + 14;
-  const w = tw + 26;
+  const h = fontSize + 14 * s;
+  const w = tw + 26 * s;
   const x = origin.x - w * 0.5;
   const y = origin.y - h * 0.5;
 
   ctx.fillStyle = isLightTheme ? 'rgba(255, 255, 255, 0.95)' : 'rgba(15, 23, 42, 0.92)';
   ctx.strokeStyle = theme.primary;
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.6 * s;
   ctx.shadowColor = theme.glow;
   ctx.shadowBlur = 10;
-  drawRoundRectPath(ctx, { x, y, width: w, height: h }, 7);
+  drawRoundRectPath(ctx, { x, y, width: w, height: h }, 7 * s);
   ctx.fill();
   ctx.stroke();
 
   ctx.shadowBlur = 0;
   ctx.fillStyle = theme.primary;
-  drawRoundRectPath(ctx, { x: x + 3, y: y + 4, width: 4, height: h - 8 }, 2);
+  drawRoundRectPath(ctx, { x: x + 3 * s, y: y + 4 * s, width: 4 * s, height: h - 8 * s }, 2 * s);
   ctx.fill();
 
   ctx.fillStyle = isLightTheme ? '#0F172A' : '#F8FAFC';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, x + 13, origin.y + 0.5);
+  ctx.fillText(text, x + 13 * s, origin.y + 0.5);
   ctx.restore();
 }
 
@@ -886,8 +887,9 @@ export function renderTacticalPlotsToSvg(
       );
     } else if (plot.kind === 'text') {
       const p = pts[0]!;
+      const s = plot.style?.scale ?? 1;
       parts.push(
-        `    <g data-plot-id="${escapeXml(plot.id)}">${svgLabel(plot.label ?? '态势标注', p.x, p.y, theme, plot.style?.fontSize ?? 13)}</g>`
+        `    <g data-plot-id="${escapeXml(plot.id)}">${svgLabel(plot.label ?? '态势标注', p.x, p.y, theme, (plot.style?.fontSize ?? 13) * s)}</g>`
       );
     }
   }

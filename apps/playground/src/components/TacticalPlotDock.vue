@@ -244,6 +244,69 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
       >
         <option v-for="m in MARKER_ICONS" :key="m.id" :value="m.id">{{ m.label }}</option>
       </select>
+      <div
+        v-if="selectedPlot.kind === 'flag' || selectedPlot.kind === 'marker' || selectedPlot.kind === 'text'"
+        class="scale-control"
+        title="调节图标/标注大小（也可直接拖拽画布四角手柄缩放）"
+      >
+        <button
+          type="button"
+          class="mini-btn scale-step"
+          title="缩小"
+          @click="
+            emit('update-selected', prev => ({
+              ...prev,
+              style: {
+                ...prev.style,
+                scale: Math.max(0.4, Math.round(((prev.style?.scale ?? 1) - 0.2) * 100) / 100),
+              },
+            }))
+          "
+        >
+          -
+        </button>
+        <input
+          type="range"
+          class="scale-slider"
+          min="0.4"
+          max="4"
+          step="0.1"
+          :value="selectedPlot.style?.scale ?? 1"
+          @input="
+            emit('update-selected', prev => ({
+              ...prev,
+              style: {
+                ...prev.style,
+                scale: Number(($event.target as HTMLInputElement).value),
+              },
+            }))
+          "
+        />
+        <button
+          type="button"
+          class="mini-btn scale-step"
+          title="放大"
+          @click="
+            emit('update-selected', prev => ({
+              ...prev,
+              style: {
+                ...prev.style,
+                scale: Math.min(4, Math.round(((prev.style?.scale ?? 1) + 0.2) * 100) / 100),
+              },
+            }))
+          "
+        >
+          +
+        </button>
+        <button
+          type="button"
+          class="mini-btn scale-readout"
+          title="点击重置为 1.0x 默认大小"
+          @click="emit('update-selected', prev => ({ ...prev, style: { ...prev.style, scale: 1 } }))"
+        >
+          {{ (selectedPlot.style?.scale ?? 1).toFixed(1) }}x
+        </button>
+      </div>
       <button
         type="button"
         class="mini-btn"
@@ -450,5 +513,34 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
 
 .label-input:focus {
   border-color: #38bdf8;
+}
+
+.scale-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: rgba(148, 163, 184, 0.1);
+}
+
+.scale-step {
+  padding: 0 5px;
+  min-width: 20px;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.scale-slider {
+  width: 68px;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+.scale-readout {
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+  min-width: 34px;
+  justify-content: center;
 }
 </style>

@@ -170,6 +170,13 @@ export function createTacticalPlotPlugin(
         emitState();
       };
 
+      const clearActiveTool = () => {
+        if (!activeTool) return;
+        activeTool = null;
+        options?.onToolChange?.(null);
+        emitState();
+      };
+
       const cancelGesture = () => {
         draft = null;
         dragMode = 'none';
@@ -204,9 +211,9 @@ export function createTacticalPlotPlugin(
         hasActiveAnimation: () => plots.some(p => p.visible !== false && p.style?.animated === true),
         getWorldBounds: () => getTacticalPlotsWorldBounds(plots),
         getCursor: () => {
-          if (dragMode === 'draw' || activeTool) return 'crosshair';
           if (dragMode === 'move' || dragMode === 'handle') return 'move';
           if (hoverHandleIndex >= 0) return 'move';
+          if (dragMode === 'draw' || activeTool) return 'crosshair';
           if (hoverPlotId) return 'pointer';
           return null;
         },
@@ -216,6 +223,23 @@ export function createTacticalPlotPlugin(
           downScreen = { ...ev.screen };
           downWorld = { ...ev.world };
           curWorld = { ...ev.world };
+
+          // 优先响应当前选中标绘的控制手柄拖拽（即使仍处于绘制工具态也能直接缩放/调点）
+          if (selectedPlotId && !host.isReadonly()) {
+            const handleHit = hitTestTacticalPlots(ev.world, host.getZoom(), plots, selectedPlotId);
+            if (handleHit && handleHit.kind === 'handle' && handleHit.plotId === selectedPlotId) {
+              const target = plots.find(p => p.id === handleHit.plotId) ?? null;
+              if (target && !target.locked) {
+                host.clearTopologySelection();
+                draggingOrig = target;
+                dragMode = 'handle';
+                draggingHandleIndex = handleHit.handleIndex;
+                dragThresholdPassed = true;
+                notifyHostRender();
+                return true;
+              }
+            }
+          }
 
           if (activeTool && !host.isReadonly()) {
             const label = resolveLabel(activeTool, faction, styleDefaults?.markerIcon);
@@ -232,6 +256,10 @@ export function createTacticalPlotPlugin(
               ctrl.commitPlots([...plots, created], 'tacticalPlot.create');
               options?.onPlotCreate?.(created);
               setSelected(created.id);
+              // 默认放置完成后自动切回选择态，支持二次选中/拖动/缩放；按住 Shift 可连续放置
+              if (!ev.shiftKey) {
+                clearActiveTool();
+              }
               return true;
             }
             dragMode = 'draw';
@@ -315,9 +343,15 @@ export function createTacticalPlotPlugin(
             return true;
           }
 
-          const hoverHit = !activeTool
+          let hoverHit = !activeTool
             ? hitTestTacticalPlots(ev.world, host.getZoom(), plots, selectedPlotId)
             : null;
+          if (!hoverHit && activeTool && selectedPlotId) {
+            const candidate = hitTestTacticalPlots(ev.world, host.getZoom(), plots, selectedPlotId);
+            if (candidate && candidate.kind === 'handle' && candidate.plotId === selectedPlotId) {
+              hoverHit = candidate;
+            }
+          }
           const hoverTarget = hoverHit ? plots.find(p => p.id === hoverHit.plotId) : null;
           const effectiveHit = hoverTarget?.locked && ev.underlyingTopologyHit ? null : hoverHit;
           const nextHoverId = effectiveHit?.plotId ?? null;
@@ -329,7 +363,7 @@ export function createTacticalPlotPlugin(
           }
           return false;
         },
-        onPointerUp: (_ev, host) => {
+        onPointerUp: (ev, host) => {
           activeHost = host;
           if (dragMode === 'draw' && draft) {
             const minSpan = 10 / Math.max(host.getZoom(), 0.1);
@@ -353,6 +387,10 @@ export function createTacticalPlotPlugin(
               ctrl.commitPlots([...plots, created], 'tacticalPlot.create');
               options?.onPlotCreate?.(created);
               setSelected(created.id);
+              // 默认绘制完成后自动切回选择态，方便直接二次选中与编辑；按住 Shift 可连续绘制
+              if (!ev.shiftKey) {
+                clearActiveTool();
+              }
             }
             cancelGesture();
             return true;
