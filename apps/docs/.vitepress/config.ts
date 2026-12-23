@@ -5,7 +5,7 @@ import type { ThemeConfig } from 'vitepress-theme-nova';
 import { themeMarkdown, themeViteConfig } from 'vitepress-theme-nova/node';
 
 import { fileURLToPath } from 'node:url';
-import { listPublishablePackages, replImportMap, sourceAliases } from '../../../tooling/workspace-packages.mjs';
+import { listPublishablePackages, replImportMap, sourceAliases } from '../../../scripts/workspace-packages.mjs';
 
 const DOCS_DIR = resolve(import.meta.dirname, '..');
 const normalizeBase = (raw: string): string => {

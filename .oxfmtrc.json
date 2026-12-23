@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": true,
+  "trailingComma": "es5",
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/coverage/**",
+    "**/.vitepress/cache/**",
+    "**/.vitepress/dist/**",
+    "apps/docs/public/repl-libs/**",
+    "archive/**",
+    "spec/topo-protocol.ts",
+    "spec/topo-document.schema.json",
+    "pnpm-lock.yaml"
+  ]
+}

@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
-import { sourceAliases } from '../../tooling/workspace-packages.mjs';
+import { sourceAliases } from '../../scripts/workspace-packages.mjs';
 
 export default defineConfig({
   base: process.env.PLAYGROUND_BASE || '/',

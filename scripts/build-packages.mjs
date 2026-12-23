@@ -78,7 +78,7 @@ const { viteBuild, loadConfigFromFile, mergeConfig, viteVersion, isVite8 } = awa
 const TSC_BIN = resolve(ROOT_DIR, 'node_modules/.bin/tsc');
 
 /**
- * 严格按拓扑依赖顺序构建全部可发布子包（由 tooling/workspace-packages.mjs 自动发现与拓扑排序）。
+ * 严格按拓扑依赖顺序构建全部可发布子包（由 scripts/workspace-packages.mjs 自动发现与拓扑排序）。
  * @nova-cbb/topo-testing 为内部测试与压测基座（private: true），不纳入对外发包列表。
  */
 export const PUBLISHABLE_PACKAGES = listPublishablePackages();

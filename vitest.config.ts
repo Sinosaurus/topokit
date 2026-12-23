@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config';
-import { sourceAliases } from './tooling/workspace-packages.mjs';
+import { sourceAliases } from './scripts/workspace-packages.mjs';
 
 export default defineConfig({
   resolve: {

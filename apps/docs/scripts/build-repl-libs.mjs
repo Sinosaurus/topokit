@@ -2,14 +2,14 @@ import { copyFileSync, existsSync, readdirSync, readFileSync, realpathSync, rmSy
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { listPublishablePackages, ROOT_DIR as REPO_ROOT } from '../../../tooling/workspace-packages.mjs';
+import { listPublishablePackages, ROOT_DIR as REPO_ROOT } from '../../../scripts/workspace-packages.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DOCS_DIR = resolve(__dirname, '..');
 const OUT_DIR = resolve(DOCS_DIR, 'public/repl-libs');
 
 /**
- * 全部可发布 @nova-cbb/topo-* 工作区包的源码入口映射（由 tooling/workspace-packages.mjs 自动派生）。
+ * 全部可发布 @nova-cbb/topo-* 工作区包的源码入口映射（由 scripts/workspace-packages.mjs 自动派生）。
  * 通过单次多入口 ESM 构建输出到 public/repl-libs/*.js，
  * 让 @vue/repl 在线调试沙盒共享同一份公共 chunk（避免 Symbol / 单例重复实例化）并保持零外网依赖。
  */
