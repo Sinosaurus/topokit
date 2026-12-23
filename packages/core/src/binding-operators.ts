@@ -1,9 +1,4 @@
-import type {
-  AttrPath,
-  AttrPrimitive,
-  AttrValue,
-  BindingTransform,
-} from '../../../spec/topo-protocol';
+import type { AttrPath, AttrPrimitive, AttrValue, BindingTransform } from '../../../spec/topo-protocol';
 
 export interface BindingEvalTarget {
   readonly id: string;
@@ -18,10 +13,7 @@ export type BindingMapperFn = (
   target: BindingEvalTarget
 ) => AttrValue | undefined;
 
-export function readBindingTargetPath(
-  target: BindingEvalTarget,
-  path: AttrPath
-): AttrValue | undefined {
+export function readBindingTargetPath(target: BindingEvalTarget, path: AttrPath): AttrValue | undefined {
   if (!path) return undefined;
   if (path === 'id') return target.id;
   if (path === 'type') return target.type;
@@ -67,10 +59,7 @@ function compileTemplateSegments(template: string): readonly TemplateSegment[] {
  * 安全纯文本模板插值（无 eval / Function 构造，带预编译片段缓存）：
  * 支持 `{id}`、`{type}`、`{label}` 及 `{attrs.a.b}` 占位符，缺失字段替换为空字符串。
  */
-export function interpolateTemplateString(
-  template: string,
-  target: BindingEvalTarget
-): string {
+export function interpolateTemplateString(template: string, target: BindingEvalTarget): string {
   const segments = compileTemplateSegments(template);
   if (segments.length === 0) return '';
   let out = '';
@@ -88,12 +77,7 @@ export function interpolateTemplateString(
   return out;
 }
 
-function formatScaledUnit(
-  value: number,
-  base: number,
-  units: readonly string[],
-  decimals: number
-): string {
+function formatScaledUnit(value: number, base: number, units: readonly string[], decimals: number): string {
   const abs = Math.abs(value);
   let idx = 0;
   let scaled = value;
@@ -106,10 +90,7 @@ function formatScaledUnit(
   return `${scaled.toFixed(digits)} ${units[idx]!}`;
 }
 
-export function formatNumberDeclarative(
-  raw: number,
-  spec: Extract<BindingTransform, { op: 'number-format' }>
-): string {
+export function formatNumberDeclarative(raw: number, spec: Extract<BindingTransform, { op: 'number-format' }>): string {
   if (!Number.isFinite(raw)) return '';
   const decimals = Math.max(0, Math.min(6, spec.decimals ?? 1));
   let formatted: string;
@@ -127,9 +108,7 @@ export function formatNumberDeclarative(
       break;
     case 'ms':
       formatted =
-        Math.abs(raw) >= 1000
-          ? `${(raw / 1000).toFixed(decimals)} s`
-          : `${raw.toFixed(spec.decimals ?? 0)} ms`;
+        Math.abs(raw) >= 1000 ? `${(raw / 1000).toFixed(decimals)} s` : `${raw.toFixed(spec.decimals ?? 0)} ms`;
       break;
     case 'count': {
       const abs = Math.abs(raw);

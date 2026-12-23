@@ -1,11 +1,4 @@
-import type {
-  BendPoint,
-  EdgeRecord,
-  EdgeRouteOverride,
-  ElementId,
-  ParallelEdgeSlot,
-  Point,
-} from '@nova-cbb/topo-core';
+import type { BendPoint, EdgeRecord, EdgeRouteOverride, ElementId, ParallelEdgeSlot, Point } from '@nova-cbb/topo-core';
 
 export interface RoutedParallelEdge extends ParallelEdgeSlot {
   /** 二次贝塞尔控制点世界坐标（已做 2x 弓高校准） */
@@ -84,7 +77,7 @@ export function routeParallelEdges(
     const midY = (sPos[1] + tPos[1]) * 0.5;
 
     const slotTotal = exceedLimit ? expandedCount + 1 : expandedCount;
-    const hasLabels = list.some(e => Boolean(e.label));
+    const hasLabels = list.some((e) => Boolean(e.label));
     const labelW = opts.labelWidth ?? 0;
     const labelH = opts.labelHeight ?? 0;
     // 短弦长不足以沿弦错开标签时，自适应放大法向间距
@@ -111,8 +104,7 @@ export function routeParallelEdges(
       const sign = e.source <= e.target ? 1 : -1;
       const curvature = len > 1e-6 ? (sign * 2 * apexOffset) / len : 0;
       const manualLabelT = overrides[e.id]?.labelPosition?.t;
-      const labelT =
-        manualLabelT ?? (slotTotal >= 2 ? STAGGER_TS[slotIdx % STAGGER_TS.length]! : 0.5);
+      const labelT = manualLabelT ?? (slotTotal >= 2 ? STAGGER_TS[slotIdx % STAGGER_TS.length]! : 0.5);
 
       results.push({
         pairKey,

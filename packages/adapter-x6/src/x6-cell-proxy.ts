@@ -100,7 +100,8 @@ function mapPathToStyleProp(path: string, value: unknown): { style?: StyleProps;
   else if (path === 'body/stroke' && typeof value === 'string') style.stroke = { literal: value };
   else if (path === 'body/strokeWidth' && typeof value === 'number') style.strokeWidth = { literal: value };
   else if (path === 'body/rx' && typeof value === 'number') style['primitive.bg.radius'] = { literal: value };
-  else if ((path === 'label/fill' || path === 'text/fill') && typeof value === 'string') style.textColor = { literal: value };
+  else if ((path === 'label/fill' || path === 'text/fill') && typeof value === 'string')
+    style.textColor = { literal: value };
   else if ((path === 'label/fontSize' || path === 'text/fontSize') && typeof value === 'number') {
     style['primitive.title.fontSize'] = { literal: value };
   } else if ((path === 'label/text' || path === 'text/text') && typeof value === 'string') {
@@ -175,7 +176,7 @@ export function createX6NodeProxy(engine: TopoEngineInstance, id: ElementId): X6
     const h = typeof width === 'number' ? (height ?? getSize().height) : width.height;
     const cur = getRecord();
     const nextAttrs: Attrs = { ...cur.attrs, size: { width: w, height: h } };
-    engine.transaction('x6:node.setSize', apply => {
+    engine.transaction('x6:node.setSize', (apply) => {
       apply({ op: 'node.update', id, patch: { attrs: nextAttrs } });
     });
     return proxy;
@@ -184,7 +185,7 @@ export function createX6NodeProxy(engine: TopoEngineInstance, id: ElementId): X6
   const setAttrs = (attrs: Record<string, unknown>): X6NodeProxy => {
     const { node, styleOverride } = normalizeX6Node({ id, attrs });
     const cur = getRecord();
-    engine.transaction('x6:node.setAttrs', apply => {
+    engine.transaction('x6:node.setAttrs', (apply) => {
       const mergedAttrs: Attrs = { ...cur.attrs, ...node.attrs };
       apply({
         op: 'node.update',
@@ -219,7 +220,7 @@ export function createX6NodeProxy(engine: TopoEngineInstance, id: ElementId): X6
       engine.execute('style.setOverride', { ids: [id], props: mapped.style, merge: true });
     } else {
       const cur = getRecord();
-      engine.transaction('x6:node.attr', apply => {
+      engine.transaction('x6:node.attr', (apply) => {
         apply({ op: 'node.update', id, patch: { attrs: { ...cur.attrs, [path]: value as AttrValue } } });
       });
     }
@@ -259,7 +260,7 @@ export function createX6NodeProxy(engine: TopoEngineInstance, id: ElementId): X6
     if (path === 'zIndex' && typeof value === 'number') return proxy.setZIndex(value);
     if (path === 'data' && isRecord(value)) return proxy.setData(value);
     const cur = getRecord();
-    engine.transaction('x6:node.prop', apply => {
+    engine.transaction('x6:node.prop', (apply) => {
       apply({ op: 'node.update', id, patch: { attrs: { ...cur.attrs, [path]: value as AttrValue } } });
     });
     return proxy;
@@ -277,10 +278,8 @@ export function createX6NodeProxy(engine: TopoEngineInstance, id: ElementId): X6
     getData: () => ({ ...getRecord().attrs }),
     setData(data, options) {
       const cur = getRecord();
-      const nextAttrs: Attrs = options?.overwrite
-        ? (data as Attrs)
-        : { ...cur.attrs, ...(data as Attrs) };
-      engine.transaction('x6:node.setData', apply => {
+      const nextAttrs: Attrs = options?.overwrite ? (data as Attrs) : { ...cur.attrs, ...(data as Attrs) };
+      engine.transaction('x6:node.setData', (apply) => {
         apply({ op: 'node.update', id, patch: { attrs: nextAttrs } });
       });
       return proxy;
@@ -290,7 +289,7 @@ export function createX6NodeProxy(engine: TopoEngineInstance, id: ElementId): X6
     prop,
     getZIndex: () => getRecord().zIndex,
     setZIndex(zIndex) {
-      engine.transaction('x6:node.setZIndex', apply => {
+      engine.transaction('x6:node.setZIndex', (apply) => {
         apply({ op: 'node.update', id, patch: { zIndex } });
       });
       return proxy;
@@ -325,7 +324,7 @@ export function createX6NodeProxy(engine: TopoEngineInstance, id: ElementId): X6
     },
     getLabel: () => getRecord().label,
     setLabel(label) {
-      engine.transaction('x6:node.setLabel', apply => {
+      engine.transaction('x6:node.setLabel', (apply) => {
         apply({ op: 'node.update', id, patch: { label } });
       });
       return proxy;
@@ -335,16 +334,16 @@ export function createX6NodeProxy(engine: TopoEngineInstance, id: ElementId): X6
       const cur = getRecord();
       const norm = normalizeX6Node({ id, ports: { items: [port as X6PortItem] } }).node.ports?.[0];
       if (!norm) return proxy;
-      const nextPorts = [...(cur.ports ?? []).filter(p => p.id !== norm.id), norm];
-      engine.transaction('x6:node.addPort', apply => {
+      const nextPorts = [...(cur.ports ?? []).filter((p) => p.id !== norm.id), norm];
+      engine.transaction('x6:node.addPort', (apply) => {
         apply({ op: 'node.update', id, patch: { ports: nextPorts } });
       });
       return proxy;
     },
     removePort(portId) {
       const cur = getRecord();
-      const nextPorts = (cur.ports ?? []).filter(p => p.id !== portId);
-      engine.transaction('x6:node.removePort', apply => {
+      const nextPorts = (cur.ports ?? []).filter((p) => p.id !== portId);
+      engine.transaction('x6:node.removePort', (apply) => {
         apply({ op: 'node.update', id, patch: { ports: nextPorts } });
       });
       return proxy;
@@ -372,7 +371,7 @@ export function createX6EdgeProxy(engine: TopoEngineInstance, id: ElementId): X6
       target: cur.target,
       attrs,
     });
-    engine.transaction('x6:edge.setAttrs', apply => {
+    engine.transaction('x6:edge.setAttrs', (apply) => {
       apply({ op: 'edge.update', id, patch: { attrs: { ...cur.attrs, ...edge.attrs } } });
       if (styleOverride) {
         const prev = engine.getDocument().styles.overrides[id] ?? {};
@@ -394,14 +393,14 @@ export function createX6EdgeProxy(engine: TopoEngineInstance, id: ElementId): X6
     }
     const mapped = mapPathToStyleProp(path, value);
     if (mapped.label !== undefined) {
-      engine.transaction('x6:edge.setLabel', apply => {
+      engine.transaction('x6:edge.setLabel', (apply) => {
         apply({ op: 'edge.update', id, patch: { label: mapped.label } });
       });
     } else if (mapped.style) {
       engine.execute('style.setOverride', { ids: [id], props: mapped.style, merge: true });
     } else {
       const cur = getRecord();
-      engine.transaction('x6:edge.attr', apply => {
+      engine.transaction('x6:edge.attr', (apply) => {
         apply({ op: 'edge.update', id, patch: { attrs: { ...cur.attrs, [path]: value as AttrValue } } });
       });
     }
@@ -428,7 +427,7 @@ export function createX6EdgeProxy(engine: TopoEngineInstance, id: ElementId): X6
     if (path === 'zIndex' && typeof value === 'number') return proxy.setZIndex(value);
     if (path === 'data' && isRecord(value)) return proxy.setData(value);
     const cur = getRecord();
-    engine.transaction('x6:edge.prop', apply => {
+    engine.transaction('x6:edge.prop', (apply) => {
       apply({ op: 'edge.update', id, patch: { attrs: { ...cur.attrs, [path]: value as AttrValue } } });
     });
     return proxy;
@@ -437,11 +436,7 @@ export function createX6EdgeProxy(engine: TopoEngineInstance, id: ElementId): X6
   const getVertices = (): Point[] => {
     const doc = engine.getDocument();
     const route = doc.views[doc.activeView]?.edgeRoutes?.[id];
-    return (
-      route?.bends
-        ?.filter(b => b.absolute)
-        .map(b => ({ x: b.absolute!.x, y: b.absolute!.y })) ?? []
-    );
+    return route?.bends?.filter((b) => b.absolute).map((b) => ({ x: b.absolute!.x, y: b.absolute!.y })) ?? [];
   };
 
   const setVertices = (vertices: Point[]): X6EdgeProxy => {
@@ -450,7 +445,7 @@ export function createX6EdgeProxy(engine: TopoEngineInstance, id: ElementId): X6
         ? null
         : {
             mode: 'manual-bends',
-            bends: vertices.map<BendPoint>(v => ({
+            bends: vertices.map<BendPoint>((v) => ({
               t: 0,
               n: 0,
               absolute: { x: v.x, y: v.y },
@@ -475,7 +470,7 @@ export function createX6EdgeProxy(engine: TopoEngineInstance, id: ElementId): X6
       target: cur.target,
       labels,
     });
-    engine.transaction('x6:edge.setLabels', apply => {
+    engine.transaction('x6:edge.setLabels', (apply) => {
       const nextAttrs: Attrs = { ...cur.attrs };
       if (edge.attrs.labels !== undefined) nextAttrs.labels = edge.attrs.labels;
       else delete nextAttrs.labels;
@@ -500,10 +495,8 @@ export function createX6EdgeProxy(engine: TopoEngineInstance, id: ElementId): X6
     getData: () => ({ ...getRecord().attrs }),
     setData(data, options) {
       const cur = getRecord();
-      const nextAttrs: Attrs = options?.overwrite
-        ? (data as Attrs)
-        : { ...cur.attrs, ...(data as Attrs) };
-      engine.transaction('x6:edge.setData', apply => {
+      const nextAttrs: Attrs = options?.overwrite ? (data as Attrs) : { ...cur.attrs, ...(data as Attrs) };
+      engine.transaction('x6:edge.setData', (apply) => {
         apply({ op: 'edge.update', id, patch: { attrs: nextAttrs } });
       });
       return proxy;
@@ -513,7 +506,7 @@ export function createX6EdgeProxy(engine: TopoEngineInstance, id: ElementId): X6
     prop,
     getZIndex: () => getRecord().zIndex,
     setZIndex(zIndex) {
-      engine.transaction('x6:edge.setZIndex', apply => {
+      engine.transaction('x6:edge.setZIndex', (apply) => {
         apply({ op: 'edge.update', id, patch: { zIndex } });
       });
       return proxy;

@@ -10,13 +10,13 @@ pnpm add @nova-cbb/topo-adapter-x6
 
 ## 核心入口总览
 
-| 导出函数 / 对象 | 适用层 | 用途 |
-| :--- | :--- | :--- |
-| `x6ProtocolAdapter` | 数据层 | 实现 `TopoProtocolAdapter` 契约的标准 X6 适配器，可配合 `loadWithProtocolAdapter` / `exportWithProtocolAdapter` 使用 |
-| `fromX6JSON` / `toX6JSON` | 数据层 | 纯函数：将 X6 `cells` / `nodes` / `edges` 与原生 `TopoDocument` 双向无损转换 |
-| `createX6GraphAdapter(engine)` | 无头引擎层 | 包装 `TopoEngineInstance`，返回具备全部 X6 同名图操作方法的 `X6GraphAdapter` |
-| `createX6ViewAdapter(topoViewRef)` | 视图组件层 | 零 Vue 依赖，包装 `<TopoView ref="topoRef" />` 暴露实例，在 `X6GraphAdapter` 基础上补充视口缩放、平移、居中与坐标换算方法 |
-| `createX6NodeProxy` / `createX6EdgeProxy` / `createX6CellProxy` | 元素代理层 | 按需为单个节点/边创建轻量 X6 实例代理（链式调用 `position()`、`resize()`、`attr()`、`setLabels()` 等） |
+| 导出函数 / 对象                                                 | 适用层     | 用途                                                                                                                      |
+| :-------------------------------------------------------------- | :--------- | :------------------------------------------------------------------------------------------------------------------------ |
+| `x6ProtocolAdapter`                                             | 数据层     | 实现 `TopoProtocolAdapter` 契约的标准 X6 适配器，可配合 `loadWithProtocolAdapter` / `exportWithProtocolAdapter` 使用      |
+| `fromX6JSON` / `toX6JSON`                                       | 数据层     | 纯函数：将 X6 `cells` / `nodes` / `edges` 与原生 `TopoDocument` 双向无损转换                                              |
+| `createX6GraphAdapter(engine)`                                  | 无头引擎层 | 包装 `TopoEngineInstance`，返回具备全部 X6 同名图操作方法的 `X6GraphAdapter`                                              |
+| `createX6ViewAdapter(topoViewRef)`                              | 视图组件层 | 零 Vue 依赖，包装 `<TopoView ref="topoRef" />` 暴露实例，在 `X6GraphAdapter` 基础上补充视口缩放、平移、居中与坐标换算方法 |
+| `createX6NodeProxy` / `createX6EdgeProxy` / `createX6CellProxy` | 元素代理层 | 按需为单个节点/边创建轻量 X6 实例代理（链式调用 `position()`、`resize()`、`attr()`、`setLabels()` 等）                    |
 
 ## 快速上手
 
@@ -81,7 +81,10 @@ function onReady() {
   node?.position(740, 220).resize(160, 64).attr('body/stroke', '#f59e0b').setData({ role: 'app' });
 
   const edge = graph.wrapEdge('e2');
-  edge?.setLabels(['100GE']).setVertices([{ x: 580, y: 170 }]).attr('line/strokeDasharray', '6 4');
+  edge
+    ?.setLabels(['100GE'])
+    .setVertices([{ x: 580, y: 170 }])
+    .attr('line/strokeDasharray', '6 4');
 
   // 4. X6 同名视口控制
   graph.zoomToFit({ padding: 40 });
@@ -111,47 +114,47 @@ graph.fromJSON({
 });
 
 const path = graph.getShortestPath('a', 'b'); // ['a', 'b']
-const x6Json = graph.toJSON();                // { cells, nodes, edges }
+const x6Json = graph.toJSON(); // { cells, nodes, edges }
 ```
 
 ## 节点与连线协议双向映射表
 
-| X6 协议字段 | TopoKit 内部映射 | 说明 |
-| :--- | :--- | :--- |
-| 节点 `shape` / `type` | `NodeRecord.type` | 两者互通，缺省回退 `'device-card'` |
-| 节点 `x` / `y` 或 `position: { x, y }` | `view.positions[id]` | 写入当前激活视图坐标 |
-| 节点 `width` / `height` 或 `size: { width, height }` | `node.attrs.size` | 自动同步节点外框尺寸 |
-| 节点 `data` | `node.attrs` | 与扩展属性合并，导出时同步回填 |
-| 节点 `parent` / `groupId`、`zIndex` | `node.groupId`、`node.zIndex` | 群组归属与层级顺序 |
-| 节点 `ports`（数组或 `{ groups, items }`） | `node.ports` | 自动按 group 名称推导 `top`/`right`/`bottom`/`left` |
-| 节点 `attrs.body` / `attrs.label` | `styles.overrides[id]` | 映射 `fill`、`stroke`、`strokeWidth`、`rx`、`textColor`、`fontSize` |
-| 边 `source` / `target`（字符串或 `{ cell, port }`） | `edge.source/target` + `sourcePort/targetPort` | 自动解析端口绑定 |
-| 边 `vertices`、`router`、`connector` | `view.edgeRoutes[id]` | `vertices` → `manual-bends`；`manhattan/orth/metro` → `orthogonal`；`smooth` → `auto-curve` |
-| 边 `labels` | `edge.attrs.labels` + `edge.label` | 同时支持字符串、X6 `attrs.label/rect` 与 TopoKit `EdgeLabelSpec` |
-| 边 `attrs.line` | `styles.overrides[id]` | 映射 `edgeColor`、`edgeWidth`、`edgeDash`、`arrowSource`、`arrowTarget` |
+| X6 协议字段                                          | TopoKit 内部映射                               | 说明                                                                                        |
+| :--------------------------------------------------- | :--------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| 节点 `shape` / `type`                                | `NodeRecord.type`                              | 两者互通，缺省回退 `'device-card'`                                                          |
+| 节点 `x` / `y` 或 `position: { x, y }`               | `view.positions[id]`                           | 写入当前激活视图坐标                                                                        |
+| 节点 `width` / `height` 或 `size: { width, height }` | `node.attrs.size`                              | 自动同步节点外框尺寸                                                                        |
+| 节点 `data`                                          | `node.attrs`                                   | 与扩展属性合并，导出时同步回填                                                              |
+| 节点 `parent` / `groupId`、`zIndex`                  | `node.groupId`、`node.zIndex`                  | 群组归属与层级顺序                                                                          |
+| 节点 `ports`（数组或 `{ groups, items }`）           | `node.ports`                                   | 自动按 group 名称推导 `top`/`right`/`bottom`/`left`                                         |
+| 节点 `attrs.body` / `attrs.label`                    | `styles.overrides[id]`                         | 映射 `fill`、`stroke`、`strokeWidth`、`rx`、`textColor`、`fontSize`                         |
+| 边 `source` / `target`（字符串或 `{ cell, port }`）  | `edge.source/target` + `sourcePort/targetPort` | 自动解析端口绑定                                                                            |
+| 边 `vertices`、`router`、`connector`                 | `view.edgeRoutes[id]`                          | `vertices` → `manual-bends`；`manhattan/orth/metro` → `orthogonal`；`smooth` → `auto-curve` |
+| 边 `labels`                                          | `edge.attrs.labels` + `edge.label`             | 同时支持字符串、X6 `attrs.label/rect` 与 TopoKit `EdgeLabelSpec`                            |
+| 边 `attrs.line`                                      | `styles.overrides[id]`                         | 映射 `edgeColor`、`edgeWidth`、`edgeDash`、`arrowSource`、`arrowTarget`                     |
 
 ## 适配器 API 清单
 
 ### 1. 图模型方法（`createX6GraphAdapter` / `createX6ViewAdapter` 通用）
 
-| 分组 | 支持的方法 |
-| :--- | :--- |
-| **增删改（CRUD）** | `addNode`、`addNodes`、`removeNode`、`addEdge`、`addEdges`、`removeEdge`、`addCell`、`addCells`、`removeCell`、`removeCells`、`clearCells`、`resetCells` |
-| **查询与命中** | `hasCell`、`getCellById`、`getCells`、`getCellCount`、`getNodes`、`getEdges`、`isNode`、`isEdge`、`getNodesInArea`、`getNodesFromPoint` |
-| **图遍历与路径** | `getConnectedEdges`、`getIncomingEdges`、`getOutgoingEdges`、`getNeighbors`、`getPredecessors`、`getSuccessors`、`getRootNodes`、`getLeafNodes`、`isRootNode`、`isLeafNode`、`isNeighbor`、`isPredecessor`、`isSuccessor`、`getShortestPath` |
-| **序列化与批处理** | `fromJSON`、`toJSON`、`batchUpdate` |
-| **选区管理** | `select`、`unselect`、`resetSelection`、`cleanSelection`、`isSelected`、`getSelectedCells`、`getSelectedCellCount` |
-| **历史与层级** | `undo`、`redo`、`canUndo`、`canRedo`、`cleanHistory`、`toFront`、`toBack` |
-| **事件监听** | `on`、`off`、`once` |
-| **实例代理获取** | `wrapCell(id)`、`wrapNode(id)`、`wrapEdge(id)` |
+| 分组               | 支持的方法                                                                                                                                                                                                                                   |
+| :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **增删改（CRUD）** | `addNode`、`addNodes`、`removeNode`、`addEdge`、`addEdges`、`removeEdge`、`addCell`、`addCells`、`removeCell`、`removeCells`、`clearCells`、`resetCells`                                                                                     |
+| **查询与命中**     | `hasCell`、`getCellById`、`getCells`、`getCellCount`、`getNodes`、`getEdges`、`isNode`、`isEdge`、`getNodesInArea`、`getNodesFromPoint`                                                                                                      |
+| **图遍历与路径**   | `getConnectedEdges`、`getIncomingEdges`、`getOutgoingEdges`、`getNeighbors`、`getPredecessors`、`getSuccessors`、`getRootNodes`、`getLeafNodes`、`isRootNode`、`isLeafNode`、`isNeighbor`、`isPredecessor`、`isSuccessor`、`getShortestPath` |
+| **序列化与批处理** | `fromJSON`、`toJSON`、`batchUpdate`                                                                                                                                                                                                          |
+| **选区管理**       | `select`、`unselect`、`resetSelection`、`cleanSelection`、`isSelected`、`getSelectedCells`、`getSelectedCellCount`                                                                                                                           |
+| **历史与层级**     | `undo`、`redo`、`canUndo`、`canRedo`、`cleanHistory`、`toFront`、`toBack`                                                                                                                                                                    |
+| **事件监听**       | `on`、`off`、`once`                                                                                                                                                                                                                          |
+| **实例代理获取**   | `wrapCell(id)`、`wrapNode(id)`、`wrapEdge(id)`                                                                                                                                                                                               |
 
 ### 2. 视口变换与坐标系（`createX6ViewAdapter` 专有）
 
-| 分组 | 支持的方法 |
-| :--- | :--- |
-| **缩放与适配** | `zoom(factor?, opts?)`、`zoomTo(factor, opts?)`、`zoomToFit(opts?)` |
+| 分组           | 支持的方法                                                                                                                        |
+| :------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| **缩放与适配** | `zoom(factor?, opts?)`、`zoomTo(factor, opts?)`、`zoomToFit(opts?)`                                                               |
 | **平移与居中** | `translate(tx?, ty?)`、`translateBy(dx, dy)`、`centerContent(opts?)`、`centerPoint(x?, y?, opts?)`、`centerCell(cellOrId, opts?)` |
-| **坐标系换算** | `clientToLocal(x, y?)`、`localToClient(x, y?)`（支持 `(x, y)` 与 `({ x, y })` 两种入参） |
+| **坐标系换算** | `clientToLocal(x, y?)`、`localToClient(x, y?)`（支持 `(x, y)` 与 `({ x, y })` 两种入参）                                          |
 
 ### 3. Cell / Node / Edge 实例代理方法
 

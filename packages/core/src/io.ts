@@ -47,10 +47,7 @@ function canonicalizeValue(value: unknown): unknown {
 /**
  * 阶段 4 §2.1：规范化 JSON 序列化（稳定键序，便于差异比对与持久化往返幂等校验）
  */
-export function serializeDocumentCanonical(
-  doc: TopoDocument,
-  options?: { pretty?: boolean }
-): string {
+export function serializeDocumentCanonical(doc: TopoDocument, options?: { pretty?: boolean }): string {
   const canonical = canonicalizeValue(doc);
   return options?.pretty ? JSON.stringify(canonical, null, 2) : JSON.stringify(canonical);
 }
@@ -76,10 +73,7 @@ export function supportsGzipStream(): boolean {
   );
 }
 
-async function pumpTransformStream(
-  stream: TransformByteStreamLike,
-  input: Uint8Array
-): Promise<Uint8Array> {
+async function pumpTransformStream(stream: TransformByteStreamLike, input: Uint8Array): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
   const reader = stream.readable.getReader();
 

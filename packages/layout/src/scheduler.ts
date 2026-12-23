@@ -13,7 +13,11 @@ import { rebaseAndApplyLayout, runIncrementalLayout } from './incremental-core';
 
 export interface LayoutWorkerTransport {
   runIncremental(req: LayoutRequest, signal: { aborted: boolean }): Promise<LayoutResult>;
-  runBatch(doc: TopoDocument, opts?: BatchLayoutOptions, signal?: { aborted: boolean }): Promise<Record<ElementId, Vec2>>;
+  runBatch(
+    doc: TopoDocument,
+    opts?: BatchLayoutOptions,
+    signal?: { aborted: boolean }
+  ): Promise<Record<ElementId, Vec2>>;
 }
 
 export interface AsyncLayoutJobOutcome {
@@ -38,7 +42,7 @@ export class AsyncLayoutScheduler {
 
   constructor(
     private readonly transport: LayoutWorkerTransport = {
-      runIncremental: async req => runIncrementalLayout(req),
+      runIncremental: async (req) => runIncrementalLayout(req),
       runBatch: async (doc, opts) => runDocumentLayout(doc, opts),
     }
   ) {}

@@ -90,27 +90,70 @@ defineExpose({ runE2E: handleRunBrowserE2E });
       <div class="modal-body">
         <section>
           <h4>1. 画布视口与多选操作</h4>
-          <p>• <strong>平移 / 缩放</strong>：空白处左键按住拖动平移；鼠标滚轮以光标为中心缩放；点击右下角<strong>缩略导航</strong>可快速跳转视口。</p>
-          <p>• <strong>多选 / 框选</strong>：<code>Shift + 单击</code> 追加选中多台设备；空白处 <code>Shift + 左键拖动</code> 拉出矩形框选。</p>
+          <p>
+            •
+            <strong>平移 / 缩放</strong
+            >：空白处左键按住拖动平移；鼠标滚轮以光标为中心缩放；点击右下角<strong>缩略导航</strong>可快速跳转视口。
+          </p>
+          <p>
+            • <strong>多选 / 框选</strong>：<code>Shift + 单击</code> 追加选中多台设备；空白处
+            <code>Shift + 左键拖动</code> 拉出矩形框选。
+          </p>
         </section>
         <section>
           <h4>2. 节点与分组（Group）操作</h4>
-          <p>• <strong>拖入分组</strong>：将节点拖到其他已展开分组框或已折叠分组卡片上方，目标框变青色并提示 <code>+ 释放移入「分组」</code>，松手即加入（跨业务分区会自动拆分为 <code>(1/2)</code>、<code>(2/2)</code> 片段）。</p>
-          <p>• <strong>拖出分组</strong>：将组内节点拖出原分组框边界 <code>28 px</code> 以上（或按住 <code>Alt/Option</code> 拖动），弹出琥珀色 <code>↗ 释放移出当前分组</code> 后松手即脱离；也可用顶栏 <strong>移出组</strong> 按钮。</p>
-          <p>• <strong>分组整体拖动与嵌套</strong>：按住分组标题栏（<code>⠿</code>）、虚线框背景或折叠态卡片即可带动全部成员刚体平移；将整个子分组拖入另一分组框可完成嵌套。</p>
-          <p>• <strong>折叠 / 展开</strong>：点击分组右上角 <code>[−]</code> 或 <strong>双击分组标题栏/折叠卡片</strong> 原地折叠或展开。</p>
+          <p>
+            • <strong>拖入分组</strong>：将节点拖到其他已展开分组框或已折叠分组卡片上方，目标框变青色并提示
+            <code>+ 释放移入「分组」</code>，松手即加入（跨业务分区会自动拆分为 <code>(1/2)</code>、<code>(2/2)</code>
+            片段）。
+          </p>
+          <p>
+            • <strong>拖出分组</strong>：将组内节点拖出原分组框边界 <code>28 px</code> 以上（或按住
+            <code>Alt/Option</code> 拖动），弹出琥珀色 <code>↗ 释放移出当前分组</code> 后松手即脱离；也可用顶栏
+            <strong>移出组</strong> 按钮。
+          </p>
+          <p>
+            •
+            <strong>分组整体拖动与嵌套</strong
+            >：按住分组标题栏（<code>⠿</code>）、虚线框背景或折叠态卡片即可带动全部成员刚体平移；将整个子分组拖入另一分组框可完成嵌套。
+          </p>
+          <p>
+            • <strong>折叠 / 展开</strong>：点击分组右上角 <code>[−]</code> 或
+            <strong>双击分组标题栏/折叠卡片</strong> 原地折叠或展开。
+          </p>
         </section>
         <section>
           <h4>3. 连线 4 种线型与拐点微调</h4>
-          <p>• <strong>切换线型</strong>：单击选中某条连线（或不选任何连线代表作用于<strong>全图连线</strong>），点击顶栏 <strong>曲线 / 直线 / 90°正交 / 硬折线</strong> 一键切换。</p>
-          <p>• <strong>90° 正交折线微调</strong>：选中 90° 连线后，拖动中段<strong>白色菱形滑块</strong>可左右/上下平移走线通道，所有转角始终保持严格 90°。</p>
-          <p>• <strong>自由拐点增删</strong>：在任意连线上<strong>左键双击</strong>插入平滑拐点（<code>Shift + 双击</code> 插入尖角硬折线拐点），拖动白色圆点调整路径；<strong>双击已有拐点</strong>即可删除。</p>
+          <p>
+            • <strong>切换线型</strong>：单击选中某条连线（或不选任何连线代表作用于<strong>全图连线</strong>），点击顶栏
+            <strong>曲线 / 直线 / 90°正交 / 硬折线</strong> 一键切换。
+          </p>
+          <p>
+            • <strong>90° 正交折线微调</strong>：选中 90°
+            连线后，拖动中段<strong>白色菱形滑块</strong>可左右/上下平移走线通道，所有转角始终保持严格 90°。
+          </p>
+          <p>
+            • <strong>自由拐点增删</strong>：在任意连线上<strong>左键双击</strong>插入平滑拐点（<code
+              >Shift + 双击</code
+            >
+            插入尖角硬折线拐点），拖动白色圆点调整路径；<strong>双击已有拐点</strong>即可删除。
+          </p>
         </section>
         <section>
           <h4>4. 搜索定位、路径分析与内网私有模型排版</h4>
-          <p>• <strong>搜索自动展开定位</strong>：左上角搜索设备名称/IP/ID，若目标藏在已折叠分组内，点击结果会自动展开祖先分组并居中聚焦。</p>
-          <p>• <strong>邻域与最短路</strong>：选中 1 台设备点 <strong>2跳邻域</strong>；<code>Shift+单击</code> 选中 2 台设备点 <strong>最短路</strong>（Yen's K 最短无环路径）。</p>
-          <p>• <strong>AI 排版</strong>：演示内网私有部署 LLM 端点白名单校验、双向伪名脱敏、<code>AiLayoutPlan</code> 本地语义校验与单步可撤销执行（详见 <code>docs/06-组件使用与交互操作说明.md</code>）。</p>
+          <p>
+            •
+            <strong>搜索自动展开定位</strong
+            >：左上角搜索设备名称/IP/ID，若目标藏在已折叠分组内，点击结果会自动展开祖先分组并居中聚焦。
+          </p>
+          <p>
+            • <strong>邻域与最短路</strong>：选中 1 台设备点 <strong>2跳邻域</strong>；<code>Shift+单击</code> 选中 2
+            台设备点 <strong>最短路</strong>（Yen's K 最短无环路径）。
+          </p>
+          <p>
+            • <strong>AI 排版</strong>：演示内网私有部署 LLM 端点白名单校验、双向伪名脱敏、<code>AiLayoutPlan</code>
+            本地语义校验与单步可撤销执行（详见 <code>docs/06-组件使用与交互操作说明.md</code>）。
+          </p>
         </section>
       </div>
     </div>
@@ -140,7 +183,11 @@ defineExpose({ runE2E: handleRunBrowserE2E });
             {{ benchRunning ? '压测中...' : '运行 WebGL2 vs Canvas2D 压测' }}
           </button>
           <button type="button" @click="emit('restore-demo')">恢复示例拓扑</button>
-          <button type="button" :disabled="e2eChecks.length === 0 && stressRows.length === 0" @click="downloadBenchReportJson">
+          <button
+            type="button"
+            :disabled="e2eChecks.length === 0 && stressRows.length === 0"
+            @click="downloadBenchReportJson"
+          >
             导出 JSON 报告
           </button>
         </div>
@@ -149,7 +196,11 @@ defineExpose({ runE2E: handleRunBrowserE2E });
           <h4>E2E 回归结果</h4>
           <table class="bench-table">
             <thead>
-              <tr><th>检查项</th><th>状态</th><th>详情</th></tr>
+              <tr>
+                <th>检查项</th>
+                <th>状态</th>
+                <th>详情</th>
+              </tr>
             </thead>
             <tbody>
               <tr v-for="row in e2eChecks" :key="row.name">
@@ -165,7 +216,15 @@ defineExpose({ runE2E: handleRunBrowserE2E });
           <h4>连续平移缩放压测（40 帧）</h4>
           <table class="bench-table">
             <thead>
-              <tr><th>规模</th><th>后端</th><th>加载 (ms)</th><th>p50</th><th>p95</th><th>p99</th><th>Avg FPS</th></tr>
+              <tr>
+                <th>规模</th>
+                <th>后端</th>
+                <th>加载 (ms)</th>
+                <th>p50</th>
+                <th>p95</th>
+                <th>p99</th>
+                <th>Avg FPS</th>
+              </tr>
             </thead>
             <tbody>
               <tr v-for="(row, idx) in stressRows" :key="idx">
@@ -183,7 +242,10 @@ defineExpose({ runE2E: handleRunBrowserE2E });
 
         <section>
           <h4>自动化调用接口</h4>
-          <p>页面已挂载 <code>window.__TOPOKIT_E2E__</code>，支持 <code>?e2e=1</code> 自动执行回归，或在 Playwright / DevTools 中直接驱动全链路压测。</p>
+          <p>
+            页面已挂载 <code>window.__TOPOKIT_E2E__</code>，支持 <code>?e2e=1</code> 自动执行回归，或在 Playwright /
+            DevTools 中直接驱动全链路压测。
+          </p>
         </section>
       </div>
     </div>
@@ -257,7 +319,8 @@ defineExpose({ runE2E: handleRunBrowserE2E });
   gap: 4px;
   font-size: 11.5px;
 }
-button, select {
+button,
+select {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -271,7 +334,8 @@ button, select {
   font-size: 11.5px;
   cursor: pointer;
 }
-.is-light button, .is-light select {
+.is-light button,
+.is-light select {
   background: #ffffff;
 }
 button:disabled {

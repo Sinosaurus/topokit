@@ -115,11 +115,7 @@ export function drawExtrudedSlabBase25D(
     const oy = downY * h;
     ctx.globalAlpha = alphaMul * (0.28 + 0.32 * (1 - i / (steps + 1)));
     ctx.fillStyle = slabWallFill;
-    drawRoundRectPath(
-      ctx,
-      { x: rect.x + ox, y: rect.y + oy, width: rect.width, height: rect.height },
-      radius
-    );
+    drawRoundRectPath(ctx, { x: rect.x + ox, y: rect.y + oy, width: rect.width, height: rect.height }, radius);
     ctx.fill();
     if (i === steps) {
       ctx.globalAlpha = alphaMul * 0.45;

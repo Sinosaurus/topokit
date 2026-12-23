@@ -38,24 +38,47 @@ const emit = defineEmits<{
 
 <template>
   <div class="menu-wrap">
-    <button type="button" class="menu-trigger" :class="{ active: openMenu === 'export' }" @click="emit('toggle-menu', 'export')">
+    <button
+      type="button"
+      class="menu-trigger"
+      :class="{ active: openMenu === 'export' }"
+      @click="emit('toggle-menu', 'export')"
+    >
       <UiIcon name="download" :size="13" /><span>{{ t('menu.export') }}</span>
     </button>
     <div v-if="openMenu === 'export'" class="menu-panel">
       <div class="menu-section">{{ t('menu.exportSection') }}</div>
-      <button type="button" class="menu-item" @click="emit('export-svg'); emit('close-menus')">
+      <button
+        type="button"
+        class="menu-item"
+        @click="
+          emit('export-svg');
+          emit('close-menus');
+        "
+      >
         <span class="ic-label"><UiIcon name="fit" /><span>{{ t('menu.exportSvg') }}</span></span>
         <span class="menu-hint">{{ t('menu.exportSvgHint') }}</span>
       </button>
       <div class="menu-row">
         <span class="menu-label">{{ t('menu.pngScale') }}</span>
-        <select :value="exportScale" class="menu-select" @change="emit('update:exportScale', Number(($event.target as HTMLSelectElement).value))">
+        <select
+          :value="exportScale"
+          class="menu-select"
+          @change="emit('update:exportScale', Number(($event.target as HTMLSelectElement).value))"
+        >
           <option :value="1">{{ t('menu.png1x') }}</option>
           <option :value="2">{{ t('menu.png2x') }}</option>
           <option :value="4">{{ t('menu.png4x') }}</option>
         </select>
       </div>
-      <button type="button" class="menu-item accent-item" @click="emit('export-png'); emit('close-menus')">
+      <button
+        type="button"
+        class="menu-item accent-item"
+        @click="
+          emit('export-png');
+          emit('close-menus');
+        "
+      >
         <span class="ic-label"><UiIcon name="image" /><span>{{ t('menu.exportPng') }}</span></span>
         <span class="menu-hint">{{ exportScale }}x</span>
       </button>
@@ -63,14 +86,23 @@ const emit = defineEmits<{
   </div>
 
   <div class="menu-wrap">
-    <button type="button" class="menu-trigger" :class="{ active: openMenu === 'settings' }" @click="emit('toggle-menu', 'settings')">
+    <button
+      type="button"
+      class="menu-trigger"
+      :class="{ active: openMenu === 'settings' }"
+      @click="emit('toggle-menu', 'settings')"
+    >
       <UiIcon name="settings" :size="13" /><span>{{ t('menu.settings') }}</span>
     </button>
     <div v-if="openMenu === 'settings'" class="menu-panel menu-panel-right menu-panel-wide">
       <div class="menu-section">{{ t('menu.gestureRender') }}</div>
       <div class="menu-row">
         <span class="menu-label">{{ t('menu.wheelMode') }}</span>
-        <select :value="wheelMode" class="menu-select" @change="emit('update:wheelMode', ($event.target as HTMLSelectElement).value as WheelMode)">
+        <select
+          :value="wheelMode"
+          class="menu-select"
+          @change="emit('update:wheelMode', ($event.target as HTMLSelectElement).value as WheelMode)"
+        >
           <option value="auto">{{ t('wheel.auto') }}</option>
           <option value="zoom">{{ t('wheel.zoom') }}</option>
           <option value="pan">{{ t('wheel.pan') }}</option>
@@ -78,7 +110,11 @@ const emit = defineEmits<{
       </div>
       <div class="menu-row">
         <span class="menu-label">{{ t('menu.renderer') }}</span>
-        <select :value="rendererPref" class="menu-select" @change="emit('update:rendererPref', ($event.target as HTMLSelectElement).value as RendererPreference)">
+        <select
+          :value="rendererPref"
+          class="menu-select"
+          @change="emit('update:rendererPref', ($event.target as HTMLSelectElement).value as RendererPreference)"
+        >
           <option value="auto">Auto ({{ activeBackend.toUpperCase() }})</option>
           <option value="webgl2">WebGL2</option>
           <option value="canvas2d">Canvas2D</option>
@@ -93,29 +129,63 @@ const emit = defineEmits<{
         <button type="button" @click="emit('toggle-locale')">{{ t('menu.langLabel') }}</button>
       </div>
       <label class="menu-check-row">
-        <input :checked="isReadonly" type="checkbox" @change="emit('update:isReadonly', ($event.target as HTMLInputElement).checked)" />
+        <input
+          :checked="isReadonly"
+          type="checkbox"
+          @change="emit('update:isReadonly', ($event.target as HTMLInputElement).checked)"
+        />
         <span>{{ t('menu.readonly') }}</span>
       </label>
       <div class="menu-divider"></div>
       <div class="menu-section">{{ t('menu.lodSection') }}</div>
       <label class="menu-check-row">
-        <input :checked="autoGroupCollapseOnZoom" type="checkbox" @change="emit('update:autoGroupCollapseOnZoom', ($event.target as HTMLInputElement).checked)" />
+        <input
+          :checked="autoGroupCollapseOnZoom"
+          type="checkbox"
+          @change="emit('update:autoGroupCollapseOnZoom', ($event.target as HTMLInputElement).checked)"
+        />
         <span>{{ t('menu.autoGroupCollapse') }}</span>
       </label>
       <div class="lod-grid">
-        <label class="lod-field"><span>{{ t('lod.l0Max') }}</span><input v-model.number="lodConfig.l0MaxZoom" type="number" step="0.05" min="0.1" max="2.0" /></label>
-        <label class="lod-field"><span>{{ t('lod.l1Max') }}</span><input v-model.number="lodConfig.l1MaxZoom" type="number" step="0.05" min="0.15" max="2.5" /></label>
-        <label class="lod-field"><span>{{ t('lod.l2Max') }}</span><input v-model.number="lodConfig.l2MaxZoom" type="number" step="0.05" min="0.2" max="3.0" /></label>
-        <label class="lod-field"><span>{{ t('lod.detailMin') }}</span><input v-model.number="lodConfig.detailMinZoom" type="number" step="0.05" min="0.5" max="3.5" /></label>
+        <label class="lod-field"
+          ><span>{{ t('lod.l0Max') }}</span
+          ><input v-model.number="lodConfig.l0MaxZoom" type="number" step="0.05" min="0.1" max="2.0"
+        /></label>
+        <label class="lod-field"
+          ><span>{{ t('lod.l1Max') }}</span
+          ><input v-model.number="lodConfig.l1MaxZoom" type="number" step="0.05" min="0.15" max="2.5"
+        /></label>
+        <label class="lod-field"
+          ><span>{{ t('lod.l2Max') }}</span
+          ><input v-model.number="lodConfig.l2MaxZoom" type="number" step="0.05" min="0.2" max="3.0"
+        /></label>
+        <label class="lod-field"
+          ><span>{{ t('lod.detailMin') }}</span
+          ><input v-model.number="lodConfig.detailMinZoom" type="number" step="0.05" min="0.5" max="3.5"
+        /></label>
       </div>
       <button type="button" class="menu-item" @click="emit('reset-lod')">
         <span class="ic-label"><UiIcon name="reset" /><span>{{ t('lod.reset') }}</span></span>
       </button>
       <div class="menu-divider"></div>
-      <button type="button" class="menu-item" @click="emit('restore-demo'); emit('close-menus')">
+      <button
+        type="button"
+        class="menu-item"
+        @click="
+          emit('restore-demo');
+          emit('close-menus');
+        "
+      >
         <span class="ic-label"><UiIcon name="reset" /><span>{{ t('menu.restoreDemo') }}</span></span>
       </button>
-      <button type="button" class="menu-item accent-item" @click="emit('open-help'); emit('close-menus')">
+      <button
+        type="button"
+        class="menu-item accent-item"
+        @click="
+          emit('open-help');
+          emit('close-menus');
+        "
+      >
         <span class="ic-label"><UiIcon name="help" /><span>{{ t('menu.help') }}</span></span>
       </button>
     </div>

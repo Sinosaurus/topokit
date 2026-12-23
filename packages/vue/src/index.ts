@@ -1,11 +1,37 @@
-import { createI18nProvider, createTopoEngine, TelemetryCollector, type Disposable, type ElementId, type HitTarget, type I18nProvider, type PluginCanvasToolHost, type Point, type TelemetrySnapshot, type TopoDocument, type TopoEngineInstance } from '@nova-cbb/topo-core';
+import {
+  createI18nProvider,
+  createTopoEngine,
+  TelemetryCollector,
+  type Disposable,
+  type ElementId,
+  type HitTarget,
+  type I18nProvider,
+  type PluginCanvasToolHost,
+  type Point,
+  type TelemetrySnapshot,
+  type TopoDocument,
+  type TopoEngineInstance,
+} from '@nova-cbb/topo-core';
 import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
-import { normalizeLodThresholds, resolveNodeTemplateSize, type LodThresholdConfig, type RgbaFloat } from '@nova-cbb/topo-scene';
+import {
+  normalizeLodThresholds,
+  resolveNodeTemplateSize,
+  type LodThresholdConfig,
+  type RgbaFloat,
+} from '@nova-cbb/topo-scene';
 import { FrameworkAdapterBridge } from '@nova-cbb/topo-adapter-kit';
 import { defineComponent, markRaw, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
 import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from '@nova-cbb/topo-canvas';
 import { isEditableEventTarget } from '@nova-cbb/topo-canvas';
-import { createInteractionState, TOPO_CTX_KEY, type ActiveRenderBackend, type DrawSceneOptions, type ExportFullGraphPngOptions, type RendererPreference, type TopoCameraSnapshot } from './types';
+import {
+  createInteractionState,
+  TOPO_CTX_KEY,
+  type ActiveRenderBackend,
+  type DrawSceneOptions,
+  type ExportFullGraphPngOptions,
+  type RendererPreference,
+  type TopoCameraSnapshot,
+} from './types';
 import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc } from '@nova-cbb/topo-canvas';
 import { captureViewportRgbaSnapshot, exportTopologyFullGraphPng } from '@nova-cbb/topo-canvas';
 import { renderDragDynamicOverlay } from '@nova-cbb/topo-canvas';
@@ -16,14 +42,53 @@ import { createViewportController } from './viewport-controller';
 import { createRenderPipeline } from './render-pipeline';
 import { createEdgeAnimationController } from '@nova-cbb/topo-canvas';
 import { createDeleteConfirmController } from './delete-confirm-modal';
-import { computeMacroLodState, hasMacroConstellationCriticalPulse, normalizeMacroConstellationConfig } from '@nova-cbb/topo-canvas';
-import { createPropLensSyncer, dispatchContextMenuAtClientPoint, renderTopoViewRoot, topoViewEmits, topoViewProps } from './topo-view-vnode';
+import {
+  computeMacroLodState,
+  hasMacroConstellationCriticalPulse,
+  normalizeMacroConstellationConfig,
+} from '@nova-cbb/topo-canvas';
+import {
+  createPropLensSyncer,
+  dispatchContextMenuAtClientPoint,
+  renderTopoViewRoot,
+  topoViewEmits,
+  topoViewProps,
+} from './topo-view-vnode';
 import { createTopoViewProjectionController } from './topo-view-projection';
 import { applyDrillDownGroupChange, releaseTopoViewCaches, retainTopoViewCaches } from './topo-view-lifecycle';
 import { setupTopoViewWatchers } from './topo-view-watchers';
 import { projectWorldToScreen, type ViewMode } from '@nova-cbb/topo-canvas';
 
-export type { ActiveRenderBackend, AggregatedBadgeConfig, BadgeClickPayload, ConfirmDeleteHandler, ConfirmDeleteProp, DeleteConfirmConfig, DeleteConfirmPayload, EdgeAnimationConfig, EdgeAnimationDirection, EdgeAnimationEffect, EdgeAnimationOrderLabelConfig, EdgeCreatePayload, ExportFullGraphPngOptions, FlowAnimationState, FlowAnimationStep, InteractionMode, MacroConstellationConfig, NodeAnimationConfig, NodeAnimationEffect, NodeClickPayload, RendererPreference, TopoCameraSnapshot, TopoProvidedContext, ViewportEasing, ViewportFitOptions, ViewportTransitionOptions, WheelMode, ZoomRangeConfig } from './types';
+export type {
+  ActiveRenderBackend,
+  AggregatedBadgeConfig,
+  BadgeClickPayload,
+  ConfirmDeleteHandler,
+  ConfirmDeleteProp,
+  DeleteConfirmConfig,
+  DeleteConfirmPayload,
+  EdgeAnimationConfig,
+  EdgeAnimationDirection,
+  EdgeAnimationEffect,
+  EdgeAnimationOrderLabelConfig,
+  EdgeCreatePayload,
+  ExportFullGraphPngOptions,
+  FlowAnimationState,
+  FlowAnimationStep,
+  InteractionMode,
+  MacroConstellationConfig,
+  NodeAnimationConfig,
+  NodeAnimationEffect,
+  NodeClickPayload,
+  RendererPreference,
+  TopoCameraSnapshot,
+  TopoProvidedContext,
+  ViewportEasing,
+  ViewportFitOptions,
+  ViewportTransitionOptions,
+  WheelMode,
+  ZoomRangeConfig,
+} from './types';
 
 export const TopoView = /* @__PURE__ */ defineComponent({
   name: 'TopoView',
@@ -55,7 +120,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
 
     const internalI18n = createI18nProvider(props.locale);
     const internalTelemetry = new TelemetryCollector({
-      onWarning: w => {
+      onWarning: (w) => {
         engineRef.value?.events.emit('perf:warning', {
           kind: w.kind === 'memory-watermark' ? 'memory' : 'frame-budget',
           detail: w.message,
@@ -75,12 +140,20 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       getPropView3dConfig: () => props.view3dConfig,
       invalidateC2dCache: () => renderPipeline.invalidateC2dCache(),
       requestRender: () => renderPipeline.requestRender(),
-      onViewModeChanged: nextMode => {
+      onViewModeChanged: (nextMode) => {
         emit('update:viewMode', nextMode);
         emit('view-mode-change', nextMode);
       },
     });
-    const { animViewAngles, getResolvedView3D, getViewProjection, animateViewProjectionTo, setViewMode, worldToScreen, screenToWorld } = viewProjCtrl;
+    const {
+      animViewAngles,
+      getResolvedView3D,
+      getViewProjection,
+      animateViewProjectionTo,
+      setViewMode,
+      worldToScreen,
+      screenToWorld,
+    } = viewProjCtrl;
     let bridge: FrameworkAdapterBridge | null = null;
     let i18nUnsub: Disposable | null = null;
     let liveMetricsUnsub: (() => void) | null = null;
@@ -126,11 +199,11 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       const macroCfg = normalizeMacroConstellationConfig(props.macroConstellation);
       const suppressGroupHandles = Boolean(
         macroCfg &&
-          macroCfg.showClusterBubbles &&
-          !drillDownGroupIdRef.value &&
-          doc.groups.length > 1 &&
-          doc.graph.nodes.length >= macroCfg.minNodeCount &&
-          computeMacroLodState(cam.zoom, lodCfg, macroCfg).clusterMix > 0.12
+        macroCfg.showClusterBubbles &&
+        !drillDownGroupIdRef.value &&
+        doc.groups.length > 1 &&
+        doc.graph.nodes.length >= macroCfg.minNodeCount &&
+        computeMacroLodState(cam.zoom, lodCfg, macroCfg).clusterMix > 0.12
       );
       return buildPickSnapshotForDoc(engineRef.value!, doc, positions, previewDetachNodes, {
         dragMode: ix.dragMode,
@@ -165,9 +238,9 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       invalidateC2dCache: () => renderPipeline.invalidateC2dCache(),
       ensureFlowLoop: () => renderPipeline.ensureFlowLoop(),
       requestRender: () => renderPipeline.requestRender(),
-      emitUpdateEdgeAnimations: next => emit('update:edgeAnimations', next),
-      emitUpdateFlowAnimation: next => emit('update:flowAnimation', next),
-      emitAnimationsRemoved: payload => emit('animations-removed', payload),
+      emitUpdateEdgeAnimations: (next) => emit('update:edgeAnimations', next),
+      emitUpdateFlowAnimation: (next) => emit('update:flowAnimation', next),
+      emitAnimationsRemoved: (payload) => emit('animations-removed', payload),
     });
 
     const drawSceneOnContext = (
@@ -195,7 +268,8 @@ export const TopoView = /* @__PURE__ */ defineComponent({
           highlightedIds: props.highlightedIds,
           dimmedIds: props.dimmedIds,
           edgeWidthScale: props.edgeWidthScale,
-          focusMode: props.focusMode, macroConstellation: props.macroConstellation,
+          focusMode: props.focusMode,
+          macroConstellation: props.macroConstellation,
           flowAnimation: edgeAnimCtrl.getEffectiveFlowAnimation(),
           nodeAnimations: props.nodeAnimations,
           edgeAnimations: edgeAnimCtrl.getEffectiveEdgeAnimations(),
@@ -289,7 +363,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       getTelemetry,
       drawSceneOnContext,
       drawDragDynamicOverlay,
-      emitBackendChange: payload => emit('backend-change', payload),
+      emitBackendChange: (payload) => emit('backend-change', payload),
     });
 
     viewportCtrl = createViewportController({
@@ -370,7 +444,12 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       getEngine: () => engineRef.value,
       getContainer: () => containerRef.value,
       getCamera: () => cam,
-      getI18n, getTelemetry, getViewProjection, computeEffectivePositions, buildPickSnapshot, drawSceneOnContext,
+      getI18n,
+      getTelemetry,
+      getViewProjection,
+      computeEffectivePositions,
+      buildPickSnapshot,
+      drawSceneOnContext,
     });
     const captureRgbaSnapshot = () => captureViewportRgbaSnapshot(getRasterExportDeps());
     const exportFullGraphPng = (opts?: ExportFullGraphPngOptions): Promise<TiledPngExportResult | null> =>
@@ -381,10 +460,14 @@ export const TopoView = /* @__PURE__ */ defineComponent({
 
     const openContextMenuAt = (clientX: number, clientY: number) =>
       dispatchContextMenuAtClientPoint({
-        clientX, clientY, engine: engineRef.value, canvas: canvasRef.value, selection: selectionMirror.value,
+        clientX,
+        clientY,
+        engine: engineRef.value,
+        canvas: canvasRef.value,
+        selection: selectionMirror.value,
         toWorld,
         hitTestAtWorld: (eng, world) => runSpatialHitTest(world, getStaticScene(eng).snap),
-        emitContextmenu: payload => emit('contextmenu', payload),
+        emitContextmenu: (payload) => emit('contextmenu', payload),
       });
 
     const setDrillDownGroup = (nextId: ElementId | null, emitEvents = true) =>
@@ -398,7 +481,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
         invalidateC2dCache,
         fitView,
         requestRender,
-        onChanged: resolvedId => {
+        onChanged: (resolvedId) => {
           emit('update:drillDownGroupId', resolvedId);
           emit('drill-down-change', resolvedId);
         },
@@ -411,8 +494,8 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       getConfirmDelete: () => props.confirmDelete,
       getLocale: () => props.locale,
       emitSelection,
-      emitBeforeDelete: payload => emit('before-delete', payload),
-      emitDeleteCancel: payload => emit('delete-cancel', payload),
+      emitBeforeDelete: (payload) => emit('before-delete', payload),
+      emitDeleteCancel: (payload) => emit('delete-cancel', payload),
     });
 
     const canvasToolHost: PluginCanvasToolHost = {
@@ -427,7 +510,9 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       toWorld,
       projectWorldToScreen: (wx: number, wy: number, wz = 0) => {
         const proj = getViewProjection();
-        return proj.active ? projectWorldToScreen(proj, wx, wy, wz) : { x: wx * cam.zoom + cam.tx, y: wy * cam.zoom + cam.ty };
+        return proj.active
+          ? projectWorldToScreen(proj, wx, wy, wz)
+          : { x: wx * cam.zoom + cam.tx, y: wy * cam.zoom + cam.ty };
       },
     };
     const getCanvasToolHost = (): PluginCanvasToolHost => canvasToolHost;
@@ -452,7 +537,8 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       getViewProjection,
       drillDownGroup: (groupId: ElementId | null) => setDrillDownGroup(groupId),
       exitDrillDown: () => setDrillDownGroup(null),
-      setElementsVisible: (ids: readonly ElementId[], visible: boolean) => engineRef.value?.visibility.setVisible(ids, visible),
+      setElementsVisible: (ids: readonly ElementId[], visible: boolean) =>
+        engineRef.value?.visibility.setVisible(ids, visible),
       hideElements: (ids: readonly ElementId[]) => engineRef.value?.visibility.hide(ids),
       showElements: (ids: readonly ElementId[]) => engineRef.value?.visibility.show(ids),
       showAllElements: () => engineRef.value?.visibility.showAll(),
@@ -482,19 +568,40 @@ export const TopoView = /* @__PURE__ */ defineComponent({
     };
 
     const { cancelActiveDrag, onPointerDown, onPointerMove, onPointerUp } = createPointerController({
-      ix, engineRef, containerRef, canvasRef, selectionMirror, hoverTarget, hoverScreen, spacePanning, cam,
-      nodeSpatialIndex, getNodeSize, getI18n, getStaticScene, computeEffectivePositions, buildPickSnapshot,
-      runSpatialHitTest, toWorld, invalidateStaticCache, invalidateC2dCache, markCameraInteracting, requestRender,
-      announceA11y, emitSelection, emitViewportChange, getEffectiveLodConfig,
+      ix,
+      engineRef,
+      containerRef,
+      canvasRef,
+      selectionMirror,
+      hoverTarget,
+      hoverScreen,
+      spacePanning,
+      cam,
+      nodeSpatialIndex,
+      getNodeSize,
+      getI18n,
+      getStaticScene,
+      computeEffectivePositions,
+      buildPickSnapshot,
+      runSpatialHitTest,
+      toWorld,
+      invalidateStaticCache,
+      invalidateC2dCache,
+      markCameraInteracting,
+      requestRender,
+      announceA11y,
+      emitSelection,
+      emitViewportChange,
+      getEffectiveLodConfig,
       getEdgeAnchorMode: () => props.edgeAnchorMode,
       getInteractionMode: () => props.interactionMode,
       getMacroConstellation: () => props.macroConstellation,
       getViewProjection,
-      emitNodeClick: payload => emit('node-click', payload),
-      emitBadgeClick: payload => emit('badge-click', payload),
+      emitNodeClick: (payload) => emit('node-click', payload),
+      emitBadgeClick: (payload) => emit('badge-click', payload),
       getDefaultEdgeType: () => props.defaultEdgeType,
       getDefaultEdgeDirected: () => props.defaultEdgeDirected,
-      emitEdgeCreate: payload => emit('edge-create', payload),
+      emitEdgeCreate: (payload) => emit('edge-create', payload),
       getCanvasToolHost,
     });
 
@@ -510,8 +617,9 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       getWheelMode: () => props.wheelMode,
       getI18n,
       getDrillDownGroupId: () => drillDownGroupIdRef.value,
-      onDrillDownGroup: nextId => setDrillDownGroup(nextId),
-      getMacroConstellation: () => props.macroConstellation, getEffectiveLodConfig,
+      onDrillDownGroup: (nextId) => setDrillDownGroup(nextId),
+      getMacroConstellation: () => props.macroConstellation,
+      getEffectiveLodConfig,
       getStaticScene,
       runSpatialHitTest,
       toWorld,
@@ -565,7 +673,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       );
       engineRef.value = engine;
 
-      engine.events.on('change', cs => {
+      engine.events.on('change', (cs) => {
         invalidateStaticCache();
         invalidateC2dCache();
         if (drillDownGroupIdRef.value && !engine.visibility.isGroupVisible(drillDownGroupIdRef.value)) {
@@ -576,7 +684,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
         emit('change', cs);
         requestRender();
       });
-      engine.events.on('history:change', hState => {
+      engine.events.on('history:change', (hState) => {
         canUndoMirror.value = hState.canUndo;
         canRedoMirror.value = hState.canRedo;
         emit('history-change', hState);
@@ -592,7 +700,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
           const labels = ids
             .slice(0, 3)
             .map(
-              id =>
+              (id) =>
                 engine.state.getNode(id)?.label ??
                 engine.state.getGroup(id)?.label ??
                 engine.state.getEdge(id)?.label ??
@@ -617,7 +725,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
         else if (phase === 'collapsed') announceA11y(getI18n().t('a11y.groupCollapsed', { label }));
         requestRender();
       });
-      engine.events.on('viewport:change', vp => {
+      engine.events.on('viewport:change', (vp) => {
         cameraMirror.value = { x: vp.x, y: vp.y, zoom: vp.zoom };
         emit('viewport-change', vp);
       });
@@ -645,7 +753,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       });
 
       bridge = new FrameworkAdapterBridge(engine, {
-        onSelectionEmit: ids => emit('update:selection', ids),
+        onSelectionEmit: (ids) => emit('update:selection', ids),
       });
       bridge.syncProps({
         document: props.document,
@@ -662,7 +770,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
 
       if (containerRef.value) {
         if (typeof ResizeObserver !== 'undefined') {
-          resizeObs = new ResizeObserver(entries => {
+          resizeObs = new ResizeObserver((entries) => {
             invalidateC2dCache();
             const rect = entries[0]?.contentRect;
             if (!initialSized && rect && rect.width > 0 && rect.height > 0) {
@@ -681,8 +789,8 @@ export const TopoView = /* @__PURE__ */ defineComponent({
         }
 
         if (typeof IntersectionObserver !== 'undefined') {
-          intersectionObs = new IntersectionObserver(entries => {
-            setElementVisible(entries.some(entry => entry.isIntersecting));
+          intersectionObs = new IntersectionObserver((entries) => {
+            setElementVisible(entries.some((entry) => entry.isIntersecting));
           });
           intersectionObs.observe(containerRef.value);
         }
@@ -707,8 +815,8 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       getEffectiveLodConfig,
       getResolvedView3D,
       getZoomBounds,
-      setLastSemanticLod: nextLod => viewportCtrl.setLastSemanticLod(nextLod),
-      syncAutoGroupCollapseIfNeeded: zoom => viewportCtrl.syncAutoGroupCollapseIfNeeded(zoom),
+      setLastSemanticLod: (nextLod) => viewportCtrl.setLastSemanticLod(nextLod),
+      syncAutoGroupCollapseIfNeeded: (zoom) => viewportCtrl.syncAutoGroupCollapseIfNeeded(zoom),
       syncPropLenses,
       edgeAnimCtrl,
       clearView3dOverride: () => viewProjCtrl.clearOverride(),
@@ -757,7 +865,8 @@ export const TopoView = /* @__PURE__ */ defineComponent({
         engine: engineRef.value,
         i18n: getI18n(),
         activeBackend: activeBackendMirror.value,
-        is25DActive: viewModeMirror.value === '2.5d' || animViewAngles.pitchDeg > 0.25 || Math.abs(animViewAngles.yawDeg) > 0.25,
+        is25DActive:
+          viewModeMirror.value === '2.5d' || animViewAngles.pitchDeg > 0.25 || Math.abs(animViewAngles.yawDeg) > 0.25,
         cursor: computeCursor(),
         ariaAnnouncement: ariaAnnouncement.value,
         selection: selectionMirror.value,
@@ -790,8 +899,52 @@ export const TopoView = /* @__PURE__ */ defineComponent({
 export { removeEdgeAnimationsFromEngine, setEdgeAnimationsOnEngine } from '@nova-cbb/topo-canvas';
 export { isSvgIconSource, recolorSvgMarkup, buildTintedSvgDataUri } from '@nova-cbb/topo-canvas';
 export { resolveBadgeImageSource, extractAggregatedBadgeConfig } from '@nova-cbb/topo-canvas';
-export { DEFAULT_FIT_MAX_ZOOM, DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, clampZoom, resolveInitialZoomBounds, resolveZoomBounds, type ResolvedZoomBounds } from './viewport-controller';
-export { useTopoBackend, useTopoContext, useTopoEngine, useTopoHistory, useTopoLenses, useTopoSelection, useTopoTheme, useTopoViewport } from './composables';
-export { DEFAULT_LOD_THRESHOLDS, normalizeLodThresholds, resolveSemanticLodLevel, type LodThresholdConfig, type SemanticLodLevel } from '@nova-cbb/topo-scene';
-export { computeAdaptiveEdgeAlpha, computeBundledControlPoint, computeMacroLodState, normalizeMacroConstellationConfig, ScreenSpaceCollisionGrid, type MacroConstellationFrame, type MacroLodState } from '@nova-cbb/topo-canvas';
-export { DEFAULT_VIEW_3D_CONFIG, computeProjectedFitCamera, computeZoomCameraTarget, normalizeView3DConfig, projectWorldToScreen, resolveViewProjection, screenDeltaToCameraDelta, unprojectScreenToWorld, type View3DConfig, type View3DConfigInput, type ViewMode, type ViewProjectionState } from '@nova-cbb/topo-canvas';
+export {
+  DEFAULT_FIT_MAX_ZOOM,
+  DEFAULT_MAX_ZOOM,
+  DEFAULT_MIN_ZOOM,
+  clampZoom,
+  resolveInitialZoomBounds,
+  resolveZoomBounds,
+  type ResolvedZoomBounds,
+} from './viewport-controller';
+export {
+  useTopoBackend,
+  useTopoContext,
+  useTopoEngine,
+  useTopoHistory,
+  useTopoLenses,
+  useTopoSelection,
+  useTopoTheme,
+  useTopoViewport,
+} from './composables';
+export {
+  DEFAULT_LOD_THRESHOLDS,
+  normalizeLodThresholds,
+  resolveSemanticLodLevel,
+  type LodThresholdConfig,
+  type SemanticLodLevel,
+} from '@nova-cbb/topo-scene';
+export {
+  computeAdaptiveEdgeAlpha,
+  computeBundledControlPoint,
+  computeMacroLodState,
+  normalizeMacroConstellationConfig,
+  ScreenSpaceCollisionGrid,
+  type MacroConstellationFrame,
+  type MacroLodState,
+} from '@nova-cbb/topo-canvas';
+export {
+  DEFAULT_VIEW_3D_CONFIG,
+  computeProjectedFitCamera,
+  computeZoomCameraTarget,
+  normalizeView3DConfig,
+  projectWorldToScreen,
+  resolveViewProjection,
+  screenDeltaToCameraDelta,
+  unprojectScreenToWorld,
+  type View3DConfig,
+  type View3DConfigInput,
+  type ViewMode,
+  type ViewProjectionState,
+} from '@nova-cbb/topo-canvas';

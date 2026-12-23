@@ -2,19 +2,21 @@
   "name": "@nova-cbb/topo-core",
   "version": "3.0.0",
   "description": "Zero-DOM enterprise topology microkernel: document protocol, atomic transactions, undo/redo, theme/style engine, groups, zones, diff, and live metrics.",
-  "license": "MIT",
-  "author": "Nova CBB Team",
   "keywords": [
+    "core",
+    "graph",
+    "microkernel",
     "topokit",
     "topology",
-    "graph",
-    "core",
-    "zero-dom",
-    "microkernel"
+    "zero-dom"
   ],
-  "engines": {
-    "node": ">=20.0.0"
-  },
+  "license": "MIT",
+  "author": "Nova CBB Team",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -26,13 +28,11 @@
       "import": "./dist/index.js"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
   "publishConfig": {
     "access": "public"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "engines": {
+    "node": ">=20.0.0"
+  }
 }

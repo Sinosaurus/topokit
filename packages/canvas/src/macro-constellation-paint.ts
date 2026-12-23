@@ -4,9 +4,10 @@ export function hexOrCssWithAlpha(color: string, alpha: number): string {
   const a = Math.max(0, Math.min(1, alpha));
   const trimmed = color.trim();
   if (trimmed.startsWith('#') && (trimmed.length === 7 || trimmed.length === 4)) {
-    const hex = trimmed.length === 4
-      ? `${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`
-      : trimmed.slice(1);
+    const hex =
+      trimmed.length === 4
+        ? `${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`
+        : trimmed.slice(1);
     const r = Number.parseInt(hex.slice(0, 2), 16);
     const g = Number.parseInt(hex.slice(2, 4), 16);
     const b = Number.parseInt(hex.slice(4, 6), 16);
@@ -27,10 +28,7 @@ export function evalQuadPoint(
   t: number
 ): [number, number] {
   const inv = 1 - t;
-  return [
-    inv * inv * x0 + 2 * inv * t * cx + t * t * x2,
-    inv * inv * y0 + 2 * inv * t * cy + t * t * y2,
-  ];
+  return [inv * inv * x0 + 2 * inv * t * cx + t * t * x2, inv * inv * y0 + 2 * inv * t * cy + t * t * y2];
 }
 
 export function computeArcControlPoint(
@@ -79,9 +77,10 @@ export function adaptColorForTheme(color: string, isLightTheme: boolean): string
   const mapped = LIGHT_THEME_ACCENT_MAP[trimmed.toLowerCase()];
   if (mapped) return mapped;
   if (trimmed.startsWith('#') && (trimmed.length === 7 || trimmed.length === 4)) {
-    const hex = trimmed.length === 4
-      ? `${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`
-      : trimmed.slice(1);
+    const hex =
+      trimmed.length === 4
+        ? `${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`
+        : trimmed.slice(1);
     const r = Number.parseInt(hex.slice(0, 2), 16);
     const g = Number.parseInt(hex.slice(2, 4), 16);
     const b = Number.parseInt(hex.slice(4, 6), 16);

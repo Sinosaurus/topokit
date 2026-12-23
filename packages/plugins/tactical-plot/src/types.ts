@@ -7,15 +7,7 @@ export type TacticalFaction = 'red' | 'blue' | 'amber' | 'neutral';
 
 export type TacticalMarkerIcon = 'target' | 'shield' | 'breach' | 'hq';
 
-export type TacticalPlotKind =
-  | 'attack-arrow'
-  | 'arrow'
-  | 'ellipse'
-  | 'rect'
-  | 'flag'
-  | 'marker'
-  | 'freehand'
-  | 'text';
+export type TacticalPlotKind = 'attack-arrow' | 'arrow' | 'ellipse' | 'rect' | 'flag' | 'marker' | 'freehand' | 'text';
 
 export type TacticalPlotTool = TacticalPlotKind | null;
 

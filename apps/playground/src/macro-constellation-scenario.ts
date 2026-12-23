@@ -52,9 +52,27 @@ export function createMacroConstellationDemoDocument(): TopoDocument {
     deviceMix: readonly string[];
   }> = [
     // Row 0 (4 clusters): 公网边界 + 边缘接入
-    { zone: 'border', label: '华东 BGP 出口', count: 140, color: '#818CF8', deviceMix: ['firewall', 'router', 'switch'] },
-    { zone: 'border', label: '华北专线网关', count: 130, color: '#818CF8', deviceMix: ['firewall', 'router', 'switch'] },
-    { zone: 'border', label: '安全清洗集群', count: 120, color: '#818CF8', deviceMix: ['firewall', 'switch', 'server'] },
+    {
+      zone: 'border',
+      label: '华东 BGP 出口',
+      count: 140,
+      color: '#818CF8',
+      deviceMix: ['firewall', 'router', 'switch'],
+    },
+    {
+      zone: 'border',
+      label: '华北专线网关',
+      count: 130,
+      color: '#818CF8',
+      deviceMix: ['firewall', 'router', 'switch'],
+    },
+    {
+      zone: 'border',
+      label: '安全清洗集群',
+      count: 120,
+      color: '#818CF8',
+      deviceMix: ['firewall', 'switch', 'server'],
+    },
     { zone: 'dmz', label: 'API 聚合入口', count: 125, color: '#2DD4BF', deviceMix: ['switch', 'firewall', 'server'] },
     // Row 1 (5 clusters): 边缘 + 核心骨干居中 + 交易
     { zone: 'dmz', label: 'CDN 边缘 POP-1', count: 145, color: '#2DD4BF', deviceMix: ['switch', 'firewall', 'server'] },
@@ -80,7 +98,7 @@ export function createMacroConstellationDemoDocument(): TopoDocument {
   const clusters: ClusterSpec[] = [];
   let defIdx = 0;
   rowCounts.forEach((colsInRow, rIdx) => {
-    const rowOffsetX = ((5 - colsInRow) * MACRO_PITCH_X) * 0.5;
+    const rowOffsetX = (5 - colsInRow) * MACRO_PITCH_X * 0.5;
     for (let cInRow = 0; cInRow < colsInRow; cInRow++) {
       const def = clusterDefs[defIdx++]!;
       const jitterX = Math.round((rand() - 0.5) * 140);
@@ -225,7 +243,7 @@ export function createMacroConstellationDemoDocument(): TopoDocument {
     const coreIdx = coreClusterIndices[i % coreClusterIndices.length]!;
     const acrossIdx = (i + 4) % clusters.length;
 
-    const targets = Array.from(new Set([nextIdx, coreIdx, acrossIdx])).filter(t => t !== i);
+    const targets = Array.from(new Set([nextIdx, coreIdx, acrossIdx])).filter((t) => t !== i);
     for (const tIdx of targets) {
       const tgtIds = clusterNodeIds[tIdx]!;
       edges.push({

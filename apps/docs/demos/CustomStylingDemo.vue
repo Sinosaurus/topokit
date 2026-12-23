@@ -57,7 +57,7 @@ const selectedIds = shallowRef<readonly ElementId[]>([]);
 const currentTheme = ref<'dark' | 'light' | 'cyber-ocean'>(topoTheme.value);
 const tip = ref('点击按钮体验节点、分组、连线的自定义样式与主题切换（支持 Ctrl+Z 撤销）');
 
-watch(topoTheme, next => {
+watch(topoTheme, (next) => {
   currentTheme.value = next;
   engineRef.value?.theme.apply(next);
 });
@@ -71,7 +71,7 @@ function onReady(engine: TopoEngineInstance) {
 function styleSelectedNode(fill: string, stroke: string, label: string) {
   const engine = engineRef.value;
   if (!engine) return;
-  const targetId = selectedIds.value.find(id => engine.state.getNode(id)) ?? 'rt-wan-01';
+  const targetId = selectedIds.value.find((id) => engine.state.getNode(id)) ?? 'rt-wan-01';
   engine.execute('style.setOverride', {
     ids: [targetId],
     props: {
@@ -87,7 +87,7 @@ function styleSelectedNode(fill: string, stroke: string, label: string) {
 function toggleGoldClassOnNode() {
   const engine = engineRef.value;
   if (!engine) return;
-  const targetId = selectedIds.value.find(id => engine.state.getNode(id)) ?? 'sw-core-01';
+  const targetId = selectedIds.value.find((id) => engine.state.getNode(id)) ?? 'sw-core-01';
   const assigned = engine.getDocument().styles.classAssignments[targetId] ?? [];
   const hasClass = assigned.includes('tier-gold');
   engine.execute('style.assignClass', {
@@ -103,8 +103,7 @@ function toggleGoldClassOnNode() {
 function styleGroupContainer(fill: string, stroke: string) {
   const engine = engineRef.value;
   if (!engine) return;
-  const targetGroupId =
-    selectedIds.value.find(id => engine.state.getGroup(id)) ?? 'grp-ha-fw';
+  const targetGroupId = selectedIds.value.find((id) => engine.state.getGroup(id)) ?? 'grp-ha-fw';
   engine.execute('style.setOverride', {
     ids: [targetGroupId],
     props: {
@@ -145,7 +144,7 @@ function resetAllStyleOverrides() {
   const engine = engineRef.value;
   if (!engine) return;
   const cur = engine.getDocument();
-  engine.transaction('style:reset-all', apply => {
+  engine.transaction('style:reset-all', (apply) => {
     for (const id of Object.keys(cur.styles.overrides)) {
       apply({ op: 'style.override.set', id, value: null });
     }
@@ -176,7 +175,9 @@ function resetAllStyleOverrides() {
       <span class="group-label">主题</span>
       <button class="demo-btn" :class="{ active: currentTheme === 'dark' }" @click="switchTheme('dark')">暗色</button>
       <button class="demo-btn" :class="{ active: currentTheme === 'light' }" @click="switchTheme('light')">浅色</button>
-      <button class="demo-btn" :class="{ active: currentTheme === 'cyber-ocean' }" @click="switchTheme('cyber-ocean')">深海赛博</button>
+      <button class="demo-btn" :class="{ active: currentTheme === 'cyber-ocean' }" @click="switchTheme('cyber-ocean')">
+        深海赛博
+      </button>
       <button class="demo-btn ghost" @click="resetAllStyleOverrides">重置样式</button>
     </div>
     <div class="tip-bar">{{ tip }}</div>
@@ -193,13 +194,58 @@ function resetAllStyleOverrides() {
 </template>
 
 <style scoped>
-.style-demo { display: flex; flex-direction: column; height: 500px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.group-label { font-size: 11px; font-weight: 600; color: var(--tk-demo-muted); margin-left: 4px; }
-.demo-btn { padding: 4px 9px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn:hover { border-color: #38bdf8; }
-.demo-btn.active { border-color: #38bdf8; background: #0284c7;  color: var(--tk-demo-accent-text); }
-.demo-btn.ghost { border-style: dashed; color: var(--tk-demo-muted); }
-.tip-bar { padding: 5px 12px; background: var(--tk-demo-bar-bg); border-top: 1px solid var(--tk-demo-border); font-size: 12px; color: #38bdf8; }
-.stage { flex: 1; min-height: 0; }
+.style-demo {
+  display: flex;
+  flex-direction: column;
+  height: 500px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.group-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tk-demo-muted);
+  margin-left: 4px;
+}
+.demo-btn {
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn:hover {
+  border-color: #38bdf8;
+}
+.demo-btn.active {
+  border-color: #38bdf8;
+  background: #0284c7;
+  color: var(--tk-demo-accent-text);
+}
+.demo-btn.ghost {
+  border-style: dashed;
+  color: var(--tk-demo-muted);
+}
+.tip-bar {
+  padding: 5px 12px;
+  background: var(--tk-demo-bar-bg);
+  border-top: 1px solid var(--tk-demo-border);
+  font-size: 12px;
+  color: #38bdf8;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

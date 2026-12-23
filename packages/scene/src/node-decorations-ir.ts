@@ -46,36 +46,26 @@ export function normalizeNodeUnderlay(raw: unknown): NodeUnderlaySpec | null {
       const imgUrl = s.slice(6).trim();
       return imgUrl ? { image: imgUrl } : null;
     }
-    if (
-      s.startsWith('data:image/') ||
-      s.startsWith('http://') ||
-      s.startsWith('https://') ||
-      s.startsWith('blob:')
-    ) {
+    if (s.startsWith('data:image/') || s.startsWith('http://') || s.startsWith('https://') || s.startsWith('blob:')) {
       return { image: s };
     }
     return { icon: s };
   }
   if (typeof raw !== 'object' || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
-  const rawShape =
-    typeof obj.shape === 'string' ? (obj.shape.trim().toLowerCase() as NodeUnderlayShape) : undefined;
+  const rawShape = typeof obj.shape === 'string' ? (obj.shape.trim().toLowerCase() as NodeUnderlayShape) : undefined;
   const shape = rawShape && UNDERLAY_SHAPES.has(rawShape) ? rawShape : undefined;
   const icon = typeof obj.icon === 'string' && obj.icon.trim() ? obj.icon.trim() : undefined;
   const svgPath = typeof obj.svgPath === 'string' && obj.svgPath.trim() ? obj.svgPath.trim() : undefined;
   const image = typeof obj.image === 'string' && obj.image.trim() ? obj.image.trim() : undefined;
   const points: Point[] | undefined = Array.isArray(obj.points)
     ? obj.points
-        .filter(
-          (p): p is Point =>
-            Boolean(
-              p &&
-                typeof p === 'object' &&
-                typeof (p as Point).x === 'number' &&
-                typeof (p as Point).y === 'number'
-            )
+        .filter((p): p is Point =>
+          Boolean(
+            p && typeof p === 'object' && typeof (p as Point).x === 'number' && typeof (p as Point).y === 'number'
+          )
         )
-        .map(p => ({ x: p.x, y: p.y }))
+        .map((p) => ({ x: p.x, y: p.y }))
     : undefined;
 
   if (!shape && !icon && !svgPath && !image && (!points || points.length < 3)) return null;
@@ -151,10 +141,7 @@ function buildStarPoints(
 }
 
 /** 将圆角多边形顶点序列编译为标准 SVG path `d` 字符串（与 Canvas2D quadraticCurveTo 完全同构） */
-export function buildRoundedPolygonSvgPath(
-  pts: ReadonlyArray<readonly [number, number]>,
-  cornerRadius = 0
-): string {
+export function buildRoundedPolygonSvgPath(pts: ReadonlyArray<readonly [number, number]>, cornerRadius = 0): string {
   const n = pts.length;
   if (n < 3) return '';
   if (cornerRadius <= 0.5) {
@@ -285,17 +272,9 @@ export function resolveNodeUnderlayGeometry(
   if (!spec) return null;
 
   const padX =
-    typeof spec.padding === 'number'
-      ? spec.padding
-      : typeof spec.padding?.x === 'number'
-        ? spec.padding.x
-        : 18;
+    typeof spec.padding === 'number' ? spec.padding : typeof spec.padding?.x === 'number' ? spec.padding.x : 18;
   const padY =
-    typeof spec.padding === 'number'
-      ? spec.padding
-      : typeof spec.padding?.y === 'number'
-        ? spec.padding.y
-        : 14;
+    typeof spec.padding === 'number' ? spec.padding : typeof spec.padding?.y === 'number' ? spec.padding.y : 14;
 
   const cx = bounds.x + bounds.width * 0.5;
   const cy = bounds.y + bounds.height * 0.5;
@@ -309,8 +288,7 @@ export function resolveNodeUnderlayGeometry(
   };
 
   const defaultStroke = resolveThemeTokenColor(theme, 'color.node.border', '#10B981');
-  const defaultFill =
-    theme.colorScheme === 'light' ? 'rgba(16, 185, 129, 0.08)' : 'rgba(16, 185, 129, 0.12)';
+  const defaultFill = theme.colorScheme === 'light' ? 'rgba(16, 185, 129, 0.08)' : 'rgba(16, 185, 129, 0.12)';
   const fill = spec.fill ?? defaultFill;
   const stroke = spec.stroke ?? defaultStroke;
   const strokeWidth = spec.strokeWidth ?? 1.8;
@@ -434,7 +412,7 @@ export function resolveNodeUnderlayGeometry(
   if (spec.points && spec.points.length >= 3) {
     const cosR = Math.cos(rotationRad);
     const sinR = Math.sin(rotationRad);
-    const points: Array<[number, number]> = spec.points.map(p => {
+    const points: Array<[number, number]> = spec.points.map((p) => {
       const lx = p.x * halfW * 2;
       const ly = p.y * halfH * 2;
       return [cx + lx * cosR - ly * sinR, cy + lx * sinR + ly * cosR];
@@ -676,10 +654,7 @@ export function resolveNodeOverlayIconGeometry(
   if (!spec) return null;
 
   const pos = spec.position ?? 'center';
-  const defaultSize =
-    pos === 'center'
-      ? Math.max(18, Math.min(44, Math.min(bounds.width, bounds.height) * 0.54))
-      : 20;
+  const defaultSize = pos === 'center' ? Math.max(18, Math.min(44, Math.min(bounds.width, bounds.height) * 0.54)) : 20;
   const size = Math.max(12, Math.min(64, spec.size ?? defaultSize));
   const pad = 6;
   let cx = bounds.x + bounds.width * 0.5;

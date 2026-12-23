@@ -29,53 +29,102 @@
     "ElementId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$" },
     "AiScope": {
       "oneOf": [
-        { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "enum": ["all", "selection"] } } },
         {
-          "type": "object", "required": ["kind", "zoneKeys"], "additionalProperties": false,
-          "properties": { "kind": { "const": "zones" }, "zoneKeys": { "type": "array", "items": { "type": "string" }, "minItems": 1 } }
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": { "kind": { "enum": ["all", "selection"] } }
         },
         {
-          "type": "object", "required": ["kind", "groupIds"], "additionalProperties": false,
-          "properties": { "kind": { "const": "groups" }, "groupIds": { "type": "array", "items": { "$ref": "#/$defs/ElementId" }, "minItems": 1 } }
+          "type": "object",
+          "required": ["kind", "zoneKeys"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "zones" },
+            "zoneKeys": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "groupIds"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "groups" },
+            "groupIds": { "type": "array", "items": { "$ref": "#/$defs/ElementId" }, "minItems": 1 }
+          }
         }
       ]
     },
     "AiSelector": {
       "oneOf": [
         {
-          "type": "object", "required": ["kind", "ids"], "additionalProperties": false,
-          "properties": { "kind": { "const": "ids" }, "ids": { "type": "array", "items": { "$ref": "#/$defs/ElementId" }, "minItems": 1, "maxItems": 200 } }
+          "type": "object",
+          "required": ["kind", "ids"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "ids" },
+            "ids": { "type": "array", "items": { "$ref": "#/$defs/ElementId" }, "minItems": 1, "maxItems": 200 }
+          }
         },
         {
-          "type": "object", "required": ["kind", "zoneKey"], "additionalProperties": false,
+          "type": "object",
+          "required": ["kind", "zoneKey"],
+          "additionalProperties": false,
           "properties": { "kind": { "const": "zone" }, "zoneKey": { "type": "string", "minLength": 1 } }
         },
         {
-          "type": "object", "required": ["kind", "groupId", "deep"], "additionalProperties": false,
-          "properties": { "kind": { "const": "group" }, "groupId": { "$ref": "#/$defs/ElementId" }, "deep": { "type": "boolean" } }
+          "type": "object",
+          "required": ["kind", "groupId", "deep"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "group" },
+            "groupId": { "$ref": "#/$defs/ElementId" },
+            "deep": { "type": "boolean" }
+          }
         }
       ]
     },
     "AiTarget": {
       "oneOf": [
-        { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "const": "root" } } },
-        { "type": "object", "required": ["kind", "zoneKey"], "additionalProperties": false, "properties": { "kind": { "const": "zone" }, "zoneKey": { "type": "string" } } },
-        { "type": "object", "required": ["kind", "groupId"], "additionalProperties": false, "properties": { "kind": { "const": "group" }, "groupId": { "$ref": "#/$defs/ElementId" } } }
+        {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": { "kind": { "const": "root" } }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "zoneKey"],
+          "additionalProperties": false,
+          "properties": { "kind": { "const": "zone" }, "zoneKey": { "type": "string" } }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "groupId"],
+          "additionalProperties": false,
+          "properties": { "kind": { "const": "group" }, "groupId": { "$ref": "#/$defs/ElementId" } }
+        }
       ]
     },
     "AiLayoutAction": {
       "oneOf": [
         {
-          "type": "object", "required": ["op", "dimensionId"], "additionalProperties": false,
+          "type": "object",
+          "required": ["op", "dimensionId"],
+          "additionalProperties": false,
           "properties": { "op": { "const": "switchDimension" }, "dimensionId": { "type": "string" } }
         },
         {
-          "type": "object", "required": ["op", "target", "layout"], "additionalProperties": false,
+          "type": "object",
+          "required": ["op", "target", "layout"],
+          "additionalProperties": false,
           "properties": {
             "op": { "const": "setLayout" },
             "target": { "$ref": "#/$defs/AiTarget" },
             "layout": {
-              "type": "object", "required": ["algorithm"], "additionalProperties": false,
+              "type": "object",
+              "required": ["algorithm"],
+              "additionalProperties": false,
               "properties": {
                 "algorithm": { "enum": ["grid", "force", "dagre", "elk-layered", "radial", "concentric", "circular"] },
                 "options": { "type": "object" }
@@ -84,18 +133,38 @@
           }
         },
         {
-          "type": "object", "required": ["op", "selector", "axis"], "additionalProperties": false,
-          "properties": { "op": { "enum": ["align", "distribute"] }, "selector": { "$ref": "#/$defs/AiSelector" }, "axis": { "enum": ["x", "y"] }, "gap": { "type": "number", "minimum": 0 } }
+          "type": "object",
+          "required": ["op", "selector", "axis"],
+          "additionalProperties": false,
+          "properties": {
+            "op": { "enum": ["align", "distribute"] },
+            "selector": { "$ref": "#/$defs/AiSelector" },
+            "axis": { "enum": ["x", "y"] },
+            "gap": { "type": "number", "minimum": 0 }
+          }
         },
         {
-          "type": "object", "required": ["op", "selector"], "additionalProperties": false,
-          "properties": { "op": { "enum": ["pin", "unpin", "highlight"] }, "selector": { "$ref": "#/$defs/AiSelector" } }
+          "type": "object",
+          "required": ["op", "selector"],
+          "additionalProperties": false,
+          "properties": {
+            "op": { "enum": ["pin", "unpin", "highlight"] },
+            "selector": { "$ref": "#/$defs/AiSelector" }
+          }
         },
         {
-          "type": "object", "required": ["op", "goals"], "additionalProperties": false,
+          "type": "object",
+          "required": ["op", "goals"],
+          "additionalProperties": false,
           "properties": {
             "op": { "const": "optimize" },
-            "goals": { "type": "array", "minItems": 1, "items": { "enum": ["min-crossings", "min-edge-length", "align-grid", "compact", "symmetry", "hierarchy-top-down"] } },
+            "goals": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "enum": ["min-crossings", "min-edge-length", "align-grid", "compact", "symmetry", "hierarchy-top-down"]
+              }
+            },
             "budgetMs": { "type": "integer", "minimum": 50, "maximum": 10000 }
           }
         }
@@ -107,7 +176,9 @@
       "additionalProperties": false,
       "properties": {
         "grid": {
-          "type": "object", "required": ["cols", "rows"], "additionalProperties": false,
+          "type": "object",
+          "required": ["cols", "rows"],
+          "additionalProperties": false,
           "properties": {
             "cols": { "type": "integer", "minimum": 1, "maximum": 16 },
             "rows": { "type": "integer", "minimum": 1, "maximum": 16 }
@@ -117,11 +188,29 @@
           "type": "array",
           "maxItems": 64,
           "items": {
-            "type": "object", "required": ["selector", "cell"], "additionalProperties": false,
+            "type": "object",
+            "required": ["selector", "cell"],
+            "additionalProperties": false,
             "properties": {
               "selector": { "$ref": "#/$defs/AiSelector" },
-              "cell": { "type": "array", "prefixItems": [{ "type": "integer", "minimum": 0 }, { "type": "integer", "minimum": 0 }], "minItems": 2, "maxItems": 2 },
-              "span": { "type": "array", "prefixItems": [{ "type": "integer", "minimum": 1 }, { "type": "integer", "minimum": 1 }], "minItems": 2, "maxItems": 2 }
+              "cell": {
+                "type": "array",
+                "prefixItems": [
+                  { "type": "integer", "minimum": 0 },
+                  { "type": "integer", "minimum": 0 }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "span": {
+                "type": "array",
+                "prefixItems": [
+                  { "type": "integer", "minimum": 1 },
+                  { "type": "integer", "minimum": 1 }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              }
             }
           }
         }

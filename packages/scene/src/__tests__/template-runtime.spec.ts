@@ -104,12 +104,12 @@ describe('Declarative Node & Edge Template Runtime (@nova-cbb/topo-scene)', () =
     expect(full.lodMode).toBe('full');
     expect(full.width).toBe(164);
     expect(full.height).toBe(64);
-    expect(full.primitives.map(p => p.kind)).toEqual(['rect', 'icon', 'text', 'bar', 'badge']);
+    expect(full.primitives.map((p) => p.kind)).toEqual(['rect', 'icon', 'text', 'bar', 'badge']);
 
     const bg = full.primitives[0]!;
     expect(bg.kind === 'rect' && bg.stroke).toBe('#F59E0B');
 
-    const bar = full.primitives.find(p => p.kind === 'bar');
+    const bar = full.primitives.find((p) => p.kind === 'bar');
     expect(bar && bar.kind === 'bar' ? bar.ratio : 0).toBeCloseTo(0.88, 3);
 
     // zoom=0.15 => screenSize = 164 * 0.15 = 24.6 <= 28 => shape+icon (keeps essential badge)
@@ -121,8 +121,8 @@ describe('Declarative Node & Edge Template Runtime (@nova-cbb/topo-scene)', () =
       zoom: 0.15,
     });
     expect(midLod.lodMode).toBe('shape+icon');
-    expect(midLod.primitives.some(p => p.kind === 'text')).toBe(false);
-    expect(midLod.primitives.some(p => p.kind === 'rect')).toBe(true);
+    expect(midLod.primitives.some((p) => p.kind === 'text')).toBe(false);
+    expect(midLod.primitives.some((p) => p.kind === 'rect')).toBe(true);
 
     // zoom=0.04 => screenSize = 6.56 <= 8 => dot mode with essential critical badge color
     const dotLod = evaluateNodeTemplate({
@@ -162,24 +162,52 @@ describe('Declarative Node & Edge Template Runtime (@nova-cbb/topo-scene)', () =
     };
     const customThresholds = { l0MaxZoom: 0.3, l1MaxZoom: 0.6, l2MaxZoom: 1.0, detailMinZoom: 1.5 };
 
-    const l0 = evaluateNodeTemplate({ node, center: [0, 0], template: SAMPLE_NODE_TEMPLATE, theme, zoom: 0.25, lodThresholds: customThresholds });
+    const l0 = evaluateNodeTemplate({
+      node,
+      center: [0, 0],
+      template: SAMPLE_NODE_TEMPLATE,
+      theme,
+      zoom: 0.25,
+      lodThresholds: customThresholds,
+    });
     expect(l0.lodMode).toBe('dot');
 
-    const l1 = evaluateNodeTemplate({ node, center: [0, 0], template: SAMPLE_NODE_TEMPLATE, theme, zoom: 0.45, lodThresholds: customThresholds });
+    const l1 = evaluateNodeTemplate({
+      node,
+      center: [0, 0],
+      template: SAMPLE_NODE_TEMPLATE,
+      theme,
+      zoom: 0.45,
+      lodThresholds: customThresholds,
+    });
     expect(l1.lodMode).toBe('shape+icon');
-    expect(l1.primitives.some(p => p.kind === 'icon')).toBe(true);
-    expect(l1.primitives.some(p => p.kind === 'text')).toBe(false);
-    expect(l1.primitives.some(p => p.kind === 'bar')).toBe(false);
+    expect(l1.primitives.some((p) => p.kind === 'icon')).toBe(true);
+    expect(l1.primitives.some((p) => p.kind === 'text')).toBe(false);
+    expect(l1.primitives.some((p) => p.kind === 'bar')).toBe(false);
 
-    const l2 = evaluateNodeTemplate({ node, center: [0, 0], template: SAMPLE_NODE_TEMPLATE, theme, zoom: 0.8, lodThresholds: customThresholds });
+    const l2 = evaluateNodeTemplate({
+      node,
+      center: [0, 0],
+      template: SAMPLE_NODE_TEMPLATE,
+      theme,
+      zoom: 0.8,
+      lodThresholds: customThresholds,
+    });
     expect(l2.lodMode).toBe('compact');
-    expect(l2.primitives.some(p => p.kind === 'text')).toBe(true);
-    expect(l2.primitives.some(p => p.kind === 'bar')).toBe(false);
-    expect(l2.primitives.some(p => p.kind === 'badge')).toBe(true);
+    expect(l2.primitives.some((p) => p.kind === 'text')).toBe(true);
+    expect(l2.primitives.some((p) => p.kind === 'bar')).toBe(false);
+    expect(l2.primitives.some((p) => p.kind === 'badge')).toBe(true);
 
-    const l3 = evaluateNodeTemplate({ node, center: [0, 0], template: SAMPLE_NODE_TEMPLATE, theme, zoom: 1.1, lodThresholds: customThresholds });
+    const l3 = evaluateNodeTemplate({
+      node,
+      center: [0, 0],
+      template: SAMPLE_NODE_TEMPLATE,
+      theme,
+      zoom: 1.1,
+      lodThresholds: customThresholds,
+    });
     expect(l3.lodMode).toBe('full');
-    expect(l3.primitives.some(p => p.kind === 'bar')).toBe(true);
+    expect(l3.primitives.some((p) => p.kind === 'bar')).toBe(true);
   });
 
   it('keeps special nodes in full LOD detail when attrs.fixedLod or ignoreLod is enabled', () => {
@@ -201,9 +229,9 @@ describe('Declarative Node & Edge Template Runtime (@nova-cbb/topo-scene)', () =
       lodThresholds: { l0MaxZoom: 0.3, l1MaxZoom: 0.6, l2MaxZoom: 0.95, detailMinZoom: 1.5 },
     });
     expect(byAttr.lodMode).toBe('full');
-    expect(byAttr.primitives.some(p => p.kind === 'text')).toBe(true);
-    expect(byAttr.primitives.some(p => p.kind === 'bar')).toBe(true);
-    expect(byAttr.primitives.some(p => p.kind === 'icon')).toBe(true);
+    expect(byAttr.primitives.some((p) => p.kind === 'text')).toBe(true);
+    expect(byAttr.primitives.some((p) => p.kind === 'bar')).toBe(true);
+    expect(byAttr.primitives.some((p) => p.kind === 'icon')).toBe(true);
 
     const byParam = evaluateNodeTemplate({
       node: { ...fixedNode, attrs: { category: 'core', alertCount: 3, metrics: { load: 80 } } },
@@ -215,8 +243,8 @@ describe('Declarative Node & Edge Template Runtime (@nova-cbb/topo-scene)', () =
       ignoreLod: true,
     });
     expect(byParam.lodMode).toBe('full');
-    expect(byParam.primitives.some(p => p.kind === 'text')).toBe(true);
-    expect(byParam.primitives.some(p => p.kind === 'bar')).toBe(true);
+    expect(byParam.primitives.some((p) => p.kind === 'text')).toBe(true);
+    expect(byParam.primitives.some((p) => p.kind === 'bar')).toBe(true);
   });
 
   it('supports badge preset sizes, custom numeric radius, image-only badges, and badge hit boxes', () => {
@@ -282,8 +310,8 @@ describe('Declarative Node & Edge Template Runtime (@nova-cbb/topo-scene)', () =
       zoom: 1.0,
     });
 
-    const imgBadge = evaluated.primitives.find(p => p.kind === 'badge' && p.id === 'img-badge');
-    const countBadge = evaluated.primitives.find(p => p.kind === 'badge' && p.id === 'count-badge');
+    const imgBadge = evaluated.primitives.find((p) => p.kind === 'badge' && p.id === 'img-badge');
+    const countBadge = evaluated.primitives.find((p) => p.kind === 'badge' && p.id === 'count-badge');
     expect(imgBadge && imgBadge.kind === 'badge' ? imgBadge.radius : 0).toBe(BADGE_SIZE_RADIUS.xl);
     expect(imgBadge && imgBadge.kind === 'badge' ? imgBadge.image : '').toContain('data:image/svg+xml');
     expect(countBadge && countBadge.kind === 'badge' ? countBadge.radius : 0).toBe(14);

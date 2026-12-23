@@ -61,14 +61,18 @@ function buildConstellationDoc(): { doc: TopoDocument; alertIds: string[] } {
 
       const row = Math.floor((i - 1) / cols);
       const col = (i - 1) % cols;
-      positions[id] = isHub
-        ? [c.cx, c.cy - 220]
-        : [c.cx - ((cols - 1) * 195) / 2 + col * 195, c.cy - 90 + row * 105];
+      positions[id] = isHub ? [c.cx, c.cy - 220] : [c.cx - ((cols - 1) * 195) / 2 + col * 195, c.cy - 90 + row * 105];
 
       nodes.push({
         id,
         type: 'device-card',
-        label: isCrit ? `${c.label}·故障-${i}` : isWarn ? `${c.label}·告警-${i}` : isHub ? `${c.label}·核心` : `N-${cIdx + 1}-${i}`,
+        label: isCrit
+          ? `${c.label}·故障-${i}`
+          : isWarn
+            ? `${c.label}·告警-${i}`
+            : isHub
+              ? `${c.label}·核心`
+              : `N-${cIdx + 1}-${i}`,
         groupId: c.id,
         attrs: {
           deviceType: isHub ? 'router' : i % 3 === 0 ? 'switch' : 'server',
@@ -94,7 +98,17 @@ function buildConstellationDoc(): { doc: TopoDocument; alertIds: string[] } {
     memberIds.push(ids);
   });
 
-  const pairs = [[0, 1], [1, 2], [0, 3], [1, 4], [2, 5], [3, 4], [4, 5], [0, 4], [2, 4]];
+  const pairs = [
+    [0, 1],
+    [1, 2],
+    [0, 3],
+    [1, 4],
+    [2, 5],
+    [3, 4],
+    [4, 5],
+    [0, 4],
+    [2, 4],
+  ];
   for (const [a, b] of pairs) {
     edges.push({
       id: `mc-e-${eSeq++}`,
@@ -140,13 +154,31 @@ function buildConstellationDoc(): { doc: TopoDocument; alertIds: string[] } {
           edgeRoutes: {},
           layoutSpec: {
             root: { algorithm: 'grid' },
-            incremental: { neighborhoodHops: 1, maxDisplacement: 120, stability: 0.85, fullRelayoutRatio: 0.3, compactOnRemove: false },
+            incremental: {
+              neighborhoodHops: 1,
+              maxDisplacement: 120,
+              stability: 0.85,
+              fullRelayoutRatio: 0.3,
+              compactOnRemove: false,
+            },
           },
           layoutSeed: 42,
-          settings: { crossZoneGroup: 'fragment', zoneDropPolicy: 'clamp', autoPinOnDrag: false, snapToGrid: false, gridSize: 10, maxParallelEdges: 4 },
+          settings: {
+            crossZoneGroup: 'fragment',
+            zoneDropPolicy: 'clamp',
+            autoPinOnDrag: false,
+            snapToGrid: false,
+            gridSize: 10,
+            maxParallelEdges: 4,
+          },
         },
       },
-      styles: { classes: [], encodings: itNetPack.encodings ? [...itNetPack.encodings] : [], classAssignments: {}, overrides },
+      styles: {
+        classes: [],
+        encodings: itNetPack.encodings ? [...itNetPack.encodings] : [],
+        classAssignments: {},
+        overrides,
+      },
       theme: { themeId: 'light', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
     },
   };
@@ -186,16 +218,19 @@ function focusNextAlert() {
         {{ enabled ? '宏观星图：开' : '宏观星图：关' }}
       </button>
       <span class="sep">|</span>
-      <button
-        v-for="tier in (['L0', 'L1', 'L2', 'L3'] as const)"
-        :key="tier"
-        class="demo-btn"
-        @click="jumpTier(tier)"
-      >
+      <button v-for="tier in ['L0', 'L1', 'L2', 'L3'] as const" :key="tier" class="demo-btn" @click="jumpTier(tier)">
         {{ tier }}
       </button>
       <button class="demo-btn" @click="focusNextAlert">定位故障</button>
-      <button class="demo-btn" @click="topoRef?.exitDrillDown(); topoRef?.fitView({ animate: true })">全景</button>
+      <button
+        class="demo-btn"
+        @click="
+          topoRef?.exitDrillDown();
+          topoRef?.fitView({ animate: true });
+        "
+      >
+        全景
+      </button>
       <span class="meta">LOD: <strong>L{{ lodLevel }}</strong> · 缩放: {{ Math.round(zoom * 100) }}%</span>
     </div>
     <div class="stage">
@@ -214,12 +249,50 @@ function focusNextAlert() {
 </template>
 
 <style scoped>
-.mc-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.demo-btn { padding: 4px 9px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn.active { border-color: #0284c7; background: #0284c7; color: #fff; }
-.sep { color: var(--tk-demo-muted); opacity: 0.4; }
-.meta { margin-left: auto; font-size: 12px; color: var(--tk-demo-muted); }
-.meta strong { color: #0284c7; }
-.stage { flex: 1; min-height: 0; }
+.mc-demo {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.demo-btn {
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn.active {
+  border-color: #0284c7;
+  background: #0284c7;
+  color: #fff;
+}
+.sep {
+  color: var(--tk-demo-muted);
+  opacity: 0.4;
+}
+.meta {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--tk-demo-muted);
+}
+.meta strong {
+  color: #0284c7;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

@@ -1,9 +1,4 @@
-import {
-  nextHistoryActionSeq,
-  type AttrValue,
-  type TopoDocument,
-  type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
+import { nextHistoryActionSeq, type AttrValue, type TopoDocument, type TopoEngineInstance } from '@nova-cbb/topo-core';
 import {
   DEFAULT_TACTICAL_PLOT_EXTENSION_KEY,
   type TacticalFaction,
@@ -29,12 +24,12 @@ const VALID_MARKER_ICONS = new Set<TacticalMarkerIcon>(['target', 'shield', 'bre
 
 /** 将战术标绘数组转换为严格 JSON 兼容的 AttrValue（剥离 undefined 键，确保通过 TopoDocument JSON Schema） */
 export function serializeTacticalPlotsToAttrValue(plots: readonly TacticalPlotItem[]): AttrValue {
-  return plots.map(plot => {
+  return plots.map((plot) => {
     const out: { [key: string]: AttrValue } = {
       id: plot.id,
       kind: plot.kind,
       faction: plot.faction,
-      points: plot.points.map(p => ({ x: p.x, y: p.y })),
+      points: plot.points.map((p) => ({ x: p.x, y: p.y })),
     };
     if (plot.label !== undefined) out.label = plot.label;
     if (plot.locked !== undefined) out.locked = plot.locked;
@@ -117,9 +112,9 @@ export function deserializeTacticalPlotsFromDoc(
 }
 
 export function cloneTacticalPlots(plots: readonly TacticalPlotItem[]): TacticalPlotItem[] {
-  return plots.map(p => ({
+  return plots.map((p) => ({
     ...p,
-    points: p.points.map(pt => ({ x: pt.x, y: pt.y })),
+    points: p.points.map((pt) => ({ x: pt.x, y: pt.y })),
     ...(p.style ? { style: { ...p.style } } : {}),
   }));
 }
@@ -175,7 +170,7 @@ export function createTacticalPlotController(deps: TacticalPlotControllerDeps) {
     try {
       engine.transaction(
         label,
-        apply => {
+        (apply) => {
           apply({ op: 'extension.set', plugin: extKey, value: val });
         },
         {

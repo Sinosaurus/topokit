@@ -49,8 +49,30 @@ describe('badge-layout', () => {
   it('stacks multiple badges on the same anchor without overlap', () => {
     const dummyRgba = [1, 0, 0, 1] as const;
     const inputs: BadgeLayoutInput[] = [
-      { id: 'b1', anchor: 'left-top', text: '1', radius: 9, placement: 'outside', direction: 'row', gap: 4, fill: '#f00', fillRgba: dummyRgba, textColor: '#fff' },
-      { id: 'b2', anchor: 'left-top', text: '2', radius: 9, placement: 'outside', direction: 'row', gap: 4, fill: '#f00', fillRgba: dummyRgba, textColor: '#fff' },
+      {
+        id: 'b1',
+        anchor: 'left-top',
+        text: '1',
+        radius: 9,
+        placement: 'outside',
+        direction: 'row',
+        gap: 4,
+        fill: '#f00',
+        fillRgba: dummyRgba,
+        textColor: '#fff',
+      },
+      {
+        id: 'b2',
+        anchor: 'left-top',
+        text: '2',
+        radius: 9,
+        placement: 'outside',
+        direction: 'row',
+        gap: 4,
+        fill: '#f00',
+        fillRgba: dummyRgba,
+        textColor: '#fff',
+      },
     ];
     const laidOut = layoutNodeBadges(bounds, inputs);
     expect(laidOut).toHaveLength(2);
@@ -131,7 +153,7 @@ describe('badge-layout', () => {
       zoom: 1,
       sizeOverride: { width: bounds.width, height: bounds.height },
     });
-    const evalBadges = evaluated.primitives.filter(p => p.kind === 'badge');
+    const evalBadges = evaluated.primitives.filter((p) => p.kind === 'badge');
     const hitBoxes = resolveNodeBadgeHitBoxes({
       node,
       bounds,

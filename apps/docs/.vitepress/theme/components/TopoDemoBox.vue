@@ -64,7 +64,7 @@ function resolveRelative(current: string, specifier: string, names: Set<string>)
   const base = normalizeSegments(`${dirname(current)}/${specifier}`);
   const candidates = [base];
   for (const extension of EXTENSIONS) candidates.push(base + extension, `${base}/index${extension}`);
-  return candidates.find(candidate => names.has(candidate)) ?? null;
+  return candidates.find((candidate) => names.has(candidate)) ?? null;
 }
 
 function rewriteSpecifier(file: string, specifier: string, names: Set<string>): string {
@@ -102,7 +102,7 @@ function prepareDemoFiles(records: Record<string, DemoSourceRecord> | undefined)
   }
   const initialNames = Object.keys(raw);
   if (!initialNames.length) return null;
-  if (!entry || !raw[entry]) entry = initialNames.find(name => name.endsWith('.vue')) ?? initialNames[0]!;
+  if (!entry || !raw[entry]) entry = initialNames.find((name) => name.endsWith('.vue')) ?? initialNames[0]!;
 
   // 自动按需注入被示例引用的本地共享辅助模块（_theme-helper.ts / _doc-helper.ts）
   const entryDir = dirname(entry);
@@ -200,10 +200,32 @@ onBeforeUnmount(() => {
         :title="fullscreen ? '退出全屏' : '全屏查看'"
         @click="toggleFullscreen"
       >
-        <svg v-if="!fullscreen" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg
+          v-if="!fullscreen"
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
           <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
         </svg>
-        <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg
+          v-else
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
           <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
         </svg>
       </button>
@@ -215,7 +237,17 @@ onBeforeUnmount(() => {
         title="编辑源码"
         @click="openEditor"
       >
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
           <path d="M12 20h9" />
           <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
         </svg>

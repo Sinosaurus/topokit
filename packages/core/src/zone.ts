@@ -20,7 +20,7 @@ export function computeEffectiveHiddenSets(doc: TopoDocument): {
   hiddenNodes: Set<ElementId>;
   hiddenGroups: Set<ElementId>;
 } {
-  const groupMap = new Map<ElementId, GroupRecord>(doc.groups.map(g => [g.id, g]));
+  const groupMap = new Map<ElementId, GroupRecord>(doc.groups.map((g) => [g.id, g]));
   const hiddenGroups = new Set<ElementId>();
   const groupVisMemo = new Map<ElementId, boolean>();
 
@@ -156,7 +156,7 @@ export function computeZoneProjection(
         norm === 'lowercase' ? v.trim().toLowerCase() : norm === 'trim' ? v.trim() : v;
 
       if (Array.isArray(raw)) {
-        const candidates = raw.filter(v => v !== null && v !== undefined).map(v => normalizeStr(String(v)));
+        const candidates = raw.filter((v) => v !== null && v !== undefined).map((v) => normalizeStr(String(v)));
         if (candidates.length > 0) {
           if (dimension.multiValue === 'highest-priority' && orderRank.size > 0) {
             candidates.sort((a, b) => {
@@ -195,9 +195,7 @@ export function computeZoneProjection(
     } else {
       const lookup = options?.zoneResolvers;
       const customFn =
-        typeof lookup === 'function'
-          ? lookup(dimension.resolver.resolver)
-          : lookup?.get(dimension.resolver.resolver);
+        typeof lookup === 'function' ? lookup(dimension.resolver.resolver) : lookup?.get(dimension.resolver.resolver);
       if (customFn) {
         const res = customFn(node, dimension.resolver.params, doc);
         if (typeof res === 'string' && res.length > 0) {
@@ -228,10 +226,9 @@ export function computeZoneProjection(
   }
 
   // maxZones 尾部折叠：按节点数降序保留前 maxZones - 1 个非 __other__ 分区，其余合并入 __other__
-  const maxZones =
-    dimension.resolver.resolver === 'attr-value' ? dimension.resolver.params.maxZones : undefined;
+  const maxZones = dimension.resolver.resolver === 'attr-value' ? dimension.resolver.params.maxZones : undefined;
   if (maxZones !== undefined && maxZones >= 2) {
-    const nonOther = Array.from(zones.values()).filter(z => !z.isOther);
+    const nonOther = Array.from(zones.values()).filter((z) => !z.isOther);
     if (nonOther.length + (zones.has('__other__') ? 1 : 0) > maxZones) {
       nonOther.sort((a, b) =>
         b.nodeIds.size !== a.nodeIds.size ? b.nodeIds.size - a.nodeIds.size : a.key.localeCompare(b.key)
@@ -327,12 +324,12 @@ function solve1DWithFixed(
  */
 export function resolveZoneOverlapsVpsc(zones: ZoneInstance[], gap: number): ZonePushResult {
   const n = zones.length;
-  const origX = zones.map(z => z.frame.x + z.frame.width * 0.5);
-  const origY = zones.map(z => z.frame.y + z.frame.height * 0.5);
+  const origX = zones.map((z) => z.frame.x + z.frame.width * 0.5);
+  const origY = zones.map((z) => z.frame.y + z.frame.height * 0.5);
   const cx = origX.slice();
   const cy = origY.slice();
-  const fixed = zones.map(z => z.locked);
-  const weights = zones.map(z => Math.max(1, z.nodeIds.size));
+  const fixed = zones.map((z) => z.locked);
+  const weights = zones.map((z) => Math.max(1, z.nodeIds.size));
 
   const xConstraintMap = new Map<string, AxisConstraint>();
   const yConstraintMap = new Map<string, AxisConstraint>();

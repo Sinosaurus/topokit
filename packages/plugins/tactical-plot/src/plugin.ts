@@ -128,9 +128,9 @@ export function createTacticalPlotPlugin(
         getPlots: () => plots,
         isPersistEnabled: () => persistToDoc,
         getExtensionKey: () => extensionKey,
-        emitUpdatePlots: next => {
+        emitUpdatePlots: (next) => {
           plots = next;
-          if (selectedPlotId && !plots.some(p => p.id === selectedPlotId)) {
+          if (selectedPlotId && !plots.some((p) => p.id === selectedPlotId)) {
             selectedPlotId = null;
             options?.onSelectionChange?.(null);
           }
@@ -208,7 +208,7 @@ export function createTacticalPlotPlugin(
       ctx.canvasTools.register({
         id: 'tactical-plot',
         order: 50,
-        hasActiveAnimation: () => plots.some(p => p.visible !== false && p.style?.animated === true),
+        hasActiveAnimation: () => plots.some((p) => p.visible !== false && p.style?.animated === true),
         getWorldBounds: () => getTacticalPlotsWorldBounds(plots),
         getCursor: () => {
           if (dragMode === 'move' || dragMode === 'handle') return 'move';
@@ -228,7 +228,7 @@ export function createTacticalPlotPlugin(
           if (selectedPlotId && !host.isReadonly()) {
             const handleHit = hitTestTacticalPlots(ev.world, host.getZoom(), plots, selectedPlotId);
             if (handleHit && handleHit.kind === 'handle' && handleHit.plotId === selectedPlotId) {
-              const target = plots.find(p => p.id === handleHit.plotId) ?? null;
+              const target = plots.find((p) => p.id === handleHit.plotId) ?? null;
               if (target && !target.locked) {
                 host.clearTopologySelection();
                 draggingOrig = target;
@@ -278,7 +278,7 @@ export function createTacticalPlotPlugin(
 
           const hit = hitTestTacticalPlots(ev.world, host.getZoom(), plots, selectedPlotId);
           if (hit) {
-            const target = plots.find(p => p.id === hit.plotId) ?? null;
+            const target = plots.find((p) => p.id === hit.plotId) ?? null;
             // 锁定标绘在底层存在拓扑元素时自动点击穿透，不劫持节点/连线交互
             if (target?.locked && ev.underlyingTopologyHit) {
               return false;
@@ -338,21 +338,19 @@ export function createTacticalPlotPlugin(
                 dragMode === 'move'
                   ? translateTacticalPlot(draggingOrig, ev.world.x - downWorld.x, ev.world.y - downWorld.y)
                   : updateTacticalPlotHandle(draggingOrig, draggingHandleIndex, ev.world);
-              ctrl.previewPlots(plots.map(p => (p.id === previewItem.id ? previewItem : p)));
+              ctrl.previewPlots(plots.map((p) => (p.id === previewItem.id ? previewItem : p)));
             }
             return true;
           }
 
-          let hoverHit = !activeTool
-            ? hitTestTacticalPlots(ev.world, host.getZoom(), plots, selectedPlotId)
-            : null;
+          let hoverHit = !activeTool ? hitTestTacticalPlots(ev.world, host.getZoom(), plots, selectedPlotId) : null;
           if (!hoverHit && activeTool && selectedPlotId) {
             const candidate = hitTestTacticalPlots(ev.world, host.getZoom(), plots, selectedPlotId);
             if (candidate && candidate.kind === 'handle' && candidate.plotId === selectedPlotId) {
               hoverHit = candidate;
             }
           }
-          const hoverTarget = hoverHit ? plots.find(p => p.id === hoverHit.plotId) : null;
+          const hoverTarget = hoverHit ? plots.find((p) => p.id === hoverHit.plotId) : null;
           const effectiveHit = hoverTarget?.locked && ev.underlyingTopologyHit ? null : hoverHit;
           const nextHoverId = effectiveHit?.plotId ?? null;
           const nextHoverHandle = effectiveHit?.kind === 'handle' ? effectiveHit.handleIndex : -1;
@@ -371,16 +369,14 @@ export function createTacticalPlotPlugin(
               draft.kind === 'freehand'
                 ? draft.points.length >= 2
                 : draft.points.length >= 2 &&
-                  Math.hypot(
-                    draft.points[1]!.x - draft.points[0]!.x,
-                    draft.points[1]!.y - draft.points[0]!.y
-                  ) >= minSpan;
+                  Math.hypot(draft.points[1]!.x - draft.points[0]!.x, draft.points[1]!.y - draft.points[0]!.y) >=
+                    minSpan;
             if (isValid) {
               const created: TacticalPlotItem = {
                 id: createTacticalPlotId(draft.kind),
                 kind: draft.kind,
                 faction: draft.faction,
-                points: draft.points.map(p => ({ ...p })),
+                points: draft.points.map((p) => ({ ...p })),
                 label: draft.label,
                 style: draft.style ? { ...draft.style } : undefined,
               };
@@ -402,8 +398,8 @@ export function createTacticalPlotPlugin(
                 dragMode === 'move'
                   ? translateTacticalPlot(draggingOrig, curWorld.x - downWorld.x, curWorld.y - downWorld.y)
                   : updateTacticalPlotHandle(draggingOrig, draggingHandleIndex, curWorld);
-              const prevSnapshot = plots.map(p => (p.id === draggingOrig!.id ? draggingOrig! : p));
-              const nextPlots = plots.map(p => (p.id === finalItem.id ? finalItem : p));
+              const prevSnapshot = plots.map((p) => (p.id === draggingOrig!.id ? draggingOrig! : p));
+              const nextPlots = plots.map((p) => (p.id === finalItem.id ? finalItem : p));
               ctrl.commitPlots(nextPlots, 'tacticalPlot.update', { prevSnapshot });
               options?.onPlotUpdate?.(finalItem);
             }
@@ -421,7 +417,7 @@ export function createTacticalPlotPlugin(
           if (plots.length === 0) return false;
           const hit = hitTestTacticalPlots(ev.world, host.getZoom(), plots, selectedPlotId);
           if (!hit) return false;
-          const plot = plots.find(p => p.id === hit.plotId);
+          const plot = plots.find((p) => p.id === hit.plotId);
           if (!plot) return false;
           if (plot.locked && ev.underlyingTopologyHit) return false;
           setSelected(plot.id);
@@ -450,12 +446,15 @@ export function createTacticalPlotPlugin(
           }
           if ((ev.key === 'Delete' || ev.key === 'Backspace') && !ev.isEditableTarget) {
             if (host.isReadonly() || !selectedPlotId) return false;
-            const target = plots.find(p => p.id === selectedPlotId);
+            const target = plots.find((p) => p.id === selectedPlotId);
             if (!target) return false;
             // 锁定保护：已锁定的标绘严禁被 Delete / Backspace 误删
             if (target.locked) return true;
             const removedId = target.id;
-            ctrl.commitPlots(plots.filter(p => p.id !== removedId), 'tacticalPlot.delete');
+            ctrl.commitPlots(
+              plots.filter((p) => p.id !== removedId),
+              'tacticalPlot.delete'
+            );
             setSelected(null);
             options?.onPlotDelete?.(removedId);
             return true;
@@ -487,7 +486,7 @@ export function createTacticalPlotPlugin(
             projectWorldToScreen: frame.projectWorldToScreen,
           });
         },
-        renderSvg: frame => renderTacticalPlotsToSvg(plots, { isLightTheme: frame.isLightTheme }),
+        renderSvg: (frame) => renderTacticalPlotsToSvg(plots, { isLightTheme: frame.isLightTheme }),
       });
 
       const api: TacticalPlotPluginApi = {
@@ -499,7 +498,7 @@ export function createTacticalPlotPlugin(
           });
         },
         getActiveTool: () => activeTool,
-        setActiveTool: tool => {
+        setActiveTool: (tool) => {
           if (activeTool === tool) return;
           activeTool = tool;
           options?.onToolChange?.(tool);
@@ -507,38 +506,41 @@ export function createTacticalPlotPlugin(
           emitState();
         },
         getFaction: () => faction,
-        setFaction: next => {
+        setFaction: (next) => {
           if (faction === next) return;
           faction = next;
           emitState();
         },
         getDefaults: () => styleDefaults,
-        setDefaults: next => {
+        setDefaults: (next) => {
           styleDefaults = next ? { ...next } : undefined;
           emitState();
         },
         getSelectedPlotId: () => selectedPlotId,
         setSelectedPlotId: setSelected,
         isPersistEnabled: () => persistToDoc,
-        setPersistEnabled: enabled => {
+        setPersistEnabled: (enabled) => {
           if (persistToDoc === enabled) return;
           persistToDoc = enabled;
           ctrl.handlePersistSwitch(enabled);
           emitState();
         },
         updatePlot: (id, updater) => {
-          const idx = plots.findIndex(p => p.id === id);
+          const idx = plots.findIndex((p) => p.id === id);
           if (idx < 0) return;
           const updated = updater(plots[idx]!);
-          const next = plots.map(p => (p.id === id ? updated : p));
+          const next = plots.map((p) => (p.id === id ? updated : p));
           ctrl.commitPlots(next, 'tacticalPlot.update', { allowMerge: true });
           options?.onPlotUpdate?.(updated);
         },
         deletePlot: (id, opts) => {
-          const target = plots.find(p => p.id === id);
+          const target = plots.find((p) => p.id === id);
           if (!target) return false;
           if (target.locked && !opts?.force) return false;
-          ctrl.commitPlots(plots.filter(p => p.id !== id), 'tacticalPlot.delete');
+          ctrl.commitPlots(
+            plots.filter((p) => p.id !== id),
+            'tacticalPlot.delete'
+          );
           if (selectedPlotId === id) setSelected(null);
           options?.onPlotDelete?.(id);
           return true;
@@ -554,7 +556,7 @@ export function createTacticalPlotPlugin(
         canRedo: () => buildState().canRedo,
         saveToDocument: () => ctrl.saveTacticalPlotsToDocument(),
         loadFromDocument: () => ctrl.loadTacticalPlotsFromDocument(),
-        onStateChange: cb => {
+        onStateChange: (cb) => {
           listeners.add(cb);
           return {
             dispose: () => {

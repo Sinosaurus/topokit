@@ -33,7 +33,8 @@ export default defineConfig<ThemeConfig>({
   base: DOCS_BASE,
   lang: 'zh-CN',
   title: 'TopoKit',
-  description: '面向万级节点的高性能 Vue 3 企业级拓扑引擎，支持 WebGL2/Canvas2D 双后端、微内核插件、多维分区与实时协同。',
+  description:
+    '面向万级节点的高性能 Vue 3 企业级拓扑引擎，支持 WebGL2/Canvas2D 双后端、微内核插件、多维分区与实时协同。',
   lastUpdated: true,
   cleanUrls: true,
   head: [
@@ -44,7 +45,7 @@ export default defineConfig<ThemeConfig>({
     config(md) {
       themeMarkdown(md, {
         demoRoot: resolve(DOCS_DIR, 'demos'),
-        mermaidNativeLabels: true
+        mermaidNativeLabels: true,
       });
     },
   },
@@ -57,7 +58,7 @@ export default defineConfig<ThemeConfig>({
       noExternal: [
         ...(novaVite.ssr.noExternal ?? []),
         'vitepress-demo-plugin',
-        ...listPublishablePackages().map(p => p.name),
+        ...listPublishablePackages().map((p) => p.name),
       ],
     },
     resolve: {
@@ -74,9 +75,7 @@ export default defineConfig<ThemeConfig>({
     logo: '/logo.svg',
     fullWidth: true,
     siteTitle: 'TopoKit',
-    navTags: [
-      { text: 'v3.0', tone: 'brand', title: 'TopoKit v3.0' }
-    ],
+    navTags: [{ text: 'v3.0', tone: 'brand', title: 'TopoKit v3.0' }],
     nav: [
       { text: '指南', link: '/guide/introduction', activeMatch: '/guide/' },
       { text: '示例', link: '/examples/', activeMatch: '/examples/' },
@@ -126,9 +125,7 @@ export default defineConfig<ThemeConfig>({
       '/examples/': [
         {
           text: '示例总览（对标 AntV X6）',
-          items: [
-            { text: '拓扑场景示例库', link: '/examples/' },
-          ],
+          items: [{ text: '拓扑场景示例库', link: '/examples/' }],
         },
         {
           text: '场景案例（Showcase）',
@@ -209,9 +206,7 @@ export default defineConfig<ThemeConfig>({
       '/api/': [
         {
           text: '总览',
-          items: [
-            { text: 'API 总览与生命周期', link: '/api/' },
-          ],
+          items: [{ text: 'API 总览与生命周期', link: '/api/' }],
         },
         {
           text: '画布（Graph）',
@@ -231,15 +226,11 @@ export default defineConfig<ThemeConfig>({
         },
         {
           text: '内核与数据模型（Engine）',
-          items: [
-            { text: '无头引擎、事务命令与事件', link: '/api/engine-core' },
-          ],
+          items: [{ text: '无头引擎、事务命令与事件', link: '/api/engine-core' }],
         },
         {
           text: '扩展生态（Extensions）',
-          items: [
-            { text: '布局、分析插件、协同与导出', link: '/api/layout-and-plugins' },
-          ],
+          items: [{ text: '布局、分析插件、协同与导出', link: '/api/layout-and-plugins' }],
         },
       ],
     },
@@ -254,9 +245,7 @@ export default defineConfig<ThemeConfig>({
       prev: '上一篇',
       next: '下一篇',
     },
-    socialLinks: [
-      { icon: 'github', link: 'https://github.com/Sinosaurus/topokit' },
-    ],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/Sinosaurus/topokit' }],
     footer: {
       message: '基于 VitePress 2 与 vitepress-theme-nova 构建',
       copyright: 'TopoKit Enterprise Topology Engine',

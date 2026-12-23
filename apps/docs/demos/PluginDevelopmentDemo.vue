@@ -49,10 +49,42 @@ const slaAuditPlugin: TopoPluginDefinition<void, { getP0Nodes(): ElementId[] }> 
       size: { width: 184, height: 64 },
       shape: 'round-rect',
       primitives: [
-        { kind: 'rect', id: 'bg', box: { x: 0, y: 0, w: '100%', h: '100%' }, radius: 8, fill: { token: 'color.node.surface' }, stroke: { token: 'color.node.border' }, strokeWidth: 1.5 },
-        { kind: 'icon', id: 'ico', box: { x: 10, y: 12, w: 22, h: 22 }, icon: 'k8s-pod', tint: { token: 'color.accent' } },
-        { kind: 'text', id: 'title', box: { x: 40, y: 10, w: -10, h: 16 }, text: { bind: 'label', fallback: 'Service' }, font: { token: 'font.node.title' }, color: { token: 'color.text.primary' }, maxLines: 1, overflow: 'ellipsis' },
-        { kind: 'text', id: 'sub', box: { x: 40, y: 30, w: -10, h: 14 }, text: { bind: 'attrs.slaTier', fallback: 'P2' }, font: { token: 'font.node.caption' }, color: { token: 'color.text.secondary' }, maxLines: 1, overflow: 'ellipsis' },
+        {
+          kind: 'rect',
+          id: 'bg',
+          box: { x: 0, y: 0, w: '100%', h: '100%' },
+          radius: 8,
+          fill: { token: 'color.node.surface' },
+          stroke: { token: 'color.node.border' },
+          strokeWidth: 1.5,
+        },
+        {
+          kind: 'icon',
+          id: 'ico',
+          box: { x: 10, y: 12, w: 22, h: 22 },
+          icon: 'k8s-pod',
+          tint: { token: 'color.accent' },
+        },
+        {
+          kind: 'text',
+          id: 'title',
+          box: { x: 40, y: 10, w: -10, h: 16 },
+          text: { bind: 'label', fallback: 'Service' },
+          font: { token: 'font.node.title' },
+          color: { token: 'color.text.primary' },
+          maxLines: 1,
+          overflow: 'ellipsis',
+        },
+        {
+          kind: 'text',
+          id: 'sub',
+          box: { x: 40, y: 30, w: -10, h: 14 },
+          text: { bind: 'attrs.slaTier', fallback: 'P2' },
+          font: { token: 'font.node.caption' },
+          color: { token: 'color.text.secondary' },
+          maxLines: 1,
+          overflow: 'ellipsis',
+        },
       ],
     });
 
@@ -96,9 +128,10 @@ const slaAuditPlugin: TopoPluginDefinition<void, { getP0Nodes(): ElementId[] }> 
       handler: () => {
         const eng = ctx.getEngine<TopoEngineInstance>();
         if (!eng) return [];
-        const p0Ids = eng.getDocument().graph.nodes
-          .filter(n => n.attrs.slaTier === 'P0')
-          .map(n => n.id);
+        const p0Ids = eng
+          .getDocument()
+          .graph.nodes.filter((n) => n.attrs.slaTier === 'P0')
+          .map((n) => n.id);
         highlightedIds.value = new Set(p0Ids);
         appendLog(`执行插件命令 audit.highlightP0：命中 ${p0Ids.join(', ')}`);
         return p0Ids;
@@ -106,11 +139,11 @@ const slaAuditPlugin: TopoPluginDefinition<void, { getP0Nodes(): ElementId[] }> 
     });
 
     // 扩展点 E：注册业务规范校验器（检测 P0 节点是否具备 >=2 条冗余连线）
-    ctx.validators.register('p0-redundancy-check', doc => {
+    ctx.validators.register('p0-redundancy-check', (doc) => {
       const result: PluginValidationIssue[] = [];
       for (const n of doc.graph.nodes) {
         if (n.attrs.slaTier !== 'P0') continue;
-        const degree = doc.graph.edges.filter(e => e.source === n.id || e.target === n.id).length;
+        const degree = doc.graph.edges.filter((e) => e.source === n.id || e.target === n.id).length;
         if (degree < 2) {
           result.push({
             code: 'SLA_SINGLE_LINK',
@@ -134,7 +167,7 @@ const slaAuditPlugin: TopoPluginDefinition<void, { getP0Nodes(): ElementId[] }> 
         if (!eng || !menuCtx.targetId) return;
         const curNode = eng.state.getNode(menuCtx.targetId);
         if (!curNode) return;
-        eng.transaction(`plugin:set-p0:${menuCtx.targetId}`, apply => {
+        eng.transaction(`plugin:set-p0:${menuCtx.targetId}`, (apply) => {
           apply({
             op: 'node.update',
             id: menuCtx.targetId!,
@@ -147,9 +180,11 @@ const slaAuditPlugin: TopoPluginDefinition<void, { getP0Nodes(): ElementId[] }> 
 
     return {
       getP0Nodes: () =>
-        ctx.getEngine<TopoEngineInstance>()?.getDocument().graph.nodes
-          .filter(n => n.attrs.slaTier === 'P0')
-          .map(n => n.id) ?? [],
+        ctx
+          .getEngine<TopoEngineInstance>()
+          ?.getDocument()
+          .graph.nodes.filter((n) => n.attrs.slaTier === 'P0')
+          .map((n) => n.id) ?? [],
     };
   },
 };
@@ -174,7 +209,15 @@ const doc: TopoDocument = {
     ],
     edges: [
       { id: 'e1', type: 'default-edge', source: 'gateway', target: 'order', directed: true, label: 'gRPC', attrs: {} },
-      { id: 'e2', type: 'default-edge', source: 'order', target: 'pay-db', directed: true, label: 'TLS-SQL', attrs: {} },
+      {
+        id: 'e2',
+        type: 'default-edge',
+        source: 'order',
+        target: 'pay-db',
+        directed: true,
+        label: 'TLS-SQL',
+        attrs: {},
+      },
       { id: 'e3', type: 'default-edge', source: 'order', target: 'notify', directed: true, label: 'MQ', attrs: {} },
     ],
   },
@@ -194,10 +237,23 @@ const doc: TopoDocument = {
       edgeRoutes: {},
       layoutSpec: {
         root: { algorithm: 'dagre' },
-        incremental: { neighborhoodHops: 1, maxDisplacement: 120, stability: 0.85, fullRelayoutRatio: 0.3, compactOnRemove: false },
+        incremental: {
+          neighborhoodHops: 1,
+          maxDisplacement: 120,
+          stability: 0.85,
+          fullRelayoutRatio: 0.3,
+          compactOnRemove: false,
+        },
       },
       layoutSeed: 42,
-      settings: { crossZoneGroup: 'fragment', zoneDropPolicy: 'clamp', autoPinOnDrag: true, snapToGrid: true, gridSize: 10, maxParallelEdges: 6 },
+      settings: {
+        crossZoneGroup: 'fragment',
+        zoneDropPolicy: 'clamp',
+        autoPinOnDrag: true,
+        snapToGrid: true,
+        gridSize: 10,
+        maxParallelEdges: 6,
+      },
     },
   },
   styles: { classes: [], encodings: [], classAssignments: {}, overrides: {} },
@@ -213,7 +269,7 @@ function runPluginValidators() {
   if (!engine) return;
   const list = engine.plugins.runValidators(engine.getDocument());
   issues.value = list;
-  const badIds = list.map(i => i.elementId).filter((id): id is ElementId => Boolean(id));
+  const badIds = list.map((i) => i.elementId).filter((id): id is ElementId => Boolean(id));
   highlightedIds.value = badIds.length > 0 ? new Set(badIds) : undefined;
   appendLog(`运行校验器：发现 ${list.length} 项单点风险告警`);
 }
@@ -269,21 +325,11 @@ function triggerPluginMenu(item: PluginContextMenuContribution) {
         :engine-options="{ plugins: [slaAuditPlugin] }"
         :highlighted-ids="highlightedIds"
         v-model:selection="selectedIds"
-        @ready="e => (engineRef = e)"
+        @ready="(e) => (engineRef = e)"
         @contextmenu="onContextMenu"
       />
-      <div
-        v-if="menuState"
-        class="ctx-menu"
-        :style="{ left: `${menuState.x}px`, top: `${menuState.y}px` }"
-        @click.stop
-      >
-        <button
-          v-for="item in menuState.items"
-          :key="item.id"
-          class="ctx-item"
-          @click="triggerPluginMenu(item)"
-        >
+      <div v-if="menuState" class="ctx-menu" :style="{ left: `${menuState.x}px`, top: `${menuState.y}px` }" @click.stop>
+        <button v-for="item in menuState.items" :key="item.id" class="ctx-item" @click="triggerPluginMenu(item)">
           {{ item.label }}
         </button>
       </div>
@@ -300,16 +346,85 @@ function triggerPluginMenu(item: PluginContextMenuContribution) {
 </template>
 
 <style scoped>
-.plugin-demo { display: flex; flex-direction: column; height: 520px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn.accent { border-color: #f59e0b; background: #b45309;  color: var(--tk-demo-accent-text); }
-.hint { font-size: 11px; color: var(--tk-demo-muted); margin-left: auto; }
-.stage { position: relative; flex: 1; min-height: 0; }
-.ctx-menu { position: absolute; z-index: 30; min-width: 180px; padding: 4px; border-radius: 6px; background: var(--tk-demo-bar-bg); border: 1px solid var(--tk-demo-btn-border); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); }
-.ctx-item { display: block; width: 100%; text-align: left; padding: 6px 10px; border: none; border-radius: 4px; background: transparent; color: var(--tk-demo-text); font-size: 12px; cursor: pointer; }
-.ctx-item:hover { background: var(--tk-demo-btn-bg); color: #38bdf8; }
-.console { padding: 6px 12px; background: var(--tk-demo-bar-bg); border-top: 1px solid var(--tk-demo-border); font-size: 11px; line-height: 1.5; max-height: 92px; overflow-y: auto; }
-.issue-row { color: #fbbf24; }
-.log-row { color: var(--tk-demo-muted); }
+.plugin-demo {
+  display: flex;
+  flex-direction: column;
+  height: 520px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.demo-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn.accent {
+  border-color: #f59e0b;
+  background: #b45309;
+  color: var(--tk-demo-accent-text);
+}
+.hint {
+  font-size: 11px;
+  color: var(--tk-demo-muted);
+  margin-left: auto;
+}
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.ctx-menu {
+  position: absolute;
+  z-index: 30;
+  min-width: 180px;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--tk-demo-bar-bg);
+  border: 1px solid var(--tk-demo-btn-border);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+.ctx-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tk-demo-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.ctx-item:hover {
+  background: var(--tk-demo-btn-bg);
+  color: #38bdf8;
+}
+.console {
+  padding: 6px 12px;
+  background: var(--tk-demo-bar-bg);
+  border-top: 1px solid var(--tk-demo-border);
+  font-size: 11px;
+  line-height: 1.5;
+  max-height: 92px;
+  overflow-y: auto;
+}
+.issue-row {
+  color: #fbbf24;
+}
+.log-row {
+  color: var(--tk-demo-muted);
+}
 </style>

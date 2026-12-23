@@ -29,7 +29,7 @@ const props = defineProps<{
 const ctxI18n = createPlaygroundI18n(props.locale ?? 'zh-CN');
 watch(
   () => props.locale,
-  next => {
+  (next) => {
     if (next) ctxI18n.setLocale(next);
   }
 );
@@ -73,9 +73,7 @@ const GROUP_THEME_SWATCHES = [
   { label: '中性灰', fill: 'rgba(148, 163, 184, 0.10)', stroke: '#64748b' },
 ];
 
-const enabledPluginItems = computed(() =>
-  (props.state.pluginItems ?? []).filter(item => !item.disabled)
-);
+const enabledPluginItems = computed(() => (props.state.pluginItems ?? []).filter((item) => !item.disabled));
 
 const hasNativeActions = computed(() => {
   if (props.state.kind === 'edge') return !props.state.readonly;
@@ -200,7 +198,11 @@ onBeforeUnmount(() => {
             <span class="ctx-item-main"><UiIcon name="edit" /><span>{{ t('ctx.renameNode') }}</span></span>
           </button>
           <button type="button" class="ctx-item" @click="trigger('node.togglePin')">
-            <span class="ctx-item-main"><UiIcon :name="state.isPinned ? 'unlock' : 'pin'" /><span>{{ state.isPinned ? t('ctx.unpinNode') : t('ctx.pinNode') }}</span></span>
+            <span class="ctx-item-main"
+              ><UiIcon :name="state.isPinned ? 'unlock' : 'pin'" /><span>{{
+                state.isPinned ? t('ctx.unpinNode') : t('ctx.pinNode')
+              }}</span></span
+            >
           </button>
           <button type="button" class="ctx-item" @click="trigger('node.duplicate')">
             <span class="ctx-item-main"><UiIcon name="copy" /><span>{{ t('ctx.duplicateNode') }}</span></span>
@@ -213,10 +215,18 @@ onBeforeUnmount(() => {
 
         <template v-if="!state.readonly">
           <button type="button" class="ctx-item" @click="trigger('node.toggleFlowHighlight')">
-            <span class="ctx-item-main"><UiIcon name="sparkle" /><span>{{ state.isFlowHighlighted ? t('ctx.flowOff') : t('ctx.flowOn') }}</span></span>
+            <span class="ctx-item-main"
+              ><UiIcon name="sparkle" /><span>{{
+                state.isFlowHighlighted ? t('ctx.flowOff') : t('ctx.flowOn')
+              }}</span></span
+            >
           </button>
           <button type="button" class="ctx-item" @click="trigger('node.toggleFixedLod')">
-            <span class="ctx-item-main"><UiIcon :name="state.isFixedLod ? 'unlock' : 'lock'" /><span>{{ state.isFixedLod ? t('ctx.fixedLodOff') : t('ctx.fixedLodOn') }}</span></span>
+            <span class="ctx-item-main"
+              ><UiIcon :name="state.isFixedLod ? 'unlock' : 'lock'" /><span>{{
+                state.isFixedLod ? t('ctx.fixedLodOff') : t('ctx.fixedLodOn')
+              }}</span></span
+            >
           </button>
         </template>
 
@@ -230,11 +240,17 @@ onBeforeUnmount(() => {
           <div class="ctx-section-label">对齐与分布 (PPT)</div>
           <div class="align-grid">
             <button type="button" class="mini-pill" title="左对齐" @click="trigger('node.align', 'left')">⫷ 左</button>
-            <button type="button" class="mini-pill" title="水平居中" @click="trigger('node.align', 'center-x')">⫶ 居中</button>
+            <button type="button" class="mini-pill" title="水平居中" @click="trigger('node.align', 'center-x')">
+              ⫶ 居中
+            </button>
             <button type="button" class="mini-pill" title="右对齐" @click="trigger('node.align', 'right')">⫸ 右</button>
             <button type="button" class="mini-pill" title="顶对齐" @click="trigger('node.align', 'top')">⊤ 顶</button>
-            <button type="button" class="mini-pill" title="垂直居中" @click="trigger('node.align', 'center-y')">⋯ 居中</button>
-            <button type="button" class="mini-pill" title="底对齐" @click="trigger('node.align', 'bottom')">⊥ 底</button>
+            <button type="button" class="mini-pill" title="垂直居中" @click="trigger('node.align', 'center-y')">
+              ⋯ 居中
+            </button>
+            <button type="button" class="mini-pill" title="底对齐" @click="trigger('node.align', 'bottom')">
+              ⊥ 底
+            </button>
           </div>
           <div v-if="state.selectedNodeCount >= 3" class="pill-row">
             <button type="button" class="mini-pill flex-1" @click="trigger('node.distribute', 'h')">⇔ 水平等距</button>
@@ -280,7 +296,9 @@ onBeforeUnmount(() => {
           <div class="pill-row wrap">
             <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'front')">置顶</button>
             <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'forward')">上一级</button>
-            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'backward')">下一级</button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'backward')">
+              下一级
+            </button>
             <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'back')">置底</button>
           </div>
           <div class="ctx-divider"></div>
@@ -291,7 +309,11 @@ onBeforeUnmount(() => {
             <span class="ctx-item-main"><UiIcon name="reset" /><span>{{ t('ctx.resetStyle') }}</span></span>
           </button>
           <button type="button" class="ctx-item" @click="trigger('node.hide')">
-            <span class="ctx-item-main"><UiIcon name="eye-off" /><span>{{ state.selectedNodeCount > 1 ? `隐藏选中节点 (${state.selectedNodeCount})` : '隐藏节点' }}</span></span>
+            <span class="ctx-item-main"
+              ><UiIcon name="eye-off" /><span>{{
+                state.selectedNodeCount > 1 ? `隐藏选中节点 (${state.selectedNodeCount})` : '隐藏节点'
+              }}</span></span
+            >
           </button>
           <button type="button" class="ctx-item danger" @click="trigger('node.delete')">
             <span class="ctx-item-main"><UiIcon name="trash" /><span>{{ t('ctx.deleteNode') }}</span></span>
@@ -392,7 +414,11 @@ onBeforeUnmount(() => {
 
         <div class="ctx-divider"></div>
         <button type="button" class="ctx-item" @click="trigger('edge.toggleFlowHighlight')">
-          <span class="ctx-item-main"><UiIcon name="sparkle" /><span>{{ state.isFlowHighlighted ? '取消特殊加粗流转线' : '设为特殊加粗流转线' }}</span></span>
+          <span class="ctx-item-main"
+            ><UiIcon name="sparkle" /><span>{{
+              state.isFlowHighlighted ? '取消特殊加粗流转线' : '设为特殊加粗流转线'
+            }}</span></span
+          >
         </button>
         <button type="button" class="ctx-item" @click="trigger('edge.rename')">
           <span class="ctx-item-main"><UiIcon name="edit" /><span>修改链路标签…</span></span>
@@ -446,7 +472,11 @@ onBeforeUnmount(() => {
           <span class="ctx-item-main"><UiIcon name="search" /><span>进入分组下钻视图</span></span>
         </button>
         <button type="button" class="ctx-item" @click="trigger('group.toggleCollapse')">
-          <span class="ctx-item-main"><UiIcon :name="state.isGroupCollapsed ? 'folder-plus' : 'folder-minus'" /><span>{{ state.isGroupCollapsed ? t('ctx.expandGroup') : t('ctx.collapseGroup') }}</span></span>
+          <span class="ctx-item-main"
+            ><UiIcon :name="state.isGroupCollapsed ? 'folder-plus' : 'folder-minus'" /><span>{{
+              state.isGroupCollapsed ? t('ctx.expandGroup') : t('ctx.collapseGroup')
+            }}</span></span
+          >
         </button>
 
         <template v-if="!state.readonly">
@@ -454,7 +484,9 @@ onBeforeUnmount(() => {
           <div class="pill-row wrap">
             <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'front')">置顶</button>
             <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'forward')">上一级</button>
-            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'backward')">下一级</button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'backward')">
+              下一级
+            </button>
             <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'back')">置底</button>
           </div>
           <div class="ctx-section-label">组内自动排版</div>
@@ -498,13 +530,24 @@ onBeforeUnmount(() => {
         </template>
 
         <button type="button" class="ctx-item" @click="trigger('canvas.selectAll')">
-          <span class="ctx-item-main"><UiIcon name="check" /><span>{{ props.locale === 'en-US' ? 'Select All Visible Nodes' : '全选可见节点' }}</span></span>
+          <span class="ctx-item-main"
+            ><UiIcon name="check" /><span>{{
+              props.locale === 'en-US' ? 'Select All Visible Nodes' : '全选可见节点'
+            }}</span></span
+          >
         </button>
         <button type="button" class="ctx-item" @click="trigger('canvas.fitView')">
           <span class="ctx-item-main"><UiIcon name="fit" /><span>{{ t('ctx.fitView') }}</span></span>
         </button>
-        <button v-if="!state.readonly && state.hiddenCount > 0" type="button" class="ctx-item" @click="trigger('canvas.showAllHidden')">
-          <span class="ctx-item-main"><UiIcon name="eye" /><span>显示全部隐藏元素 ({{ state.hiddenCount }})</span></span>
+        <button
+          v-if="!state.readonly && state.hiddenCount > 0"
+          type="button"
+          class="ctx-item"
+          @click="trigger('canvas.showAllHidden')"
+        >
+          <span class="ctx-item-main"
+            ><UiIcon name="eye" /><span>显示全部隐藏元素 ({{ state.hiddenCount }})</span></span
+          >
         </button>
 
         <template v-if="!state.readonly && (state.canUndo || state.canRedo)">
@@ -522,7 +565,11 @@ onBeforeUnmount(() => {
         <template v-if="!state.readonly">
           <div class="ctx-divider"></div>
           <button type="button" class="ctx-item" @click="trigger('canvas.toggleGridSnap')">
-            <span class="ctx-item-main"><UiIcon :name="state.snapToGrid ? 'check' : 'square'" /><span>{{ state.snapToGrid ? '网格吸附：已开启' : '网格吸附：已关闭' }}</span></span>
+            <span class="ctx-item-main"
+              ><UiIcon :name="state.snapToGrid ? 'check' : 'square'" /><span>{{
+                state.snapToGrid ? '网格吸附：已开启' : '网格吸附：已关闭'
+              }}</span></span
+            >
           </button>
         </template>
       </template>
@@ -538,7 +585,9 @@ onBeforeUnmount(() => {
           class="ctx-item"
           @click="trigger('plugin.menu', pItem.id)"
         >
-          <span class="ctx-item-main"><UiIcon :name="resolvePluginIcon(pItem.id, pItem.icon)" /><span>{{ pItem.label }}</span></span>
+          <span class="ctx-item-main"
+            ><UiIcon :name="resolvePluginIcon(pItem.id, pItem.icon)" /><span>{{ pItem.label }}</span></span
+          >
         </button>
       </template>
     </div>

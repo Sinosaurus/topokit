@@ -16,7 +16,7 @@ export function renderTacticalPlotsToSvg(
   plots: readonly TacticalPlotItem[],
   opts?: { isLightTheme?: boolean }
 ): string {
-  const visible = plots.filter(p => p.visible !== false && p.points.length > 0);
+  const visible = plots.filter((p) => p.visible !== false && p.points.length > 0);
   if (visible.length === 0) return '';
   const isLight = opts?.isLightTheme ?? false;
   const parts: string[] = ['  <g id="layer-tactical-plots">'];
@@ -38,9 +38,9 @@ export function renderTacticalPlotsToSvg(
     if (plot.kind === 'attack-arrow' && pts.length >= 2) {
       const outline = computeAttackArrowOutline(pts[0]!, pts[1]!);
       if (!outline) continue;
-      const d = outline.polygon
-        .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-        .join(' ') + ' Z';
+      const d =
+        outline.polygon.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ') +
+        ' Z';
       const mid = evalQuadBezier(pts[0]!, outline.pc, pts[1]!, 0.48);
       parts.push(
         `    <g data-plot-id="${escapeXml(plot.id)}"><path d="${d}" fill="${escapeXml(theme.primary)}" fill-opacity="${(plot.style?.fillOpacity ?? 0.58).toFixed(2)}" stroke="${escapeXml(theme.secondary)}" stroke-width="${(plot.style?.strokeWidth ?? 1.8).toFixed(1)}"${dash}/>${svgLabel(plot.label, mid.x, mid.y - 18, theme, plot.style?.fontSize ?? 12.5)}</g>`

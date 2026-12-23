@@ -58,13 +58,13 @@ export function commitActiveDragOnPointerUp(
           };
           const newCx = pr.x + pr.width * 0.5 - rs.zoneOffset[0];
           const newCy = pr.y + pr.height * 0.5 - rs.zoneOffset[1];
-          engine.transaction('node.resize', apply => {
+          engine.transaction('node.resize', (apply) => {
             apply({ op: 'position.set', view: viewKey, id: rs.id, value: [Math.round(newCx), Math.round(newCy)] });
             apply({ op: 'node.update', id: rs.id, patch: { attrs: nextAttrs as never } });
           });
         }
       } else {
-        engine.transaction('group.resize', apply => {
+        engine.transaction('group.resize', (apply) => {
           apply({
             op: 'groupFrame.set',
             view: viewKey,
@@ -96,11 +96,11 @@ export function commitActiveDragOnPointerUp(
       }
       engine.transaction(
         targetGrp ? 'drop-into-group' : shouldDetach ? 'detach-from-group' : 'group.moveEmpty',
-        apply => {
+        (apply) => {
           const viewKey = engine.state.activeView;
           const curFrames = engine.getDocument().views[viewKey]?.groupFrames;
           for (const gid of allMovedGroups) {
-            const pf = ix.preDragGroupFrames.find(f => f.groupId === gid);
+            const pf = ix.preDragGroupFrames.find((f) => f.groupId === gid);
             const existing = curFrames?.[gid];
             if (!pf && !existing) continue;
             const baseX = existing?.offset?.x ?? pf?.frame.x ?? 120;
@@ -185,7 +185,7 @@ export function commitActiveDragOnPointerUp(
           }
         }
         if (maxOverlappedZ > -Infinity) {
-          const minDraggedZ = Math.min(...ids.map(id => engine.state.getNode(id)?.zIndex ?? 0));
+          const minDraggedZ = Math.min(...ids.map((id) => engine.state.getNode(id)?.zIndex ?? 0));
           if (minDraggedZ <= maxOverlappedZ) {
             nextFrontZ = maxOverlappedZ + 1;
           }
@@ -202,7 +202,7 @@ export function commitActiveDragOnPointerUp(
               : shouldDetachZone
                 ? 'detach-from-zone'
                 : `${mode}.move`,
-        apply => {
+        (apply) => {
           const viewKey = engine.state.activeView;
           for (const id of ids) {
             const start = ix.preDragPositions[id] ?? engine.state.getView(viewKey)?.positions[id];
@@ -234,8 +234,8 @@ export function commitActiveDragOnPointerUp(
                 const livePt = { x: start[0] + delta.x, y: start[1] + delta.y };
                 let nextParent: ElementId | null = engine.state.getGroup(prevGid)?.parentId ?? null;
                 while (nextParent) {
-                  const pFrames = ix.preDragGroupFrames.filter(gf => gf.groupId === nextParent);
-                  if (pFrames.some(gf => pointInsideRect(livePt, gf.frame, 0))) break;
+                  const pFrames = ix.preDragGroupFrames.filter((gf) => gf.groupId === nextParent);
+                  if (pFrames.some((gf) => pointInsideRect(livePt, gf.frame, 0))) break;
                   nextParent = engine.state.getGroup(nextParent)?.parentId ?? null;
                 }
                 patch.groupId = nextParent;
@@ -255,7 +255,7 @@ export function commitActiveDragOnPointerUp(
             for (const oldGid of vacatedGroups) {
               const ch = engine.state.childrenOf(oldGid);
               if (ch.nodes.length === 0 && ch.groups.length === 0) {
-                const pf = ix.preDragGroupFrames.find(f => f.groupId === oldGid);
+                const pf = ix.preDragGroupFrames.find((f) => f.groupId === oldGid);
                 if (pf) {
                   apply({
                     op: 'groupFrame.set',
@@ -375,7 +375,7 @@ export function commitActiveDragOnPointerUp(
           );
         }
 
-        engine.transaction('edge.create', apply => {
+        engine.transaction('edge.create', (apply) => {
           apply({ op: 'edge.add', edge: edgeRec });
           if (sourceAnchor || targetAnchor) {
             apply({
@@ -425,7 +425,7 @@ export function commitActiveDragOnPointerUp(
           ep.previewWorld,
           anchorMode === 'edge'
         );
-        engine.transaction('edge.moveEndpoint', apply => {
+        engine.transaction('edge.moveEndpoint', (apply) => {
           if (nextEndId !== currentEndId) {
             apply({
               op: 'edge.update',
@@ -467,16 +467,12 @@ export function commitActiveDragOnPointerUp(
 
   if (ix.dragMode === 'bend' && ix.draggingBend) {
     const doc = engine.getDocument();
-    const edge = doc.graph.edges.find(ed => ed.id === ix.draggingBend!.edgeId);
+    const edge = doc.graph.edges.find((ed) => ed.id === ix.draggingBend!.edgeId);
     const { positions } = deps.computeEffectivePositions(doc, false);
     if (edge && positions[edge.source] && positions[edge.target]) {
       const sp = positions[edge.source]!;
       const tp = positions[edge.target]!;
-      const rel = worldToBendRelative(
-        { x: sp[0], y: sp[1] },
-        { x: tp[0], y: tp[1] },
-        ix.draggingBend.previewWorld
-      );
+      const rel = worldToBendRelative({ x: sp[0], y: sp[1] }, { x: tp[0], y: tp[1] }, ix.draggingBend.previewWorld);
       const existingBends = doc.views[doc.activeView]?.edgeRoutes?.[edge.id]?.bends ?? [];
       const nextBends: BendPoint[] =
         ix.draggingBend.index >= 0 && existingBends.length > 0

@@ -32,7 +32,7 @@ describe('Fixed-Size Node Screen-Space Anti-Overlap (@nova-cbb/topo-scene)', () 
     expect(disp.size).toBeGreaterThan(0);
 
     // 检查所有卡片在屏幕空间两两无重叠
-    const placed = boxes.map(b => {
+    const placed = boxes.map((b) => {
       const d = disp.get(b.id) ?? { offsetX: 0, offsetY: 0, screenShift: 0 };
       return {
         id: b.id,
@@ -54,7 +54,7 @@ describe('Fixed-Size Node Screen-Space Anti-Overlap (@nova-cbb/topo-scene)', () 
     }
 
     // 检查拓扑相对顺序保持：s1 在 s2 左边，s3 在 s4 左边，s4 在 s5 左边，上排在 s3 上方
-    const byId = new Map(placed.map(p => [p.id, p]));
+    const byId = new Map(placed.map((p) => [p.id, p]));
     expect(byId.get('s1')!.sx).toBeLessThan(byId.get('s2')!.sx);
     expect(byId.get('s3')!.sx).toBeLessThan(byId.get('s4')!.sx);
     expect(byId.get('s4')!.sx).toBeLessThan(byId.get('s5')!.sx);

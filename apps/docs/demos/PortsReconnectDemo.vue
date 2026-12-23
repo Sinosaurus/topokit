@@ -22,11 +22,16 @@ const NODE_H = 64;
 function portToAnchor(port: PortRecord): Point {
   const off = (port.offset ?? 0.5) - 0.5;
   switch (port.side) {
-    case 'left': return { x: -0.5, y: off };
-    case 'right': return { x: 0.5, y: off };
-    case 'top': return { x: off, y: -0.5 };
-    case 'bottom': return { x: off, y: 0.5 };
-    default: return { x: 0.5, y: 0 };
+    case 'left':
+      return { x: -0.5, y: off };
+    case 'right':
+      return { x: 0.5, y: off };
+    case 'top':
+      return { x: off, y: -0.5 };
+    case 'bottom':
+      return { x: off, y: 0.5 };
+    default:
+      return { x: 0.5, y: 0 };
   }
 }
 
@@ -189,13 +194,31 @@ const doc: TopoDocument = {
       },
       layoutSpec: {
         root: { algorithm: 'dagre' },
-        incremental: { neighborhoodHops: 1, maxDisplacement: 120, stability: 0.85, fullRelayoutRatio: 0.3, compactOnRemove: false },
+        incremental: {
+          neighborhoodHops: 1,
+          maxDisplacement: 120,
+          stability: 0.85,
+          fullRelayoutRatio: 0.3,
+          compactOnRemove: false,
+        },
       },
       layoutSeed: 42,
-      settings: { crossZoneGroup: 'fragment', zoneDropPolicy: 'clamp', autoPinOnDrag: true, snapToGrid: true, gridSize: 10, maxParallelEdges: 6 },
+      settings: {
+        crossZoneGroup: 'fragment',
+        zoneDropPolicy: 'clamp',
+        autoPinOnDrag: true,
+        snapToGrid: true,
+        gridSize: 10,
+        maxParallelEdges: 6,
+      },
     },
   },
-  styles: { classes: [], encodings: itNetPack.encodings ? [...itNetPack.encodings] : [], classAssignments: {}, overrides: {} },
+  styles: {
+    classes: [],
+    encodings: itNetPack.encodings ? [...itNetPack.encodings] : [],
+    classAssignments: {},
+    overrides: {},
+  },
   theme: { themeId: 'dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
 };
 
@@ -214,12 +237,12 @@ function toggleSourcePort() {
   const nextTargetPort = nextPort === 'eth0-1' ? 'up-1' : 'up-2';
   const coreNode = engine.state.getNode('core-sw');
   const aggNode = engine.state.getNode('agg-sw');
-  const sPortObj = coreNode?.ports?.find(p => p.id === nextPort);
-  const tPortObj = aggNode?.ports?.find(p => p.id === nextTargetPort);
+  const sPortObj = coreNode?.ports?.find((p) => p.id === nextPort);
+  const tPortObj = aggNode?.ports?.find((p) => p.id === nextTargetPort);
   if (!sPortObj || !tPortObj) return;
 
   activeSourcePort.value = nextPort;
-  engine.transaction(`port-switch:${nextPort}`, apply => {
+  engine.transaction(`port-switch:${nextPort}`, (apply) => {
     apply({
       op: 'edge.update',
       id: 'e-core-agg',
@@ -265,16 +288,16 @@ function toggleBackupLink() {
   const engine = engineRef.value;
   if (!engine) return;
   if (hasBackupLink.value) {
-    engine.transaction('remove-backup-link', apply => {
+    engine.transaction('remove-backup-link', (apply) => {
       apply({ op: 'edge.remove', id: 'e-backup-port' });
     });
     hasBackupLink.value = false;
     statusText.value = '已移除冗余备份端口链路';
     return;
   }
-  const sPortObj = engine.state.getNode('core-sw')?.ports?.find(p => p.id === 'eth0-2');
-  const tPortObj = engine.state.getNode('agg-sw')?.ports?.find(p => p.id === 'up-2');
-  engine.transaction('add-backup-link', apply => {
+  const sPortObj = engine.state.getNode('core-sw')?.ports?.find((p) => p.id === 'eth0-2');
+  const tPortObj = engine.state.getNode('agg-sw')?.ports?.find((p) => p.id === 'up-2');
+  engine.transaction('add-backup-link', (apply) => {
     apply({
       op: 'edge.add',
       edge: {
@@ -318,9 +341,7 @@ function onEdgeCreate(payload: { sourceNodeId: ElementId; targetNodeId: ElementI
       <button class="demo-btn" :class="{ accent: connectMode }" @click="connectMode = !connectMode">
         {{ connectMode ? '退出连线模式 (connect)' : '进入连线模式 (connect)' }}
       </button>
-      <button class="demo-btn" @click="toggleSourcePort">
-        切换出口端口 (当前: {{ activeSourcePort }})
-      </button>
+      <button class="demo-btn" @click="toggleSourcePort">切换出口端口 (当前: {{ activeSourcePort }})</button>
       <button class="demo-btn accent" @click="failoverReconnectDb">
         {{ activeDbTarget === 'db-primary' ? '主备倒换：重连至从库' : '回切主库 (Primary)' }}
       </button>
@@ -337,7 +358,7 @@ function onEdgeCreate(payload: { sourceNodeId: ElementId; targetNodeId: ElementI
         :interaction-mode="connectMode ? 'connect' : 'select'"
         :engine-options="{ domainPacks: [itNetPack], plugins: [portPinPlugin] }"
         v-model:selection="selectedIds"
-        @ready="e => (engineRef = e)"
+        @ready="(e) => (engineRef = e)"
         @edge-create="onEdgeCreate"
       />
     </div>
@@ -345,10 +366,44 @@ function onEdgeCreate(payload: { sourceNodeId: ElementId; targetNodeId: ElementI
 </template>
 
 <style scoped>
-.ports-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn.accent { border-color: #38bdf8; background: #0284c7;  color: var(--tk-demo-accent-text); }
-.tip-bar { padding: 5px 12px; background: var(--tk-demo-bar-bg); border-top: 1px solid var(--tk-demo-border); font-size: 12px; color: #38bdf8; }
-.stage { flex: 1; min-height: 0; }
+.ports-demo {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.demo-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn.accent {
+  border-color: #38bdf8;
+  background: #0284c7;
+  color: var(--tk-demo-accent-text);
+}
+.tip-bar {
+  padding: 5px 12px;
+  background: var(--tk-demo-bar-bg);
+  border-top: 1px solid var(--tk-demo-border);
+  font-size: 12px;
+  color: #38bdf8;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

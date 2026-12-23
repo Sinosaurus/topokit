@@ -41,11 +41,8 @@ export interface VisibleProjection {
  * 1. 外层不动点循环 + 按 id 升序扫描，对包括“8 字共享双环”在内的任意有向图保证 100% 彻底断环且排列无关；
  * 2. 深度超过 maxDepth（默认 8）的分组裁剪至第 maxDepth 层（getChainFromRoot 自带 seen 防御）。
  */
-export function normalizeGroupForest(
-  inputGroups: readonly GroupRecord[],
-  maxDepth = 8
-): NormalizedGroupForest {
-  const groups = inputGroups.map(g => ({ ...g }));
+export function normalizeGroupForest(inputGroups: readonly GroupRecord[], maxDepth = 8): NormalizedGroupForest {
+  const groups = inputGroups.map((g) => ({ ...g }));
   const byId = new Map<ElementId, GroupRecord>();
   for (const g of groups) byId.set(g.id, g);
 
@@ -56,7 +53,7 @@ export function normalizeGroupForest(
   }
 
   const brokenCycles: ElementId[] = [];
-  const sortedIds = groups.map(g => g.id).sort();
+  const sortedIds = groups.map((g) => g.id).sort();
 
   // 不动点断环循环：每轮至少将一个环上节点的 parentId 置为 null，最多 |G| 轮必然无环
   let guard = 0;
@@ -118,8 +115,7 @@ export function stepGroupZoomState(input: GroupZoomStepInput): { phase: GroupPha
   const { group, worldWidth, zoom, phase, control, ancestorCollapsed } = input;
 
   if (ancestorCollapsed) {
-    const nextControl =
-      group.expandPolicy.manualStickiness === 'ancestor-collapse' ? 'auto' : control;
+    const nextControl = group.expandPolicy.manualStickiness === 'ancestor-collapse' ? 'auto' : control;
     return { phase: 'collapsed', control: nextControl };
   }
 
@@ -149,7 +145,7 @@ export function planDropIntoGroup(
     if (targetAncestors.has(id)) return null;
   }
 
-  const selectedGroupSet = new Set(selectedIds.filter(id => state.getGroup(id) !== undefined));
+  const selectedGroupSet = new Set(selectedIds.filter((id) => state.getGroup(id) !== undefined));
   const hasSelectedAncestor = (parentId: ElementId | null): boolean => {
     let cur = parentId;
     while (cur !== null) {
@@ -193,7 +189,7 @@ export function projectVisibleGraph(
   zoneOpts?: ZoneProjectionOptions
 ): VisibleProjection {
   const norm = normalizeGroupForest(doc.groups);
-  const groupMap = new Map<ElementId, GroupRecord>(norm.groups.map(g => [g.id, g]));
+  const groupMap = new Map<ElementId, GroupRecord>(norm.groups.map((g) => [g.id, g]));
 
   // 计算有效隐藏分组集合（自身 visible === false 或任一祖先分组隐藏）
   const hiddenGroups = new Set<ElementId>();
@@ -223,7 +219,7 @@ export function projectVisibleGraph(
     chain.reverse();
     ancestorsOfNode.set(n.id, chain);
 
-    if (n.visible === false || chain.some(gid => hiddenGroups.has(gid))) {
+    if (n.visible === false || chain.some((gid) => hiddenGroups.has(gid))) {
       hiddenNodes.add(n.id);
       continue;
     }
@@ -244,7 +240,10 @@ export function projectVisibleGraph(
   }
 
   const visibleEdges: VisibleProjection['visibleEdges'] = [];
-  const aggMap = new Map<string, { id: ElementId; source: ElementId; target: ElementId; aggregatedCount: number; type: string }>();
+  const aggMap = new Map<
+    string,
+    { id: ElementId; source: ElementId; target: ElementId; aggregatedCount: number; type: string }
+  >();
 
   for (const e of doc.graph.edges) {
     const u = repOf.get(e.source);
@@ -261,8 +260,7 @@ export function projectVisibleGraph(
     const uPolicy = collapsedGroups.has(u) ? groupMap.get(u)?.aggregateEdges : undefined;
     const vPolicy = collapsedGroups.has(v) ? groupMap.get(v)?.aggregateEdges : undefined;
     if (uPolicy === 'none' || vPolicy === 'none') continue;
-    const policy =
-      uPolicy === 'merge-all' || vPolicy === 'merge-all' ? 'merge-all' : 'merge-by-type';
+    const policy = uPolicy === 'merge-all' || vPolicy === 'merge-all' ? 'merge-all' : 'merge-by-type';
 
     const aggKey = policy === 'merge-all' ? `${u}->${v}` : `${u}->${v}|${e.type}`;
     const existing = aggMap.get(aggKey);
@@ -286,7 +284,7 @@ export function projectVisibleGraph(
   const view = doc.views[doc.activeView];
   const positions = view?.positions ?? {};
   const activeDim = doc.activeView.startsWith('zone:')
-    ? doc.zoneDimensions.find(d => `zone:${d.id}` === doc.activeView)
+    ? doc.zoneDimensions.find((d) => `zone:${d.id}` === doc.activeView)
     : undefined;
   const zoneProj = activeDim ? computeZoneProjection(doc, activeDim, zoneOpts) : null;
 
@@ -344,10 +342,8 @@ export function projectVisibleGraph(
       bucket.push(n.id);
     }
 
-    const sortedZoneKeys = Array.from(byZone.keys()).sort((a, b) =>
-      (a ?? '').localeCompare(b ?? '')
-    );
-    const nodeById = new Map(doc.graph.nodes.map(n => [n.id, n]));
+    const sortedZoneKeys = Array.from(byZone.keys()).sort((a, b) => (a ?? '').localeCompare(b ?? ''));
+    const nodeById = new Map(doc.graph.nodes.map((n) => [n.id, n]));
     const gf = view?.groupFrames?.[g.id];
     const subH = getSubtreeHeight(g.id);
     const padX = 20 + subH * 16;
@@ -381,8 +377,14 @@ export function projectVisibleGraph(
       for (const nid of members) {
         const pos = positions[nid] ?? [0, 0];
         const rawSz = nodeById.get(nid)?.attrs?.size as { width?: unknown; height?: unknown } | undefined;
-        const hw = typeof rawSz?.width === 'number' && Number.isFinite(rawSz.width) && rawSz.width > 0 ? Math.max(96, rawSz.width) * 0.5 : 80;
-        const hh = typeof rawSz?.height === 'number' && Number.isFinite(rawSz.height) && rawSz.height > 0 ? Math.max(44, rawSz.height) * 0.5 : 32;
+        const hw =
+          typeof rawSz?.width === 'number' && Number.isFinite(rawSz.width) && rawSz.width > 0
+            ? Math.max(96, rawSz.width) * 0.5
+            : 80;
+        const hh =
+          typeof rawSz?.height === 'number' && Number.isFinite(rawSz.height) && rawSz.height > 0
+            ? Math.max(44, rawSz.height) * 0.5
+            : 32;
         minX = Math.min(minX, pos[0] - hw);
         minY = Math.min(minY, pos[1] - hh);
         maxX = Math.max(maxX, pos[0] + hw);

@@ -34,7 +34,7 @@ export function useWorkbenchCoreHelpers(params: {
 }) {
   const { engineInstance, selectedIds, isReadonly, revisionTick, locale, toastMessage } = params;
   const playgroundI18n = createPlaygroundI18n(locale.value);
-  watch(locale, next => playgroundI18n.setLocale(next));
+  watch(locale, (next) => playgroundI18n.setLocale(next));
   const t = (key: string, args?: Record<string, string | number>): string => {
     void locale.value;
     return playgroundI18n.t(key, args);
@@ -48,18 +48,18 @@ export function useWorkbenchCoreHelpers(params: {
   const selectedEdgeIds = computed(() => {
     void revisionTick.value;
     const eng = engineInstance.value;
-    return eng ? selectedIds.value.filter(id => eng.state.getEdge(id) !== undefined) : ([] as ElementId[]);
+    return eng ? selectedIds.value.filter((id) => eng.state.getEdge(id) !== undefined) : ([] as ElementId[]);
   });
   const selectedNodeIds = computed(() => {
     void revisionTick.value;
     const eng = engineInstance.value;
-    return eng ? selectedIds.value.filter(id => eng.state.getNode(id) !== undefined) : ([] as ElementId[]);
+    return eng ? selectedIds.value.filter((id) => eng.state.getNode(id) !== undefined) : ([] as ElementId[]);
   });
   const canDetachSelection = computed(() => {
     void revisionTick.value;
     const eng = engineInstance.value;
     if (!eng || isReadonly.value) return false;
-    return selectedIds.value.some(id => Boolean(eng.state.getNode(id)?.groupId || eng.state.getGroup(id)?.parentId));
+    return selectedIds.value.some((id) => Boolean(eng.state.getNode(id)?.groupId || eng.state.getGroup(id)?.parentId));
   });
   const handleUndo = () => engineInstance.value?.history.undo();
   const handleRedo = () => engineInstance.value?.history.redo();
@@ -180,7 +180,7 @@ export function useWorkbenchRuntime(params: UseWorkbenchRuntimeParams) {
     currentDoc.value = createDemoDocumentById(id);
     revisionTick.value += 1;
     window.setTimeout(() => topoViewRef.value?.fitView?.(), 32);
-    const meta = DEMO_SCENARIOS.find(s => s.id === id);
+    const meta = DEMO_SCENARIOS.find((s) => s.id === id);
     flashToast(
       id === 'macro-constellation'
         ? '已切换至「宏观星图 (2,400+ 节点)」：滚轮缩放或点击右下角 LOD 档位可体验 L0→L3 平滑演进'
@@ -300,23 +300,23 @@ export function useWorkbenchRuntime(params: UseWorkbenchRuntimeParams) {
       getZoneDim: () => zoneDim.value,
       getSelection: () => selectedIds.value,
       getInteractionMode: () => interactionMode.value,
-      setInteractionMode: mode => {
+      setInteractionMode: (mode) => {
         interactionMode.value = mode;
       },
       getSceneMetrics: () => topoViewRef.value?.getSceneMetrics?.() ?? null,
-      worldToScreen: pt => topoViewRef.value?.worldToScreen?.(pt) ?? pt,
+      worldToScreen: (pt) => topoViewRef.value?.worldToScreen?.(pt) ?? pt,
       getTelemetrySnapshot: () => topoViewRef.value?.getTelemetrySnapshot?.() ?? null,
-      setRenderer: pref => {
+      setRenderer: (pref) => {
         rendererPref.value = pref;
         topoViewRef.value?.setRenderer?.(pref);
       },
-      setLocale: loc => {
+      setLocale: (loc) => {
         locale.value = loc;
       },
-      setTheme: theme => {
+      setTheme: (theme) => {
         themeId.value = theme;
       },
-      setCamera: next => {
+      setCamera: (next) => {
         topoViewRef.value?.setCamera?.(next);
         viewportTick.value += 1;
       },
@@ -324,7 +324,7 @@ export function useWorkbenchRuntime(params: UseWorkbenchRuntimeParams) {
         topoViewRef.value?.fitView?.();
         viewportTick.value += 1;
       },
-      exportFullGraphPng: opts => topoViewRef.value?.exportFullGraphPng?.(opts) ?? Promise.resolve(null),
+      exportFullGraphPng: (opts) => topoViewRef.value?.exportFullGraphPng?.(opts) ?? Promise.resolve(null),
       notifyDataChanged: () => {
         revisionTick.value += 1;
         viewportTick.value += 1;

@@ -23,18 +23,14 @@ import {
   type EvaluatedNodeVisual,
   type LodThresholdConfig,
 } from './template-primitives';
-import {
-  layoutNodeBadges,
-  normalizeAttrBadges,
-  type BadgeLayoutInput,
-} from './badge-layout';
+import { layoutNodeBadges, normalizeAttrBadges, type BadgeLayoutInput } from './badge-layout';
 
 function parseDashArray(raw: string | undefined): number[] {
   if (!raw) return [];
   return raw
     .split(/[\s,]+/)
-    .map(s => Number.parseFloat(s))
-    .filter(n => Number.isFinite(n) && n > 0);
+    .map((s) => Number.parseFloat(s))
+    .filter((n) => Number.isFinite(n) && n > 0);
 }
 
 /**
@@ -57,8 +53,7 @@ export function evaluateEdgeTemplate(params: {
 
   const defaultColor = resolveThemeTokenColor(theme, 'color.edge.default', '#64748B');
   const color = String(
-    styleProps.edgeColor ??
-      resolveBindingValue(template?.line.color, record, theme, defaultColor, bindingMappers)
+    styleProps.edgeColor ?? resolveBindingValue(template?.line.color, record, theme, defaultColor, bindingMappers)
   );
   const width = Number(
     styleProps.edgeWidth ??
@@ -78,9 +73,7 @@ export function evaluateEdgeTemplate(params: {
         : '';
 
   const arrowSource =
-    (styleProps.arrowSource as EvaluatedEdgeVisual['arrowSource'] | undefined) ??
-    template?.arrow?.source ??
-    'none';
+    (styleProps.arrowSource as EvaluatedEdgeVisual['arrowSource'] | undefined) ?? template?.arrow?.source ?? 'none';
   const arrowTarget =
     (styleProps.arrowTarget as EvaluatedEdgeVisual['arrowTarget'] | undefined) ??
     (edge?.directed ? (template?.arrow?.target ?? 'triangle') : 'none');
@@ -120,14 +113,10 @@ export function resolveNodeBadgeHitBoxes(params: {
   const rawAttrs = params.node.attrs as Record<string, unknown> | undefined;
   const attrBadges = normalizeAttrBadges(rawAttrs?.badges);
   const hasBadges =
-    tpl.primitives.some(p => p.kind === 'badge') ||
-    attrBadges.length > 0 ||
-    Boolean(params.extraBadges?.length);
+    tpl.primitives.some((p) => p.kind === 'badge') || attrBadges.length > 0 || Boolean(params.extraBadges?.length);
   if (!hasBadges) return [];
 
-  const isLodImmune = Boolean(
-    params.ignoreLod || rawAttrs?.fixedLod === true || rawAttrs?.fixedSize === true
-  );
+  const isLodImmune = Boolean(params.ignoreLod || rawAttrs?.fixedLod === true || rawAttrs?.fixedSize === true);
   const zoom = isLodImmune ? Math.max(1, params.zoom) : params.zoom;
   const { bounds, theme } = params;
   const styleProps = params.style?.props ?? {};
@@ -234,7 +223,7 @@ export function resolveNodeBadgeHitBoxes(params: {
 
   if (badgeInputs.length === 0) return [];
   const placed = layoutNodeBadges(bounds, badgeInputs);
-  return placed.map(pb => ({
+  return placed.map((pb) => ({
     id: pb.id,
     bounds: {
       x: pb.cx - pb.width * 0.5,

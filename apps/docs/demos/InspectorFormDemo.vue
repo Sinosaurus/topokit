@@ -43,9 +43,7 @@ const inspected = computed(() => {
     const routeMode = curDoc.views[curDoc.activeView]?.edgeRoutes?.[id]?.mode ?? 'auto-curve';
     const override = curDoc.styles.overrides[id];
     const edgeColor =
-      override?.edgeColor && 'literal' in override.edgeColor
-        ? String(override.edgeColor.literal)
-        : '#64748b';
+      override?.edgeColor && 'literal' in override.edgeColor ? String(override.edgeColor.literal) : '#64748b';
     return {
       kind: 'edge' as const,
       id,
@@ -84,7 +82,7 @@ function updateNodeField(patch: {
   const curMetrics = (node.attrs.metrics as Record<string, unknown> | undefined) ?? {};
   engine.transaction(
     `inspector:node:${id}`,
-    apply => {
+    (apply) => {
       apply({
         op: 'node.update',
         id,
@@ -120,7 +118,7 @@ function updateEdgeLabel(label: string) {
   if (!engine || !id) return;
   engine.transaction(
     `inspector:edge:${id}`,
-    apply => {
+    (apply) => {
       apply({ op: 'edge.update', id, patch: { label } });
     },
     { allowMerge: true }
@@ -154,7 +152,7 @@ function updateGroupLabel(label: string) {
   if (!engine || !id) return;
   engine.transaction(
     `inspector:group:${id}`,
-    apply => {
+    (apply) => {
       apply({ op: 'group.update', id, patch: { label } });
     },
     { allowMerge: true }
@@ -181,7 +179,7 @@ const serializedPreview = computed(() => {
       activeView: snap.activeView,
       nodes: snap.graph.nodes.length,
       edges: snap.graph.edges.length,
-      selectedNode: activeId.value ? engineRef.value.state.getNode(activeId.value) ?? null : null,
+      selectedNode: activeId.value ? (engineRef.value.state.getNode(activeId.value) ?? null) : null,
     },
     null,
     2
@@ -202,13 +200,23 @@ const serializedPreview = computed(() => {
     <div class="body">
       <div class="stage">
         <TopoView
-        :theme="topoTheme"
+          :theme="topoTheme"
           :document="doc"
           :engine-options="{ domainPacks: [itNetPack] }"
           v-model:selection="selectedIds"
-          @ready="e => { engineRef = e; docTick++; }"
+          @ready="
+            (e) => {
+              engineRef = e;
+              docTick++;
+            }
+          "
           @change="() => docTick++"
-          @history-change="h => { canUndo = h.canUndo; canRedo = h.canRedo; }"
+          @history-change="
+            (h) => {
+              canUndo = h.canUndo;
+              canRedo = h.canRedo;
+            }
+          "
         />
         <pre v-if="showJson" class="json-drawer">{{ serializedPreview }}</pre>
       </div>
@@ -224,21 +232,21 @@ const serializedPreview = computed(() => {
             <span>名称 (label)</span>
             <input
               :value="inspected.label"
-              @input="e => updateNodeField({ label: (e.target as HTMLInputElement).value })"
+              @input="(e) => updateNodeField({ label: (e.target as HTMLInputElement).value })"
             />
           </label>
           <label class="field">
             <span>管理 IP (attrs.mgmtIp)</span>
             <input
               :value="inspected.mgmtIp"
-              @input="e => updateNodeField({ mgmtIp: (e.target as HTMLInputElement).value })"
+              @input="(e) => updateNodeField({ mgmtIp: (e.target as HTMLInputElement).value })"
             />
           </label>
           <label class="field">
             <span>运行状态 (触发编码边框色)</span>
             <select
               :value="inspected.status"
-              @change="e => updateNodeField({ status: (e.target as HTMLSelectElement).value })"
+              @change="(e) => updateNodeField({ status: (e.target as HTMLSelectElement).value })"
             >
               <option value="up">正常 (up)</option>
               <option value="degraded">降级告警 (degraded)</option>
@@ -252,7 +260,7 @@ const serializedPreview = computed(() => {
               min="0"
               max="100"
               :value="inspected.cpu"
-              @input="e => updateNodeField({ cpu: Number((e.target as HTMLInputElement).value) })"
+              @input="(e) => updateNodeField({ cpu: Number((e.target as HTMLInputElement).value) })"
             />
           </label>
           <label class="field">
@@ -262,14 +270,14 @@ const serializedPreview = computed(() => {
               min="0"
               max="99"
               :value="inspected.alarmCount"
-              @input="e => updateNodeField({ alarmCount: Number((e.target as HTMLInputElement).value) })"
+              @input="(e) => updateNodeField({ alarmCount: Number((e.target as HTMLInputElement).value) })"
             />
           </label>
           <label class="check-field">
             <input
               type="checkbox"
               :checked="inspected.pinned"
-              @change="e => toggleNodePin((e.target as HTMLInputElement).checked)"
+              @change="(e) => toggleNodePin((e.target as HTMLInputElement).checked)"
             />
             <span>硬钉坐标 (Hard Pin)</span>
           </label>
@@ -281,16 +289,16 @@ const serializedPreview = computed(() => {
           <div class="meta">{{ inspected.source }} → {{ inspected.target }}</div>
           <label class="field">
             <span>链路标签 (label)</span>
-            <input
-              :value="inspected.label"
-              @input="e => updateEdgeLabel((e.target as HTMLInputElement).value)"
-            />
+            <input :value="inspected.label" @input="(e) => updateEdgeLabel((e.target as HTMLInputElement).value)" />
           </label>
           <label class="field">
             <span>路由线型</span>
             <select
               :value="inspected.routeMode"
-              @change="e => updateEdgeRoute((e.target as HTMLSelectElement).value as 'auto-curve' | 'straight' | 'orthogonal')"
+              @change="
+                (e) =>
+                  updateEdgeRoute((e.target as HTMLSelectElement).value as 'auto-curve' | 'straight' | 'orthogonal')
+              "
             >
               <option value="auto-curve">自动曲线 (auto-curve)</option>
               <option value="straight">直线 (straight)</option>
@@ -302,7 +310,7 @@ const serializedPreview = computed(() => {
             <input
               type="color"
               :value="inspected.edgeColor"
-              @input="e => updateEdgeColor((e.target as HTMLInputElement).value)"
+              @input="(e) => updateEdgeColor((e.target as HTMLInputElement).value)"
             />
           </label>
         </template>
@@ -312,16 +320,13 @@ const serializedPreview = computed(() => {
           <div class="badge">分组 · {{ inspected.id }}</div>
           <label class="field">
             <span>分组名称 (label)</span>
-            <input
-              :value="inspected.label"
-              @input="e => updateGroupLabel((e.target as HTMLInputElement).value)"
-            />
+            <input :value="inspected.label" @input="(e) => updateGroupLabel((e.target as HTMLInputElement).value)" />
           </label>
           <label class="check-field">
             <input
               type="checkbox"
               :checked="inspected.collapsed"
-              @change="e => toggleGroupCollapsed((e.target as HTMLInputElement).checked)"
+              @change="(e) => toggleGroupCollapsed((e.target as HTMLInputElement).checked)"
             />
             <span>折叠分组</span>
           </label>
@@ -332,20 +337,124 @@ const serializedPreview = computed(() => {
 </template>
 
 <style scoped>
-.inspector-demo { display: flex; flex-direction: column; height: 500px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.hint { margin-left: auto; font-size: 11px; color: var(--tk-demo-muted); }
-.body { display: flex; flex: 1; min-height: 0; }
-.stage { position: relative; flex: 1; min-width: 0; }
-.json-drawer { position: absolute; left: 10px; bottom: 10px; max-width: 340px; max-height: 200px; overflow: auto; margin: 0; padding: 10px; border-radius: 6px; background: var(--tk-demo-popover-bg); border: 1px solid var(--tk-demo-btn-border); color: #7dd3fc; font-size: 11px; z-index: 20; }
-.panel { width: 236px; padding: 12px; background: var(--tk-demo-bar-bg); border-left: 1px solid var(--tk-demo-border); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; color: var(--tk-demo-text); font-size: 12px; }
-.panel-title { font-weight: 600; color: var(--tk-demo-text); border-bottom: 1px solid var(--tk-demo-border); padding-bottom: 6px; }
-.badge { display: inline-block; padding: 2px 6px; border-radius: 4px; background: var(--tk-demo-btn-bg); color: #38bdf8; font-size: 11px; }
-.meta { font-size: 11px; color: var(--tk-demo-muted); }
-.empty { color: #64748b; line-height: 1.5; }
-.field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--tk-demo-muted); }
-.field input[type="text"], .field input[type="number"], .field input:not([type]), .field select { padding: 5px 7px; border-radius: 5px; border: 1px solid var(--tk-demo-btn-border); background: #172134; color: var(--tk-demo-text); font-size: 12px; }
-.check-field { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--tk-demo-text); cursor: pointer; }
+.inspector-demo {
+  display: flex;
+  flex-direction: column;
+  height: 500px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.demo-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.hint {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--tk-demo-muted);
+}
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.json-drawer {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  max-width: 340px;
+  max-height: 200px;
+  overflow: auto;
+  margin: 0;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--tk-demo-popover-bg);
+  border: 1px solid var(--tk-demo-btn-border);
+  color: #7dd3fc;
+  font-size: 11px;
+  z-index: 20;
+}
+.panel {
+  width: 236px;
+  padding: 12px;
+  background: var(--tk-demo-bar-bg);
+  border-left: 1px solid var(--tk-demo-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  color: var(--tk-demo-text);
+  font-size: 12px;
+}
+.panel-title {
+  font-weight: 600;
+  color: var(--tk-demo-text);
+  border-bottom: 1px solid var(--tk-demo-border);
+  padding-bottom: 6px;
+}
+.badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--tk-demo-btn-bg);
+  color: #38bdf8;
+  font-size: 11px;
+}
+.meta {
+  font-size: 11px;
+  color: var(--tk-demo-muted);
+}
+.empty {
+  color: #64748b;
+  line-height: 1.5;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--tk-demo-muted);
+}
+.field input[type='text'],
+.field input[type='number'],
+.field input:not([type]),
+.field select {
+  padding: 5px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: #172134;
+  color: var(--tk-demo-text);
+  font-size: 12px;
+}
+.check-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--tk-demo-text);
+  cursor: pointer;
+}
 </style>

@@ -1,9 +1,5 @@
 import type { Point, Rect } from '@nova-cbb/topo-core';
-import {
-  evalQuadBezier,
-  getTacticalPlotBounds,
-  getTacticalPlotHandles,
-} from './geometry';
+import { evalQuadBezier, getTacticalPlotBounds, getTacticalPlotHandles } from './geometry';
 import {
   resolveTacticalFactionTheme,
   type TacticalFactionTheme,
@@ -39,7 +35,12 @@ export interface TacticalCanvas2DLike {
   setLineDash(segments: number[]): void;
   fillText(text: string, x: number, y: number, maxWidth?: number): void;
   measureText(text: string): { width: number };
-  createLinearGradient(x0: number, y0: number, x1: number, y1: number): {
+  createLinearGradient(
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number
+  ): {
     addColorStop(offset: number, color: string): void;
   };
   setTransform?(a: number, b: number, c: number, d: number, e: number, f: number): void;
@@ -328,10 +329,14 @@ function drawTacticalEllipse(
   ctx.lineWidth = 1.6;
   const tick = 7;
   ctx.beginPath();
-  ctx.moveTo(cx, cy - ry - tick); ctx.lineTo(cx, cy - ry + tick);
-  ctx.moveTo(cx, cy + ry - tick); ctx.lineTo(cx, cy + ry + tick);
-  ctx.moveTo(cx - rx - tick, cy); ctx.lineTo(cx - rx + tick, cy);
-  ctx.moveTo(cx + rx - tick, cy); ctx.lineTo(cx + rx + tick, cy);
+  ctx.moveTo(cx, cy - ry - tick);
+  ctx.lineTo(cx, cy - ry + tick);
+  ctx.moveTo(cx, cy + ry - tick);
+  ctx.lineTo(cx, cy + ry + tick);
+  ctx.moveTo(cx - rx - tick, cy);
+  ctx.lineTo(cx - rx + tick, cy);
+  ctx.moveTo(cx + rx - tick, cy);
+  ctx.lineTo(cx + rx + tick, cy);
   ctx.stroke();
   ctx.restore();
 
@@ -375,10 +380,18 @@ function drawTacticalRect(
   ctx.lineWidth = 2.6;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(x, y + cLen); ctx.lineTo(x, y); ctx.lineTo(x + cLen, y);
-  ctx.moveTo(x + w - cLen, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + cLen);
-  ctx.moveTo(x + w, y + h - cLen); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - cLen, y + h);
-  ctx.moveTo(x + cLen, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - cLen);
+  ctx.moveTo(x, y + cLen);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x + cLen, y);
+  ctx.moveTo(x + w - cLen, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w, y + cLen);
+  ctx.moveTo(x + w, y + h - cLen);
+  ctx.lineTo(x + w, y + h);
+  ctx.lineTo(x + w - cLen, y + h);
+  ctx.moveTo(x + cLen, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.lineTo(x, y + h - cLen);
   ctx.stroke();
   ctx.restore();
 
@@ -554,10 +567,14 @@ function drawTacticalMarker(
     ctx.arc(x, y, 6.5 * s, 0, Math.PI * 2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(x - 10.5 * s, y); ctx.lineTo(x - 4 * s, y);
-    ctx.moveTo(x + 4 * s, y); ctx.lineTo(x + 10.5 * s, y);
-    ctx.moveTo(x, y - 10.5 * s); ctx.lineTo(x, y - 4 * s);
-    ctx.moveTo(x, y + 4 * s); ctx.lineTo(x, y + 10.5 * s);
+    ctx.moveTo(x - 10.5 * s, y);
+    ctx.lineTo(x - 4 * s, y);
+    ctx.moveTo(x + 4 * s, y);
+    ctx.lineTo(x + 10.5 * s, y);
+    ctx.moveTo(x, y - 10.5 * s);
+    ctx.lineTo(x, y - 4 * s);
+    ctx.moveTo(x, y + 4 * s);
+    ctx.lineTo(x, y + 10.5 * s);
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(x, y, 2 * s, 0, Math.PI * 2);
@@ -604,7 +621,15 @@ function drawFreehand(
   ctx.restore();
 
   if (item.label) {
-    drawTacticalLabelPill(ctx, item.label, points[0]!.x, points[0]!.y - 16, theme, item.style?.fontSize ?? 12, isLightTheme);
+    drawTacticalLabelPill(
+      ctx,
+      item.label,
+      points[0]!.x,
+      points[0]!.y - 16,
+      theme,
+      item.style?.fontSize ?? 12,
+      isLightTheme
+    );
   }
 }
 
@@ -671,10 +696,14 @@ function drawSinglePlot(
       if (pts.length >= 2) drawTacticalRect(ctx, pts[0]!, pts[1]!, theme, item, flowPhase, isLightTheme);
       break;
     case 'flag':
-      withUprightBillboard(ctx, pts[0]!, args, () => drawTacticalFlag(ctx, pts[0]!, theme, item, flowPhase, isLightTheme));
+      withUprightBillboard(ctx, pts[0]!, args, () =>
+        drawTacticalFlag(ctx, pts[0]!, theme, item, flowPhase, isLightTheme)
+      );
       break;
     case 'marker':
-      withUprightBillboard(ctx, pts[0]!, args, () => drawTacticalMarker(ctx, pts[0]!, theme, item, flowPhase, isLightTheme));
+      withUprightBillboard(ctx, pts[0]!, args, () =>
+        drawTacticalMarker(ctx, pts[0]!, theme, item, flowPhase, isLightTheme)
+      );
       break;
     case 'freehand':
       drawFreehand(ctx, pts, theme, item, flowPhase, isLightTheme);

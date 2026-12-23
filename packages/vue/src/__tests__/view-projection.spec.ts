@@ -89,12 +89,10 @@ describe('view-projection (2D / 2.5D 投影与逆映射)', () => {
 
     const nextZoom = 1.65;
     const target = computeZoomCameraTarget(projBefore, cursor.x, cursor.y, nextZoom);
-    const projAfter = resolveViewProjection(
-      { tx: target.tx, ty: target.ty, zoom: nextZoom },
-      1200,
-      800,
-      { pitchDeg: 44, yawDeg: 18 }
-    );
+    const projAfter = resolveViewProjection({ tx: target.tx, ty: target.ty, zoom: nextZoom }, 1200, 800, {
+      pitchDeg: 44,
+      yawDeg: 18,
+    });
 
     const screenAfter = projectWorldToScreen(projAfter, worldUnderCursor.x, worldUnderCursor.y, 0);
     expect(screenAfter.x).toBeCloseTo(cursor.x, 5);

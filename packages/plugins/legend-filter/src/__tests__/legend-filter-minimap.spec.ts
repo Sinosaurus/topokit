@@ -7,7 +7,7 @@ describe('@nova-cbb/topo-plugin-legend-filter & @nova-cbb/topo-plugin-minimap', 
   it('aggregates live legend counts and dims filtered node categories & incident edges', () => {
     const doc = createItNetDemoDocument();
     const legend = buildDynamicLegend(doc);
-    const downItem = legend.find(i => i.key === 'node:attrs.status:down');
+    const downItem = legend.find((i) => i.key === 'node:attrs.status:down');
     expect(downItem?.count).toBe(1);
 
     const evalRes = evaluateTopologyFilter(doc, {
@@ -51,14 +51,14 @@ describe('@nova-cbb/topo-plugin-legend-filter & @nova-cbb/topo-plugin-minimap', 
         'edge:type:physical-link': '物理链路',
       },
     });
-    expect(zhLegend.find(i => i.key === 'node:attrs.status:up')?.label).toBe('正常 (在线)');
-    expect(zhLegend.find(i => i.key === 'node:attrs.status:down')?.label).toBe('故障 (离线)');
-    expect(zhLegend.find(i => i.key === 'edge:type:physical-link')?.label).toBe('物理链路');
+    expect(zhLegend.find((i) => i.key === 'node:attrs.status:up')?.label).toBe('正常 (在线)');
+    expect(zhLegend.find((i) => i.key === 'node:attrs.status:down')?.label).toBe('故障 (离线)');
+    expect(zhLegend.find((i) => i.key === 'edge:type:physical-link')?.label).toBe('物理链路');
 
     const customLegend = buildDynamicLegend(doc, {
-      resolveLabel: item => (item.value === 'logical-link' ? '逻辑链路' : undefined),
+      resolveLabel: (item) => (item.value === 'logical-link' ? '逻辑链路' : undefined),
     });
-    expect(customLegend.find(i => i.key === 'edge:type:logical-link')?.label).toBe('逻辑链路');
-    expect(customLegend.find(i => i.key === 'node:attrs.status:up')?.label).toBe('up');
+    expect(customLegend.find((i) => i.key === 'edge:type:logical-link')?.label).toBe('逻辑链路');
+    expect(customLegend.find((i) => i.key === 'node:attrs.status:up')?.label).toBe('up');
   });
 });

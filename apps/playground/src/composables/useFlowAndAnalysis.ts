@@ -96,8 +96,8 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
         disabledLegendKeys: disabledLegendKeys.value,
         unmatchedBehavior: 'dim',
       });
-      evalRes.dimmedNodes.forEach(id => dim.add(id));
-      evalRes.dimmedEdges.forEach(id => dim.add(id));
+      evalRes.dimmedNodes.forEach((id) => dim.add(id));
+      evalRes.dimmedEdges.forEach((id) => dim.add(id));
     }
 
     if (hi.size > 0) {
@@ -139,13 +139,9 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
           name: 'Legend Filter Lens',
           priority: 10,
           nodeRules:
-            dimNodeList.length > 0
-              ? [{ when: { op: 'in', path: 'id', values: dimNodeList }, state: 'dim' }]
-              : [],
+            dimNodeList.length > 0 ? [{ when: { op: 'in', path: 'id', values: dimNodeList }, state: 'dim' }] : [],
           edgeRules:
-            dimEdgeList.length > 0
-              ? [{ when: { op: 'in', path: 'id', values: dimEdgeList }, state: 'dim' }]
-              : [],
+            dimEdgeList.length > 0 ? [{ when: { op: 'in', path: 'id', values: dimEdgeList }, state: 'dim' }] : [],
         });
       }
     }
@@ -212,8 +208,8 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
     }
     const merged = new Set<ElementId>();
     for (const p of paths) {
-      p.nodeIds.forEach(id => merged.add(id));
-      p.edgeIds.forEach(id => merged.add(id));
+      p.nodeIds.forEach((id) => merged.add(id));
+      p.edgeIds.forEach((id) => merged.add(id));
     }
     analysisHighlight.value = merged;
     analysisSummary.value = `找到 ${paths.length} 条最短路（首选 ${paths[0]!.edgeIds.length} 跳：${paths[0]!.nodeIds.join(' → ')}）`;
@@ -235,8 +231,8 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
     const eng = engineInstance.value;
     if (!eng) return [];
     const doc = eng.getDocument();
-    const nodeMap = new Map(doc.graph.nodes.map(n => [n.id, n]));
-    const edgeMap = new Map(doc.graph.edges.map(e => [e.id, e]));
+    const nodeMap = new Map(doc.graph.nodes.map((n) => [n.id, n]));
+    const edgeMap = new Map(doc.graph.edges.map((e) => [e.id, e]));
 
     if (!startNodeId) {
       const demoChain: Array<{ node: ElementId; edge?: ElementId; label: string }> = [
@@ -246,8 +242,8 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
         { node: 'srv-k8s-01', edge: 'e-sw1-srv1', label: '应用服务' },
         { node: 'srv-db-01', edge: 'e-srv1-db', label: '数据落库' },
       ];
-      if (demoChain.every(item => nodeMap.has(item.node) && (!item.edge || edgeMap.has(item.edge)))) {
-        return demoChain.map(item => ({
+      if (demoChain.every((item) => nodeMap.has(item.node) && (!item.edge || edgeMap.has(item.edge)))) {
+        return demoChain.map((item) => ({
           nodeIds: [item.node],
           edgeIds: item.edge ? [item.edge] : [],
           label: item.label,
@@ -259,7 +255,9 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
     if (!rootId || !nodeMap.has(rootId)) return [];
 
     const visited = new Set<ElementId>([rootId]);
-    const steps: FlowAnimationStep[] = [{ nodeIds: [rootId], edgeIds: [], label: nodeMap.get(rootId)?.label ?? rootId }];
+    const steps: FlowAnimationStep[] = [
+      { nodeIds: [rootId], edgeIds: [], label: nodeMap.get(rootId)?.label ?? rootId },
+    ];
     let frontier: ElementId[] = [rootId];
 
     for (let hop = 0; hop < 6 && frontier.length > 0; hop++) {
@@ -421,7 +419,9 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
     return val;
   }
 
-  function computeInspectHover(target: HitTarget): { badge: string; title: string; rows: Array<[string, string]> } | null {
+  function computeInspectHover(
+    target: HitTarget
+  ): { badge: string; title: string; rows: Array<[string, string]> } | null {
     const eng = engineInstance.value;
     if (!eng || !target.id) return null;
     if (target.kind === 'node') {
@@ -453,8 +453,8 @@ export function useFlowAndAnalysis(deps: FlowAndAnalysisDeps) {
         let count = 0;
         let alertCount = 0;
         if (srcG && tgtG) {
-          const srcNodes = new Set(doc.graph.nodes.filter(n => n.groupId === srcRaw).map(n => n.id));
-          const tgtNodes = new Set(doc.graph.nodes.filter(n => n.groupId === tgtRaw).map(n => n.id));
+          const srcNodes = new Set(doc.graph.nodes.filter((n) => n.groupId === srcRaw).map((n) => n.id));
+          const tgtNodes = new Set(doc.graph.nodes.filter((n) => n.groupId === tgtRaw).map((n) => n.id));
           for (const ed of doc.graph.edges) {
             const match =
               (srcNodes.has(ed.source) && tgtNodes.has(ed.target)) ||

@@ -73,7 +73,7 @@ export function collectEdgeLabels(
       if (!isObject(entry)) continue;
       const text = typeof entry.text === 'string' ? entry.text.trim() : '';
       if (!text) continue;
-      const pos = normalizeLabelPosition(entry.position as EdgeLabelSpec['position']) ?? (routeT ?? 0.5);
+      const pos = normalizeLabelPosition(entry.position as EdgeLabelSpec['position']) ?? routeT ?? 0.5;
       let offset: number | Point | undefined;
       if (typeof entry.offset === 'number' && Number.isFinite(entry.offset)) {
         offset = entry.offset;
@@ -85,12 +85,11 @@ export function collectEdgeLabels(
       const itemStyle = normalizeLabelStyle(entry.style);
       const topRotationPatch: EdgeLabelStyle = {};
       if (typeof entry.autoRotate === 'boolean') topRotationPatch.autoRotate = entry.autoRotate;
-      if (typeof entry.rotation === 'number' && Number.isFinite(entry.rotation)) topRotationPatch.rotation = entry.rotation;
+      if (typeof entry.rotation === 'number' && Number.isFinite(entry.rotation))
+        topRotationPatch.rotation = entry.rotation;
       const hasTopPatch = Object.keys(topRotationPatch).length > 0;
       const mergedStyle =
-        baseStyle || itemStyle || hasTopPatch
-          ? { ...baseStyle, ...topRotationPatch, ...itemStyle }
-          : undefined;
+        baseStyle || itemStyle || hasTopPatch ? { ...baseStyle, ...topRotationPatch, ...itemStyle } : undefined;
       items.push({ text, position: pos, offset, style: mergedStyle });
     }
     if (items.length > 0) return items;
@@ -118,7 +117,12 @@ export function sampleEdgePointAndNormalAtT(
   const xs: number[] = [];
   const ys: number[] = [];
   if (curveKind === 1 && pts.length >= 6) {
-    const x0 = pts[0]!, y0 = pts[1]!, cx = pts[2]!, cy = pts[3]!, x2 = pts[4]!, y2 = pts[5]!;
+    const x0 = pts[0]!,
+      y0 = pts[1]!,
+      cx = pts[2]!,
+      cy = pts[3]!,
+      x2 = pts[4]!,
+      y2 = pts[5]!;
     const steps = 28;
     for (let s = 0; s <= steps; s++) {
       const u = s / steps;

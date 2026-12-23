@@ -11,10 +11,7 @@ export interface PendingDeleteDialogState {
   resolve: (confirmed: boolean) => void;
 }
 
-export function buildDeleteConfirmPayload(
-  engine: TopoEngineInstance,
-  ids: readonly ElementId[]
-): DeleteConfirmPayload {
+export function buildDeleteConfirmPayload(engine: TopoEngineInstance, ids: readonly ElementId[]): DeleteConfirmPayload {
   const uniqueIds = Array.from(new Set(ids));
   const nodeIds: ElementId[] = [];
   const edgeIds: ElementId[] = [];
@@ -64,8 +61,8 @@ export function createDeleteConfirmController(deps: DeleteConfirmControllerDeps)
 
   const executeDeleteNow = (engine: TopoEngineInstance, ids: readonly ElementId[]): boolean => {
     if (ids.length === 0 || engine.isReadonly()) return false;
-    const removeNodes = ids.filter(id => engine.state.getNode(id) !== undefined);
-    const removeEdges = ids.filter(id => engine.state.getEdge(id) !== undefined);
+    const removeNodes = ids.filter((id) => engine.state.getNode(id) !== undefined);
+    const removeEdges = ids.filter((id) => engine.state.getEdge(id) !== undefined);
     if (removeNodes.length === 0 && removeEdges.length === 0) return false;
     engine.execute('graph.applyPatch', {
       removeNodes,
@@ -74,7 +71,7 @@ export function createDeleteConfirmController(deps: DeleteConfirmControllerDeps)
       attrsMerge: 'shallow-merge',
     });
     const removedSet = new Set([...removeNodes, ...removeEdges]);
-    const remainingSel = deps.getSelection().filter(id => !removedSet.has(id));
+    const remainingSel = deps.getSelection().filter((id) => !removedSet.has(id));
     if (remainingSel.length === 0) {
       engine.selection.clear();
       deps.emitSelection([]);
@@ -117,7 +114,7 @@ export function createDeleteConfirmController(deps: DeleteConfirmControllerDeps)
 
     if (typeof conf === 'function') {
       return Promise.resolve(conf(payload))
-        .then(ok => {
+        .then((ok) => {
           if (ok) return executeDeleteNow(engine, payload.ids);
           deps.emitDeleteCancel?.(payload);
           return false;
@@ -143,14 +140,14 @@ export function createDeleteConfirmController(deps: DeleteConfirmControllerDeps)
     const confirmText = cfg.confirmText ?? (isZh ? '确认删除' : 'Delete');
     const cancelText = cfg.cancelText ?? (isZh ? '取消' : 'Cancel');
 
-    return new Promise<boolean>(resolve => {
+    return new Promise<boolean>((resolve) => {
       pendingDialog.value = {
         payload,
         title,
         message,
         confirmText,
         cancelText,
-        resolve: confirmed => {
+        resolve: (confirmed) => {
           if (confirmed) {
             resolve(executeDeleteNow(engine, payload.ids));
           } else {

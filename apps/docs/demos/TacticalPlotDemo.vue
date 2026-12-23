@@ -45,7 +45,7 @@ function syncState(st: ReturnType<TacticalPlotPluginApi['getState']>) {
   faction.value = st.faction;
   plotCount.value = st.plots.length;
   selectedPlotId.value = st.selectedPlotId;
-  const sel = st.plots.find(p => p.id === st.selectedPlotId);
+  const sel = st.plots.find((p) => p.id === st.selectedPlotId);
   selectedLocked.value = Boolean(sel?.locked);
   canUndo.value = st.canUndo;
   canRedo.value = st.canRedo;
@@ -110,7 +110,7 @@ function toggleLockSelected() {
   const api = plotApiRef.value;
   const id = selectedPlotId.value;
   if (!api || !id) return;
-  api.updatePlot(id, prev => ({ ...prev, locked: !prev.locked }));
+  api.updatePlot(id, (prev) => ({ ...prev, locked: !prev.locked }));
 }
 
 function deleteSelected() {
@@ -144,7 +144,7 @@ onBeforeUnmount(() => {
       </button>
       <span class="sep">|</span>
       <button
-        v-for="f in (['red', 'blue', 'amber'] as const)"
+        v-for="f in ['red', 'blue', 'amber'] as const"
         :key="f"
         class="demo-btn"
         :class="{ active: faction === f }"
@@ -175,14 +175,59 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.plot-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 8px 10px; background: var(--tk-demo-bar-bg); }
-.demo-btn { padding: 3px 8px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.demo-btn.active { border-color: #0284c7; background: #0284c7; color: #fff; }
-.demo-btn.danger { border-color: #ef4444; color: #ef4444; }
-.sep { color: var(--tk-demo-muted); opacity: 0.4; margin: 0 2px; }
-.meta { margin-left: auto; font-size: 12px; color: var(--tk-demo-muted); }
-.meta strong { color: #0284c7; }
-.stage { flex: 1; min-height: 0; }
+.plot-demo {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  padding: 8px 10px;
+  background: var(--tk-demo-bar-bg);
+}
+.demo-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.demo-btn.active {
+  border-color: #0284c7;
+  background: #0284c7;
+  color: #fff;
+}
+.demo-btn.danger {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+.sep {
+  color: var(--tk-demo-muted);
+  opacity: 0.4;
+  margin: 0 2px;
+}
+.meta {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--tk-demo-muted);
+}
+.meta strong {
+  color: #0284c7;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

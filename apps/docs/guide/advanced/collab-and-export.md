@@ -34,7 +34,7 @@ const detach = attachCollabToEngine(engine, adapter);
 await adapter.connect(engine.serialize());
 
 // 3. 监听远端成员在线状态与光标/选区
-const unsubPresence = adapter.presence.onChange(peers => {
+const unsubPresence = adapter.presence.onChange((peers) => {
   console.log('当前在线协作者:', peers);
 });
 
@@ -45,6 +45,7 @@ adapter.dispose();
 ```
 
 协同内置的关键保障：
+
 - **远端变更不污染本地撤销栈**：远端同步下来的事务标记为 `origin: 'remote'`，按 `Ctrl+Z` 只会撤销你自己的操作。
 - **租约锁与角色控制**：`viewer` 角色自动拒绝本地写入；编辑态拖拽节点时自动广播短租约，降低并发冲突概率。
 
@@ -60,15 +61,11 @@ adapter.dispose();
 import { exportDocumentToSvg } from '@nova-cbb/topo-export-svg';
 
 export function downloadSvg(engine: TopoEngineInstance) {
-  const svgString = exportDocumentToSvg(
-    engine.getDocument(),
-    engine.theme.getCurrent(),
-    {
-      padding: 48,
-      collapsedGroups: engine.groups.getCollapsedIds(),
-      watermark: 'TopoKit · 内部架构图',
-    }
-  );
+  const svgString = exportDocumentToSvg(engine.getDocument(), engine.theme.getCurrent(), {
+    padding: 48,
+    collapsedGroups: engine.groups.getCollapsedIds(),
+    watermark: 'TopoKit · 内部架构图',
+  });
 
   const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(blob);

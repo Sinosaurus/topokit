@@ -10,7 +10,7 @@ const doc = createItNetDemoDocument();
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>([]);
 const theme = ref<'dark' | 'light'>(topoTheme.value);
-watch(topoTheme, next => {
+watch(topoTheme, (next) => {
   theme.value = next;
 });
 const zoneDimension = ref<string | null>('securityDomain');
@@ -80,7 +80,8 @@ function handleReady(engine: TopoEngineInstance) {
 .tool-btn.primary {
   border-color: #2563eb;
   background: #1d4ed8;
- color: var(--tk-demo-accent-text); }
+  color: var(--tk-demo-accent-text);
+}
 .selection-info {
   margin-left: auto;
   color: var(--vp-c-brand-1);

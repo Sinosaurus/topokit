@@ -39,13 +39,9 @@ export function resolveInitialZoomBounds(
   }
   const defaultMax = Math.max(globalBounds.min, Math.min(globalBounds.max, DEFAULT_FIT_MAX_ZOOM));
   const minCandidate =
-    typeof rawInitMin === 'number' && Number.isFinite(rawInitMin) && rawInitMin > 0
-      ? rawInitMin
-      : globalBounds.min;
+    typeof rawInitMin === 'number' && Number.isFinite(rawInitMin) && rawInitMin > 0 ? rawInitMin : globalBounds.min;
   const maxCandidate =
-    typeof rawInitMax === 'number' && Number.isFinite(rawInitMax) && rawInitMax > 0
-      ? rawInitMax
-      : defaultMax;
+    typeof rawInitMax === 'number' && Number.isFinite(rawInitMax) && rawInitMax > 0 ? rawInitMax : defaultMax;
   const min = Math.max(globalBounds.min, Math.min(globalBounds.max, minCandidate));
   const max = Math.max(min, Math.min(globalBounds.max, maxCandidate));
   return { min, max };

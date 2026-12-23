@@ -17,12 +17,7 @@ import {
   type PickableEdge,
   type PickableNode,
 } from '@nova-cbb/topo-scene';
-import type {
-  DraggingBendState,
-  DraggingEndpointState,
-  DraggingOrthoState,
-  RenderedEdgeMeta,
-} from './canvas-types';
+import type { DraggingBendState, DraggingEndpointState, DraggingOrthoState, RenderedEdgeMeta } from './canvas-types';
 
 export interface BuildScenePickEdgesParams {
   doc: TopoDocument;
@@ -133,7 +128,7 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
     parallelGap: 24,
     maxParallelEdges,
   });
-  const routedMap = new Map(parallelRouted.map(r => [r.edgeId, r]));
+  const routedMap = new Map(parallelRouted.map((r) => [r.edgeId, r]));
 
   const edges: PickableEdge[] = [];
   const edgeByIdPick = new Map<ElementId, PickableEdge>();
@@ -299,15 +294,7 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
       const nPts = pts.length / 2;
       if (nPts >= 2 && anchorMode === 'edge') {
         if (!ov?.sourceAnchor && !(draggingEndpoint?.edgeId === ve.id && draggingEndpoint.end === 'source')) {
-          const clippedS = resolveEndPt(
-            ve.id,
-            'source',
-            sp,
-            sNode,
-            undefined,
-            { x: pts[2]!, y: pts[3]! },
-            anchorMode
-          );
+          const clippedS = resolveEndPt(ve.id, 'source', sp, sNode, undefined, { x: pts[2]!, y: pts[3]! }, anchorMode);
           pts[0] = clippedS.x;
           pts[1] = clippedS.y;
         }
@@ -407,9 +394,7 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
     } else {
       const r = routedMap.get(ve.id);
       const liveBendCp =
-        draggingBend && draggingBend.edgeId === ve.id && draggingBend.index === -1
-          ? draggingBend.previewWorld
-          : null;
+        draggingBend && draggingBend.edgeId === ve.id && draggingBend.index === -1 ? draggingBend.previewWorld : null;
       const cp = liveBendCp ?? r?.controlPoint ?? { x: (sp[0] + tp[0]) * 0.5, y: (sp[1] + tp[1]) * 0.5 };
       const towardsFromS = Math.hypot(cp.x - sp[0], cp.y - sp[1]) > 1 ? cp : { x: tp[0], y: tp[1] };
       const towardsFromT = Math.hypot(cp.x - tp[0], cp.y - tp[1]) > 1 ? cp : { x: sp[0], y: sp[1] };

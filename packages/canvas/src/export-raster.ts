@@ -1,4 +1,11 @@
-import type { I18nProvider, Rect, TelemetryCollector, TopoDocument, TopoEngineInstance, ZoneInstance } from '@nova-cbb/topo-core';
+import type {
+  I18nProvider,
+  Rect,
+  TelemetryCollector,
+  TopoDocument,
+  TopoEngineInstance,
+  ZoneInstance,
+} from '@nova-cbb/topo-core';
 import type { PickableEdge, PickableNode } from '@nova-cbb/topo-scene';
 import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
 import type { DrawSceneOptions, ExportFullGraphPngOptions } from './canvas-types';
@@ -145,7 +152,7 @@ export async function exportTopologyFullGraphPng(
     bandHeight: opts?.bandHeight ?? 512,
     maxTileWidth: opts?.maxTileWidth ?? 4096,
     baseDpi: 72,
-    rasterizeTile: tileReq => {
+    rasterizeTile: (tileReq) => {
       if (stripCanvas.width !== tileReq.pixelWidth || stripCanvas.height !== tileReq.pixelHeight) {
         stripCanvas.width = tileReq.pixelWidth;
         stripCanvas.height = tileReq.pixelHeight;

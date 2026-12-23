@@ -57,16 +57,16 @@ describe('Pathfinder Plugin & Edge-Case Helpers', () => {
     const engine = createTopoEngine({ plugins: [createPathfinderPlugin()] });
     engine.load(makeGraph());
 
-    const nHop = engine.plugins.executeCommand<{ seedNodeIds: string[]; opts?: { maxHops?: number } }, ReturnType<typeof computeNHopNeighborhood> | null>(
-      'pathfinder.nHop',
-      { seedNodeIds: ['a'], opts: { maxHops: 1 } }
-    );
+    const nHop = engine.plugins.executeCommand<
+      { seedNodeIds: string[]; opts?: { maxHops?: number } },
+      ReturnType<typeof computeNHopNeighborhood> | null
+    >('pathfinder.nHop', { seedNodeIds: ['a'], opts: { maxHops: 1 } });
     expect(nHop?.nodeIds.has('b')).toBe(true);
 
-    const ksp = engine.plugins.executeCommand<{ sourceId: string; targetId: string; k?: number }, ReturnType<typeof findKShortestPaths> | null>(
-      'pathfinder.shortestPath',
-      { sourceId: 'a', targetId: 'c', k: 2 }
-    );
+    const ksp = engine.plugins.executeCommand<
+      { sourceId: string; targetId: string; k?: number },
+      ReturnType<typeof findKShortestPaths> | null
+    >('pathfinder.shortestPath', { sourceId: 'a', targetId: 'c', k: 2 });
     expect(ksp).toHaveLength(2);
   });
 
@@ -80,7 +80,7 @@ describe('Pathfinder Plugin & Edge-Case Helpers', () => {
     // Filter out both e1 (a->b) and e2 (b->c) so b is completely unreachable
     const filtered = computeNHopNeighborhood(doc, ['a'], {
       maxHops: 2,
-      edgeFilter: e => e.id === 'e3',
+      edgeFilter: (e) => e.id === 'e3',
     });
     expect(filtered.nodeIds.has('b')).toBe(false);
     expect(filtered.nodeIds.has('c')).toBe(true);
@@ -102,7 +102,7 @@ describe('Pathfinder Plugin & Edge-Case Helpers', () => {
     expect(searchTopologyElements(doc, '')).toEqual([]);
 
     const hits = searchTopologyElements(doc, 'Zone', { maxResults: 5 });
-    expect(hits.some(h => h.kind === 'group' && h.id === 'g-outer')).toBe(true);
+    expect(hits.some((h) => h.kind === 'group' && h.id === 'g-outer')).toBe(true);
 
     const limited = searchTopologyElements(doc, 'e', { maxResults: 2 });
     expect(limited.length).toBeLessThanOrEqual(2);

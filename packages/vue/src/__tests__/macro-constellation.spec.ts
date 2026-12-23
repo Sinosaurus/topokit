@@ -449,11 +449,7 @@ describe('macro-constellation LOD & bundling helpers', () => {
       { id: 'n2', bounds: { x: 100, y: 0, width: 100, height: 60 }, isCollapsedGroup: false, isExternalStub: false },
       { id: 'n3', bounds: { x: 1000, y: 0, width: 100, height: 60 }, isCollapsedGroup: false, isExternalStub: false },
     ];
-    const mockEdges = [
-      { id: 'e1' },
-      { id: 'e2' },
-      { id: 'e3' },
-    ];
+    const mockEdges = [{ id: 'e1' }, { id: 'e2' }, { id: 'e3' }];
     const groupById = new Map<string, { id: string; label: string }>([
       ['g1', { id: 'g1', label: 'Cluster 1' }],
       ['g2', { id: 'g2', label: 'Cluster 2' }],
@@ -705,7 +701,7 @@ describe('macro-constellation LOD & bundling helpers', () => {
       runSpatialHitTest: () => ({ kind: 'canvas', id: null, world: { x: 0, y: 0 } }),
       toWorld: (cx, cy) => ({ x: (cx - cam.tx) / cam.zoom, y: (cy - cam.ty) / cam.zoom }),
       cancelActiveDrag: vi.fn(),
-      commitViewportZoom: z => z,
+      commitViewportZoom: (z) => z,
       zoomToCenter: vi.fn(),
       focusNode,
       fitView: vi.fn(),
@@ -865,6 +861,6 @@ describe('macro-constellation LOD & bundling helpers', () => {
     expect(drawnTexts).not.toContain('1 告警');
     // 逃逸标签自动剥离重复的星团前缀，保留完整编号；普通 hub 节点在深 L0 隐藏
     expect(drawnTexts).toContain('● 故障节点-4');
-    expect(drawnTexts.some(t => t.includes('汇聚交换机'))).toBe(false);
+    expect(drawnTexts.some((t) => t.includes('汇聚交换机'))).toBe(false);
   });
 });

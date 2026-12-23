@@ -72,9 +72,7 @@ describe('Composite, Layered, Grid, and Radial Deterministic Layouts (FF-08)', (
     expect(runConcentricLayout(doc.graph.nodes, doc.graph.edges)).toEqual(
       runConcentricLayout(doc.graph.nodes, doc.graph.edges)
     );
-    expect(runForceLayout(doc.graph.nodes, doc.graph.edges)).toEqual(
-      runForceLayout(doc.graph.nodes, doc.graph.edges)
-    );
+    expect(runForceLayout(doc.graph.nodes, doc.graph.edges)).toEqual(runForceLayout(doc.graph.nodes, doc.graph.edges));
   });
 
   it('runs deterministic document incremental layout without displacing anchored nodes or overlapping', () => {
@@ -125,8 +123,8 @@ describe('Composite, Layered, Grid, and Radial Deterministic Layouts (FF-08)', (
 
   it('runs deterministic subgraph (selection) layout preserving unselected nodes and avoiding overlaps', () => {
     const doc = createItNetDemoDocument();
-    const selected = doc.graph.nodes.slice(0, 3).map(n => n.id);
-    const unselected = doc.graph.nodes.slice(3).map(n => n.id);
+    const selected = doc.graph.nodes.slice(0, 3).map((n) => n.id);
+    const unselected = doc.graph.nodes.slice(3).map((n) => n.id);
 
     const subA = runSubgraphLayout(doc, selected, { algorithm: 'grid', avoidOverlap: true });
     const subB = runSubgraphLayout(doc, selected, { algorithm: 'grid', avoidOverlap: true });

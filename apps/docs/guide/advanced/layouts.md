@@ -6,15 +6,15 @@
 
 `runDocumentLayout(doc, opts?)` 支持以下 7 类内置拓扑布局：
 
-| 算法名 (`opts.algorithm`) | 适用场景 | 特点 |
-| :--- | :--- | :--- |
-| `'dagre'` | 紧凑有向层次图、安全域与微服务分层 | Sugiyama 分层排布，支持方向（`TB/LR/BT/RL`）与层间距控制 |
-| `'elk-layered'` | 复杂多端口 / 跨层长链路拓扑 | ELK 分层布局，支持更丰富的跨层边布线约束 |
-| `'grid'` | 机柜/节点矩阵、大批量整齐平铺 | 均匀行列网格，适合无明显方向性的主机池 |
-| `'force'` | 自由关联关系、社交/资产发现拓扑 | 确定性伪随机力导向（Mulberry32 种子） |
-| `'circular'` | 环形骨干网、对等集群 | 按圆周均匀分布 |
-| `'concentric'` | 核心-汇聚-接入三层网络 | 按节点度数自动分层同心圆 |
-| `'radial'` | 以某台核心故障点为中心的辐射视图 | 围绕焦点节点逐跳向外辐射展开 |
+| 算法名 (`opts.algorithm`) | 适用场景                           | 特点                                                     |
+| :------------------------ | :--------------------------------- | :------------------------------------------------------- |
+| `'dagre'`                 | 紧凑有向层次图、安全域与微服务分层 | Sugiyama 分层排布，支持方向（`TB/LR/BT/RL`）与层间距控制 |
+| `'elk-layered'`           | 复杂多端口 / 跨层长链路拓扑        | ELK 分层布局，支持更丰富的跨层边布线约束                 |
+| `'grid'`                  | 机柜/节点矩阵、大批量整齐平铺      | 均匀行列网格，适合无明显方向性的主机池                   |
+| `'force'`                 | 自由关联关系、社交/资产发现拓扑    | 确定性伪随机力导向（Mulberry32 种子）                    |
+| `'circular'`              | 环形骨干网、对等集群               | 按圆周均匀分布                                           |
+| `'concentric'`            | 核心-汇聚-接入三层网络             | 按节点度数自动分层同心圆                                 |
+| `'radial'`                | 以某台核心故障点为中心的辐射视图   | 围绕焦点节点逐跳向外辐射展开                             |
 
 ### 全图布局并封装为可撤销事务
 
@@ -22,10 +22,7 @@
 import { runDocumentLayout, type BuiltinLayoutAlgorithm } from '@nova-cbb/topo-layout';
 import type { TopoEngineInstance } from '@nova-cbb/topo-core';
 
-export function applyLayout(
-  engine: TopoEngineInstance,
-  algorithm: BuiltinLayoutAlgorithm
-) {
+export function applyLayout(engine: TopoEngineInstance, algorithm: BuiltinLayoutAlgorithm) {
   const doc = engine.getDocument();
   const nextPositions = runDocumentLayout(doc, {
     algorithm,

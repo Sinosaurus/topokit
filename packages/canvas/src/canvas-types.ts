@@ -217,7 +217,6 @@ export interface TopoCameraSnapshot {
   readonly zoom: number;
 }
 
-
 export interface RenderedEdgeMeta {
   mode: 'auto-curve' | 'straight' | 'orthogonal' | 'manual-curve' | 'manual-bends';
   smooth: boolean;
@@ -383,4 +382,3 @@ export function createInteractionState(): InteractionMutableState {
     activeCanvasToolId: null,
   };
 }
-

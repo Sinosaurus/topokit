@@ -83,10 +83,18 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
 </script>
 
 <template>
-  <div v-if="macroConstellation || liveTelemetryActive || diffActive || hiddenElementsCount > 0" class="mode-pills-bar" :class="{ 'is-light': light }">
+  <div
+    v-if="macroConstellation || liveTelemetryActive || diffActive || hiddenElementsCount > 0"
+    class="mode-pills-bar"
+    :class="{ 'is-light': light }"
+  >
     <span v-if="macroConstellation" class="mode-pill">
-      <UiIcon name="sparkle" :size="12" /> 宏观星图 · {{ activeLodTier }} · {{ groupCount }} 簇{{ macroAlertCount > 0 ? ` · ${macroAlertCount} 故障` : '' }}
-      <button v-if="macroAlertCount > 0" type="button" class="mode-pill-x" @click="emit('focus-macro-alert')">定位故障</button>
+      <UiIcon name="sparkle" :size="12" /> 宏观星图 · {{ activeLodTier }} · {{ groupCount }} 簇{{
+        macroAlertCount > 0 ? ` · ${macroAlertCount} 故障` : ''
+      }}
+      <button v-if="macroAlertCount > 0" type="button" class="mode-pill-x" @click="emit('focus-macro-alert')">
+        定位故障
+      </button>
       <button type="button" class="mode-pill-x" @click="emit('reset-macro')">全景</button>
       <button type="button" class="mode-pill-x" @click="emit('exit-macro')">退出</button>
     </span>
@@ -120,14 +128,25 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
     </button>
   </div>
 
-  <div class="lod-hud" :class="{ 'above-minimap': showMinimap && minimapProj, 'is-light': light }" role="region" :aria-label="hudAria">
+  <div
+    class="lod-hud"
+    :class="{ 'above-minimap': showMinimap && minimapProj, 'is-light': light }"
+    role="region"
+    :aria-label="hudAria"
+  >
     <button type="button" class="lod-btn" :title="zoomOutTitle" @click="emit('step-zoom', 1 / 1.25)">−</button>
     <button type="button" class="lod-zoom-readout" :title="resetZoomTitle" @click="emit('reset-zoom')">
       {{ Math.round(currentZoom * 100) }}%
     </button>
     <button type="button" class="lod-btn" :title="zoomInTitle" @click="emit('step-zoom', 1.25)">+</button>
     <div class="lod-sep"></div>
-    <button type="button" class="lod-pill" :data-tier="activeLodTier" title="点击展开/收起 LOD 快捷档位" @click="emit('toggle-lod-jumpers')">
+    <button
+      type="button"
+      class="lod-pill"
+      :data-tier="activeLodTier"
+      title="点击展开/收起 LOD 快捷档位"
+      @click="emit('toggle-lod-jumpers')"
+    >
       {{ activeLodTier }} ▾
     </button>
     <template v-if="showLodJumpers">
@@ -143,7 +162,12 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
       </button>
     </template>
     <div class="lod-sep"></div>
-    <button type="button" class="lod-btn" :title="showMinimap ? '收起缩略图' : '展开缩略图'" @click="emit('toggle-minimap')">
+    <button
+      type="button"
+      class="lod-btn"
+      :title="showMinimap ? '收起缩略图' : '展开缩略图'"
+      @click="emit('toggle-minimap')"
+    >
       <UiIcon name="map" :size="13" />
     </button>
   </div>
@@ -154,24 +178,36 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
         <span>{{ selectedPrimaryDetail.kind }}：{{ selectedPrimaryDetail.title }}</span>
         <button type="button" class="inspector-close" @click="emit('close-inspector')">✕</button>
       </h4>
-      <div v-for="[k, v] in selectedPrimaryDetail.rows" :key="k" class="kv-row"><span>{{ k }}</span><code>{{ v }}</code></div>
+      <div v-for="[k, v] in selectedPrimaryDetail.rows" :key="k" class="kv-row">
+        <span>{{ k }}</span><code>{{ v }}</code>
+      </div>
     </div>
     <div class="panel-section">
       <h4>
         <span>{{ inspectorRuntimeLabel }}</span>
-        <button v-if="!selectedPrimaryDetail" type="button" class="inspector-close" @click="emit('close-inspector')">✕</button>
+        <button v-if="!selectedPrimaryDetail" type="button" class="inspector-close" @click="emit('close-inspector')">
+          ✕
+        </button>
       </h4>
       <div class="kv-row"><span>{{ inspectorBackendLabel }}</span><code>{{ activeBackend.toUpperCase() }}</code></div>
-      <div class="kv-row"><span>{{ inspectorCountsLabel }}</span><code>{{ statsSummary.nodes }} / {{ statsSummary.edges }} / {{ statsSummary.groups }}</code></div>
+      <div class="kv-row">
+        <span>{{ inspectorCountsLabel }}</span
+        ><code>{{ statsSummary.nodes }} / {{ statsSummary.edges }} / {{ statsSummary.groups }}</code>
+      </div>
       <div v-if="telemetrySnap" class="kv-row">
         <span>{{ inspectorFrameMsLabel }}</span>
-        <code>{{ telemetrySnap.metrics.frameMs.p50.toFixed(1) }} / {{ telemetrySnap.metrics.frameMs.p95.toFixed(1) }} ms</code>
+        <code
+          >{{ telemetrySnap.metrics.frameMs.p50.toFixed(1) }} /
+          {{ telemetrySnap.metrics.frameMs.p95.toFixed(1) }} ms</code
+        >
       </div>
       <div v-if="telemetrySnap" class="kv-row">
         <span>{{ inspectorHitMsLabel }}</span>
         <code>{{ telemetrySnap.metrics.hitTestMs.p95.toFixed(2) }} ms</code>
       </div>
-      <div class="kv-row"><span>快捷键</span><a href="#" @click.prevent="emit('open-help')">{{ inspectorHelpLinkLabel }}</a></div>
+      <div class="kv-row">
+        <span>快捷键</span><a href="#" @click.prevent="emit('open-help')">{{ inspectorHelpLinkLabel }}</a>
+      </div>
     </div>
   </aside>
 
@@ -199,7 +235,7 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
       <path v-if="minimapProj.nodesPath" :d="minimapProj.nodesPath" fill="#94A3B8" />
       <template v-if="selectedIds.length > 0">
         <rect
-          v-for="n in minimapProj.nodes.filter(item => selectedIds.includes(item.id))"
+          v-for="n in minimapProj.nodes.filter((item) => selectedIds.includes(item.id))"
           :key="n.id"
           :x="n.rect.x"
           :y="n.rect.y"

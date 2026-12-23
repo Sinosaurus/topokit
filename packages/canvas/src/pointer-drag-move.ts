@@ -83,7 +83,7 @@ export function updateActiveDragOnPointerMove(
         for (const sub of collectGroupDescendantGroups(engine, gid)) descGroups.add(sub);
       }
       const candidates = ix.preDragGroupFrames
-        .filter(gf => {
+        .filter((gf) => {
           if (descGroups.has(gf.groupId)) return false;
           if (gf.groupId === leadGroup?.parentId) return false;
           if (!pointInsideRect(curWorld, gf.frame, 0)) return false;
@@ -94,9 +94,8 @@ export function updateActiveDragOnPointerMove(
       const matchedGrp = candidates[0] ?? null;
       ix.dropTargetGroupId = matchedGrp?.groupId ?? null;
       if (!ix.dropTargetGroupId && leadGroup?.parentId) {
-        const parentFrames = ix.preDragGroupFrames.filter(gf => gf.groupId === leadGroup.parentId);
-        ix.detachFromGroup =
-          altKey || parentFrames.every(gf => !pointInsideRect(curWorld, gf.frame, DETACH_MARGIN));
+        const parentFrames = ix.preDragGroupFrames.filter((gf) => gf.groupId === leadGroup.parentId);
+        ix.detachFromGroup = altKey || parentFrames.every((gf) => !pointInsideRect(curWorld, gf.frame, DETACH_MARGIN));
       } else {
         ix.detachFromGroup = false;
       }
@@ -158,31 +157,31 @@ export function updateActiveDragOnPointerMove(
       if (!activeZoneAttrPath || !nodeZoneMap) return null;
       const key = preferredKey && preferredKey !== '__other__' ? preferredKey : null;
       if (key) {
-        return ix.draggingIds.some(id => nodeZoneMap.get(id) !== key) ? key : null;
+        return ix.draggingIds.some((id) => nodeZoneMap.get(id) !== key) ? key : null;
       }
       const hitZone = ix.preDragZoneFrames
         .filter(
-          zf =>
+          (zf) =>
             zf.zoneKey !== '__other__' &&
             (pointInsideRect(curWorld, zf.frame, 0) || pointInsideRect(primaryLiveCenter, zf.frame, 0))
         )
         .sort((a, b) => a.frame.width * a.frame.height - b.frame.width * b.frame.height)[0];
       if (!hitZone) return null;
-      return ix.draggingIds.some(id => nodeZoneMap.get(id) !== hitZone.zoneKey) ? hitZone.zoneKey : null;
+      return ix.draggingIds.some((id) => nodeZoneMap.get(id) !== hitZone.zoneKey) ? hitZone.zoneKey : null;
     };
 
     const computeDetachFromZone = (): boolean => {
       if (!allowZoneDetach || !nodeZoneMap || ix.dropTargetGroupId || ix.dropTargetZoneKey) return false;
-      const zonedNodes = ix.draggingIds.filter(id => {
+      const zonedNodes = ix.draggingIds.filter((id) => {
         const zk = nodeZoneMap.get(id);
         return zk !== null && zk !== undefined;
       });
       if (zonedNodes.length === 0) return false;
       if (altKey) return true;
-      return zonedNodes.every(id => {
+      return zonedNodes.every((id) => {
         const zk = nodeZoneMap.get(id);
         if (!zk) return false;
-        const ownZone = ix.preDragZoneFrames.find(zf => zf.zoneKey === zk);
+        const ownZone = ix.preDragZoneFrames.find((zf) => zf.zoneKey === zk);
         if (!ownZone) return false;
         const startPos = ix.preDragPositions[id] ?? [0, 0];
         const livePt = { x: startPos[0] + ix.dragDelta.x, y: startPos[1] + ix.dragDelta.y };
@@ -195,13 +194,11 @@ export function updateActiveDragOnPointerMove(
 
     if (ix.dragMode === 'node') {
       const candidates = ix.preDragGroupFrames
-        .filter(gf => {
+        .filter((gf) => {
           if (!pointInsideRect(curWorld, gf.frame, 0) && !pointInsideRect(primaryLiveCenter, gf.frame, 0)) {
             return false;
           }
-          const allAlreadyInThisGroup = ix.draggingIds.every(
-            id => engine.state.getNode(id)?.groupId === gf.groupId
-          );
+          const allAlreadyInThisGroup = ix.draggingIds.every((id) => engine.state.getNode(id)?.groupId === gf.groupId);
           if (allAlreadyInThisGroup) return false;
           return planDropIntoGroup(ix.draggingIds, gf.groupId, { x: 0, y: 0 }, engine.state) !== null;
         })
@@ -212,7 +209,7 @@ export function updateActiveDragOnPointerMove(
       ix.dropTargetZoneKey = resolveTargetZone(matchedGrp?.zoneKey ?? null);
 
       if (!ix.dropTargetGroupId) {
-        const groupedNodes = ix.draggingIds.filter(id => {
+        const groupedNodes = ix.draggingIds.filter((id) => {
           const gid = engine.state.getNode(id)?.groupId;
           return gid !== null && gid !== undefined;
         });
@@ -220,14 +217,14 @@ export function updateActiveDragOnPointerMove(
           if (altKey) {
             ix.detachFromGroup = true;
           } else {
-            ix.detachFromGroup = groupedNodes.every(id => {
+            ix.detachFromGroup = groupedNodes.every((id) => {
               const gid = engine.state.getNode(id)?.groupId;
               if (!gid) return false;
               const startPos = ix.preDragPositions[id] ?? [0, 0];
               const livePt = { x: startPos[0] + ix.dragDelta.x, y: startPos[1] + ix.dragDelta.y };
-              const ownFrames = ix.preDragGroupFrames.filter(gf => gf.groupId === gid);
+              const ownFrames = ix.preDragGroupFrames.filter((gf) => gf.groupId === gid);
               return ownFrames.every(
-                gf =>
+                (gf) =>
                   !pointInsideRect(livePt, gf.frame, DETACH_MARGIN) ||
                   !pointInsideRect(curWorld, gf.frame, DETACH_MARGIN)
               );
@@ -245,7 +242,7 @@ export function updateActiveDragOnPointerMove(
       if (leadGroupId) {
         const leadGroup = engine.state.getGroup(leadGroupId);
         const candidates = ix.preDragGroupFrames
-          .filter(gf => {
+          .filter((gf) => {
             if (ix.draggingGroupIds.includes(gf.groupId)) return false;
             if (gf.groupId === leadGroup?.parentId) return false;
             if (!pointInsideRect(curWorld, gf.frame, 0)) return false;
@@ -258,9 +255,9 @@ export function updateActiveDragOnPointerMove(
         ix.dropTargetZoneKey = resolveTargetZone(matchedGrp?.zoneKey ?? null);
 
         if (!ix.dropTargetGroupId && leadGroup?.parentId) {
-          const parentFrames = ix.preDragGroupFrames.filter(gf => gf.groupId === leadGroup.parentId);
+          const parentFrames = ix.preDragGroupFrames.filter((gf) => gf.groupId === leadGroup.parentId);
           ix.detachFromGroup =
-            altKey || parentFrames.every(gf => !pointInsideRect(curWorld, gf.frame, DETACH_MARGIN));
+            altKey || parentFrames.every((gf) => !pointInsideRect(curWorld, gf.frame, DETACH_MARGIN));
         } else {
           ix.detachFromGroup = false;
         }
@@ -307,11 +304,7 @@ export function updateActiveDragOnPointerMove(
   if (ix.dragMode === 'endpoint' && ix.draggingEndpoint) {
     const { snap } = getStaticScene(engine);
     const edgeRec = engine.state.getEdge(ix.draggingEndpoint.edgeId);
-    const otherEndId = edgeRec
-      ? ix.draggingEndpoint.end === 'source'
-        ? edgeRec.target
-        : edgeRec.source
-      : null;
+    const otherEndId = edgeRec ? (ix.draggingEndpoint.end === 'source' ? edgeRec.target : edgeRec.source) : null;
     const pad = 10 / cam.zoom;
     const cands = nodeSpatialIndex.search({
       x: curWorld.x - pad,

@@ -82,17 +82,15 @@ describe('element.setZOrder & nested group padding', () => {
     expect(engine.state.getEdge('e1')!.zIndex!).toBeGreaterThan(engine.state.getEdge('e3')!.zIndex!);
 
     engine.execute('element.setZOrder', { ids: ['g-parent'], action: 'front' });
-    expect(engine.state.getGroup('g-parent')!.zIndex!).toBeGreaterThan(
-      engine.state.getGroup('g-sibling')!.zIndex!
-    );
+    expect(engine.state.getGroup('g-parent')!.zIndex!).toBeGreaterThan(engine.state.getGroup('g-sibling')!.zIndex!);
   });
 
   it('gives nested parent group progressive top padding so parent and child headers do not overlap', () => {
     const engine = createTopoEngine();
     engine.load(buildFixture());
     const vis = projectVisibleGraph(engine.getDocument(), new Set());
-    const parentFrag = vis.groupFragments.find(f => f.groupId === 'g-parent');
-    const childFrag = vis.groupFragments.find(f => f.groupId === 'g-child');
+    const parentFrag = vis.groupFragments.find((f) => f.groupId === 'g-parent');
+    const childFrag = vis.groupFragments.find((f) => f.groupId === 'g-child');
     expect(parentFrag).toBeDefined();
     expect(childFrag).toBeDefined();
     // Parent top edge must leave room (>= 24px) above child's top edge for the parent header bar

@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildOrthogonalSvgPath,
-  hitTest,
-  routeOrthogonalEdge,
-  type PickableSceneSnapshot,
-} from '@nova-cbb/topo-scene';
+import { buildOrthogonalSvgPath, hitTest, routeOrthogonalEdge, type PickableSceneSnapshot } from '@nova-cbb/topo-scene';
 
 function assertAllSegmentsOrthogonal(pts: Float32Array): void {
   expect(pts.length).toBeGreaterThanOrEqual(8);
@@ -24,11 +19,7 @@ describe('90-degree orthogonal edge routing & multi-segment hit-testing', () => 
     assertAllSegmentsOrthogonal(zRoute.points);
 
     // 拖拽中段竖直主干右移 45 wu，仍严格保持全部 90° 正交
-    const zShifted = routeOrthogonalEdge(
-      { x: 100, y: 120 },
-      { x: 520, y: 300 },
-      { orthoOffset: 45 }
-    );
+    const zShifted = routeOrthogonalEdge({ x: 100, y: 120 }, { x: 520, y: 300 }, { orthoOffset: 45 });
     assertAllSegmentsOrthogonal(zShifted.points);
     expect(zShifted.handlePos.x).toBeCloseTo(zRoute.handlePos.x + 45, 4);
 
@@ -48,16 +39,8 @@ describe('90-degree orthogonal edge routing & multi-segment hit-testing', () => 
   });
 
   it('separates parallel 90-degree edges into distinct non-overlapping channels and picks middle segment', () => {
-    const e0 = routeOrthogonalEdge(
-      { x: 100, y: 100 },
-      { x: 520, y: 280 },
-      { slotIndex: 0, slotCount: 2, slotGap: 20 }
-    );
-    const e1 = routeOrthogonalEdge(
-      { x: 100, y: 100 },
-      { x: 520, y: 280 },
-      { slotIndex: 1, slotCount: 2, slotGap: 20 }
-    );
+    const e0 = routeOrthogonalEdge({ x: 100, y: 100 }, { x: 520, y: 280 }, { slotIndex: 0, slotCount: 2, slotGap: 20 });
+    const e1 = routeOrthogonalEdge({ x: 100, y: 100 }, { x: 520, y: 280 }, { slotIndex: 1, slotCount: 2, slotGap: 20 });
     expect(Math.abs(e1.handlePos.x - e0.handlePos.x)).toBeCloseTo(20, 4);
 
     // 验证多段折线 (curveKind = 0) 的中段竖线也能被 hitTest 精确拾取
@@ -97,10 +80,7 @@ describe('90-degree orthogonal edge routing & multi-segment hit-testing', () => 
 
     // 验证路径中不存在零长度段
     for (let i = 0; i + 3 < rRight.points.length; i += 2) {
-      const len = Math.hypot(
-        rRight.points[i + 2]! - rRight.points[i]!,
-        rRight.points[i + 3]! - rRight.points[i + 1]!
-      );
+      const len = Math.hypot(rRight.points[i + 2]! - rRight.points[i]!, rRight.points[i + 3]! - rRight.points[i + 1]!);
       expect(len).toBeGreaterThan(1e-3);
     }
 

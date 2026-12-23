@@ -51,7 +51,7 @@ export function migrateDocument(rawInput: unknown): MigrationResult {
   // 2. graph 节点与边迁移（legacy parent / comboId -> groupId）
   const rawGraph = isPlainObj(raw.graph) ? raw.graph : {};
   const rawNodes = Array.isArray(rawGraph.nodes) ? rawGraph.nodes : [];
-  const migratedNodes: NodeRecord[] = rawNodes.filter(isPlainObj).map(n => {
+  const migratedNodes: NodeRecord[] = rawNodes.filter(isPlainObj).map((n) => {
     let gid: string | null = null;
     if (typeof n.groupId === 'string') {
       gid = n.groupId;
@@ -73,7 +73,7 @@ export function migrateDocument(rawInput: unknown): MigrationResult {
   });
 
   const rawEdges = Array.isArray(rawGraph.edges) ? rawGraph.edges : [];
-  const migratedEdges = rawEdges.filter(isPlainObj).map(e => ({
+  const migratedEdges = rawEdges.filter(isPlainObj).map((e) => ({
     id: String(e.id),
     type: typeof e.type === 'string' ? e.type : 'default-edge',
     source: String(e.source),
@@ -90,22 +90,15 @@ export function migrateDocument(rawInput: unknown): MigrationResult {
   }
   raw.graph = {
     attrsPolicy:
-      rawGraph.attrsPolicy === 'external' || rawGraph.attrsPolicy === 'hybrid'
-        ? rawGraph.attrsPolicy
-        : 'collab',
+      rawGraph.attrsPolicy === 'external' || rawGraph.attrsPolicy === 'hybrid' ? rawGraph.attrsPolicy : 'collab',
     nodes: migratedNodes,
     edges: migratedEdges,
   };
 
   // 3. groups 迁移与无环森林规范化
   const rawGroups = Array.isArray(raw.groups) ? raw.groups : [];
-  const prelimGroups: GroupRecord[] = rawGroups.filter(isPlainObj).map(g => {
-    const pid =
-      typeof g.parentId === 'string'
-        ? g.parentId
-        : typeof g.parent === 'string'
-          ? g.parent
-          : null;
+  const prelimGroups: GroupRecord[] = rawGroups.filter(isPlainObj).map((g) => {
+    const pid = typeof g.parentId === 'string' ? g.parentId : typeof g.parent === 'string' ? g.parent : null;
     if (typeof g.parent === 'string' && g.parentId === undefined) {
       appliedSteps.push(`group.${String(g.id)}.parent->parentId`);
     }
@@ -126,9 +119,7 @@ export function migrateDocument(rawInput: unknown): MigrationResult {
             : 'ancestor-collapse',
       },
       aggregateEdges:
-        g.aggregateEdges === 'merge-all' || g.aggregateEdges === 'none'
-          ? g.aggregateEdges
-          : 'merge-by-type',
+        g.aggregateEdges === 'merge-all' || g.aggregateEdges === 'none' ? g.aggregateEdges : 'merge-by-type',
       emptyPolicy: g.emptyPolicy === 'auto-remove' ? 'auto-remove' : 'keep',
     };
   });
@@ -240,10 +231,7 @@ export function migrateDocument(rawInput: unknown): MigrationResult {
   }
   raw.theme = {
     themeId: typeof rawTheme.themeId === 'string' ? rawTheme.themeId : 'dark',
-    densityId:
-      rawTheme.densityId === 'compact' || rawTheme.densityId === 'dense'
-        ? rawTheme.densityId
-        : 'comfortable',
+    densityId: rawTheme.densityId === 'compact' || rawTheme.densityId === 'dense' ? rawTheme.densityId : 'comfortable',
     overridePolicy:
       rawTheme.overridePolicy === 'preserve' || rawTheme.overridePolicy === 'remap-to-nearest-token'
         ? rawTheme.overridePolicy

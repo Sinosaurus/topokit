@@ -1,7 +1,7 @@
 {
   "name": "@nova-cbb/topo-playground",
-  "private": true,
   "version": "3.0.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --port 5174 --strictPort",

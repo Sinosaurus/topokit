@@ -28,7 +28,7 @@ const filtered = computed(() => {
   const q = query.value.trim().toLowerCase();
   if (!q) return props.items;
   return props.items.filter(
-    it =>
+    (it) =>
       it.label.toLowerCase().includes(q) ||
       it.id.toLowerCase().includes(q) ||
       (it.hint?.toLowerCase().includes(q) ?? false)
@@ -37,7 +37,7 @@ const filtered = computed(() => {
 
 watch(
   () => props.visible,
-  vis => {
+  (vis) => {
     if (vis) {
       query.value = '';
       activeIndex.value = 0;
@@ -46,7 +46,7 @@ watch(
   }
 );
 
-watch(filtered, list => {
+watch(filtered, (list) => {
   if (activeIndex.value >= list.length) activeIndex.value = Math.max(0, list.length - 1);
 });
 

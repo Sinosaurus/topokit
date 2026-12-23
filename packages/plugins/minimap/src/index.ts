@@ -82,7 +82,7 @@ export function computeMinimapProjection(input: MinimapInput): MinimapProjection
     scale,
     offsetX,
     offsetY,
-    nodes: input.nodes.map(n => {
+    nodes: input.nodes.map((n) => {
       const w = n.width ?? 164;
       const h = n.height ?? 64;
       return {
@@ -90,7 +90,7 @@ export function computeMinimapProjection(input: MinimapInput): MinimapProjection
         rect: mapRect({ x: n.x - w * 0.5, y: n.y - h * 0.5, width: w, height: h }),
       };
     }),
-    zones: (input.zones ?? []).map(z => ({ key: z.key, rect: mapRect(z.frame) })),
+    zones: (input.zones ?? []).map((z) => ({ key: z.key, rect: mapRect(z.frame) })),
     viewportRect: mapRect(vpWorld),
   };
 }

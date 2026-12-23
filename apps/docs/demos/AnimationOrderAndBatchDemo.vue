@@ -17,12 +17,48 @@ const doc = createDemoDoc({
   id: 'demo-animation-order-batch',
   title: '动画线序号 Label 与批量去除动画线',
   nodes: [
-    { id: 'n1', type: 'device-card', label: '接入网关', groupId: null, attrs: { deviceType: 'router', ip: '10.10.0.1', status: 'up', cpu: 26 } },
-    { id: 'n2', type: 'device-card', label: '安全防火墙', groupId: null, attrs: { deviceType: 'firewall', ip: '10.10.0.2', status: 'up', cpu: 38 } },
-    { id: 'n3', type: 'device-card', label: '核心交换机', groupId: null, attrs: { deviceType: 'switch', ip: '10.10.1.1', status: 'up', cpu: 44 } },
-    { id: 'n4', type: 'device-card', label: '主业务集群', groupId: null, attrs: { deviceType: 'server', ip: '10.10.2.11', status: 'up', cpu: 58 } },
-    { id: 'n5', type: 'device-card', label: '灾备集群', groupId: null, attrs: { deviceType: 'server', ip: '10.10.2.12', status: 'up', cpu: 31 } },
-    { id: 'n6', type: 'device-card', label: '分布式数据库', groupId: null, attrs: { deviceType: 'database', ip: '10.10.3.20', status: 'up', cpu: 64 } },
+    {
+      id: 'n1',
+      type: 'device-card',
+      label: '接入网关',
+      groupId: null,
+      attrs: { deviceType: 'router', ip: '10.10.0.1', status: 'up', cpu: 26 },
+    },
+    {
+      id: 'n2',
+      type: 'device-card',
+      label: '安全防火墙',
+      groupId: null,
+      attrs: { deviceType: 'firewall', ip: '10.10.0.2', status: 'up', cpu: 38 },
+    },
+    {
+      id: 'n3',
+      type: 'device-card',
+      label: '核心交换机',
+      groupId: null,
+      attrs: { deviceType: 'switch', ip: '10.10.1.1', status: 'up', cpu: 44 },
+    },
+    {
+      id: 'n4',
+      type: 'device-card',
+      label: '主业务集群',
+      groupId: null,
+      attrs: { deviceType: 'server', ip: '10.10.2.11', status: 'up', cpu: 58 },
+    },
+    {
+      id: 'n5',
+      type: 'device-card',
+      label: '灾备集群',
+      groupId: null,
+      attrs: { deviceType: 'server', ip: '10.10.2.12', status: 'up', cpu: 31 },
+    },
+    {
+      id: 'n6',
+      type: 'device-card',
+      label: '分布式数据库',
+      groupId: null,
+      attrs: { deviceType: 'database', ip: '10.10.3.20', status: 'up', cpu: 64 },
+    },
   ],
   edges: [
     { id: 'e1', type: 'physical-link', source: 'n1', target: 'n2', directed: true, label: '接入', attrs: {} },
@@ -138,17 +174,19 @@ function setPosition(next: 'start' | 'center' | 'end') {
 function removeBatchSubset() {
   const removed = topoRef.value?.removeAnimatedEdges(['e1', 'e2', 'e4']) ?? [];
   refreshCount();
-  log.value = removed.length > 0
-    ? `[removeAnimatedEdges] 已批量去除 ${removed.length} 条动画线：${removed.join(', ')}`
-    : '目标连线（e1, e2, e4）当前已无动画';
+  log.value =
+    removed.length > 0
+      ? `[removeAnimatedEdges] 已批量去除 ${removed.length} 条动画线：${removed.join(', ')}`
+      : '目标连线（e1, e2, e4）当前已无动画';
 }
 
 function clearAll() {
   const removed = topoRef.value?.clearAnimatedEdges() ?? [];
   refreshCount();
-  log.value = removed.length > 0
-    ? `[clearAnimatedEdges] 已清空全部 ${removed.length} 条动画线：${removed.join(', ')}`
-    : '画布当前没有动画连线';
+  log.value =
+    removed.length > 0
+      ? `[clearAnimatedEdges] 已清空全部 ${removed.length} 条动画线：${removed.join(', ')}`
+      : '画布当前没有动画连线';
 }
 
 function restoreAll() {
@@ -166,7 +204,9 @@ function onAnimationsRemoved(payload: { edgeIds: readonly ElementId[] }) {
   <div class="demo-box">
     <div class="bar">
       <button class="demo-btn" :class="{ active: mode === 'edge' }" @click="switchMode('edge')">单边序号模式</button>
-      <button class="demo-btn" :class="{ active: mode === 'flow' }" @click="switchMode('flow')">流转自动编号 (showEdgeOrder)</button>
+      <button class="demo-btn" :class="{ active: mode === 'flow' }" @click="switchMode('flow')">
+        流转自动编号 (showEdgeOrder)
+      </button>
       <span class="sep" />
       <template v-if="mode === 'edge'">
         <button class="demo-btn" :class="{ active: shape === 'circle' }" @click="setShape('circle')">圆形</button>
@@ -194,8 +234,18 @@ function onAnimationsRemoved(payload: { edgeIds: readonly ElementId[] }) {
         :edge-animations="effectiveEdgeAnimations"
         :flow-animation="effectiveFlowAnimation"
         @ready="refreshCount"
-        @update:edge-animations="next => { edgeAnimations = next; refreshCount(); }"
-        @update:flow-animation="next => { flowAnimation = next; refreshCount(); }"
+        @update:edge-animations="
+          (next) => {
+            edgeAnimations = next;
+            refreshCount();
+          }
+        "
+        @update:flow-animation="
+          (next) => {
+            flowAnimation = next;
+            refreshCount();
+          }
+        "
         @animations-removed="onAnimationsRemoved"
       />
     </div>
@@ -203,15 +253,67 @@ function onAnimationsRemoved(payload: { edgeIds: readonly ElementId[] }) {
 </template>
 
 <style scoped>
-.demo-box { display: flex; flex-direction: column; height: 470px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.sep { width: 1px; height: 16px; background: var(--tk-demo-border); margin: 0 2px; }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn:hover { border-color: #38bdf8; }
-.demo-btn.active { background: #0284c7; border-color: #38bdf8; color: var(--tk-demo-accent-text); }
-.demo-btn.warn { border-color: #f59e0b; color: #f59e0b; }
-.demo-btn.danger { border-color: #ef4444; color: #ef4444; }
-.demo-btn.ghost { border-style: dashed; color: var(--tk-demo-muted); }
-.tip-bar { padding: 6px 12px; background: var(--tk-demo-bar-bg); border-top: 1px solid var(--tk-demo-border); font-size: 12px; color: #38bdf8; font-family: ui-monospace, SFMono-Regular, monospace; }
-.stage { flex: 1; min-height: 0; }
+.demo-box {
+  display: flex;
+  flex-direction: column;
+  height: 470px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.sep {
+  width: 1px;
+  height: 16px;
+  background: var(--tk-demo-border);
+  margin: 0 2px;
+}
+.demo-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn:hover {
+  border-color: #38bdf8;
+}
+.demo-btn.active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: var(--tk-demo-accent-text);
+}
+.demo-btn.warn {
+  border-color: #f59e0b;
+  color: #f59e0b;
+}
+.demo-btn.danger {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+.demo-btn.ghost {
+  border-style: dashed;
+  color: var(--tk-demo-muted);
+}
+.tip-bar {
+  padding: 6px 12px;
+  background: var(--tk-demo-bar-bg);
+  border-top: 1px solid var(--tk-demo-border);
+  font-size: 12px;
+  color: #38bdf8;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

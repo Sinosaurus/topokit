@@ -12,10 +12,7 @@ import type {
   Rect,
   VisualLensSpec,
 } from '@nova-cbb/topo-core';
-import type {
-  ResolvedNodeOverlayIconGeometry,
-  ResolvedNodeUnderlayGeometry,
-} from './node-decorations-ir';
+import type { ResolvedNodeOverlayIconGeometry, ResolvedNodeUnderlayGeometry } from './node-decorations-ir';
 import type {
   BindingMapperLookup,
   EvaluatedEdgeVisual,
@@ -126,9 +123,7 @@ export interface BuildSceneFrameOptions {
   readonly edgeTemplates?:
     | ReadonlyMap<string, EdgeTemplateDefinition>
     | ((type: string) => EdgeTemplateDefinition | undefined);
-  readonly icons?:
-    | ReadonlyMap<string, PluginIconDefinition>
-    | ((name: string) => PluginIconDefinition | undefined);
+  readonly icons?: ReadonlyMap<string, PluginIconDefinition> | ((name: string) => PluginIconDefinition | undefined);
   readonly zoneResolvers?: (name: string) => PluginZoneResolverFn | undefined;
   readonly filterFns?: FilterPredicateLookup;
   readonly bindingMappers?: BindingMapperLookup;

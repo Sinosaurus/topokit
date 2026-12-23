@@ -48,7 +48,14 @@ describe('Hit-Testing Priority & Precision (INV-HIT-01~03 / T-HIT-01,02,03,05)',
     const scene: PickableSceneSnapshot = {
       handles: [],
       nodes: [
-        { id: 'g-1', bounds: { x: 0, y: 0, width: 120, height: 80 }, shape: 'round-rect', zIndex: 10, pickable: true, isCollapsedGroup: true },
+        {
+          id: 'g-1',
+          bounds: { x: 0, y: 0, width: 120, height: 80 },
+          shape: 'round-rect',
+          zIndex: 10,
+          pickable: true,
+          isCollapsedGroup: true,
+        },
         { id: 'n-hidden', bounds: { x: 10, y: 10, width: 60, height: 40 }, shape: 'rect', zIndex: 50, pickable: false },
       ],
       edges: [],
@@ -89,7 +96,6 @@ describe('Hit-Testing Priority & Precision (INV-HIT-01~03 / T-HIT-01,02,03,05)',
   });
 });
 
-
 import { HybridSpatialIndex } from '@nova-cbb/topo-scene';
 
 describe('P1-6: T-HIT-04 HybridSpatialIndex 10k Incremental Tombstone & Group/Zone Picking', () => {
@@ -120,10 +126,10 @@ describe('P1-6: T-HIT-04 HybridSpatialIndex 10k Incremental Tombstone & Group/Zo
       const oldX = (i % 100) * 200 + 20;
       const oldY = Math.floor(i / 100) * 120 + 20;
       const oldHits = idx.search({ x: oldX, y: oldY, width: 1, height: 1 });
-      expect(oldHits.some(h => h.id === `n-${i}`)).toBe(false);
+      expect(oldHits.some((h) => h.id === `n-${i}`)).toBe(false);
 
       const newHits = idx.search({ x: 50_020 + i * 200, y: 50_020, width: 1, height: 1 });
-      expect(newHits.some(h => h.id === `n-${i}`)).toBe(true);
+      expect(newHits.some((h) => h.id === `n-${i}`)).toBe(true);
     }
   });
 

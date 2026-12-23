@@ -34,7 +34,7 @@ export function computeNHopNeighborhood(
   const maxHops = Math.max(0, Math.min(16, opts?.maxHops ?? 2));
   const dir = opts?.direction ?? 'both';
   const hiddenNodes = opts?.includeHidden ? null : computeEffectiveHiddenSets(doc).hiddenNodes;
-  const validNodes = new Set(doc.graph.nodes.filter(n => !hiddenNodes?.has(n.id)).map(n => n.id));
+  const validNodes = new Set(doc.graph.nodes.filter((n) => !hiddenNodes?.has(n.id)).map((n) => n.id));
 
   const adj = new Map<ElementId, Array<{ neighbor: ElementId; edgeId: ElementId }>>();
   for (const nid of validNodes) adj.set(nid, []);
@@ -179,7 +179,7 @@ export function findKShortestPaths(
   const K = Math.max(1, Math.min(12, opts?.k ?? 3));
   const respectDirected = opts?.respectDirected ?? false;
   const hiddenNodes = opts?.includeHidden ? null : computeEffectiveHiddenSets(doc).hiddenNodes;
-  const validNodes = new Set(doc.graph.nodes.filter(n => !hiddenNodes?.has(n.id)).map(n => n.id));
+  const validNodes = new Set(doc.graph.nodes.filter((n) => !hiddenNodes?.has(n.id)).map((n) => n.id));
   if (!validNodes.has(sourceId) || !validNodes.has(targetId)) return [];
 
   const adj = new Map<ElementId, Array<{ to: ElementId; edgeId: ElementId; cost: number }>>();
@@ -216,10 +216,7 @@ export function findKShortestPaths(
 
       const bannedEdges = new Set<ElementId>();
       for (const p of A) {
-        if (
-          p.nodeIds.length > i &&
-          p.nodeIds.slice(0, i + 1).every((nid, idx) => nid === rootNodes[idx])
-        ) {
+        if (p.nodeIds.length > i && p.nodeIds.slice(0, i + 1).every((nid, idx) => nid === rootNodes[idx])) {
           const nextEdge = p.edgeIds[i];
           if (nextEdge) bannedEdges.add(nextEdge);
         }
@@ -231,7 +228,7 @@ export function findKShortestPaths(
         const fullNodes = [...rootNodes.slice(0, -1), ...spurPath.nodeIds];
         const fullEdges = [...rootEdges, ...spurPath.edgeIds];
         const sig = fullEdges.join('->');
-        if (!B.has(sig) && !A.some(a => a.edgeIds.join('->') === sig)) {
+        if (!B.has(sig) && !A.some((a) => a.edgeIds.join('->') === sig)) {
           B.set(sig, {
             nodeIds: fullNodes,
             edgeIds: fullEdges,
@@ -324,8 +321,8 @@ export function planAutoPeekExpand(
   targetId: ElementId,
   collapsedGroupIds: ReadonlySet<ElementId>
 ): ElementId[] {
-  const groupMap = new Map(doc.groups.map(g => [g.id, g]));
-  const node = doc.graph.nodes.find(n => n.id === targetId);
+  const groupMap = new Map(doc.groups.map((g) => [g.id, g]));
+  const node = doc.graph.nodes.find((n) => n.id === targetId);
   let curGroupId: ElementId | null = node ? node.groupId : (groupMap.get(targetId)?.parentId ?? null);
 
   const toExpand: ElementId[] = [];
@@ -356,16 +353,19 @@ export function createPathfinderPlugin(): TopoPluginDefinition<void, PathfinderP
       ctx.commands.register<{ seedNodeIds: ElementId[]; opts?: NHopOptions }, NHopResult | null>({
         id: 'pathfinder.nHop',
         label: 'N-Hop Neighborhood',
-        handler: payload => {
+        handler: (payload) => {
           const engine = ctx.getEngine<TopoEngineInstance>();
           if (!engine || !payload?.seedNodeIds?.length) return null;
           return computeNHopNeighborhood(engine.getDocument(), payload.seedNodeIds, payload.opts);
         },
       });
-      ctx.commands.register<{ sourceId: ElementId; targetId: ElementId; k?: number }, ReturnType<typeof findKShortestPaths> | null>({
+      ctx.commands.register<
+        { sourceId: ElementId; targetId: ElementId; k?: number },
+        ReturnType<typeof findKShortestPaths> | null
+      >({
         id: 'pathfinder.shortestPath',
         label: 'Shortest Path',
-        handler: payload => {
+        handler: (payload) => {
           const engine = ctx.getEngine<TopoEngineInstance>();
           if (!engine || !payload?.sourceId || !payload?.targetId) return null;
           return findKShortestPaths(engine.getDocument(), payload.sourceId, payload.targetId, { k: payload.k });

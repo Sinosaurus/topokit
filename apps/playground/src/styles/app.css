@@ -108,7 +108,8 @@
   opacity: 0.8;
   margin-right: 2px;
 }
-button, select {
+button,
+select {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -131,7 +132,8 @@ button, select {
 .ic-label :deep(.ui-icon) {
   opacity: 0.82;
 }
-.is-light button, .is-light select {
+.is-light button,
+.is-light select {
   background: #ffffff;
 }
 button:disabled {
@@ -156,7 +158,8 @@ button.help-btn {
   color: #ffffff;
   font-weight: 600;
 }
-.ctrl-item, .ctrl-check {
+.ctrl-item,
+.ctrl-check {
   display: inline-flex;
   align-items: center;
   gap: 4px;

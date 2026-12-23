@@ -89,13 +89,19 @@ export function createTopoViewProjectionController(deps: TopoViewProjectionContr
     const changed = deps.viewModeMirror.value !== nextMode;
     deps.viewModeMirror.value = nextMode;
     const cfg = getResolvedView3D();
-    animateViewProjectionTo(nextMode === '2.5d' ? cfg.pitch : 0, nextMode === '2.5d' ? cfg.yaw : 0, opts?.animate ?? true);
+    animateViewProjectionTo(
+      nextMode === '2.5d' ? cfg.pitch : 0,
+      nextMode === '2.5d' ? cfg.yaw : 0,
+      opts?.animate ?? true
+    );
     if (changed) deps.onViewModeChanged(nextMode);
   };
 
   const worldToScreen = (pt: Point): Point => {
     const proj = getViewProjection();
-    return proj.active ? projectWorldToScreen(proj, pt.x, pt.y, 0) : { x: pt.x * deps.cam.zoom + deps.cam.tx, y: pt.y * deps.cam.zoom + deps.cam.ty };
+    return proj.active
+      ? projectWorldToScreen(proj, pt.x, pt.y, 0)
+      : { x: pt.x * deps.cam.zoom + deps.cam.tx, y: pt.y * deps.cam.zoom + deps.cam.ty };
   };
 
   const screenToWorld = (pt: Point): Point => {

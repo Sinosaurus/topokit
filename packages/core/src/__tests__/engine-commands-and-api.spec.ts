@@ -1,10 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  createTopoEngine,
-  EventBus,
-  VIEW_KEY_NONE,
-  type TopoDocument,
-} from '../index';
+import { createTopoEngine, EventBus, VIEW_KEY_NONE, type TopoDocument } from '../index';
 import { createEmptyDocument, deepMergeAttrs } from '../engine-defaults';
 
 function makeDoc(): TopoDocument {
@@ -14,9 +9,7 @@ function makeDoc(): TopoDocument {
     { id: 'n2', type: 'switch', label: 'S1', groupId: null, attrs: { status: 'warning' } },
     { id: 'n3', type: 'server', label: 'Srv1', groupId: 'g1', attrs: {} },
   ];
-  doc.graph.edges = [
-    { id: 'e1', type: 'fiber', source: 'n1', target: 'n2', directed: true, attrs: {} },
-  ];
+  doc.graph.edges = [{ id: 'e1', type: 'fiber', source: 'n1', target: 'n2', directed: true, attrs: {} }];
   doc.groups = [
     {
       id: 'g1',
@@ -141,7 +134,9 @@ describe('Engine Commands, APIs, EventBus & deepMergeAttrs', () => {
     expect(engine.getDocument().views[VIEW_KEY_NONE]!.zoneFrames?.prod?.locked).toBe(true);
 
     engine.execute('filter.set', {
-      clauses: [{ id: 'c1', label: 'Normal', enabled: true, expr: { op: 'eq', path: 'attrs.status', value: 'normal' } }],
+      clauses: [
+        { id: 'c1', label: 'Normal', enabled: true, expr: { op: 'eq', path: 'attrs.status', value: 'normal' } },
+      ],
       mode: 'dim',
       edgePolicy: 'hide-if-any-end-hidden',
       keepNeighbors: 0,

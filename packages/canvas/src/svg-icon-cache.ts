@@ -37,7 +37,9 @@ function decodeBase64Utf8(b64: string): string | null {
       }
       return bin;
     }
-    const nodeBuffer = (globalThis as { Buffer?: { from(input: string, enc: string): { toString(enc: string): string } } }).Buffer;
+    const nodeBuffer = (
+      globalThis as { Buffer?: { from(input: string, enc: string): { toString(enc: string): string } } }
+    ).Buffer;
     if (nodeBuffer) {
       return nodeBuffer.from(b64, 'base64').toString('utf8');
     }

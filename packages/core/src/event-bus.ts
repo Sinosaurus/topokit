@@ -31,7 +31,7 @@ export class EventBus<EventMap extends object> {
 
   once<K extends keyof EventMap>(event: K, handler: Handler<EventMap[K]>): Disposable {
     let sub: Disposable | null = null;
-    const wrapped: Handler<EventMap[K]> = payload => {
+    const wrapped: Handler<EventMap[K]> = (payload) => {
       sub?.dispose();
       sub = null;
       handler(payload);

@@ -168,7 +168,9 @@ function genId(prefix: string): string {
 }
 
 export function isX6EdgeMetadata(cell: X6CellMetadata): cell is X6EdgeMetadata {
-  return isRecord(cell) && 'source' in cell && 'target' in cell && cell.source !== undefined && cell.target !== undefined;
+  return (
+    isRecord(cell) && 'source' in cell && 'target' in cell && cell.source !== undefined && cell.target !== undefined
+  );
 }
 
 function mapGroupToSide(group?: string): PortRecord['side'] {
@@ -184,7 +186,7 @@ function mapGroupToSide(group?: string): PortRecord['side'] {
 function normalizeX6Ports(ports?: PortRecord[] | X6PortsConfig): PortRecord[] | undefined {
   if (!ports) return undefined;
   if (Array.isArray(ports)) {
-    return ports.map(p => ({
+    return ports.map((p) => ({
       id: p.id,
       side: p.side ?? 'auto',
       ...(p.offset !== undefined ? { offset: p.offset } : {}),
@@ -194,10 +196,15 @@ function normalizeX6Ports(ports?: PortRecord[] | X6PortsConfig): PortRecord[] | 
   }
   if (isRecord(ports) && Array.isArray(ports.items)) {
     const groups = isRecord(ports.groups) ? ports.groups : undefined;
-    return ports.items.map(item => {
+    return ports.items.map((item) => {
       const grpObj = item.group && groups ? groups[item.group] : undefined;
       const grpPos = isRecord(grpObj) ? grpObj.position : undefined;
-      const grpPosName = typeof grpPos === 'string' ? grpPos : isRecord(grpPos) && typeof grpPos.name === 'string' ? grpPos.name : item.group;
+      const grpPosName =
+        typeof grpPos === 'string'
+          ? grpPos
+          : isRecord(grpPos) && typeof grpPos.name === 'string'
+            ? grpPos.name
+            : item.group;
       return {
         id: item.id,
         side: item.side ?? mapGroupToSide(grpPosName),
@@ -226,14 +233,29 @@ function normalizeX6Label(raw: string | X6EdgeLabelMetadata): EdgeLabelSpec | nu
   }
   if (!isRecord(raw)) return null;
   const meta = raw as X6EdgeLabelMetadata;
-  const textNode = isRecord(meta.attrs?.label) ? meta.attrs.label : isRecord(meta.attrs?.text) ? meta.attrs.text : undefined;
-  const rectNode = isRecord(meta.attrs?.rect) ? meta.attrs.rect : isRecord(meta.attrs?.body) ? meta.attrs.body : undefined;
-  const text = (typeof meta.text === 'string' ? meta.text : typeof textNode?.text === 'string' ? textNode.text : '').trim();
+  const textNode = isRecord(meta.attrs?.label)
+    ? meta.attrs.label
+    : isRecord(meta.attrs?.text)
+      ? meta.attrs.text
+      : undefined;
+  const rectNode = isRecord(meta.attrs?.rect)
+    ? meta.attrs.rect
+    : isRecord(meta.attrs?.body)
+      ? meta.attrs.body
+      : undefined;
+  const text = (
+    typeof meta.text === 'string' ? meta.text : typeof textNode?.text === 'string' ? textNode.text : ''
+  ).trim();
   if (!text) return null;
 
   let position: EdgeLabelSpec['position'];
   let offset: EdgeLabelSpec['offset'] = meta.offset;
-  if (typeof meta.position === 'number' || meta.position === 'start' || meta.position === 'center' || meta.position === 'end') {
+  if (
+    typeof meta.position === 'number' ||
+    meta.position === 'start' ||
+    meta.position === 'center' ||
+    meta.position === 'end'
+  ) {
     position = meta.position;
   } else if (isRecord(meta.position)) {
     if (typeof meta.position.distance === 'number') position = meta.position.distance;
@@ -243,12 +265,16 @@ function normalizeX6Label(raw: string | X6EdgeLabelMetadata): EdgeLabelSpec | nu
   const style: EdgeLabelStyle = { ...meta.style };
   if (typeof textNode?.fill === 'string' && !style.color) style.color = textNode.fill;
   if (typeof textNode?.fontSize === 'number' && style.fontSize === undefined) style.fontSize = textNode.fontSize;
-  if ((typeof textNode?.fontWeight === 'number' || typeof textNode?.fontWeight === 'string') && style.fontWeight === undefined) {
+  if (
+    (typeof textNode?.fontWeight === 'number' || typeof textNode?.fontWeight === 'string') &&
+    style.fontWeight === undefined
+  ) {
     style.fontWeight = textNode.fontWeight;
   }
   if (typeof rectNode?.fill === 'string' && !style.background) style.background = rectNode.fill;
   if (typeof rectNode?.stroke === 'string' && !style.borderColor) style.borderColor = rectNode.stroke;
-  if (typeof rectNode?.strokeWidth === 'number' && style.borderWidth === undefined) style.borderWidth = rectNode.strokeWidth;
+  if (typeof rectNode?.strokeWidth === 'number' && style.borderWidth === undefined)
+    style.borderWidth = rectNode.strokeWidth;
   if (typeof rectNode?.rx === 'number' && style.borderRadius === undefined) style.borderRadius = rectNode.rx;
   if (typeof meta.autoRotate === 'boolean' && style.autoRotate === undefined) style.autoRotate = meta.autoRotate;
   if (typeof meta.rotation === 'number' && style.rotation === undefined) style.rotation = meta.rotation;
@@ -290,9 +316,7 @@ export function normalizeX6Node(meta: X6NodeMetadata, defaultType = 'device-card
     };
   }
 
-  const label =
-    meta.label ??
-    (typeof labelAttr?.text === 'string' ? labelAttr.text : undefined);
+  const label = meta.label ?? (typeof labelAttr?.text === 'string' ? labelAttr.text : undefined);
 
   const styleOverride: StyleProps = {};
   if (typeof bodyAttr?.fill === 'string') styleOverride.fill = { literal: bodyAttr.fill };
@@ -300,7 +324,8 @@ export function normalizeX6Node(meta: X6NodeMetadata, defaultType = 'device-card
   if (typeof bodyAttr?.strokeWidth === 'number') styleOverride.strokeWidth = { literal: bodyAttr.strokeWidth };
   if (typeof bodyAttr?.rx === 'number') styleOverride['primitive.bg.radius'] = { literal: bodyAttr.rx };
   if (typeof labelAttr?.fill === 'string') styleOverride.textColor = { literal: labelAttr.fill };
-  if (typeof labelAttr?.fontSize === 'number') styleOverride['primitive.title.fontSize'] = { literal: labelAttr.fontSize };
+  if (typeof labelAttr?.fontSize === 'number')
+    styleOverride['primitive.title.fontSize'] = { literal: labelAttr.fontSize };
 
   const px = meta.position?.x ?? meta.x;
   const py = meta.position?.y ?? meta.y;
@@ -371,12 +396,13 @@ export function normalizeX6Edge(meta: X6EdgeMetadata, defaultType = 'physical-li
   let route: EdgeRouteOverride | undefined;
   const routerName = typeof meta.router === 'string' ? meta.router : meta.router?.name;
   const connectorName = typeof meta.connector === 'string' ? meta.connector : meta.connector?.name;
-  const connectorRadius = isRecord(meta.connector) && isRecord(meta.connector.args) && typeof meta.connector.args.radius === 'number'
-    ? meta.connector.args.radius
-    : undefined;
+  const connectorRadius =
+    isRecord(meta.connector) && isRecord(meta.connector.args) && typeof meta.connector.args.radius === 'number'
+      ? meta.connector.args.radius
+      : undefined;
 
   if (Array.isArray(meta.vertices) && meta.vertices.length > 0) {
-    const bends: BendPoint[] = meta.vertices.map(v => ({
+    const bends: BendPoint[] = meta.vertices.map((v) => ({
       t: 0,
       n: 0,
       absolute: { x: v.x, y: v.y },
@@ -427,7 +453,7 @@ export function nodeRecordToX6(node: NodeRecord, doc: TopoDocument): X6NodeMetad
     ...(node.label !== undefined ? { label: node.label } : {}),
     attrs: { ...node.attrs },
     data: { ...node.attrs },
-    ...(node.ports ? { ports: node.ports.map(p => ({ ...p })) } : {}),
+    ...(node.ports ? { ports: node.ports.map((p) => ({ ...p })) } : {}),
     parent: node.groupId,
     groupId: node.groupId,
     ...(node.zIndex !== undefined ? { zIndex: node.zIndex } : {}),
@@ -438,12 +464,14 @@ export function nodeRecordToX6(node: NodeRecord, doc: TopoDocument): X6NodeMetad
 export function edgeRecordToX6(edge: EdgeRecord, doc: TopoDocument): X6EdgeMetadata {
   const view = doc.views[doc.activeView];
   const route = view?.edgeRoutes?.[edge.id];
-  const vertices =
-    route?.bends
-      ?.filter(b => b.absolute)
-      .map(b => ({ x: b.absolute!.x, y: b.absolute!.y })) ?? [];
+  const vertices = route?.bends?.filter((b) => b.absolute).map((b) => ({ x: b.absolute!.x, y: b.absolute!.y })) ?? [];
   const router = route?.mode === 'orthogonal' ? 'manhattan' : route?.mode === 'straight' ? 'normal' : undefined;
-  const connector = route?.mode === 'auto-curve' ? 'smooth' : route?.cornerRadius ? { name: 'rounded', args: { radius: route.cornerRadius } } : undefined;
+  const connector =
+    route?.mode === 'auto-curve'
+      ? 'smooth'
+      : route?.cornerRadius
+        ? { name: 'rounded', args: { radius: route.cornerRadius } }
+        : undefined;
   const rawLabels = Array.isArray(edge.attrs.labels) ? (edge.attrs.labels as unknown as EdgeLabelSpec[]) : undefined;
 
   return {
@@ -473,11 +501,7 @@ export function fromX6JSON(
   const doc = createEmptyDocument();
   if (options?.title) doc.meta.title = options.title;
   const view = doc.views[doc.activeView]!;
-  const allCells: X6CellMetadata[] = [
-    ...(data.nodes ?? []),
-    ...(data.edges ?? []),
-    ...(data.cells ?? []),
-  ];
+  const allCells: X6CellMetadata[] = [...(data.nodes ?? []), ...(data.edges ?? []), ...(data.cells ?? [])];
 
   const seenNodes = new Set<ElementId>();
   const seenEdges = new Set<ElementId>();
@@ -505,9 +529,13 @@ export function fromX6JSON(
   return doc;
 }
 
-export function toX6JSON(doc: TopoDocument): { cells: X6CellMetadata[]; nodes: X6NodeMetadata[]; edges: X6EdgeMetadata[] } {
-  const nodes = doc.graph.nodes.map(n => nodeRecordToX6(n, doc));
-  const edges = doc.graph.edges.map(e => edgeRecordToX6(e, doc));
+export function toX6JSON(doc: TopoDocument): {
+  cells: X6CellMetadata[];
+  nodes: X6NodeMetadata[];
+  edges: X6EdgeMetadata[];
+} {
+  const nodes = doc.graph.nodes.map((n) => nodeRecordToX6(n, doc));
+  const edges = doc.graph.edges.map((e) => edgeRecordToX6(e, doc));
   return {
     cells: [...nodes, ...edges],
     nodes,

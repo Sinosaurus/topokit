@@ -48,11 +48,7 @@ export interface TopoProtocolAdapter<TInput = unknown, TOutput = TInput, TOption
 
 ```ts
 import { createTopoEngine } from '@nova-cbb/topo-core';
-import {
-  x6ProtocolAdapter,
-  loadWithProtocolAdapter,
-  exportWithProtocolAdapter,
-} from '@nova-cbb/topo-adapter-x6';
+import { x6ProtocolAdapter, loadWithProtocolAdapter, exportWithProtocolAdapter } from '@nova-cbb/topo-adapter-x6';
 
 const engine = createTopoEngine();
 
@@ -68,10 +64,7 @@ const exported = exportWithProtocolAdapter(engine, x6ProtocolAdapter);
 只需实现 `fromProtocol` 与 `toProtocol` 两个纯函数，即可让任意外部数据直接接入 `<TopoView>` 与 `TopoEngineInstance`：
 
 ```ts
-import {
-  TOPO_PROTOCOL_VERSION,
-  type TopoDocument,
-} from '@nova-cbb/topo-core';
+import { TOPO_PROTOCOL_VERSION, type TopoDocument } from '@nova-cbb/topo-core';
 import type { TopoProtocolAdapter } from '@nova-cbb/topo-adapter-x6';
 
 interface CustomGraphData {
@@ -94,7 +87,7 @@ export const customProtocolAdapter: TopoProtocolAdapter<CustomGraphData> = {
 
   fromProtocol(input): TopoDocument {
     const positions: Record<string, [number, number]> = {};
-    const nodes = input.nodes.map(n => {
+    const nodes = input.nodes.map((n) => {
       positions[n.id] = [n.x, n.y];
       return {
         id: n.id,
@@ -144,7 +137,7 @@ export const customProtocolAdapter: TopoProtocolAdapter<CustomGraphData> = {
   toProtocol(doc): CustomGraphData {
     const view = doc.views[doc.activeView] ?? Object.values(doc.views)[0];
     return {
-      nodes: doc.graph.nodes.map(n => {
+      nodes: doc.graph.nodes.map((n) => {
         const pos = view?.positions[n.id] ?? [0, 0];
         return {
           id: n.id,
@@ -154,7 +147,7 @@ export const customProtocolAdapter: TopoProtocolAdapter<CustomGraphData> = {
           category: n.type,
         };
       }),
-      links: doc.graph.edges.map(e => ({
+      links: doc.graph.edges.map((e) => ({
         id: e.id,
         from: e.source,
         to: e.target,
@@ -180,7 +173,7 @@ export function loadAnyTopology(engine: TopoEngineInstance, payload: unknown) {
     engine.load(payload as TopoDocument);
     return;
   }
-  const matched = adapters.find(a => a.canHandle?.(payload));
+  const matched = adapters.find((a) => a.canHandle?.(payload));
   if (!matched) throw new Error('Unsupported topology protocol');
   loadWithProtocolAdapter(engine, matched as never, payload as never);
 }
@@ -188,7 +181,7 @@ export function loadAnyTopology(engine: TopoEngineInstance, payload: unknown) {
 
 ## 官方与推荐协议适配器清单
 
-| 协议 / 来源 | 包名 / 方式 | 说明 |
-| :--- | :--- | :--- |
-| **AntV X6** | [`@nova-cbb/topo-adapter-x6`](/protocols/antv-x6) | 官方独立适配器包：包含 X6 协议双向转换、`createX6GraphAdapter`、`createX6ViewAdapter` 与轻量 Cell/Node/Edge 代理 |
-| **AntV G6 / Cytoscape / GoJS / 业务私有 JSON** | 实现 `TopoProtocolAdapter` | 按上方模板 50 行代码即可接入，零侵入复用 TopoKit 全部渲染、布局与协同能力 |
+| 协议 / 来源                                    | 包名 / 方式                                       | 说明                                                                                                             |
+| :--------------------------------------------- | :------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------- |
+| **AntV X6**                                    | [`@nova-cbb/topo-adapter-x6`](/protocols/antv-x6) | 官方独立适配器包：包含 X6 协议双向转换、`createX6GraphAdapter`、`createX6ViewAdapter` 与轻量 Cell/Node/Edge 代理 |
+| **AntV G6 / Cytoscape / GoJS / 业务私有 JSON** | 实现 `TopoProtocolAdapter`                        | 按上方模板 50 行代码即可接入，零侵入复用 TopoKit 全部渲染、布局与协同能力                                        |

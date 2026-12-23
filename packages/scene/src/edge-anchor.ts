@@ -128,11 +128,7 @@ export function projectWorldToNodeAnchor(
  * 沿任意连线几何（二次贝塞尔 curveKind === 1 或折线 curveKind === 0）按弧长比例 t ∈ [0, 1] 采样点位。
  * 用于流转动画光点脉冲沿路径精准移动。
  */
-export function sampleEdgePointAtT(
-  curveKind: 0 | 1 | 2,
-  points: Float32Array,
-  tRaw: number
-): Point | null {
+export function sampleEdgePointAtT(curveKind: 0 | 1 | 2, points: Float32Array, tRaw: number): Point | null {
   const t = Math.max(0, Math.min(1, tRaw));
   if (curveKind === 1 && points.length >= 6) {
     const mt = 1 - t;
@@ -154,10 +150,7 @@ export function sampleEdgePointAtT(
   let totalLen = 0;
   const segLens: number[] = [];
   for (let i = 0; i < nPts - 1; i++) {
-    const seg = Math.hypot(
-      points[(i + 1) * 2]! - points[i * 2]!,
-      points[(i + 1) * 2 + 1]! - points[i * 2 + 1]!
-    );
+    const seg = Math.hypot(points[(i + 1) * 2]! - points[i * 2]!, points[(i + 1) * 2 + 1]! - points[i * 2 + 1]!);
     segLens.push(seg);
     totalLen += seg;
   }

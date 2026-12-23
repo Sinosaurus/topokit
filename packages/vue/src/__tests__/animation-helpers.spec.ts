@@ -96,10 +96,7 @@ describe('animation-helpers', () => {
     expect(shake.offsetX).toBeCloseTo(3.2, 3);
     expect(shake.scale).toBe(1);
 
-    const ripple = computeNodeAnimationTransform(
-      { enabled: true, effect: 'ripple', speed: 1, intensity: 1 },
-      1.2
-    );
+    const ripple = computeNodeAnimationTransform({ enabled: true, effect: 'ripple', speed: 1, intensity: 1 }, 1.2);
     expect(ripple).toEqual({ offsetX: 0, offsetY: 0, scale: 1 });
   });
 

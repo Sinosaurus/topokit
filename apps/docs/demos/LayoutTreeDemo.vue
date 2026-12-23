@@ -13,13 +13,55 @@ const doc = createDemoDoc({
   id: 'demo-layout-tree',
   title: '树布局：组织架构树与脑图辐射树',
   nodes: [
-    { id: 'ceo', type: 'device-card', label: '技术研发中心', groupId: null, attrs: { deviceType: 'cloud', ip: 'Root · 120 人', status: 'up', cpu: 30 } },
-    { id: 'fe', type: 'device-card', label: '前端架构部', groupId: null, attrs: { deviceType: 'router', ip: '可视化与组件库', status: 'up', cpu: 45 } },
-    { id: 'be', type: 'device-card', label: '云原生后端部', groupId: null, attrs: { deviceType: 'switch', ip: '微服务与引擎', status: 'up', cpu: 52 } },
-    { id: 'fe-1', type: 'device-card', label: '拓扑引擎组', groupId: null, attrs: { deviceType: 'server', ip: 'TopoKit Core', status: 'up', cpu: 38 } },
-    { id: 'fe-2', type: 'device-card', label: '设计系统组', groupId: null, attrs: { deviceType: 'server', ip: 'UI Tokens', status: 'up', cpu: 28 } },
-    { id: 'be-1', type: 'device-card', label: '图计算与存储组', groupId: null, attrs: { deviceType: 'database', ip: 'Graph Engine', status: 'up', cpu: 62 } },
-    { id: 'be-2', type: 'device-card', label: '实时协同网关组', groupId: null, attrs: { deviceType: 'firewall', ip: 'CRDT Sync', status: 'up', cpu: 41 } },
+    {
+      id: 'ceo',
+      type: 'device-card',
+      label: '技术研发中心',
+      groupId: null,
+      attrs: { deviceType: 'cloud', ip: 'Root · 120 人', status: 'up', cpu: 30 },
+    },
+    {
+      id: 'fe',
+      type: 'device-card',
+      label: '前端架构部',
+      groupId: null,
+      attrs: { deviceType: 'router', ip: '可视化与组件库', status: 'up', cpu: 45 },
+    },
+    {
+      id: 'be',
+      type: 'device-card',
+      label: '云原生后端部',
+      groupId: null,
+      attrs: { deviceType: 'switch', ip: '微服务与引擎', status: 'up', cpu: 52 },
+    },
+    {
+      id: 'fe-1',
+      type: 'device-card',
+      label: '拓扑引擎组',
+      groupId: null,
+      attrs: { deviceType: 'server', ip: 'TopoKit Core', status: 'up', cpu: 38 },
+    },
+    {
+      id: 'fe-2',
+      type: 'device-card',
+      label: '设计系统组',
+      groupId: null,
+      attrs: { deviceType: 'server', ip: 'UI Tokens', status: 'up', cpu: 28 },
+    },
+    {
+      id: 'be-1',
+      type: 'device-card',
+      label: '图计算与存储组',
+      groupId: null,
+      attrs: { deviceType: 'database', ip: 'Graph Engine', status: 'up', cpu: 62 },
+    },
+    {
+      id: 'be-2',
+      type: 'device-card',
+      label: '实时协同网关组',
+      groupId: null,
+      attrs: { deviceType: 'firewall', ip: 'CRDT Sync', status: 'up', cpu: 41 },
+    },
   ],
   edges: [
     { id: 'e-1', type: 'physical-link', source: 'ceo', target: 'fe', directed: true, attrs: {} },
@@ -89,17 +131,49 @@ function applyTreeLayout(mode: 'TB' | 'LR' | 'radial') {
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         v-model:selection="selectedIds"
-        @ready="e => (engineRef = e)"
+        @ready="(e) => (engineRef = e)"
       />
     </div>
   </div>
 </template>
 
 <style scoped>
-.demo-box { display: flex; flex-direction: column; height: 460px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn:hover { border-color: #38bdf8; }
-.tip-bar { padding: 5px 12px; background: var(--tk-demo-bar-bg); border-top: 1px solid var(--tk-demo-border); font-size: 12px; color: #38bdf8; }
-.stage { flex: 1; min-height: 0; }
+.demo-box {
+  display: flex;
+  flex-direction: column;
+  height: 460px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.demo-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn:hover {
+  border-color: #38bdf8;
+}
+.tip-bar {
+  padding: 5px 12px;
+  background: var(--tk-demo-bar-bg);
+  border-top: 1px solid var(--tk-demo-border);
+  font-size: 12px;
+  color: #38bdf8;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

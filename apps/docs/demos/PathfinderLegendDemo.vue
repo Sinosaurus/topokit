@@ -2,22 +2,14 @@
 import { useDemoTheme } from './_theme-helper';
 import { computed, ref, shallowRef } from 'vue';
 import type { ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
-import {
-  computeNHopNeighborhood,
-  findKShortestPaths,
-  type ShortestPathEntry,
-} from '@nova-cbb/topo-plugin-pathfinder';
+import { computeNHopNeighborhood, findKShortestPaths, type ShortestPathEntry } from '@nova-cbb/topo-plugin-pathfinder';
 import {
   buildDynamicLegend,
   evaluateTopologyFilter,
   type DynamicLegendItem,
 } from '@nova-cbb/topo-plugin-legend-filter';
 import { TopoView } from '@nova-cbb/topo-vue';
-import {
-  createItNetDemoDocument,
-  getItNetLegendLabels,
-  itNetPack,
-} from '@nova-cbb/topo-preset-itnet';
+import { createItNetDemoDocument, getItNetLegendLabels, itNetPack } from '@nova-cbb/topo-preset-itnet';
 
 const { topoTheme } = useDemoTheme();
 
@@ -87,9 +79,7 @@ function clearAnalysis() {
   <div class="analysis-demo">
     <div class="bar">
       <input v-model="keyword" class="search-input" placeholder="搜索节点名或 IP..." />
-      <button class="demo-btn" :disabled="selectedIds.length === 0" @click="highlightTwoHop">
-        选中节点 2 跳邻域
-      </button>
+      <button class="demo-btn" :disabled="selectedIds.length === 0" @click="highlightTwoHop">选中节点 2 跳邻域</button>
       <button class="demo-btn" @click="highlightShortestPaths">路由 → 主库最短路</button>
       <button v-if="pathHighlights" class="demo-btn" @click="clearAnalysis">清除高亮</button>
       <span class="info">{{ pathResultText }}</span>
@@ -97,13 +87,13 @@ function clearAnalysis() {
     <div class="body">
       <div class="stage">
         <TopoView
-        :theme="topoTheme"
+          :theme="topoTheme"
           :document="doc"
           :engine-options="{ domainPacks: [itNetPack] }"
           :highlighted-ids="pathHighlights"
           :dimmed-ids="dimmedIds"
           v-model:selection="selectedIds"
-          @ready="e => (engineRef = e)"
+          @ready="(e) => (engineRef = e)"
         />
       </div>
       <aside class="legend-panel">
@@ -124,17 +114,90 @@ function clearAnalysis() {
 </template>
 
 <style scoped>
-.analysis-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.search-input { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); font-size: 12px; width: 150px; }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.info { font-size: 12px; color: #38bdf8; }
-.body { display: flex; flex: 1; min-height: 0; }
-.stage { flex: 1; min-width: 0; }
-.legend-panel { width: 188px; padding: 10px; background: var(--tk-demo-bar-bg); border-left: 1px solid var(--tk-demo-border); display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
-.legend-title { font-size: 12px; font-weight: 600; color: var(--tk-demo-muted); margin-bottom: 2px; }
-.legend-item { display: flex; justify-content: space-between; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--tk-demo-border); background: #172134; color: var(--tk-demo-text); font-size: 12px; cursor: pointer; }
-.legend-item.off { opacity: 0.4; text-decoration: line-through; }
-.count { font-weight: 600; color: #38bdf8; }
+.analysis-demo {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.search-input {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  font-size: 12px;
+  width: 150px;
+}
+.demo-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.info {
+  font-size: 12px;
+  color: #38bdf8;
+}
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.stage {
+  flex: 1;
+  min-width: 0;
+}
+.legend-panel {
+  width: 188px;
+  padding: 10px;
+  background: var(--tk-demo-bar-bg);
+  border-left: 1px solid var(--tk-demo-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+.legend-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tk-demo-muted);
+  margin-bottom: 2px;
+}
+.legend-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-border);
+  background: #172134;
+  color: var(--tk-demo-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.legend-item.off {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+.count {
+  font-weight: 600;
+  color: #38bdf8;
+}
 </style>

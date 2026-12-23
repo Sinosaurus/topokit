@@ -79,12 +79,7 @@ export class HistoryStack {
 
     // 连续同类命令在时间窗内合并为同一撤销单元
     const top = this.undoStack[this.undoStack.length - 1];
-    if (
-      allowMerge &&
-      top &&
-      top.label === cs.label &&
-      now - top.createdAt <= this.opts.mergeWindowMs
-    ) {
+    if (allowMerge && top && top.label === cs.label && now - top.createdAt <= this.opts.mergeWindowMs) {
       top.changeSets.push(cs);
       top.approxBytes += bytes;
       top.createdAt = now;

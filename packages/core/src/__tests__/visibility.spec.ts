@@ -65,7 +65,7 @@ describe('node and group visibility control', () => {
     expect(proj.visibleNodes.has('n2')).toBe(true);
     expect(proj.visibleNodes.has('n3')).toBe(true);
     // Only e23 remains visible
-    expect(proj.visibleEdges.map(e => e.id)).toEqual(['e23']);
+    expect(proj.visibleEdges.map((e) => e.id)).toEqual(['e23']);
 
     engine.visibility.show(['n1']);
     expect(engine.visibility.isNodeVisible('n1')).toBe(true);
@@ -147,9 +147,7 @@ describe('node and group visibility control', () => {
     const engine = createTopoEngine();
     engine.load(createFixtureDoc());
     engine.execute('graph.applyPatch', {
-      upsertNodes: [
-        { id: 'n4', type: 'server', label: 'Hidden Server', groupId: null, visible: false, attrs: {} },
-      ],
+      upsertNodes: [{ id: 'n4', type: 'server', label: 'Hidden Server', groupId: null, visible: false, attrs: {} }],
       cascade: 'remove-edges',
       attrsMerge: 'shallow-merge',
     });
@@ -190,7 +188,7 @@ describe('node and group visibility control', () => {
 
     engine.selection.set(['n1', 'n3']);
     // 通过底层 transaction 隐藏整个分组（不经过 visibility.hide 包装）
-    engine.transaction('raw-hide-group', apply => {
+    engine.transaction('raw-hide-group', (apply) => {
       apply({ op: 'group.update', id: 'g-root', patch: { visible: false } });
     });
     expect(engine.selection.getIds()).toEqual(['n3']);

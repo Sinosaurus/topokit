@@ -2,18 +2,20 @@
   "name": "@nova-cbb/topo-plugin-legend-filter",
   "version": "3.0.0",
   "description": "Dynamic legend generator and ReDoS-safe topology filter plugin for TopoKit.",
+  "keywords": [
+    "filter",
+    "legend",
+    "plugin",
+    "topokit",
+    "topology"
+  ],
   "license": "MIT",
   "author": "Nova CBB Team",
-  "keywords": [
-    "topokit",
-    "topology",
-    "plugin",
-    "legend",
-    "filter"
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
-  "engines": {
-    "node": ">=20.0.0"
-  },
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -25,15 +27,13 @@
       "import": "./dist/index.js"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
   "publishConfig": {
     "access": "public"
   },
   "dependencies": {
     "@nova-cbb/topo-core": "workspace:*"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   }
 }

@@ -10,12 +10,7 @@ import {
   type PresenceState,
   type TopoEngineInstance,
 } from '@nova-cbb/topo-core';
-import {
-  InMemoryCollabHub,
-  YjsCollabAdapter,
-  attachCollabToEngine,
-  type CollabRole,
-} from '@nova-cbb/topo-collab-yjs';
+import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine, type CollabRole } from '@nova-cbb/topo-collab-yjs';
 import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
 import { TopoView, type RendererPreference } from '@nova-cbb/topo-vue';
 
@@ -82,14 +77,10 @@ function pushLog(level: 'info' | 'warn' | 'error', text: string) {
   eventLogs.value = [{ id: logSeq++, time, level, text }, ...eventLogs.value.slice(0, 24)];
 }
 
-function createSafeEngineBinding(
-  who: string,
-  engine: TopoEngineInstance,
-  adapter: YjsCollabAdapter
-): Disposable {
+function createSafeEngineBinding(who: string, engine: TopoEngineInstance, adapter: YjsCollabAdapter): Disposable {
   // 包装 pushLocal 以捕获硬锁 / Viewer RBAC 拒绝并在画布层自动恢复权威状态
   const origPush = adapter.pushLocal.bind(adapter);
-  adapter.pushLocal = cs => {
+  adapter.pushLocal = (cs) => {
     try {
       origPush(cs);
       syncTick.value += 1;
@@ -118,7 +109,7 @@ async function initPeer(side: 'alice' | 'bob', engine: TopoEngineInstance) {
     role: isAlice ? 'editor' : bobRole.value,
     conflictPolicy: conflictPolicy.value,
     presenceThrottleMs: 50,
-    onIntegrityIssue: issue => {
+    onIntegrityIssue: (issue) => {
       pushLog('warn', `[自愈:${user.name}] ${issue.kind} -> ${issue.ids.join(', ')}`);
     },
   });
@@ -132,7 +123,7 @@ async function initPeer(side: 'alice' | 'bob', engine: TopoEngineInstance) {
   }
 
   disposables.push(
-    adapter.onStatus(s => {
+    adapter.onStatus((s) => {
       if (isAlice) aliceStatus.value = s;
       else bobStatus.value = s;
     }),
@@ -171,17 +162,17 @@ function onBobReady(engine: TopoEngineInstance) {
   void initPeer('bob', engine);
 }
 
-watch(conflictPolicy, next => {
+watch(conflictPolicy, (next) => {
   if (aliceAdapter.value) aliceAdapter.value.conflictPolicy = next;
   if (bobAdapter.value) bobAdapter.value.conflictPolicy = next;
   pushLog('info', `冲突策略切换为 ${next === 'hard-lock' ? '硬锁 (hard-lock · 5s租约)' : '软锁 (soft-lock · 仅提示)'}`);
 });
 
-watch(aliceSel, ids => {
+watch(aliceSel, (ids) => {
   aliceAdapter.value?.presence.setLocal({ selection: [...ids] });
 });
 
-watch(bobSel, ids => {
+watch(bobSel, (ids) => {
   bobAdapter.value?.presence.setLocal({ selection: [...ids] });
 });
 
@@ -368,7 +359,14 @@ function buildRemoteOverlay(side: 'alice' | 'bob') {
   if (!metrics) {
     return {
       cursors: [] as Array<{ clientId: string; name: string; color: string; x: number; y: number }>,
-      badges: [] as Array<{ key: string; x: number; y: number; color: string; text: string; kind: 'hard' | 'soft' | 'sel' }>,
+      badges: [] as Array<{
+        key: string;
+        x: number;
+        y: number;
+        color: string;
+        text: string;
+        kind: 'hard' | 'soft' | 'sel';
+      }>,
       previews: [] as Array<{ key: string; x: number; y: number; color: string; label: string }>,
     };
   }
@@ -377,7 +375,14 @@ function buildRemoteOverlay(side: 'alice' | 'bob') {
   const toScreen = (wx: number, wy: number) => ({ x: wx * zoom + tx, y: wy * zoom + ty });
 
   const cursors: Array<{ clientId: string; name: string; color: string; x: number; y: number }> = [];
-  const badges: Array<{ key: string; x: number; y: number; color: string; text: string; kind: 'hard' | 'soft' | 'sel' }> = [];
+  const badges: Array<{
+    key: string;
+    x: number;
+    y: number;
+    color: string;
+    text: string;
+    kind: 'hard' | 'soft' | 'sel';
+  }> = [];
   const previews: Array<{ key: string; x: number; y: number; color: string; label: string }> = [];
 
   for (const [cid, st] of presenceMap) {
@@ -506,7 +511,15 @@ onBeforeUnmount(() => {
             <option value="hard-lock">硬锁 (hard-lock · 5s 租约拦截)</option>
           </select>
         </label>
-        <button type="button" @click="aliceViewRef?.fitView?.(); bobViewRef?.fitView?.()">双端自适应</button>
+        <button
+          type="button"
+          @click="
+            aliceViewRef?.fitView?.();
+            bobViewRef?.fitView?.();
+          "
+        >
+          双端自适应
+        </button>
         <button type="button" class="exit-btn" @click="emit('exit')">返回单画布工作台</button>
       </div>
     </header>
@@ -516,18 +529,31 @@ onBeforeUnmount(() => {
       <section class="pane">
         <div class="pane-head">
           <div class="user-tag">
-            <span class="avatar" style="background: #38BDF8">A</span>
+            <span class="avatar" style="background: #38bdf8">A</span>
             <strong>Alice (Editor)</strong>
             <span class="status-badge" :class="aliceStatus">{{ aliceStatus }}</span>
           </div>
           <div class="pane-actions">
             <button type="button" @click="handleAddCollabNode('alice')">+节点</button>
-            <button type="button" :disabled="aliceSel.length === 0" @click="handleNudgeSelected('alice')">位移选中</button>
+            <button type="button" :disabled="aliceSel.length === 0" @click="handleNudgeSelected('alice')">
+              位移选中
+            </button>
             <button type="button" @click="handleSimulateDragPreview('alice')">拖拽预览</button>
-            <button type="button" class="lock-btn" :disabled="aliceSel.length === 0" @click="handleAcquireLease('alice')"><UiIcon name="lock" :size="12" /> 申请5s硬锁</button>
+            <button
+              type="button"
+              class="lock-btn"
+              :disabled="aliceSel.length === 0"
+              @click="handleAcquireLease('alice')"
+            >
+              <UiIcon name="lock" :size="12" /> 申请5s硬锁
+            </button>
             <button type="button" @click="handleReleaseLease('alice')">释放锁</button>
-            <button type="button" :disabled="!aliceAdapter?.undoManager.canUndo()" @click="handleCollabUndo('alice')">撤销</button>
-            <button type="button" :disabled="!aliceAdapter?.undoManager.canRedo()" @click="handleCollabRedo('alice')">重做</button>
+            <button type="button" :disabled="!aliceAdapter?.undoManager.canUndo()" @click="handleCollabUndo('alice')">
+              撤销
+            </button>
+            <button type="button" :disabled="!aliceAdapter?.undoManager.canRedo()" @click="handleCollabRedo('alice')">
+              重做
+            </button>
             <button type="button" :class="aliceOffline ? 'warn' : ''" @click="handleToggleOffline('alice')">
               {{ aliceOffline ? '恢复重连' : '模拟断网' }}
             </button>
@@ -586,7 +612,7 @@ onBeforeUnmount(() => {
       <section class="pane">
         <div class="pane-head">
           <div class="user-tag">
-            <span class="avatar" style="background: #34D399">B</span>
+            <span class="avatar" style="background: #34d399">B</span>
             <strong>Bob ({{ bobRole === 'viewer' ? 'Viewer' : 'Editor' }})</strong>
             <span class="status-badge" :class="bobStatus">{{ bobStatus }}</span>
           </div>
@@ -597,10 +623,16 @@ onBeforeUnmount(() => {
             <button type="button" @click="handleAddCollabNode('bob')">+节点</button>
             <button type="button" :disabled="bobSel.length === 0" @click="handleNudgeSelected('bob')">位移选中</button>
             <button type="button" @click="handleSimulateDragPreview('bob')">拖拽预览</button>
-            <button type="button" class="lock-btn" :disabled="bobSel.length === 0" @click="handleAcquireLease('bob')"><UiIcon name="lock" :size="12" /> 申请5s硬锁</button>
+            <button type="button" class="lock-btn" :disabled="bobSel.length === 0" @click="handleAcquireLease('bob')">
+              <UiIcon name="lock" :size="12" /> 申请5s硬锁
+            </button>
             <button type="button" @click="handleReleaseLease('bob')">释放锁</button>
-            <button type="button" :disabled="!bobAdapter?.undoManager.canUndo()" @click="handleCollabUndo('bob')">撤销</button>
-            <button type="button" :disabled="!bobAdapter?.undoManager.canRedo()" @click="handleCollabRedo('bob')">重做</button>
+            <button type="button" :disabled="!bobAdapter?.undoManager.canUndo()" @click="handleCollabUndo('bob')">
+              撤销
+            </button>
+            <button type="button" :disabled="!bobAdapter?.undoManager.canRedo()" @click="handleCollabRedo('bob')">
+              重做
+            </button>
             <button type="button" :class="bobOffline ? 'warn' : ''" @click="handleToggleOffline('bob')">
               {{ bobOffline ? '恢复重连' : '模拟断网' }}
             </button>

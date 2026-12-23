@@ -85,7 +85,7 @@ describe('Zone Projection & VPSC Anti-Overlap (T-ZONE-01~03 / PBT-ZONE)', () => 
           }),
           { minLength: 2, maxLength: 10 }
         ),
-        rects => {
+        (rects) => {
           const gap = 24;
           const zones = rects.map((r, i) => makeZone(`z-${i}`, r.x, r.y, r.w, r.h, false));
           resolveZoneOverlapsVpsc(zones, gap);
@@ -106,7 +106,6 @@ describe('Zone Projection & VPSC Anti-Overlap (T-ZONE-01~03 / PBT-ZONE)', () => 
   });
 });
 
-
 describe('P0-2 & P1-7: Dual-Locked X-Squeeze Axis Switch & Advanced Zone Projection', () => {
   it('switches from X-axis to Y-axis when unlocked zone is horizontally sandwiched between two locked zones', () => {
     // zLeft [0..100] locked, zRight [300..400] locked -> horizontal space is only 200 (< 260 + 20*2 = 300)
@@ -120,8 +119,7 @@ describe('P0-2 & P1-7: Dual-Locked X-Squeeze Axis Switch & Advanced Zone Project
     expect(zLeft.frame.x).toBe(0);
     expect(zRight.frame.x).toBe(300);
     expect(res.lockedOverlaps).toHaveLength(0);
-    const separatedVertically =
-      zMid.frame.y >= 120 + 20 - 1e-3 || zMid.frame.y + 120 + 20 <= 0 + 1e-3;
+    const separatedVertically = zMid.frame.y >= 120 + 20 - 1e-3 || zMid.frame.y + 120 + 20 <= 0 + 1e-3;
     expect(separatedVertically).toBe(true);
   });
 

@@ -1,10 +1,4 @@
-import type {
-  ElementId,
-  HitTarget,
-  HitTargetKind,
-  Point,
-  Rect,
-} from '@nova-cbb/topo-core';
+import type { ElementId, HitTarget, HitTargetKind, Point, Rect } from '@nova-cbb/topo-core';
 
 export interface HitHandle {
   kind: Extract<HitTargetKind, 'overlay-handle' | 'edge-bend' | 'edge-endpoint' | 'resize-handle' | 'connect-handle'>;
@@ -79,12 +73,7 @@ export function pointInRect(pt: Point, r: Rect): boolean {
   return pt.x >= r.x && pt.x <= r.x + r.width && pt.y >= r.y && pt.y <= r.y + r.height;
 }
 
-function pointInShape(
-  pt: Point,
-  bounds: Rect,
-  shape: PickableNode['shape'],
-  cornerRadius = 0
-): boolean {
+function pointInShape(pt: Point, bounds: Rect, shape: PickableNode['shape'], cornerRadius = 0): boolean {
   const hx = bounds.width * 0.5;
   const hy = bounds.height * 0.5;
   if (hx <= 0 || hy <= 0) return false;
@@ -201,9 +190,7 @@ export function hitTest(worldPt: Point, zoom: number, scene: PickableSceneSnapsh
 
   // 1. 手柄 / 拐点 / 端点
   if (scene.handles.length > 0) {
-    const sortedHandles = [...scene.handles].sort(
-      (a, b) => HANDLE_PRIORITY[b.kind] - HANDLE_PRIORITY[a.kind]
-    );
+    const sortedHandles = [...scene.handles].sort((a, b) => HANDLE_PRIORITY[b.kind] - HANDLE_PRIORITY[a.kind]);
     const tolHandleSq = tolHandle * tolHandle;
     for (const h of sortedHandles) {
       const dx = worldPt.x - h.pos.x;

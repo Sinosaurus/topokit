@@ -19,10 +19,34 @@ const doc = createDemoDoc({
   id: 'demo-animation-basics',
   title: '边流动动画、节点动效与平滑视口漫游',
   nodes: [
-    { id: 'n1', type: 'device-card', label: '接入网关', groupId: null, attrs: { deviceType: 'cloud', ip: '10.0.0.1', status: 'up', cpu: 25 } },
-    { id: 'n2', type: 'device-card', label: '负载均衡器', groupId: null, attrs: { deviceType: 'router', ip: '10.0.1.10', status: 'up', cpu: 46 } },
-    { id: 'n3', type: 'device-card', label: '业务微服务集群', groupId: null, attrs: { deviceType: 'server', ip: '10.0.2.21', status: 'up', cpu: 64 } },
-    { id: 'n4', type: 'device-card', label: '分布式缓存与库', groupId: null, attrs: { deviceType: 'database', ip: '10.0.3.30', status: 'up', cpu: 52 } },
+    {
+      id: 'n1',
+      type: 'device-card',
+      label: '接入网关',
+      groupId: null,
+      attrs: { deviceType: 'cloud', ip: '10.0.0.1', status: 'up', cpu: 25 },
+    },
+    {
+      id: 'n2',
+      type: 'device-card',
+      label: '负载均衡器',
+      groupId: null,
+      attrs: { deviceType: 'router', ip: '10.0.1.10', status: 'up', cpu: 46 },
+    },
+    {
+      id: 'n3',
+      type: 'device-card',
+      label: '业务微服务集群',
+      groupId: null,
+      attrs: { deviceType: 'server', ip: '10.0.2.21', status: 'up', cpu: 64 },
+    },
+    {
+      id: 'n4',
+      type: 'device-card',
+      label: '分布式缓存与库',
+      groupId: null,
+      attrs: { deviceType: 'database', ip: '10.0.3.30', status: 'up', cpu: 52 },
+    },
   ],
   edges: [
     { id: 'e1', type: 'physical-link', source: 'n1', target: 'n2', directed: true, label: '入站流量', attrs: {} },
@@ -151,7 +175,9 @@ onBeforeUnmount(() => window.clearInterval(timer));
         class="demo-btn"
         :class="{ active: edgeEffect === item.id }"
         @click="edgeEffect = item.id"
-      >{{ item.label }}</button>
+      >
+        {{ item.label }}
+      </button>
 
       <span class="grp-label">方向</span>
       <button
@@ -160,7 +186,9 @@ onBeforeUnmount(() => window.clearInterval(timer));
         class="demo-btn"
         :class="{ active: direction === d.id }"
         @click="direction = d.id"
-      >{{ d.label }}</button>
+      >
+        {{ d.label }}
+      </button>
     </div>
 
     <div class="bar sub-bar">
@@ -171,7 +199,9 @@ onBeforeUnmount(() => window.clearInterval(timer));
         class="demo-btn"
         :class="{ active: nodeEffect === ne.id }"
         @click="nodeEffect = ne.id"
-      >{{ ne.label }}</button>
+      >
+        {{ ne.label }}
+      </button>
 
       <span class="grp-label">速度</span>
       <button
@@ -180,7 +210,9 @@ onBeforeUnmount(() => window.clearInterval(timer));
         class="demo-btn"
         :class="{ active: speed === sp }"
         @click="speed = sp"
-      >{{ sp }}x</button>
+      >
+        {{ sp }}x
+      </button>
 
       <span class="grp-label">粒子</span>
       <button
@@ -189,7 +221,9 @@ onBeforeUnmount(() => window.clearInterval(timer));
         class="demo-btn"
         :class="{ active: packetCount === pc }"
         @click="packetCount = pc"
-      >{{ pc }}</button>
+      >
+        {{ pc }}
+      </button>
 
       <button class="demo-btn" :class="{ danger: alertDemoOn }" @click="alertDemoOn = !alertDemoOn">
         {{ alertDemoOn ? '关闭独立节点告警' : '独立节点告警' }}
@@ -226,14 +260,62 @@ onBeforeUnmount(() => window.clearInterval(timer));
 </template>
 
 <style scoped>
-.demo-box { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 7px 10px; background: var(--tk-demo-bar-bg); border-bottom: 1px solid var(--tk-demo-border); }
-.sub-bar { padding: 6px 10px; }
-.grp-label { font-size: 11px; font-weight: 600; color: var(--tk-demo-muted); margin-left: 4px; }
-.status { margin-left: auto; font-size: 12px; color: #38bdf8; }
-.demo-btn { padding: 3px 9px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn.primary { background: #0284c7; border-color: #38bdf8; color: var(--tk-demo-accent-text); }
-.demo-btn.active { border-color: #38bdf8; color: #38bdf8; }
-.demo-btn.danger { background: rgba(244, 63, 94, 0.16); border-color: #f43f5e; color: #f43f5e; }
-.stage { flex: 1; min-height: 0; }
+.demo-box {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  padding: 7px 10px;
+  background: var(--tk-demo-bar-bg);
+  border-bottom: 1px solid var(--tk-demo-border);
+}
+.sub-bar {
+  padding: 6px 10px;
+}
+.grp-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tk-demo-muted);
+  margin-left: 4px;
+}
+.status {
+  margin-left: auto;
+  font-size: 12px;
+  color: #38bdf8;
+}
+.demo-btn {
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn.primary {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: var(--tk-demo-accent-text);
+}
+.demo-btn.active {
+  border-color: #38bdf8;
+  color: #38bdf8;
+}
+.demo-btn.danger {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: #f43f5e;
+  color: #f43f5e;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

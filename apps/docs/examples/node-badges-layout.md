@@ -62,28 +62,28 @@
 
 ## 方位与排布控制
 
-| 属性 | 类型 / 可选值 | 默认值 | 说明 |
-| :--- | :--- | :--- | :--- |
-| `anchor` | `'top-left' \| 'top-right' \| 'bottom-left' \| 'bottom-right' \| 'top-center' \| 'bottom-center' \| 'left-top' \| 'left-center' \| 'left-bottom' \| 'right-top' \| 'right-center' \| 'right-bottom' \| 'top' \| 'bottom' \| 'left' \| 'right' \| 'center'`（亦支持 `outside-*` 简写） | `'top-right'` | 角标锚定在节点的具体边角或边中点 |
-| `placement` | `'outside' \| 'border' \| 'inside'` | `'border'` | `outside` 贴节点外侧排列；`border` 骑跨节点边框居中；`inside` 收拢在节点内部 |
-| `direction` | `'row' \| 'column'` | 按锚点自动推断 | 同一 `anchor` 下挂载多个角标时的顺排方向，自动按角标真实尺寸向外累加不重叠 |
-| `margin` | `number`（世界单位 `wu`） | `2` | `outside` 外排时与节点边缘的距离；设为 `0` 可完全紧贴节点边框 |
-| `gap` | `number`（世界单位 `wu`） | `4` | 同组相邻角标之间的间距 |
-| `offset` | `{ x: number; y: number }` | — | 在自动排布结果上的精细微调偏移量 |
+| 属性        | 类型 / 可选值                                                                                                                                                                                                                                                                         | 默认值         | 说明                                                                         |
+| :---------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------- | :--------------------------------------------------------------------------- |
+| `anchor`    | `'top-left' \| 'top-right' \| 'bottom-left' \| 'bottom-right' \| 'top-center' \| 'bottom-center' \| 'left-top' \| 'left-center' \| 'left-bottom' \| 'right-top' \| 'right-center' \| 'right-bottom' \| 'top' \| 'bottom' \| 'left' \| 'right' \| 'center'`（亦支持 `outside-*` 简写） | `'top-right'`  | 角标锚定在节点的具体边角或边中点                                             |
+| `placement` | `'outside' \| 'border' \| 'inside'`                                                                                                                                                                                                                                                   | `'border'`     | `outside` 贴节点外侧排列；`border` 骑跨节点边框居中；`inside` 收拢在节点内部 |
+| `direction` | `'row' \| 'column'`                                                                                                                                                                                                                                                                   | 按锚点自动推断 | 同一 `anchor` 下挂载多个角标时的顺排方向，自动按角标真实尺寸向外累加不重叠   |
+| `margin`    | `number`（世界单位 `wu`）                                                                                                                                                                                                                                                             | `2`            | `outside` 外排时与节点边缘的距离；设为 `0` 可完全紧贴节点边框                |
+| `gap`       | `number`（世界单位 `wu`）                                                                                                                                                                                                                                                             | `4`            | 同组相邻角标之间的间距                                                       |
+| `offset`    | `{ x: number; y: number }`                                                                                                                                                                                                                                                            | —              | 在自动排布结果上的精细微调偏移量                                             |
 
 ## 形态与自定义样式
 
-| 属性 | 类型 / 可选值 | 说明 |
-| :--- | :--- | :--- |
-| `shape` | `'circle' \| 'rounded' \| 'pill' \| 'square'` | 几何外观：圆形、圆角矩形、全圆角胶囊、直角方形（图片角标同样按该形态裁剪） |
-| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| number` | 基准半径（默认 `'md'` = `9 wu`）；对于 `rounded` / `pill` / `square`，高度随尺寸缩放，宽度随文案自动撑开 |
-| `fill` / `textColor` | `string` | 背景填充色与文字/图标前景色 |
-| `stroke` / `strokeWidth` | `string` / `number` | 外描边颜色与线宽，适合高对比徽章或浅底线框标签 |
-| `borderRadius` | `number` | 覆盖 `rounded` 形态的默认圆角半径 |
-| `fontSize` / `fontWeight` / `fontFamily` | `number` / `number \| string` / `string` | 独立控制角标文字排版 |
-| `paddingX` / `paddingY` | `number` | 文本或图标与角标边缘的水平/垂直内边距 |
-| `opacity` | `number`（`0 ~ 1`） | 角标整体透明度 |
-| `icon` / `image` | `string` | 支持内置/注册矢量图标名（如 `'shield'`）或图片 URL / SVG Data URI |
+| 属性                                     | 类型 / 可选值                                    | 说明                                                                                                     |
+| :--------------------------------------- | :----------------------------------------------- | :------------------------------------------------------------------------------------------------------- |
+| `shape`                                  | `'circle' \| 'rounded' \| 'pill' \| 'square'`    | 几何外观：圆形、圆角矩形、全圆角胶囊、直角方形（图片角标同样按该形态裁剪）                               |
+| `size`                                   | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| number` | 基准半径（默认 `'md'` = `9 wu`）；对于 `rounded` / `pill` / `square`，高度随尺寸缩放，宽度随文案自动撑开 |
+| `fill` / `textColor`                     | `string`                                         | 背景填充色与文字/图标前景色                                                                              |
+| `stroke` / `strokeWidth`                 | `string` / `number`                              | 外描边颜色与线宽，适合高对比徽章或浅底线框标签                                                           |
+| `borderRadius`                           | `number`                                         | 覆盖 `rounded` 形态的默认圆角半径                                                                        |
+| `fontSize` / `fontWeight` / `fontFamily` | `number` / `number \| string` / `string`         | 独立控制角标文字排版                                                                                     |
+| `paddingX` / `paddingY`                  | `number`                                         | 文本或图标与角标边缘的水平/垂直内边距                                                                    |
+| `opacity`                                | `number`（`0 ~ 1`）                              | 角标整体透明度                                                                                           |
+| `icon` / `image`                         | `string`                                         | 支持内置/注册矢量图标名（如 `'shield'`）或图片 URL / SVG Data URI                                        |
 
 ## 与置底大外框（`underlay`）的层级配合
 

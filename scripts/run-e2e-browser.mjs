@@ -49,7 +49,8 @@ function parseArgs(argv) {
     else if (arg === '--url') opts.targetUrl = argv[++i] ?? '';
     else if (arg.startsWith('--url=')) opts.targetUrl = arg.slice('--url='.length);
     else if (arg === '--screenshots') opts.screenshotDir = resolve(ROOT_DIR, argv[++i] ?? '');
-    else if (arg.startsWith('--screenshots=')) opts.screenshotDir = resolve(ROOT_DIR, arg.slice('--screenshots='.length));
+    else if (arg.startsWith('--screenshots='))
+      opts.screenshotDir = resolve(ROOT_DIR, arg.slice('--screenshots='.length));
     else if (arg === '--report') opts.reportPath = resolve(ROOT_DIR, argv[++i] ?? '');
     else if (arg.startsWith('--report=')) opts.reportPath = resolve(ROOT_DIR, arg.slice('--report='.length));
     else if (arg === '--executable-path') opts.executablePath = argv[++i] ?? '';
@@ -76,9 +77,7 @@ function detectChromeExecutable(explicitPath) {
 
 function startStaticServer(distDir) {
   if (!existsSync(join(distDir, 'index.html'))) {
-    throw new Error(
-      `[e2e:browser] Built Playground not found at ${distDir}. Run "pnpm run playground:build" first.`
-    );
+    throw new Error(`[e2e:browser] Built Playground not found at ${distDir}. Run "pnpm run playground:build" first.`);
   }
   return new Promise((resolvePromise, rejectPromise) => {
     const server = createHttpServer((req, res) => {
@@ -159,7 +158,7 @@ async function main() {
     let evaluation = runResult.evaluation;
     if (opts.skipStress) {
       const violations = evaluation.violations.filter(
-        v => !v.startsWith('P4 stress ') && !v.startsWith('P4: stress.') && !v.startsWith('P4 frame p95Ms')
+        (v) => !v.startsWith('P4 stress ') && !v.startsWith('P4: stress.') && !v.startsWith('P4 frame p95Ms')
       );
       evaluation = { passed: violations.length === 0, violations };
     }
@@ -206,12 +205,12 @@ async function main() {
   } finally {
     await vite.close();
     if (httpServer) {
-      await new Promise(resolveClose => httpServer.close(resolveClose));
+      await new Promise((resolveClose) => httpServer.close(resolveClose));
     }
   }
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('[e2e:browser] Fatal error:', err);
   process.exit(1);
 });

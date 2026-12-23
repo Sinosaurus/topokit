@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createMinimalDocument } from '@nova-cbb/topo-testing';
-import {
-  assertSafeRegex,
-  compileNodeFilterClauses,
-  evaluateTopologyFilter,
-  SafeRegexFilterExecutor,
-} from '../index';
+import { assertSafeRegex, compileNodeFilterClauses, evaluateTopologyFilter, SafeRegexFilterExecutor } from '../index';
 
 describe('@nova-cbb/topo-plugin-legend-filter 安全编译、ReDoS 50ms 超时与 N 跳邻域保留 (V-08)', () => {
   it('assertSafeRegex 拦截嵌套量词与超长正则，放行安全正则', () => {
@@ -31,16 +26,16 @@ describe('@nova-cbb/topo-plugin-legend-filter 安全编译、ReDoS 50ms 超时�
     const executor = new SafeRegexFilterExecutor(() => {
       const idx = ++callIndex;
       return {
-        execute: async input => {
+        execute: async (input) => {
           if (idx === 1) {
             // 模拟灾难性回溯卡死超过超时阈值
-            await new Promise<void>(resolve => {
+            await new Promise<void>((resolve) => {
               (globalThis as unknown as { setTimeout: (cb: () => void, ms: number) => void }).setTimeout(resolve, 120);
             });
             return [];
           }
           const re = new RegExp(input.pattern, input.flags);
-          return input.candidates.filter(c => re.test(c.text)).map(c => c.id);
+          return input.candidates.filter((c) => re.test(c.text)).map((c) => c.id);
         },
         terminate: () => {},
       };

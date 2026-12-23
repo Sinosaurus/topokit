@@ -5,18 +5,18 @@
 ## 创建引擎：`createTopoEngine(options?)`
 
 ```ts
-function createTopoEngine(options?: CreateEngineOptions): TopoEngineInstance
+function createTopoEngine(options?: CreateEngineOptions): TopoEngineInstance;
 ```
 
-| 参数字段 | 类型 | 默认值 | 说明 |
-| :--- | :--- | :--- | :--- |
-| `id` | `string` | `'topo-engine-1'` | 引擎唯一标识 |
-| `theme` | `string \| ThemeDefinition` | `'dark'` | 初始主题 ID 或自定义主题定义 |
-| `readonly` | `boolean` | `false` | 是否以只读模式启动 |
-| `history` | `Partial<HistoryOptions>` | `{ maxEntries: 200, mergeWindowMs: 300 }` | 撤销栈容量与连续操作合并时间窗 |
-| `domainPacks` | `readonly DomainPackDefinition[]` | `[]` | 注册领域包（包含节点/边模板、分区维度、编码规则、主题与插件） |
-| `plugins` | `readonly PluginRegistration[]` | `[]` | 额外注册的微内核插件列表 |
-| `now` | `() => number` | `Date.now` | 自定义时钟函数（常用于确定性单测） |
+| 参数字段      | 类型                              | 默认值                                    | 说明                                                          |
+| :------------ | :-------------------------------- | :---------------------------------------- | :------------------------------------------------------------ |
+| `id`          | `string`                          | `'topo-engine-1'`                         | 引擎唯一标识                                                  |
+| `theme`       | `string \| ThemeDefinition`       | `'dark'`                                  | 初始主题 ID 或自定义主题定义                                  |
+| `readonly`    | `boolean`                         | `false`                                   | 是否以只读模式启动                                            |
+| `history`     | `Partial<HistoryOptions>`         | `{ maxEntries: 200, mergeWindowMs: 300 }` | 撤销栈容量与连续操作合并时间窗                                |
+| `domainPacks` | `readonly DomainPackDefinition[]` | `[]`                                      | 注册领域包（包含节点/边模板、分区维度、编码规则、主题与插件） |
+| `plugins`     | `readonly PluginRegistration[]`   | `[]`                                      | 额外注册的微内核插件列表                                      |
+| `now`         | `() => number`                    | `Date.now`                                | 自定义时钟函数（常用于确定性单测）                            |
 
 ```ts
 import { createTopoEngine } from '@nova-cbb/topo-core';
@@ -94,12 +94,12 @@ execute<K extends keyof CommandMap>(
 
 `opts` 可选配置：
 
-| 字段 | 类型 | 默认值 | 说明 |
-| :--- | :--- | :--- | :--- |
-| `origin` | `'local' \| 'remote' \| 'history' \| 'layout' \| 'ai' \| 'system' \| 'external'` | `'local'` | 变更来源；`'remote'` 不会进入本地撤销栈 |
-| `recordHistory` | `boolean` | `true` | 设为 `false` 可跳过历史栈记录 |
-| `preview` | `boolean` | `false` | 预览事务不广播 `change` 且不入历史栈 |
-| `allowMerge` | `boolean` | `false` | 允许在合并时间窗内与上一条同标签历史合并 |
+| 字段            | 类型                                                                             | 默认值    | 说明                                     |
+| :-------------- | :------------------------------------------------------------------------------- | :-------- | :--------------------------------------- |
+| `origin`        | `'local' \| 'remote' \| 'history' \| 'layout' \| 'ai' \| 'system' \| 'external'` | `'local'` | 变更来源；`'remote'` 不会进入本地撤销栈  |
+| `recordHistory` | `boolean`                                                                        | `true`    | 设为 `false` 可跳过历史栈记录            |
+| `preview`       | `boolean`                                                                        | `false`   | 预览事务不广播 `change` 且不入历史栈     |
+| `allowMerge`    | `boolean`                                                                        | `false`   | 允许在合并时间窗内与上一条同标签历史合并 |
 
 以下为引擎支持的**全部 19 个同步命令**：
 
@@ -124,9 +124,7 @@ execute<K extends keyof CommandMap>(
 
 ```ts
 engine.execute('graph.applyPatch', {
-  upsertNodes: [
-    { id: 'srv-09', type: 'device-card', label: '新业务节点', groupId: null, attrs: { status: 'up' } },
-  ],
+  upsertNodes: [{ id: 'srv-09', type: 'device-card', label: '新业务节点', groupId: null, attrs: { status: 'up' } }],
   removeEdges: ['e-old-1'],
   attrsMerge: 'shallow-merge',
   cascade: 'remove-edges',
@@ -333,7 +331,7 @@ engine.execute('filter.set', null);
 :::
 
 ```ts
-engine.transaction('add-service-and-link', apply => {
+engine.transaction('add-service-and-link', (apply) => {
   apply({
     op: 'node.add',
     node: { id: 'svc-pay', type: 'device-card', label: '支付节点', groupId: null, attrs: { status: 'up' } },
@@ -346,60 +344,67 @@ engine.transaction('add-service-and-link', apply => {
   });
   apply({
     op: 'edge.add',
-    edge: { id: 'e-core-pay', type: 'physical-link', source: 'sw-core-01', target: 'svc-pay', directed: true, attrs: {} },
+    edge: {
+      id: 'e-core-pay',
+      type: 'physical-link',
+      source: 'sw-core-01',
+      target: 'svc-pay',
+      directed: true,
+      attrs: {},
+    },
   });
 });
 ```
 
 ### 全部 31 种 `AtomicOp` 速查表
 
-| 分类 | `op` 标识 | 关键字段 |
-| :--- | :--- | :--- |
-| **节点** | `node.add` / `node.remove` / `node.update` | `{ node }` / `{ id }` / `{ id, patch }` |
-| **连线** | `edge.add` / `edge.remove` / `edge.update` | `{ edge }` / `{ id }` / `{ id, patch }` |
-| **分组** | `group.add` / `group.remove` / `group.update` | `{ group }` / `{ id }` / `{ id, patch }` |
-| **视图几何** | `position.set` / `pin.set` / `route.set` | `{ view, id, value: Vec2 \| PinState \| EdgeRouteOverride \| null }` |
-| **容器框与状态** | `zoneFrame.set` / `groupFrame.set` / `groupUi.set` | `{ view, zoneKey \| id, value }` |
-| **视图管理** | `view.create` / `doc.activeView.set` / `view.layoutSpec.set` / `view.settings.set` | `{ view }` / `{ viewKey }` / `{ view, value }` |
-| **分区维度** | `dimension.upsert` / `dimension.remove` | `{ dimension }` / `{ id }` |
-| **样式与编码** | `style.override.set` / `style.class.upsert` / `style.class.remove` / `style.assign` / `encoding.upsert` / `encoding.remove` | 对应样式表字段 |
-| **过滤/图例/主题/扩展** | `filter.set` / `legend.set` / `theme.set` / `extension.set` | `{ value }` / `{ key, value }` |
+| 分类                    | `op` 标识                                                                                                                   | 关键字段                                                             |
+| :---------------------- | :-------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| **节点**                | `node.add` / `node.remove` / `node.update`                                                                                  | `{ node }` / `{ id }` / `{ id, patch }`                              |
+| **连线**                | `edge.add` / `edge.remove` / `edge.update`                                                                                  | `{ edge }` / `{ id }` / `{ id, patch }`                              |
+| **分组**                | `group.add` / `group.remove` / `group.update`                                                                               | `{ group }` / `{ id }` / `{ id, patch }`                             |
+| **视图几何**            | `position.set` / `pin.set` / `route.set`                                                                                    | `{ view, id, value: Vec2 \| PinState \| EdgeRouteOverride \| null }` |
+| **容器框与状态**        | `zoneFrame.set` / `groupFrame.set` / `groupUi.set`                                                                          | `{ view, zoneKey \| id, value }`                                     |
+| **视图管理**            | `view.create` / `doc.activeView.set` / `view.layoutSpec.set` / `view.settings.set`                                          | `{ view }` / `{ viewKey }` / `{ view, value }`                       |
+| **分区维度**            | `dimension.upsert` / `dimension.remove`                                                                                     | `{ dimension }` / `{ id }`                                           |
+| **样式与编码**          | `style.override.set` / `style.class.upsert` / `style.class.remove` / `style.assign` / `encoding.upsert` / `encoding.remove` | 对应样式表字段                                                       |
+| **过滤/图例/主题/扩展** | `filter.set` / `legend.set` / `theme.set` / `extension.set`                                                                 | `{ value }` / `{ key, value }`                                       |
 
 ## 事件系统（`TopoEventMap`）
 
 通过 `engine.events.on(event, handler)` 订阅引擎事件，返回的 `Disposable` 对象可调用 `.dispose()` 退订；也支持 `engine.events.once(...)` 和 `engine.events.off(...)`。
 
 ```ts
-const sub = engine.events.on('change', cs => {
+const sub = engine.events.on('change', (cs) => {
   console.log(`事务 [${cs.label}] 变更了 ${cs.ops.length} 条原子操作`);
 });
 // 取消监听
 sub.dispose();
 ```
 
-| 事件名 | Payload 类型 | 触发时机 |
-| :--- | :--- | :--- |
-| `'change'` | `ChangeSet` | 任意非预览事务提交、撤销或重做后 |
-| `'selection:change'` | `{ ids: readonly ElementId[]; origin: ChangeOrigin }` | 选区变化时 |
-| `'viewport:change'` | `ViewportState` | 画布平移、缩放或 LOD 层级改变时 |
-| `'element:click'` | `{ target: HitTarget; world: Point; originalEvent?: unknown }` | 单击元素时 |
-| `'element:dblclick'` | `{ target: HitTarget; world: Point; originalEvent?: unknown }` | 双击元素时 |
-| `'element:contextmenu'` | `{ target: HitTarget; world: Point; originalEvent?: unknown }` | 右键元素时 |
-| `'hover:change'` | `{ target: HitTarget \| null }` | 鼠标悬浮目标改变时 |
-| `'history:change'` | `{ canUndo: boolean; canRedo: boolean; label?: string }` | 撤销/重做栈变化时 |
-| `'zone:dimension-change'` | `{ from: string \| null; to: string \| null }` | 切换业务分区维度后 |
-| `'group:phase'` | `{ groupId: ElementId; phase: GroupPhase; control: GroupControl }` | 分组折叠/展开状态变化时 |
-| `'layout:progress'` | `{ taskId: string; progress: number; stage: string }` | 异步布局进度上报 |
-| `'layout:done'` | `{ taskId: string; durationMs: number }` | 异步布局完成 |
-| `'layout:failed'` | `{ taskId: string; error: TopoError }` | 异步布局失败 |
-| `'backend:change'` | `{ from: string; to: string; reason: string }` | 渲染后端切换或降级 |
-| `'theme:change'` | `{ themeId: string; version: number }` | 主题切换后 |
-| `'lens:change'` | `{ activeIds: string[] }` | 运行时呈现镜头增删、启停或从视图恢复后 |
-| `'collab:status'` | `{ status: 'disconnected' \| 'connecting' \| 'syncing' \| 'live' \| 'degraded' }` | 协同连接状态变化 |
-| `'presence:change'` | `{ peers: readonly PresenceState[] }` | 协同在线成员或光标更新 |
-| `'integrity'` | `{ report: IntegrityReport }` | 完整性校验上报 |
-| `'perf:warning'` | `{ kind: 'frame-budget' \| 'memory' \| 'layout-slow'; detail: string }` | 帧超时或内存水位告警 |
-| `'error'` | `TopoError` | 引擎级异常 |
+| 事件名                    | Payload 类型                                                                      | 触发时机                               |
+| :------------------------ | :-------------------------------------------------------------------------------- | :------------------------------------- |
+| `'change'`                | `ChangeSet`                                                                       | 任意非预览事务提交、撤销或重做后       |
+| `'selection:change'`      | `{ ids: readonly ElementId[]; origin: ChangeOrigin }`                             | 选区变化时                             |
+| `'viewport:change'`       | `ViewportState`                                                                   | 画布平移、缩放或 LOD 层级改变时        |
+| `'element:click'`         | `{ target: HitTarget; world: Point; originalEvent?: unknown }`                    | 单击元素时                             |
+| `'element:dblclick'`      | `{ target: HitTarget; world: Point; originalEvent?: unknown }`                    | 双击元素时                             |
+| `'element:contextmenu'`   | `{ target: HitTarget; world: Point; originalEvent?: unknown }`                    | 右键元素时                             |
+| `'hover:change'`          | `{ target: HitTarget \| null }`                                                   | 鼠标悬浮目标改变时                     |
+| `'history:change'`        | `{ canUndo: boolean; canRedo: boolean; label?: string }`                          | 撤销/重做栈变化时                      |
+| `'zone:dimension-change'` | `{ from: string \| null; to: string \| null }`                                    | 切换业务分区维度后                     |
+| `'group:phase'`           | `{ groupId: ElementId; phase: GroupPhase; control: GroupControl }`                | 分组折叠/展开状态变化时                |
+| `'layout:progress'`       | `{ taskId: string; progress: number; stage: string }`                             | 异步布局进度上报                       |
+| `'layout:done'`           | `{ taskId: string; durationMs: number }`                                          | 异步布局完成                           |
+| `'layout:failed'`         | `{ taskId: string; error: TopoError }`                                            | 异步布局失败                           |
+| `'backend:change'`        | `{ from: string; to: string; reason: string }`                                    | 渲染后端切换或降级                     |
+| `'theme:change'`          | `{ themeId: string; version: number }`                                            | 主题切换后                             |
+| `'lens:change'`           | `{ activeIds: string[] }`                                                         | 运行时呈现镜头增删、启停或从视图恢复后 |
+| `'collab:status'`         | `{ status: 'disconnected' \| 'connecting' \| 'syncing' \| 'live' \| 'degraded' }` | 协同连接状态变化                       |
+| `'presence:change'`       | `{ peers: readonly PresenceState[] }`                                             | 协同在线成员或光标更新                 |
+| `'integrity'`             | `{ report: IntegrityReport }`                                                     | 完整性校验上报                         |
+| `'perf:warning'`          | `{ kind: 'frame-budget' \| 'memory' \| 'layout-slow'; detail: string }`           | 帧超时或内存水位告警                   |
+| `'error'`                 | `TopoError`                                                                       | 引擎级异常                             |
 
 ## 十大子系统 API
 
@@ -449,29 +454,29 @@ sub.dispose();
 
 用于高频监控指标覆盖，与文档事务和撤销栈完全隔离：
 
-| 方法 | 签名 | 说明 |
-| :--- | :--- | :--- |
-| `setNode` | `(id: ElementId, metrics: Record<string, unknown>) => void` | 更新单个节点的实时指标覆盖 |
-| `setEdge` | `(id: ElementId, metrics: Record<string, unknown>) => void` | 更新单条连线的实时指标覆盖 |
-| `patch` | `(batch: { nodes?: Record<ElementId, Record<string, unknown>>; edges?: Record<ElementId, Record<string, unknown>> }) => void` | 单帧批量推送多个节点/连线指标（推荐用于 2Hz+ 定时推送） |
-| `clearNodes` / `clearEdges` | `(ids?: readonly ElementId[]) => void` | 清除指定或全部节点/连线覆盖 |
-| `clearAll` | `() => void` | 清空所有实时遥测，恢复文档原始属性 |
-| `getNode` / `getEdge` | `(id: ElementId) => Record<string, unknown> \| undefined` | 查询当前生效的指标覆盖 |
-| `hasData` / `getVersion` | `() => boolean` / `() => number` | 检查是否存在实时覆盖 / 获取单调递增版本号 |
-| `subscribe` | `(listener: () => void) => () => void` | 订阅覆盖变更，返回退订函数 |
+| 方法                        | 签名                                                                                                                          | 说明                                                    |
+| :-------------------------- | :---------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------ |
+| `setNode`                   | `(id: ElementId, metrics: Record<string, unknown>) => void`                                                                   | 更新单个节点的实时指标覆盖                              |
+| `setEdge`                   | `(id: ElementId, metrics: Record<string, unknown>) => void`                                                                   | 更新单条连线的实时指标覆盖                              |
+| `patch`                     | `(batch: { nodes?: Record<ElementId, Record<string, unknown>>; edges?: Record<ElementId, Record<string, unknown>> }) => void` | 单帧批量推送多个节点/连线指标（推荐用于 2Hz+ 定时推送） |
+| `clearNodes` / `clearEdges` | `(ids?: readonly ElementId[]) => void`                                                                                        | 清除指定或全部节点/连线覆盖                             |
+| `clearAll`                  | `() => void`                                                                                                                  | 清空所有实时遥测，恢复文档原始属性                      |
+| `getNode` / `getEdge`       | `(id: ElementId) => Record<string, unknown> \| undefined`                                                                     | 查询当前生效的指标覆盖                                  |
+| `hasData` / `getVersion`    | `() => boolean` / `() => number`                                                                                              | 检查是否存在实时覆盖 / 获取单调递增版本号               |
+| `subscribe`                 | `(listener: () => void) => () => void`                                                                                        | 订阅覆盖变更，返回退订函数                              |
 
 ### `engine.lenses`（运行时呈现镜头栈）
 
 管理纯 JSON 运行时瞬态呈现镜头，支持按优先级叠加高亮、压暗、附加角标与边流光，并可按需持久化到视图配置：
 
-| 方法 | 签名 | 说明 |
-| :--- | :--- | :--- |
-| `set` | `(spec: VisualLensSpec) => Disposable` | 注册或覆盖指定 ID 的镜头，返回 `Disposable` 便于自动清理 |
-| `remove` / `setEnabled` | `(id: string) => boolean` / `(id: string, enabled: boolean) => boolean` | 移除镜头或动态启停 |
-| `get` / `list` / `getActive` | `() => VisualLensSpec \| readonly VisualLensSpec[]` | 查询单个、全部或当前已启用的镜头列表 |
-| `clear` | `() => void` | 清空当前所有运行时镜头 |
-| `compose` | `() => ComposedLensState` | 将当前激活镜头按 `priority` 合并计算节点/边生效态 |
-| `saveToView` / `restoreFromView` | `(viewKey?: ViewKey) => void` | 将镜头栈序列化写入 `ViewSettings.savedLenses` 或从视图恢复 |
+| 方法                             | 签名                                                                    | 说明                                                       |
+| :------------------------------- | :---------------------------------------------------------------------- | :--------------------------------------------------------- |
+| `set`                            | `(spec: VisualLensSpec) => Disposable`                                  | 注册或覆盖指定 ID 的镜头，返回 `Disposable` 便于自动清理   |
+| `remove` / `setEnabled`          | `(id: string) => boolean` / `(id: string, enabled: boolean) => boolean` | 移除镜头或动态启停                                         |
+| `get` / `list` / `getActive`     | `() => VisualLensSpec \| readonly VisualLensSpec[]`                     | 查询单个、全部或当前已启用的镜头列表                       |
+| `clear`                          | `() => void`                                                            | 清空当前所有运行时镜头                                     |
+| `compose`                        | `() => ComposedLensState`                                               | 将当前激活镜头按 `priority` 合并计算节点/边生效态          |
+| `saveToView` / `restoreFromView` | `(viewKey?: ViewKey) => void`                                           | 将镜头栈序列化写入 `ViewSettings.savedLenses` 或从视图恢复 |
 
 ### `engine.plugins`（微内核插件宿主）
 
@@ -505,15 +510,16 @@ function diffDocuments(
   baseDoc: TopoDocument,
   targetDoc: TopoDocument,
   options?: {
-    includeGeometry?: boolean;      // 默认 false，是否将坐标变化计为 modified
-    geometryEpsilon?: number;       // 坐标容差（默认 0.5）
+    includeGeometry?: boolean; // 默认 false，是否将坐标变化计为 modified
+    geometryEpsilon?: number; // 坐标容差（默认 0.5）
     ignoreAttrKeys?: readonly string[];
     viewKey?: string;
   }
-): TopologyDiffResult
+): TopologyDiffResult;
 ```
 
 返回值 `TopologyDiffResult` 结构：
+
 - `nodes: ElementDiffEntry<NodeRecord>[]`（每项含 `id`、`status: 'added' | 'removed' | 'modified' | 'unchanged'`、`changedFields`）
 - `edges: ElementDiffEntry<EdgeRecord>[]`
 - `groups: ElementDiffEntry<GroupRecord>[]`

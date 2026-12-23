@@ -96,10 +96,7 @@ export type FilterPredicateLookup =
   | ReadonlyMap<string, PluginFilterPredicateFn>
   | ((name: string) => PluginFilterPredicateFn | undefined);
 
-function resolveFilterFn(
-  lookup: FilterPredicateLookup | undefined,
-  name: string
-): PluginFilterPredicateFn | undefined {
+function resolveFilterFn(lookup: FilterPredicateLookup | undefined, name: string): PluginFilterPredicateFn | undefined {
   if (!lookup) return undefined;
   return typeof lookup === 'function' ? lookup(name) : lookup.get(name);
 }
@@ -124,9 +121,9 @@ export function evaluateFilterExpr(
 ): boolean {
   switch (expr.op) {
     case 'and':
-      return expr.args.every(a => evaluateFilterExpr(a, target, ctx));
+      return expr.args.every((a) => evaluateFilterExpr(a, target, ctx));
     case 'or':
-      return expr.args.some(a => evaluateFilterExpr(a, target, ctx));
+      return expr.args.some((a) => evaluateFilterExpr(a, target, ctx));
     case 'not':
       return !evaluateFilterExpr(expr.arg, target, ctx);
     case 'eq':
@@ -169,16 +166,12 @@ export function evaluateFilterExpr(
     case 'contains': {
       const v = readTargetPath(target, expr.path);
       if (typeof v !== 'string') return false;
-      return expr.caseInsensitive
-        ? v.toLowerCase().includes(expr.value.toLowerCase())
-        : v.includes(expr.value);
+      return expr.caseInsensitive ? v.toLowerCase().includes(expr.value.toLowerCase()) : v.includes(expr.value);
     }
     case 'startsWith': {
       const v = readTargetPath(target, expr.path);
       if (typeof v !== 'string') return false;
-      return expr.caseInsensitive
-        ? v.toLowerCase().startsWith(expr.value.toLowerCase())
-        : v.startsWith(expr.value);
+      return expr.caseInsensitive ? v.toLowerCase().startsWith(expr.value.toLowerCase()) : v.startsWith(expr.value);
     }
     case 'regex': {
       const v = readTargetPath(target, expr.path);
@@ -193,7 +186,7 @@ export function evaluateFilterExpr(
     case 'inZone':
       return ctx?.zoneKey !== undefined && ctx.zoneKey !== null && expr.zoneKeys.includes(ctx.zoneKey);
     case 'inGroup':
-      return Boolean(ctx?.groupAncestors && expr.groupIds.some(gid => ctx.groupAncestors!.has(gid)));
+      return Boolean(ctx?.groupAncestors && expr.groupIds.some((gid) => ctx.groupAncestors!.has(gid)));
     case 'fn': {
       const fn = resolveFilterFn(ctx?.filterFns, expr.name);
       return fn ? Boolean(fn(target, expr.args, ctx)) : false;
@@ -289,7 +282,7 @@ export function validateDocumentSemantic(doc: TopoDocument): SemanticValidationR
   }
 
   // V-04: 分组森林无环与深度上限检测
-  const groupById = new Map(doc.groups.map(g => [g.id, g]));
+  const groupById = new Map(doc.groups.map((g) => [g.id, g]));
   for (const g of doc.groups) {
     const seen = new Set<ElementId>([g.id]);
     let cur = g.parentId;
@@ -325,7 +318,7 @@ export function validateDocumentSemantic(doc: TopoDocument): SemanticValidationR
   // V-06: activeView 与分区维度存在性校验
   if (doc.activeView !== VIEW_KEY_NONE && doc.activeView.startsWith('zone:')) {
     const dimId = doc.activeView.slice(5);
-    if (!doc.zoneDimensions.some(d => d.id === dimId)) {
+    if (!doc.zoneDimensions.some((d) => d.id === dimId)) {
       errors.push({
         rule: 'V-06',
         message: `activeView "${doc.activeView}" references undefined zoneDimension "${dimId}"`,

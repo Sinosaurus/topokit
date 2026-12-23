@@ -69,27 +69,9 @@ interface CachedGroupBubble {
   memberCount: number;
 }
 
-const CLUSTER_PALETTE_DARK = [
-  '#38BDF8',
-  '#818CF8',
-  '#34D399',
-  '#2DD4BF',
-  '#A78BFA',
-  '#60A5FA',
-  '#F472B6',
-  '#FBBF24',
-];
+const CLUSTER_PALETTE_DARK = ['#38BDF8', '#818CF8', '#34D399', '#2DD4BF', '#A78BFA', '#60A5FA', '#F472B6', '#FBBF24'];
 
-const CLUSTER_PALETTE_LIGHT = [
-  '#0284C7',
-  '#4F46E5',
-  '#059669',
-  '#0D9488',
-  '#7C3AED',
-  '#2563EB',
-  '#DB2777',
-  '#D97706',
-];
+const CLUSTER_PALETTE_LIGHT = ['#0284C7', '#4F46E5', '#059669', '#0D9488', '#7C3AED', '#2563EB', '#DB2777', '#D97706'];
 
 /** 按 PickSnapshotResult 弱引用缓存聚簇拓扑，平移/缩放帧自动 O(1) 复用，快照重建时自动回收 */
 const topologyCache = new WeakMap<PickSnapshotResult, CachedClusterTopology>();
@@ -402,11 +384,7 @@ export function prepareMacroConstellationFrame(params: {
     }
   }
 
-  const densityAlphaMul = computeAdaptiveEdgeAlpha(
-    snapshot.edges.length,
-    lodState.semLod,
-    config.adaptiveEdgeAlpha
-  );
+  const densityAlphaMul = computeAdaptiveEdgeAlpha(snapshot.edges.length, lodState.semLod, config.adaptiveEdgeAlpha);
 
   // 下钻至单一分组或全图仅剩 1 个聚簇时，直接展开展示簇内个体节点，不再被 L0 气泡重新聚合遮挡
   const effectiveLodState: MacroLodState =
@@ -447,7 +425,7 @@ function getOrBuildGroupBubbles(
   const existing = groupBubbleCache.get(snapshot);
   if (existing) return existing;
 
-  const groupIds = new Set(doc.groups.map(g => g.id));
+  const groupIds = new Set(doc.groups.map((g) => g.id));
   const sums = new Map<ElementId, { sumX: number; sumY: number; count: number }>();
   for (let i = 0; i < snapshot.nodes.length; i++) {
     const pn = snapshot.nodes[i]!;
@@ -582,10 +560,7 @@ export function hasMacroConstellationCriticalPulse(params: {
 /**
  * 从快照缓存读取指定分组的星团聚合统计，供工作台 Tooltip / 属性面板直接展示。
  */
-export function getMacroClusterSummary(
-  snapshot: PickSnapshotResult,
-  groupId: ElementId
-): MacroClusterSummary | null {
+export function getMacroClusterSummary(snapshot: PickSnapshotResult, groupId: ElementId): MacroClusterSummary | null {
   const cached = topologyCache.get(snapshot);
   if (!cached) return null;
   const cluster = cached.clusterById.get(`grp:${groupId}`);

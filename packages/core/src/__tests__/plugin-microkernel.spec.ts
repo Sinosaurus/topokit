@@ -20,7 +20,7 @@ describe('Enterprise Plugin Microkernel (@nova-cbb/topo-core)', () => {
         ctx.commands.register<{ multiplier: number }, number>({
           id: 'ext.countNodes',
           label: 'Count Nodes',
-          handler: payload => (eng?.getDocument().graph.nodes.length ?? 0) * (payload?.multiplier ?? 1),
+          handler: (payload) => (eng?.getDocument().graph.nodes.length ?? 0) * (payload?.multiplier ?? 1),
         });
 
         ctx.renderLayers.register({
@@ -41,11 +41,11 @@ describe('Enterprise Plugin Microkernel (@nova-cbb/topo-core)', () => {
           target: 'node',
           label: 'Inspect Node',
           order: 10,
-          when: mctx => Boolean(mctx.targetId),
+          when: (mctx) => Boolean(mctx.targetId),
           run: () => {},
         });
 
-        ctx.layouts.register('custom-line', doc => {
+        ctx.layouts.register('custom-line', (doc) => {
           const pos: Record<string, [number, number]> = {};
           doc.graph.nodes.forEach((n, idx) => {
             pos[n.id] = [idx * 100, 0];
@@ -53,10 +53,10 @@ describe('Enterprise Plugin Microkernel (@nova-cbb/topo-core)', () => {
           return pos;
         });
 
-        ctx.validators.register('non-empty-label', doc =>
+        ctx.validators.register('non-empty-label', (doc) =>
           doc.graph.nodes
-            .filter(n => !n.label)
-            .map(n => ({ code: 'EMPTY_LABEL', message: `Node ${n.id} missing label`, elementId: n.id }))
+            .filter((n) => !n.label)
+            .map((n) => ({ code: 'EMPTY_LABEL', message: `Node ${n.id} missing label`, elementId: n.id }))
         );
 
         return { tag: 'ok' };
@@ -69,12 +69,12 @@ describe('Enterprise Plugin Microkernel (@nova-cbb/topo-core)', () => {
     expect(engine.plugins.getIcon('cloud-node')?.svgPath).toContain('M6 18');
     expect(engine.plugins.getIcon('custom/cloud-node')?.name).toBe('cloud-node');
 
-    engine.transaction('add-node', apply => {
+    engine.transaction('add-node', (apply) => {
       apply({ op: 'node.add', node: { id: 'n1', type: 'box', label: '', groupId: null, attrs: {} } });
     });
 
     expect(engine.plugins.executeCommand('ext.countNodes', { multiplier: 3 })).toBe(3);
-    expect(engine.plugins.getRenderLayers('afterNodes').map(l => l.id)).toEqual(['layer-a', 'layer-b']);
+    expect(engine.plugins.getRenderLayers('afterNodes').map((l) => l.id)).toEqual(['layer-a', 'layer-b']);
     expect(
       engine.plugins.getContextMenuItems({
         kind: 'node',

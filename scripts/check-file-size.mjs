@@ -38,7 +38,9 @@ for (const { file, lines } of files) {
   const ceiling = LEGACY_CEILINGS[file];
   if (ceiling !== undefined) {
     if (lines > ceiling) {
-      violations.push(`${file}: ${lines} lines exceeds legacy ceiling (${ceiling}). Please extract modules instead of growing it.`);
+      violations.push(
+        `${file}: ${lines} lines exceeds legacy ceiling (${ceiling}). Please extract modules instead of growing it.`
+      );
     } else if (lines > HARD_LIMIT) {
       warnings.push(`${file}: ${lines} lines (legacy ceiling ${ceiling}, target <= ${HARD_LIMIT})`);
     }

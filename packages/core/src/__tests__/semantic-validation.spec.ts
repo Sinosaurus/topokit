@@ -25,7 +25,7 @@ describe('Document Semantic Validation (V-01 ~ V-12)', () => {
 
     const res = validateDocumentSemantic(doc);
     expect(res.ok).toBe(false);
-    expect(res.errors.some(e => e.rule === 'V-01')).toBe(true);
+    expect(res.errors.some((e) => e.rule === 'V-01')).toBe(true);
   });
 
   it('V-05: rejects group expandPolicy where collapsePx >= expandPx', () => {
@@ -45,7 +45,7 @@ describe('Document Semantic Validation (V-01 ~ V-12)', () => {
 
     const res = validateDocumentSemantic(doc);
     expect(res.ok).toBe(false);
-    expect(res.errors.some(e => e.rule === 'V-05')).toBe(true);
+    expect(res.errors.some((e) => e.rule === 'V-05')).toBe(true);
   });
 
   it('V-12: emits warning when node attrs > 8KB and rejects when > 64KB', () => {
@@ -58,7 +58,7 @@ describe('Document Semantic Validation (V-01 ~ V-12)', () => {
     });
     const resWarn = validateDocumentSemantic(docWarn);
     expect(resWarn.ok).toBe(true);
-    expect(resWarn.warnings.some(w => w.rule === 'V-12')).toBe(true);
+    expect(resWarn.warnings.some((w) => w.rule === 'V-12')).toBe(true);
 
     const docReject = createMinimalDocument({
       graph: {
@@ -69,10 +69,9 @@ describe('Document Semantic Validation (V-01 ~ V-12)', () => {
     });
     const resReject = validateDocumentSemantic(docReject);
     expect(resReject.ok).toBe(false);
-    expect(resReject.errors.some(e => e.rule === 'V-12')).toBe(true);
+    expect(resReject.errors.some((e) => e.rule === 'V-12')).toBe(true);
   });
 });
-
 
 describe('P1-5: Complete Semantic Rules V-03, V-04, V-06, V-08', () => {
   it('V-03: reports dangling edges referencing non-existent endpoints', () => {
@@ -85,7 +84,7 @@ describe('P1-5: Complete Semantic Rules V-03, V-04, V-06, V-08', () => {
     });
     const res = validateDocumentSemantic(doc);
     expect(res.ok).toBe(false);
-    expect(res.errors.some(e => e.rule === 'V-03')).toBe(true);
+    expect(res.errors.some((e) => e.rule === 'V-03')).toBe(true);
   });
 
   it('V-04 & V-06: detects group cycles and unknown activeView dimension', () => {
@@ -113,8 +112,8 @@ describe('P1-5: Complete Semantic Rules V-03, V-04, V-06, V-08', () => {
       ],
     });
     const res = validateDocumentSemantic(doc);
-    expect(res.errors.some(e => e.rule === 'V-04')).toBe(true);
-    expect(res.errors.some(e => e.rule === 'V-06')).toBe(true);
+    expect(res.errors.some((e) => e.rule === 'V-04')).toBe(true);
+    expect(res.errors.some((e) => e.rule === 'V-06')).toBe(true);
   });
 
   it('V-08: rejects nested quantifier ReDoS pattern in FilterState', () => {
@@ -134,6 +133,6 @@ describe('P1-5: Complete Semantic Rules V-03, V-04, V-06, V-08', () => {
     });
     const res = validateDocumentSemantic(doc);
     expect(res.ok).toBe(false);
-    expect(res.errors.some(e => e.rule === 'V-08')).toBe(true);
+    expect(res.errors.some((e) => e.rule === 'V-08')).toBe(true);
   });
 });

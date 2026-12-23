@@ -91,7 +91,7 @@ function drawSvgPathInRect(
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     if (lineDash && lineDash.length > 0) {
-      ctx.setLineDash(lineDash.map(d => d / avgScale));
+      ctx.setLineDash(lineDash.map((d) => d / avgScale));
     }
     ctx.stroke(p2d);
   }
@@ -112,7 +112,7 @@ export function drawNodeUnderlay(
     rawUnderlay,
     theme,
     alphaMul,
-    engine ? name => engine.plugins.getIcon(name) : undefined
+    engine ? (name) => engine.plugins.getIcon(name) : undefined
   );
   if (!geom) return;
 
@@ -191,7 +191,11 @@ export function drawNodeUnderlay(
     if (geom.rotationRad !== 0) {
       ctx.translate(geom.cx, geom.cy);
       ctx.rotate(geom.rotationRad);
-      drawRoundRectPath(ctx, { x: -geom.halfW, y: -geom.halfH, width: geom.halfW * 2, height: geom.halfH * 2 }, geom.cornerRadius);
+      drawRoundRectPath(
+        ctx,
+        { x: -geom.halfW, y: -geom.halfH, width: geom.halfW * 2, height: geom.halfH * 2 },
+        geom.cornerRadius
+      );
     } else {
       drawRoundRectPath(ctx, geom.outerRect, geom.cornerRadius);
     }

@@ -2,11 +2,7 @@
 import { useDemoTheme } from './_theme-helper';
 import { ref, shallowRef } from 'vue';
 import type { ElementId, TopoEngineInstance, Vec2 } from '@nova-cbb/topo-core';
-import {
-  runDocumentIncrementalLayout,
-  runDocumentLayout,
-  runSubgraphLayout,
-} from '@nova-cbb/topo-layout';
+import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } from '@nova-cbb/topo-layout';
 import { TopoView } from '@nova-cbb/topo-vue';
 import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
 
@@ -66,7 +62,7 @@ function addNodeIncrementally() {
   if (!engine) return;
   const idx = seq++;
   const id = `srv-new-${idx}`;
-  engine.transaction(`add-incremental:${id}`, apply => {
+  engine.transaction(`add-incremental:${id}`, (apply) => {
     apply({
       op: 'node.add',
       node: {
@@ -137,18 +133,52 @@ function addNodeIncrementally() {
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         v-model:selection="selectedIds"
-        @ready="e => (engineRef = e)"
+        @ready="(e) => (engineRef = e)"
       />
     </div>
   </div>
 </template>
 
 <style scoped>
-.layout-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn.active { border-color: #38bdf8; background: #0284c7;  color: var(--tk-demo-accent-text); }
-.demo-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.demo-btn.accent { border-color: #0284c7; background: #0369a1; }
-.stage { flex: 1; min-height: 0; }
+.layout-demo {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.demo-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn.active {
+  border-color: #38bdf8;
+  background: #0284c7;
+  color: var(--tk-demo-accent-text);
+}
+.demo-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.demo-btn.accent {
+  border-color: #0284c7;
+  background: #0369a1;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

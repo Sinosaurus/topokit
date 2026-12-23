@@ -270,9 +270,12 @@ function linkProgram(gl: WebGL2RenderingContext, vsSrc: string, fsSrc: string): 
 }
 
 const SHAPE_FLOATS = 16; // box(4) + params(4) + fill(4) + stroke(4)
-const EDGE_FLOATS = 13;  // p0(2) + p1(2) + p2(2) + color(4) + style(3)
+const EDGE_FLOATS = 13; // p0(2) + p1(2) + p2(2) + color(4) + style(3)
 
-function packShapes(shapes: readonly WebGL2ShapeInstance[], scratch: Float32Array<ArrayBuffer>): Float32Array<ArrayBuffer> {
+function packShapes(
+  shapes: readonly WebGL2ShapeInstance[],
+  scratch: Float32Array<ArrayBuffer>
+): Float32Array<ArrayBuffer> {
   const needed = shapes.length * SHAPE_FLOATS;
   const buf = scratch.length >= needed ? scratch : new Float32Array(Math.max(needed, 256 * SHAPE_FLOATS));
   let ptr = 0;
@@ -298,7 +301,10 @@ function packShapes(shapes: readonly WebGL2ShapeInstance[], scratch: Float32Arra
   return buf;
 }
 
-function packEdges(edges: readonly WebGL2EdgeInstance[], scratch: Float32Array<ArrayBuffer>): Float32Array<ArrayBuffer> {
+function packEdges(
+  edges: readonly WebGL2EdgeInstance[],
+  scratch: Float32Array<ArrayBuffer>
+): Float32Array<ArrayBuffer> {
   const needed = edges.length * EDGE_FLOATS;
   const buf = scratch.length >= needed ? scratch : new Float32Array(Math.max(needed, 256 * EDGE_FLOATS));
   let ptr = 0;
@@ -441,11 +447,21 @@ export class TopoWebGL2Renderer {
     const edgeStride = EDGE_FLOATS * 4;
     const bindEdgeInstanceAttribs = () => {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.edgeInstBuf);
-      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, edgeStride, 0);  gl.vertexAttribDivisor(1, 1);
-      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, edgeStride, 8);  gl.vertexAttribDivisor(2, 1);
-      gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 2, gl.FLOAT, false, edgeStride, 16); gl.vertexAttribDivisor(3, 1);
-      gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.FLOAT, false, edgeStride, 24); gl.vertexAttribDivisor(4, 1);
-      gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, edgeStride, 40); gl.vertexAttribDivisor(5, 1);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 2, gl.FLOAT, false, edgeStride, 0);
+      gl.vertexAttribDivisor(1, 1);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 2, gl.FLOAT, false, edgeStride, 8);
+      gl.vertexAttribDivisor(2, 1);
+      gl.enableVertexAttribArray(3);
+      gl.vertexAttribPointer(3, 2, gl.FLOAT, false, edgeStride, 16);
+      gl.vertexAttribDivisor(3, 1);
+      gl.enableVertexAttribArray(4);
+      gl.vertexAttribPointer(4, 4, gl.FLOAT, false, edgeStride, 24);
+      gl.vertexAttribDivisor(4, 1);
+      gl.enableVertexAttribArray(5);
+      gl.vertexAttribPointer(5, 3, gl.FLOAT, false, edgeStride, 40);
+      gl.vertexAttribDivisor(5, 1);
     };
 
     this.edgeVao = gl.createVertexArray();
@@ -480,10 +496,18 @@ export class TopoWebGL2Renderer {
     this.shapeInstBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.shapeInstBuf);
     const shapeStride = SHAPE_FLOATS * 4;
-    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, shapeStride, 0);  gl.vertexAttribDivisor(1, 1);
-    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, shapeStride, 16); gl.vertexAttribDivisor(2, 1);
-    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, shapeStride, 32); gl.vertexAttribDivisor(3, 1);
-    gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.FLOAT, false, shapeStride, 48); gl.vertexAttribDivisor(4, 1);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, shapeStride, 0);
+    gl.vertexAttribDivisor(1, 1);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 4, gl.FLOAT, false, shapeStride, 16);
+    gl.vertexAttribDivisor(2, 1);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 4, gl.FLOAT, false, shapeStride, 32);
+    gl.vertexAttribDivisor(3, 1);
+    gl.enableVertexAttribArray(4);
+    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, shapeStride, 48);
+    gl.vertexAttribDivisor(4, 1);
 
     gl.bindVertexArray(null);
     gl.enable(gl.BLEND);
@@ -494,12 +518,7 @@ export class TopoWebGL2Renderer {
     return this.contextLost || !this.gl || this.gl.isContextLost();
   }
 
-  private drawShapes(
-    shapes: readonly WebGL2ShapeInstance[],
-    cssW: number,
-    cssH: number,
-    cam: WebGL2Camera
-  ): void {
+  private drawShapes(shapes: readonly WebGL2ShapeInstance[], cssW: number, cssH: number, cam: WebGL2Camera): void {
     const gl = this.gl;
     if (!gl || !this.shapeProg || !this.shapeVao || !this.shapeInstBuf || shapes.length === 0) return;
 
@@ -519,12 +538,7 @@ export class TopoWebGL2Renderer {
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, shapes.length);
   }
 
-  private drawEdges(
-    edges: readonly WebGL2EdgeInstance[],
-    cssW: number,
-    cssH: number,
-    cam: WebGL2Camera
-  ): void {
+  private drawEdges(edges: readonly WebGL2EdgeInstance[], cssW: number, cssH: number, cam: WebGL2Camera): void {
     const gl = this.gl;
     if (!gl || !this.edgeProg || !this.edgeVao || !this.edgeInstBuf || edges.length === 0) return;
 

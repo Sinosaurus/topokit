@@ -10,10 +10,7 @@ function jsonEq(a: unknown, b: unknown): boolean {
  * 当 before 存在某可选属性（如 visible: false / label / zIndex / ports）而 after 已将其移除时，
  * 显式写入 key: undefined，确保 transaction.ts 的 Object.keys(op.patch) 能真正 delete 旧属性。
  */
-function buildUpdatePatch<T extends { id: string }>(
-  beforeRec: T,
-  afterRec: T
-): Partial<Omit<T, 'id'>> {
+function buildUpdatePatch<T extends { id: string }>(beforeRec: T, afterRec: T): Partial<Omit<T, 'id'>> {
   const { id: _id, ...afterRest } = clonePlain(afterRec);
   const patch = afterRest as Record<string, unknown>;
   const beforeObj = beforeRec as unknown as Record<string, unknown>;
@@ -42,8 +39,8 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
   }
 
   // 2. 分组新增/更新
-  const beforeGroups = new Map(before.groups.map(g => [g.id, g]));
-  const afterGroups = new Map(after.groups.map(g => [g.id, g]));
+  const beforeGroups = new Map(before.groups.map((g) => [g.id, g]));
+  const afterGroups = new Map(after.groups.map((g) => [g.id, g]));
   for (const [gid, ag] of afterGroups) {
     const bg = beforeGroups.get(gid);
     if (!bg) {
@@ -54,8 +51,8 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
   }
 
   // 3. 节点新增/更新
-  const beforeNodes = new Map(before.graph.nodes.map(n => [n.id, n]));
-  const afterNodes = new Map(after.graph.nodes.map(n => [n.id, n]));
+  const beforeNodes = new Map(before.graph.nodes.map((n) => [n.id, n]));
+  const afterNodes = new Map(after.graph.nodes.map((n) => [n.id, n]));
   for (const [nid, an] of afterNodes) {
     const bn = beforeNodes.get(nid);
     if (!bn) {
@@ -66,8 +63,8 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
   }
 
   // 4. 边新增/更新/删除（先删旧边再删节点）
-  const beforeEdges = new Map(before.graph.edges.map(e => [e.id, e]));
-  const afterEdges = new Map(after.graph.edges.map(e => [e.id, e]));
+  const beforeEdges = new Map(before.graph.edges.map((e) => [e.id, e]));
+  const afterEdges = new Map(after.graph.edges.map((e) => [e.id, e]));
   for (const [eid] of beforeEdges) {
     if (!afterEdges.has(eid)) {
       ops.push({ op: 'edge.remove', id: eid });
@@ -131,10 +128,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
       }
     }
 
-    const zfKeys = new Set([
-      ...Object.keys(beforeView.zoneFrames ?? {}),
-      ...Object.keys(afterView.zoneFrames ?? {}),
-    ]);
+    const zfKeys = new Set([...Object.keys(beforeView.zoneFrames ?? {}), ...Object.keys(afterView.zoneFrames ?? {})]);
     for (const zk of Array.from(zfKeys).sort()) {
       const bf = beforeView.zoneFrames?.[zk];
       const af = afterView.zoneFrames?.[zk];
@@ -143,10 +137,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
       }
     }
 
-    const gfKeys = new Set([
-      ...Object.keys(beforeView.groupFrames ?? {}),
-      ...Object.keys(afterView.groupFrames ?? {}),
-    ]);
+    const gfKeys = new Set([...Object.keys(beforeView.groupFrames ?? {}), ...Object.keys(afterView.groupFrames ?? {})]);
     for (const gid of Array.from(gfKeys).sort()) {
       const bf = beforeView.groupFrames?.[gid];
       const af = afterView.groupFrames?.[gid];
@@ -155,10 +146,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
       }
     }
 
-    const uiKeys = new Set([
-      ...Object.keys(beforeView.groupUi ?? {}),
-      ...Object.keys(afterView.groupUi ?? {}),
-    ]);
+    const uiKeys = new Set([...Object.keys(beforeView.groupUi ?? {}), ...Object.keys(afterView.groupUi ?? {})]);
     for (const gid of Array.from(uiKeys).sort()) {
       const bu = beforeView.groupUi?.[gid];
       const au = afterView.groupUi?.[gid];
@@ -180,8 +168,8 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     ops.push({ op: 'doc.activeView.set', value: after.activeView });
   }
 
-  const beforeDims = new Map(before.zoneDimensions.map(d => [d.id, d]));
-  const afterDims = new Map(after.zoneDimensions.map(d => [d.id, d]));
+  const beforeDims = new Map(before.zoneDimensions.map((d) => [d.id, d]));
+  const afterDims = new Map(after.zoneDimensions.map((d) => [d.id, d]));
   for (const [id, ad] of afterDims) {
     if (!jsonEq(beforeDims.get(id), ad)) {
       ops.push({ op: 'dimension.upsert', value: clonePlain(ad) });
@@ -193,8 +181,8 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     }
   }
 
-  const beforeClasses = new Map(before.styles.classes.map(c => [c.id, c]));
-  const afterClasses = new Map(after.styles.classes.map(c => [c.id, c]));
+  const beforeClasses = new Map(before.styles.classes.map((c) => [c.id, c]));
+  const afterClasses = new Map(after.styles.classes.map((c) => [c.id, c]));
   for (const [id, ac] of afterClasses) {
     if (!jsonEq(beforeClasses.get(id), ac)) {
       ops.push({ op: 'style.class.upsert', value: clonePlain(ac) });
@@ -206,8 +194,8 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     }
   }
 
-  const beforeEncs = new Map(before.styles.encodings.map(e => [e.id, e]));
-  const afterEncs = new Map(after.styles.encodings.map(e => [e.id, e]));
+  const beforeEncs = new Map(before.styles.encodings.map((e) => [e.id, e]));
+  const afterEncs = new Map(after.styles.encodings.map((e) => [e.id, e]));
   for (const [id, ae] of afterEncs) {
     if (!jsonEq(beforeEncs.get(id), ae)) {
       ops.push({ op: 'encoding.upsert', value: clonePlain(ae) });
@@ -231,10 +219,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     }
   }
 
-  const overrideKeys = new Set([
-    ...Object.keys(before.styles.overrides),
-    ...Object.keys(after.styles.overrides),
-  ]);
+  const overrideKeys = new Set([...Object.keys(before.styles.overrides), ...Object.keys(after.styles.overrides)]);
   for (const id of Array.from(overrideKeys).sort()) {
     const bo = before.styles.overrides[id];
     const ao = after.styles.overrides[id];
@@ -253,10 +238,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     ops.push({ op: 'theme.set', value: clonePlain(after.theme) });
   }
 
-  const extKeys = new Set([
-    ...Object.keys(before.extensions ?? {}),
-    ...Object.keys(after.extensions ?? {}),
-  ]);
+  const extKeys = new Set([...Object.keys(before.extensions ?? {}), ...Object.keys(after.extensions ?? {})]);
   for (const plugin of Array.from(extKeys).sort()) {
     const be = before.extensions?.[plugin];
     const ae = after.extensions?.[plugin];

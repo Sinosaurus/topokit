@@ -1,6 +1,11 @@
 import type { BadgeImageFit, BadgeShape, Rect, ResolvedTheme, TopoEngineInstance } from '@nova-cbb/topo-core';
 import { rgbaTupleToCss as sceneRgbaTupleToCss } from '@nova-cbb/topo-scene';
-import { createLruCache, disposeOffscreenCanvas, getOrLoadCanvasImage, type CanvasImageCacheEntry } from './canvas-image-cache';
+import {
+  createLruCache,
+  disposeOffscreenCanvas,
+  getOrLoadCanvasImage,
+  type CanvasImageCacheEntry,
+} from './canvas-image-cache';
 import { buildTintedSvgDataUri, drawSvgIconOnCanvas, isSvgIconSource } from './svg-icon-cache';
 import type { AggregatedBadgeConfig } from './canvas-types';
 
@@ -94,7 +99,12 @@ export function trimEdgePath(
   const out = pts.length === 4 ? SCRATCH_TRIM_4 : pts.length === 6 ? SCRATCH_TRIM_6 : new Float32Array(pts.length);
   out.set(pts);
   if (curveKind === 1 && out.length >= 6) {
-    const x0 = out[0]!, y0 = out[1]!, cx = out[2]!, cy = out[3]!, x2 = out[4]!, y2 = out[5]!;
+    const x0 = out[0]!,
+      y0 = out[1]!,
+      cx = out[2]!,
+      cy = out[3]!,
+      x2 = out[4]!,
+      y2 = out[5]!;
     const approx = Math.hypot(cx - x0, cy - y0) + Math.hypot(x2 - cx, y2 - cy);
     if (approx <= trimStart + trimEnd + 4) return out;
     const t0 = trimStart > 0 ? Math.min(0.4, trimStart / approx) : 0;
@@ -107,20 +117,36 @@ export function trimEdgePath(
     const [sx, sy] = q(t0);
     const [ex, ey] = q(t1);
     const [mx, my] = q((t0 + t1) * 0.5);
-    out[0] = sx; out[1] = sy;
-    out[2] = 2 * mx - 0.5 * (sx + ex); out[3] = 2 * my - 0.5 * (sy + ey);
-    out[4] = ex; out[5] = ey;
+    out[0] = sx;
+    out[1] = sy;
+    out[2] = 2 * mx - 0.5 * (sx + ex);
+    out[3] = 2 * my - 0.5 * (sy + ey);
+    out[4] = ex;
+    out[5] = ey;
     return out;
   }
   const n = out.length >> 1;
   if (trimStart > 0 && n >= 2) {
-    const dx = out[2]! - out[0]!, dy = out[3]! - out[1]!, seg = Math.hypot(dx, dy);
-    if (seg > trimStart + 2) { const k = trimStart / seg; out[0] = out[0]! + dx * k; out[1] = out[1]! + dy * k; }
+    const dx = out[2]! - out[0]!,
+      dy = out[3]! - out[1]!,
+      seg = Math.hypot(dx, dy);
+    if (seg > trimStart + 2) {
+      const k = trimStart / seg;
+      out[0] = out[0]! + dx * k;
+      out[1] = out[1]! + dy * k;
+    }
   }
   if (trimEnd > 0 && n >= 2) {
-    const li = (n - 1) * 2, pi = (n - 2) * 2;
-    const dx = out[li]! - out[pi]!, dy = out[li + 1]! - out[pi + 1]!, seg = Math.hypot(dx, dy);
-    if (seg > trimEnd + 2) { const k = trimEnd / seg; out[li] = out[li]! - dx * k; out[li + 1] = out[li + 1]! - dy * k; }
+    const li = (n - 1) * 2,
+      pi = (n - 2) * 2;
+    const dx = out[li]! - out[pi]!,
+      dy = out[li + 1]! - out[pi + 1]!,
+      seg = Math.hypot(dx, dy);
+    if (seg > trimEnd + 2) {
+      const k = trimEnd / seg;
+      out[li] = out[li]! - dx * k;
+      out[li + 1] = out[li + 1]! - dy * k;
+    }
   }
   return out;
 }
@@ -138,7 +164,12 @@ export function drawCenteredFlowDashes(
   const xs: number[] = [];
   const ys: number[] = [];
   if (curveKind === 1 && pts.length >= 6) {
-    const x0 = pts[0]!, y0 = pts[1]!, cx = pts[2]!, cy = pts[3]!, x2 = pts[4]!, y2 = pts[5]!;
+    const x0 = pts[0]!,
+      y0 = pts[1]!,
+      cx = pts[2]!,
+      cy = pts[3]!,
+      x2 = pts[4]!,
+      y2 = pts[5]!;
     const chord = Math.hypot(x2 - x0, y2 - y0) || 1;
     const dev = Math.abs((cx - x0) * (y2 - y0) - (cy - y0) * (x2 - x0)) / chord;
     if (dev < 0.5) {
@@ -146,7 +177,8 @@ export function drawCenteredFlowDashes(
       ys.push(y0, y2);
     } else {
       for (let s = 0; s <= 24; s++) {
-        const t = s / 24, m = 1 - t;
+        const t = s / 24,
+          m = 1 - t;
         xs.push(m * m * x0 + 2 * m * t * cx + t * t * x2);
         ys.push(m * m * y0 + 2 * m * t * cy + t * t * y2);
       }
@@ -492,7 +524,8 @@ export function drawBadgePrimitive(ctx: CanvasRenderingContext2D, opts: DrawBadg
   } = opts;
   const shape: BadgeShape = opts.shape ?? 'circle';
   const w = typeof opts.width === 'number' && Number.isFinite(opts.width) && opts.width > 0 ? opts.width : radius * 2;
-  const h = typeof opts.height === 'number' && Number.isFinite(opts.height) && opts.height > 0 ? opts.height : radius * 2;
+  const h =
+    typeof opts.height === 'number' && Number.isFinite(opts.height) && opts.height > 0 ? opts.height : radius * 2;
 
   const resolvedImageSrc = image ? resolveBadgeImageSource(image, imageTint) : '';
   const imgEntry = resolvedImageSrc ? getOrLoadCanvasImage(resolvedImageSrc, onImageLoaded) : null;
@@ -571,7 +604,14 @@ export function drawBadgePrimitive(ctx: CanvasRenderingContext2D, opts: DrawBadg
       const iconSz = Math.min(h - 4, fontSize + 2);
       const totalGap = 3;
       const iconX = cx - w * 0.5 + 5;
-      drawTemplateIcon(ctx, { x: iconX, y: cy - iconSz * 0.5, width: iconSz, height: iconSz }, icon, textColor, engine, onImageLoaded);
+      drawTemplateIcon(
+        ctx,
+        { x: iconX, y: cy - iconSz * 0.5, width: iconSz, height: iconSz },
+        icon,
+        textColor,
+        engine,
+        onImageLoaded
+      );
       ctx.fillStyle = textColor;
       ctx.font = `${fontWeight ?? 700} ${fontSize.toFixed(1)}px ${fontFamily ?? 'system-ui, sans-serif'}`;
       ctx.textAlign = 'left';
@@ -599,7 +639,15 @@ export function drawBadgePrimitive(ctx: CanvasRenderingContext2D, opts: DrawBadg
   if (isHover) {
     ctx.strokeStyle = hoverRingColor ?? '#38BDF8';
     ctx.lineWidth = 2;
-    traceBadgeShapePath(ctx, cx, cy, w + 4.4, h + 4.4, shape, borderRadius !== undefined ? borderRadius + 2 : undefined);
+    traceBadgeShapePath(
+      ctx,
+      cx,
+      cy,
+      w + 4.4,
+      h + 4.4,
+      shape,
+      borderRadius !== undefined ? borderRadius + 2 : undefined
+    );
     ctx.stroke();
   }
   ctx.restore();
@@ -612,10 +660,11 @@ export function extractAggregatedBadgeConfig(attrs?: Record<string, unknown> | n
   const rawImg = typeof attrs.aggregatedBadgeImage === 'string' ? attrs.aggregatedBadgeImage.trim() : '';
   if (!rawImg && (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj))) return null;
   const obj = rawObj && typeof rawObj === 'object' && !Array.isArray(rawObj) ? (rawObj as Record<string, unknown>) : {};
-  const image = typeof obj.image === 'string' && obj.image.trim() ? obj.image.trim() : (rawImg || undefined);
-  const shape = obj.shape === 'circle' || obj.shape === 'rounded' || obj.shape === 'pill' || obj.shape === 'square'
-    ? obj.shape
-    : undefined;
+  const image = typeof obj.image === 'string' && obj.image.trim() ? obj.image.trim() : rawImg || undefined;
+  const shape =
+    obj.shape === 'circle' || obj.shape === 'rounded' || obj.shape === 'pill' || obj.shape === 'square'
+      ? obj.shape
+      : undefined;
   return {
     image,
     imageFit: obj.imageFit === 'contain' || obj.imageFit === 'cover' ? obj.imageFit : undefined,
@@ -652,10 +701,7 @@ export function drawAggregatedCountBadge(
   ctx.font = '700 10.5px system-ui, sans-serif';
   const textW = text ? ctx.measureText(text).width : 0;
   const imageExtra = hasImage && text && shape !== 'circle' ? bh - 2 : 0;
-  const bw =
-    shape === 'circle' || (hasImage && !text)
-      ? bh
-      : Math.max(24, Math.ceil(textW + 10 + imageExtra));
+  const bw = shape === 'circle' || (hasImage && !text) ? bh : Math.max(24, Math.ceil(textW + 10 + imageExtra));
   const bx = params.rightX - bw;
   const by = params.topY;
   ctx.restore();

@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GestureArbiter, solveSnap, type PointerInput } from '@nova-cbb/topo-scene';
 
-function makePointer(
-  x: number,
-  y: number,
-  overrides?: Partial<PointerInput>
-): PointerInput {
+function makePointer(x: number, y: number, overrides?: Partial<PointerInput>): PointerInput {
   return {
     screen: { x, y },
     world: { x, y },
@@ -88,25 +84,17 @@ describe('solveSnap priority hierarchy (clampBounds > 6-line align > equal-spaci
     const boxB = { x: 220, y: 100, width: 80, height: 60 }; // gapAB = 40 -> ideal next x = 340
 
     // 1. 等距三元吸附（343 -> 340）+ Y 轴顶边对齐（103 -> 100）
-    const spaced = solveSnap(
-      { x: 343, y: 103, width: 80, height: 60 },
-      [boxA, boxB],
-      { tolerance: 5 }
-    );
+    const spaced = solveSnap({ x: 343, y: 103, width: 80, height: 60 }, [boxA, boxB], { tolerance: 5 });
     expect(spaced.rect.x).toBe(340);
     expect(spaced.rect.y).toBe(100);
-    expect(spaced.guides.map(g => g.kind)).toContain('spacing-x');
-    expect(spaced.guides.map(g => g.kind)).toContain('align-y');
+    expect(spaced.guides.map((g) => g.kind)).toContain('spacing-x');
+    expect(spaced.guides.map((g) => g.kind)).toContain('align-y');
 
     // 2. Zone 硬边界钳位优先级最高：即使对齐线在 x=100，若 clampBounds 左界为 110，最终必须钳在 >=110
-    const clamped = solveSnap(
-      { x: 102, y: 102, width: 80, height: 60 },
-      [boxA],
-      {
-        tolerance: 5,
-        clampBounds: { x: 110, y: 90, width: 300, height: 200 },
-      }
-    );
+    const clamped = solveSnap({ x: 102, y: 102, width: 80, height: 60 }, [boxA], {
+      tolerance: 5,
+      clampBounds: { x: 110, y: 90, width: 300, height: 200 },
+    });
     expect(clamped.rect.x).toBe(110);
     expect(clamped.rect.y).toBe(100);
   });

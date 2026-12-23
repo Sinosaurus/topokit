@@ -62,12 +62,12 @@ describe('playground composables (useFlowAndAnalysis & useWorkbenchPanels)', () 
       selectedNodeIds,
       revisionTick,
       locale,
-      t: k => k,
+      t: (k) => k,
       flashToast,
     });
 
     flow.searchQuery.value = 'Core-1';
-    expect(flow.searchResults.value.some(h => h.id === 'n1')).toBe(true);
+    expect(flow.searchResults.value.some((h) => h.id === 'n1')).toBe(true);
 
     flow.handleRunNHop();
     expect(flow.analysisHighlight.value.has('n1')).toBe(true);

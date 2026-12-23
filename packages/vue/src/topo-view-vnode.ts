@@ -259,7 +259,7 @@ export function createPropLensSyncer() {
   const syncedPropLensIds = new Set<string>();
   return (eng: TopoEngineInstance, nextSpecs: readonly VisualLensSpec[] | undefined): void => {
     if (nextSpecs === undefined) return;
-    const incomingIds = new Set(nextSpecs.map(s => s.id));
+    const incomingIds = new Set(nextSpecs.map((s) => s.id));
     const toRemove: string[] = [];
     for (const prevId of syncedPropLensIds) {
       if (!incomingIds.has(prevId)) toRemove.push(prevId);

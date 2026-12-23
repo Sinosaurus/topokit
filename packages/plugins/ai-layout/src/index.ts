@@ -41,7 +41,7 @@ function isPrivateOrLoopbackHost(host: string): boolean {
     const b = Number(ipv4[2]);
     const c = Number(ipv4[3]);
     const d = Number(ipv4[4]);
-    if ([a, b, c, d].some(n => n < 0 || n > 255)) return false;
+    if ([a, b, c, d].some((n) => n < 0 || n > 255)) return false;
     if (a === 10) return true;
     if (a === 127) return true;
     if (a === 192 && b === 168) return true;
@@ -69,7 +69,7 @@ export function validatePrivateLlmEndpoint(
   const host = match[2]!.toLowerCase();
 
   const allowExternal = policy?.allowExternalLlm ?? false;
-  const whitelist = new Set((policy?.allowedHosts ?? []).map(h => h.toLowerCase()));
+  const whitelist = new Set((policy?.allowedHosts ?? []).map((h) => h.toLowerCase()));
   const isIntranet = isPrivateOrLoopbackHost(host) || whitelist.has(host);
 
   if (!isIntranet && !allowExternal) {
@@ -84,7 +84,8 @@ export function validatePrivateLlmEndpoint(
   return { ok: true, host, protocol };
 }
 
-const SENSITIVE_ATTR_KEY_RE = /(password|passwd|secret|token|apikey|api_key|private_key|privatekey|community|credential)/i;
+const SENSITIVE_ATTR_KEY_RE =
+  /(password|passwd|secret|token|apikey|api_key|private_key|privatekey|community|credential)/i;
 
 function scrubSensitiveAttrs(attrs: Attrs, allowedKeys?: ReadonlySet<string>): Attrs {
   const out: Attrs = {};
@@ -147,7 +148,7 @@ export function createTopologyAnonymizer(
   return {
     buildSanitizedContext(): SanitizedTopologyPromptContext {
       return {
-        nodes: doc.graph.nodes.map(n => ({
+        nodes: doc.graph.nodes.map((n) => ({
           id: mapId(n.id),
           type: n.type,
           groupId: n.groupId ? mapId(n.groupId) : null,
@@ -159,11 +160,11 @@ export function createTopologyAnonymizer(
           target: mapId(e.target),
           type: e.type,
         })),
-        groups: doc.groups.map(g => ({
+        groups: doc.groups.map((g) => ({
           id: mapId(g.id),
           parentId: g.parentId ? mapId(g.parentId) : null,
         })),
-        zoneDimensions: doc.zoneDimensions.map(d => d.id),
+        zoneDimensions: doc.zoneDimensions.map((d) => d.id),
       };
     },
 
@@ -173,7 +174,7 @@ export function createTopologyAnonymizer(
           ? { kind: 'groups' as const, groupIds: plan.scope.groupIds.map(unmapId) }
           : plan.scope;
 
-      const actions: AiLayoutAction[] = plan.actions.map(act => {
+      const actions: AiLayoutAction[] = plan.actions.map((act) => {
         switch (act.op) {
           case 'setLayout':
             return act.target.kind === 'group'
@@ -200,7 +201,7 @@ export function createTopologyAnonymizer(
       const anchors = plan.anchors
         ? {
             grid: { ...plan.anchors.grid },
-            placements: plan.anchors.placements.map(p => ({
+            placements: plan.anchors.placements.map((p) => ({
               ...p,
               selector: unmapSelector(p.selector),
             })),
@@ -219,14 +220,14 @@ export function createTopologyAnonymizer(
 
 function resolveSelectorNodes(doc: TopoDocument, sel: AiSelector): ElementId[] {
   const { hiddenNodes } = computeEffectiveHiddenSets(doc);
-  const visibleNodes = doc.graph.nodes.filter(n => !hiddenNodes.has(n.id));
-  const nodeMap = new Map(visibleNodes.map(n => [n.id, n]));
+  const visibleNodes = doc.graph.nodes.filter((n) => !hiddenNodes.has(n.id));
+  const nodeMap = new Map(visibleNodes.map((n) => [n.id, n]));
   if (sel.kind === 'ids') {
-    return sel.ids.filter(id => nodeMap.has(id));
+    return sel.ids.filter((id) => nodeMap.has(id));
   }
   if (sel.kind === 'group') {
     if (!sel.deep) {
-      return visibleNodes.filter(n => n.groupId === sel.groupId).map(n => n.id);
+      return visibleNodes.filter((n) => n.groupId === sel.groupId).map((n) => n.id);
     }
     const childGroups = new Set<ElementId>([sel.groupId]);
     let changed = true;
@@ -239,17 +240,17 @@ function resolveSelectorNodes(doc: TopoDocument, sel: AiSelector): ElementId[] {
         }
       }
     }
-    return visibleNodes.filter(n => n.groupId !== null && childGroups.has(n.groupId)).map(n => n.id);
+    return visibleNodes.filter((n) => n.groupId !== null && childGroups.has(n.groupId)).map((n) => n.id);
   }
   if (sel.kind === 'zone') {
     const activeDim = doc.activeView.startsWith('zone:')
-      ? doc.zoneDimensions.find(d => `zone:${d.id}` === doc.activeView)
+      ? doc.zoneDimensions.find((d) => `zone:${d.id}` === doc.activeView)
       : doc.zoneDimensions[0];
     if (!activeDim) return [];
     const proj = computeZoneProjection(doc, activeDim);
     return Array.from(proj.zones.get(sel.zoneKey)?.nodeIds ?? []);
   }
-  return visibleNodes.map(n => n.id);
+  return visibleNodes.map((n) => n.id);
 }
 
 /**
@@ -270,10 +271,7 @@ export function validateAiLayoutPlan(doc: TopoDocument, plan: AiLayoutPlan): AiP
     });
   }
   if (plan.anchors) {
-    if (
-      plan.anchors.grid.cols > AI_DSL_LIMITS.maxAnchorGrid ||
-      plan.anchors.grid.rows > AI_DSL_LIMITS.maxAnchorGrid
-    ) {
+    if (plan.anchors.grid.cols > AI_DSL_LIMITS.maxAnchorGrid || plan.anchors.grid.rows > AI_DSL_LIMITS.maxAnchorGrid) {
       errors.push({
         code: 'V-AI-LIMIT',
         path: 'anchors.grid',
@@ -282,9 +280,9 @@ export function validateAiLayoutPlan(doc: TopoDocument, plan: AiLayoutPlan): AiP
     }
   }
 
-  const nodeIds = new Set(doc.graph.nodes.map(n => n.id));
-  const groupIds = new Set(doc.groups.map(g => g.id));
-  const dimIds = new Set(doc.zoneDimensions.map(d => d.id));
+  const nodeIds = new Set(doc.graph.nodes.map((n) => n.id));
+  const groupIds = new Set(doc.groups.map((g) => g.id));
+  const dimIds = new Set(doc.zoneDimensions.map((d) => d.id));
   const view = doc.views[doc.activeView];
   const explicitlyUnpinned = new Set<ElementId>();
   const affectedSet = new Set<ElementId>();
@@ -293,16 +291,24 @@ export function validateAiLayoutPlan(doc: TopoDocument, plan: AiLayoutPlan): AiP
     const p = `actions[${idx}]`;
     if (act.op === 'switchDimension') {
       if (act.dimensionId !== null && !dimIds.has(act.dimensionId)) {
-        errors.push({ code: 'V-AI-REF', path: `${p}.dimensionId`, message: `Unknown zone dimension "${act.dimensionId}"` });
+        errors.push({
+          code: 'V-AI-REF',
+          path: `${p}.dimensionId`,
+          message: `Unknown zone dimension "${act.dimensionId}"`,
+        });
       }
-      doc.graph.nodes.forEach(n => affectedSet.add(n.id));
+      doc.graph.nodes.forEach((n) => affectedSet.add(n.id));
       return;
     }
     if (act.op === 'setLayout') {
       if (act.target.kind === 'group' && !groupIds.has(act.target.groupId)) {
-        errors.push({ code: 'V-AI-REF', path: `${p}.target.groupId`, message: `Unknown group "${act.target.groupId}"` });
+        errors.push({
+          code: 'V-AI-REF',
+          path: `${p}.target.groupId`,
+          message: `Unknown group "${act.target.groupId}"`,
+        });
       }
-      doc.graph.nodes.forEach(n => affectedSet.add(n.id));
+      doc.graph.nodes.forEach((n) => affectedSet.add(n.id));
       return;
     }
     if (act.op === 'optimize') {
@@ -336,7 +342,7 @@ export function validateAiLayoutPlan(doc: TopoDocument, plan: AiLayoutPlan): AiP
     }
 
     if (act.op === 'unpin') {
-      matched.forEach(id => explicitlyUnpinned.add(id));
+      matched.forEach((id) => explicitlyUnpinned.add(id));
     } else if (act.op === 'align' || act.op === 'distribute' || act.op === 'place') {
       for (const id of matched) {
         affectedSet.add(id);
@@ -389,7 +395,7 @@ export function executeAiLayoutPlan(
 
   engine.transaction(
     `ai-layout:${plan.intent.summary ?? plan.intent.utterance.slice(0, 32)}`,
-    apply => {
+    (apply) => {
       let snap = engine.serialize();
       const viewKey = snap.activeView;
 
@@ -422,7 +428,7 @@ export function executeAiLayoutPlan(
           const ids = resolveSelectorNodes(snap, act.selector);
           const curPos = snap.views[viewKey]?.positions ?? {};
           if (ids.length >= 2) {
-            const coords = ids.map(id => curPos[id] ?? [0, 0]);
+            const coords = ids.map((id) => curPos[id] ?? [0, 0]);
             const avgX = coords.reduce((s, p) => s + (p[0] ?? 0), 0) / coords.length;
             const avgY = coords.reduce((s, p) => s + (p[1] ?? 0), 0) / coords.length;
             for (const id of ids) {

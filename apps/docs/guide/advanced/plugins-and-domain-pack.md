@@ -124,10 +124,10 @@ export const cloudDomainPack: DomainPackDefinition = {
 
 ## 官方插件一览
 
-| 插件包 | 工厂函数 | 能力 |
-| :--- | :--- | :--- |
-| `@nova-cbb/topo-preset-itnet` | `itNetPack` | IT 设备卡片、矢量图标、安全域/网段/设备类型分区、状态染色与双语词典 |
-| `@nova-cbb/topo-plugin-pathfinder` | `createPathfinderPlugin()` | N 跳邻域、Yen's K 最短无环路径、多字段搜索与折叠分组自动展开 |
-| `@nova-cbb/topo-plugin-legend-filter` | `createLegendFilterPlugin()` | 动态图例计数、安全正则过滤（防 ReDoS）、邻域保留置灰/隐藏 |
-| `@nova-cbb/topo-plugin-minimap` | — | 世界包围盒投影与缩略图反向相机联动 |
-| `@nova-cbb/topo-plugin-ai-layout` | — | 内网私有模型端点守卫、双向脱敏与确定性 AI 布局计划执行 |
+| 插件包                                | 工厂函数                     | 能力                                                                |
+| :------------------------------------ | :--------------------------- | :------------------------------------------------------------------ |
+| `@nova-cbb/topo-preset-itnet`         | `itNetPack`                  | IT 设备卡片、矢量图标、安全域/网段/设备类型分区、状态染色与双语词典 |
+| `@nova-cbb/topo-plugin-pathfinder`    | `createPathfinderPlugin()`   | N 跳邻域、Yen's K 最短无环路径、多字段搜索与折叠分组自动展开        |
+| `@nova-cbb/topo-plugin-legend-filter` | `createLegendFilterPlugin()` | 动态图例计数、安全正则过滤（防 ReDoS）、邻域保留置灰/隐藏           |
+| `@nova-cbb/topo-plugin-minimap`       | —                            | 世界包围盒投影与缩略图反向相机联动                                  |
+| `@nova-cbb/topo-plugin-ai-layout`     | —                            | 内网私有模型端点守卫、双向脱敏与确定性 AI 布局计划执行              |

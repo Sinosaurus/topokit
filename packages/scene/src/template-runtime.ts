@@ -7,11 +7,7 @@ import type {
   ResolvedLensBadge,
   ResolvedTheme,
 } from '@nova-cbb/topo-core';
-import {
-  layoutNodeBadges,
-  normalizeAttrBadges,
-  type BadgeLayoutInput,
-} from './badge-layout';
+import { layoutNodeBadges, normalizeAttrBadges, type BadgeLayoutInput } from './badge-layout';
 import {
   DEFAULT_FONT_SPECS,
   DEFAULT_METRIC_VALUES,
@@ -59,9 +55,7 @@ export function evaluateNodeTemplate(params: {
 }): EvaluatedNodeVisual {
   const { node, center, theme, bindingMappers } = params;
   const rawAttrs = node.attrs as Record<string, unknown> | undefined;
-  const isLodImmune = Boolean(
-    params.ignoreLod || rawAttrs?.fixedLod === true || rawAttrs?.fixedSize === true
-  );
+  const isLodImmune = Boolean(params.ignoreLod || rawAttrs?.fixedLod === true || rawAttrs?.fixedSize === true);
   const zoom = isLodImmune ? Math.max(1, params.zoom) : params.zoom;
   const tpl = params.template ?? FALLBACK_NODE_TEMPLATE;
   const metrics = params.metrics ?? DEFAULT_METRIC_VALUES;
@@ -222,7 +216,9 @@ export function evaluateNodeTemplate(params: {
         };
       }
       if (!bypassLod && !passesLodRule(spec.lod, Math.min(rect.width, rect.height) * zoom, zoom)) continue;
-      const iconName = String(primOverride('icon') ?? resolveBindingValue(spec.icon, record, theme, 'generic-box', bindingMappers));
+      const iconName = String(
+        primOverride('icon') ?? resolveBindingValue(spec.icon, record, theme, 'generic-box', bindingMappers)
+      );
       const attrIconTint =
         typeof rawAttrs?.iconColor === 'string' && rawAttrs.iconColor.trim()
           ? rawAttrs.iconColor.trim()
@@ -233,7 +229,13 @@ export function evaluateNodeTemplate(params: {
         primOverride('tint') ??
           styleProps.iconTint ??
           attrIconTint ??
-          resolveBindingValue(spec.tint, record, theme, resolveThemeTokenColor(theme, 'color.node.icon', '#38BDF8'), bindingMappers)
+          resolveBindingValue(
+            spec.tint,
+            record,
+            theme,
+            resolveThemeTokenColor(theme, 'color.node.icon', '#38BDF8'),
+            bindingMappers
+          )
       );
       primitives.push({
         kind: 'icon',
@@ -246,15 +248,12 @@ export function evaluateNodeTemplate(params: {
     } else if (spec.kind === 'text') {
       const rect = resolveTemplateBox(spec.box, originX, originY, width, height);
       const baseFont = fonts[spec.font.token] ?? DEFAULT_FONT_SPECS['font.node.title']!;
-      const rawFontSize = Number(
-        primOverride('fontSize') ?? (spec.id === 'title' ? styleProps.fontSize : undefined)
-      );
+      const rawFontSize = Number(primOverride('fontSize') ?? (spec.id === 'title' ? styleProps.fontSize : undefined));
       const rawFontWeight = Number(
         primOverride('fontWeight') ?? (spec.id === 'title' ? styleProps.fontWeight : undefined)
       );
       const font: FontSpec =
-        (Number.isFinite(rawFontSize) && rawFontSize > 0) ||
-        (Number.isFinite(rawFontWeight) && rawFontWeight > 0)
+        (Number.isFinite(rawFontSize) && rawFontSize > 0) || (Number.isFinite(rawFontWeight) && rawFontWeight > 0)
           ? {
               ...baseFont,
               size:
@@ -269,19 +268,26 @@ export function evaluateNodeTemplate(params: {
           : baseFont;
       const bypassLod = lodMode === 'compact' && (spec.id === 'title' || !primaryTextHandled);
       if (!bypassLod && !passesLodRule(spec.lod, font.size * zoom, zoom)) continue;
-      const text = String(primOverride('text') ?? resolveBindingValue(spec.text, record, theme, '', bindingMappers) ?? '');
+      const text = String(
+        primOverride('text') ?? resolveBindingValue(spec.text, record, theme, '', bindingMappers) ?? ''
+      );
       if (!text) continue;
       primaryTextHandled = true;
       const color = String(
         primOverride('color') ??
           (spec.id === 'title' && styleProps.textColor !== undefined ? styleProps.textColor : undefined) ??
-          resolveBindingValue(spec.color, record, theme, resolveThemeTokenColor(theme, 'color.text.primary', '#F1F5F9'), bindingMappers)
+          resolveBindingValue(
+            spec.color,
+            record,
+            theme,
+            resolveThemeTokenColor(theme, 'color.text.primary', '#F1F5F9'),
+            bindingMappers
+          )
       );
       const rawAlign = String(
         primOverride('align') ?? (spec.id === 'title' ? styleProps.textAlign : undefined) ?? spec.align ?? 'left'
       );
-      const align: 'left' | 'center' | 'right' =
-        rawAlign === 'center' || rawAlign === 'right' ? rawAlign : 'left';
+      const align: 'left' | 'center' | 'right' = rawAlign === 'center' || rawAlign === 'right' ? rawAlign : 'left';
       primitives.push({
         kind: 'text',
         id: spec.id,
@@ -303,7 +309,13 @@ export function evaluateNodeTemplate(params: {
       const ratio = maxVal > 0 ? Math.max(0, Math.min(1, rawVal / maxVal)) : 0;
       let fillStr = String(
         primOverride('fill') ??
-          resolveBindingValue(spec.fill, record, theme, resolveThemeTokenColor(theme, 'color.bar.normal', '#34D399'), bindingMappers)
+          resolveBindingValue(
+            spec.fill,
+            record,
+            theme,
+            resolveThemeTokenColor(theme, 'color.bar.normal', '#34D399'),
+            bindingMappers
+          )
       );
       const warnRatio = spec.thresholds?.warning ?? 0.6;
       const critRatio = spec.thresholds?.critical ?? 0.8;
@@ -330,7 +342,13 @@ export function evaluateNodeTemplate(params: {
       }
       const trackStr = String(
         primOverride('track') ??
-          resolveBindingValue(spec.track, record, theme, resolveThemeTokenColor(theme, 'color.bar.track', 'rgba(148,163,184,0.22)'), bindingMappers)
+          resolveBindingValue(
+            spec.track,
+            record,
+            theme,
+            resolveThemeTokenColor(theme, 'color.bar.track', 'rgba(148,163,184,0.22)'),
+            bindingMappers
+          )
       );
       primitives.push({
         kind: 'bar',
@@ -349,21 +367,30 @@ export function evaluateNodeTemplate(params: {
       const badgeRadius = resolveBadgeRadius(rawSize);
       const bypassLod = (lodMode === 'shape+icon' || lodMode === 'compact') && Boolean(spec.lod?.essential);
       if (!bypassLod && !passesLodRule(spec.lod, badgeRadius * 2 * zoom, zoom)) continue;
-      const visibleVal = spec.visible !== undefined ? resolveBindingValue(spec.visible, record, theme, true, bindingMappers) : true;
+      const visibleVal =
+        spec.visible !== undefined ? resolveBindingValue(spec.visible, record, theme, true, bindingMappers) : true;
       if (!visibleVal) continue;
       const textVal = primOverride('text') ?? resolveBindingValue(spec.text, record, theme, '', bindingMappers);
       const textStr = textVal === undefined || textVal === null ? '' : String(textVal);
       const imageVal = primOverride('image') ?? resolveBindingValue(spec.image, record, theme, '', bindingMappers);
       const imageStr = typeof imageVal === 'string' ? imageVal.trim() : '';
-      const rawImageFit = primOverride('imageFit') ?? resolveBindingValue(spec.imageFit, record, theme, 'cover', bindingMappers);
+      const rawImageFit =
+        primOverride('imageFit') ?? resolveBindingValue(spec.imageFit, record, theme, 'cover', bindingMappers);
       const imageFit = rawImageFit === 'contain' || rawImageFit === 'cover' ? rawImageFit : undefined;
-      const rawImageTint = primOverride('imageTint') ?? resolveBindingValue(spec.imageTint, record, theme, '', bindingMappers);
+      const rawImageTint =
+        primOverride('imageTint') ?? resolveBindingValue(spec.imageTint, record, theme, '', bindingMappers);
       const imageTint = typeof rawImageTint === 'string' && rawImageTint.trim() ? rawImageTint.trim() : undefined;
       if (imageStr === '' && (textStr === '' || textStr === '0')) continue;
 
       const fillStr = String(
         primOverride('fill') ??
-          resolveBindingValue(spec.fill, record, theme, resolveThemeTokenColor(theme, 'color.level.critical', '#EF4444'), bindingMappers)
+          resolveBindingValue(
+            spec.fill,
+            record,
+            theme,
+            resolveThemeTokenColor(theme, 'color.level.critical', '#EF4444'),
+            bindingMappers
+          )
       );
       const textColorStr = String(
         primOverride('textColor') ?? resolveBindingValue(spec.textColor, record, theme, '#FFFFFF', bindingMappers)

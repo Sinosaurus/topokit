@@ -22,9 +22,7 @@ import type {
  */
 export function clonePlain<T>(value: T): T {
   if (value === null || typeof value !== 'object') return value;
-  const nativeStructuredClone = (
-    globalThis as { structuredClone?: <V>(input: V) => V }
-  ).structuredClone;
+  const nativeStructuredClone = (globalThis as { structuredClone?: <V>(input: V) => V }).structuredClone;
   if (typeof nativeStructuredClone === 'function') {
     try {
       return nativeStructuredClone(value);
@@ -367,9 +365,7 @@ function applySingleOp(store: IndexedStore, op: AtomicOp, impact: ChangeImpact):
       impact.viewChanged = true;
       return {
         op,
-        inverse: prev
-          ? { op: 'view.create', value: prev }
-          : { op: 'doc.activeView.set', value: doc.activeView },
+        inverse: prev ? { op: 'view.create', value: prev } : { op: 'doc.activeView.set', value: doc.activeView },
       };
     }
     case 'doc.activeView.set': {
@@ -379,20 +375,18 @@ function applySingleOp(store: IndexedStore, op: AtomicOp, impact: ChangeImpact):
       return { op, inverse: { op: 'doc.activeView.set', value: prev } };
     }
     case 'dimension.upsert': {
-      const idx = doc.zoneDimensions.findIndex(d => d.id === op.value.id);
+      const idx = doc.zoneDimensions.findIndex((d) => d.id === op.value.id);
       const prev = idx >= 0 ? clonePlain(doc.zoneDimensions[idx]!) : null;
       if (idx >= 0) doc.zoneDimensions[idx] = clonePlain(op.value);
       else doc.zoneDimensions.push(clonePlain(op.value));
       impact.viewChanged = true;
       return {
         op,
-        inverse: prev
-          ? { op: 'dimension.upsert', value: prev }
-          : { op: 'dimension.remove', id: op.value.id },
+        inverse: prev ? { op: 'dimension.upsert', value: prev } : { op: 'dimension.remove', id: op.value.id },
       };
     }
     case 'dimension.remove': {
-      const idx = doc.zoneDimensions.findIndex(d => d.id === op.id);
+      const idx = doc.zoneDimensions.findIndex((d) => d.id === op.id);
       const prev = idx >= 0 ? clonePlain(doc.zoneDimensions[idx]!) : null;
       if (idx >= 0) doc.zoneDimensions.splice(idx, 1);
       impact.viewChanged = true;
@@ -409,20 +403,18 @@ function applySingleOp(store: IndexedStore, op: AtomicOp, impact: ChangeImpact):
       return { op, inverse: { op: 'style.override.set', id: op.id, value: prev } };
     }
     case 'style.class.upsert': {
-      const idx = doc.styles.classes.findIndex(c => c.id === op.value.id);
+      const idx = doc.styles.classes.findIndex((c) => c.id === op.value.id);
       const prev = idx >= 0 ? clonePlain(doc.styles.classes[idx]!) : null;
       if (idx >= 0) doc.styles.classes[idx] = clonePlain(op.value);
       else doc.styles.classes.push(clonePlain(op.value));
       impact.styleChanged = true;
       return {
         op,
-        inverse: prev
-          ? { op: 'style.class.upsert', value: prev }
-          : { op: 'style.class.remove', id: op.value.id },
+        inverse: prev ? { op: 'style.class.upsert', value: prev } : { op: 'style.class.remove', id: op.value.id },
       };
     }
     case 'style.class.remove': {
-      const idx = doc.styles.classes.findIndex(c => c.id === op.id);
+      const idx = doc.styles.classes.findIndex((c) => c.id === op.id);
       const prev = idx >= 0 ? clonePlain(doc.styles.classes[idx]!) : null;
       if (idx >= 0) doc.styles.classes.splice(idx, 1);
       impact.styleChanged = true;
@@ -439,20 +431,18 @@ function applySingleOp(store: IndexedStore, op: AtomicOp, impact: ChangeImpact):
       return { op, inverse: { op: 'style.assign', id: op.id, classes: prev } };
     }
     case 'encoding.upsert': {
-      const idx = doc.styles.encodings.findIndex(r => r.id === op.value.id);
+      const idx = doc.styles.encodings.findIndex((r) => r.id === op.value.id);
       const prev = idx >= 0 ? clonePlain(doc.styles.encodings[idx]!) : null;
       if (idx >= 0) doc.styles.encodings[idx] = clonePlain(op.value);
       else doc.styles.encodings.push(clonePlain(op.value));
       impact.styleChanged = true;
       return {
         op,
-        inverse: prev
-          ? { op: 'encoding.upsert', value: prev }
-          : { op: 'encoding.remove', id: op.value.id },
+        inverse: prev ? { op: 'encoding.upsert', value: prev } : { op: 'encoding.remove', id: op.value.id },
       };
     }
     case 'encoding.remove': {
-      const idx = doc.styles.encodings.findIndex(r => r.id === op.id);
+      const idx = doc.styles.encodings.findIndex((r) => r.id === op.id);
       const prev = idx >= 0 ? clonePlain(doc.styles.encodings[idx]!) : null;
       if (idx >= 0) doc.styles.encodings.splice(idx, 1);
       impact.styleChanged = true;
@@ -481,9 +471,7 @@ function applySingleOp(store: IndexedStore, op: AtomicOp, impact: ChangeImpact):
     }
     case 'extension.set': {
       const prev =
-        doc.extensions && doc.extensions[op.plugin] !== undefined
-          ? clonePlain(doc.extensions[op.plugin]!)
-          : null;
+        doc.extensions && doc.extensions[op.plugin] !== undefined ? clonePlain(doc.extensions[op.plugin]!) : null;
       if (op.value === null) {
         if (doc.extensions) {
           delete doc.extensions[op.plugin];
@@ -528,16 +516,13 @@ export function createTransactionEngine(initialDoc: TopoDocument): TransactionEn
     edgesOf(nodeId: ElementId, direction: 'in' | 'out' | 'both' = 'both') {
       if (direction === 'out') return Array.from(store.outEdges.get(nodeId) ?? []);
       if (direction === 'in') return Array.from(store.inEdges.get(nodeId) ?? []);
-      const set = new Set<ElementId>([
-        ...(store.outEdges.get(nodeId) ?? []),
-        ...(store.inEdges.get(nodeId) ?? []),
-      ]);
+      const set = new Set<ElementId>([...(store.outEdges.get(nodeId) ?? []), ...(store.inEdges.get(nodeId) ?? [])]);
       return Array.from(set);
     },
     childrenOf(groupId: ElementId | null) {
       return {
-        groups: store.doc.groups.filter(g => g.parentId === groupId).map(g => g.id),
-        nodes: store.doc.graph.nodes.filter(n => n.groupId === groupId).map(n => n.id),
+        groups: store.doc.groups.filter((g) => g.parentId === groupId).map((g) => g.id),
+        nodes: store.doc.graph.nodes.filter((n) => n.groupId === groupId).map((n) => n.id),
       };
     },
     ancestorsOf(groupId: ElementId) {

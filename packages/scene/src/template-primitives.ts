@@ -64,10 +64,7 @@ export function normalizeLodThresholds(partial?: Partial<LodThresholdConfig> | n
   return { l0MaxZoom, l1MaxZoom, l2MaxZoom, detailMinZoom };
 }
 
-export function resolveSemanticLodLevel(
-  zoom: number,
-  config?: Partial<LodThresholdConfig> | null
-): SemanticLodLevel {
+export function resolveSemanticLodLevel(zoom: number, config?: Partial<LodThresholdConfig> | null): SemanticLodLevel {
   const cfg = normalizeLodThresholds(config);
   if (zoom < cfg.l0MaxZoom) return 0;
   if (zoom < cfg.l1MaxZoom) return 1;
@@ -332,7 +329,13 @@ export function resolveMetricSize(
   return fallback;
 }
 
-export function resolveTemplateBox(box: BoxSpec, originX: number, originY: number, parentW: number, parentH: number): Rect {
+export function resolveTemplateBox(
+  box: BoxSpec,
+  originX: number,
+  originY: number,
+  parentW: number,
+  parentH: number
+): Rect {
   const resolveCoord = (val: number | string, span: number): number => {
     if (typeof val === 'number') return val;
     const trimmed = val.trim();
@@ -387,7 +390,10 @@ function walkDotPath(obj: unknown, path: string): unknown {
   return cur;
 }
 
-function readRecordPath(record: { id: string; type: string; label?: string; attrs: Record<string, unknown> }, path: string): unknown {
+function readRecordPath(
+  record: { id: string; type: string; label?: string; attrs: Record<string, unknown> },
+  path: string
+): unknown {
   if (path === 'id') return record.id;
   if (path === 'type') return record.type;
   if (path === 'label') return record.label;
@@ -486,8 +492,14 @@ export function extractNodeSizeOverride(
   const raw = attrs.size;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
-  const w = typeof r.width === 'number' && Number.isFinite(r.width) && r.width > 0 ? Math.max(MIN_NODE_WIDTH, r.width) : undefined;
-  const h = typeof r.height === 'number' && Number.isFinite(r.height) && r.height > 0 ? Math.max(MIN_NODE_HEIGHT, r.height) : undefined;
+  const w =
+    typeof r.width === 'number' && Number.isFinite(r.width) && r.width > 0
+      ? Math.max(MIN_NODE_WIDTH, r.width)
+      : undefined;
+  const h =
+    typeof r.height === 'number' && Number.isFinite(r.height) && r.height > 0
+      ? Math.max(MIN_NODE_HEIGHT, r.height)
+      : undefined;
   if (w === undefined && h === undefined) return null;
   return { width: w, height: h };
 }

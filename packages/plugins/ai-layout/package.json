@@ -2,17 +2,19 @@
   "name": "@nova-cbb/topo-plugin-ai-layout",
   "version": "3.0.0",
   "description": "Intranet-safe AI layout plugin for TopoKit with bidirectional data anonymization and deterministic AiLayoutPlan translation.",
+  "keywords": [
+    "ai-layout",
+    "plugin",
+    "topokit",
+    "topology"
+  ],
   "license": "MIT",
   "author": "Nova CBB Team",
-  "keywords": [
-    "topokit",
-    "topology",
-    "plugin",
-    "ai-layout"
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
-  "engines": {
-    "node": ">=20.0.0"
-  },
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -24,16 +26,14 @@
       "import": "./dist/index.js"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
   "publishConfig": {
     "access": "public"
   },
   "dependencies": {
     "@nova-cbb/topo-core": "workspace:*",
     "@nova-cbb/topo-layout": "workspace:*"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   }
 }

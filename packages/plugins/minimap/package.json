@@ -2,17 +2,19 @@
   "name": "@nova-cbb/topo-plugin-minimap",
   "version": "3.0.0",
   "description": "Lightweight minimap viewport projection plugin for TopoKit.",
+  "keywords": [
+    "minimap",
+    "plugin",
+    "topokit",
+    "topology"
+  ],
   "license": "MIT",
   "author": "Nova CBB Team",
-  "keywords": [
-    "topokit",
-    "topology",
-    "plugin",
-    "minimap"
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
-  "engines": {
-    "node": ">=20.0.0"
-  },
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -24,15 +26,13 @@
       "import": "./dist/index.js"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
   "publishConfig": {
     "access": "public"
   },
   "dependencies": {
     "@nova-cbb/topo-core": "workspace:*"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   }
 }

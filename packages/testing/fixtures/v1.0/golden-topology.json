@@ -10,16 +10,72 @@
   "graph": {
     "attrsPolicy": "collab",
     "nodes": [
-      { "id": "gw-01", "type": "card", "label": "Ingress Gateway", "groupId": "grp-outer", "attrs": { "region": "zone-a", "health": "ok" } },
-      { "id": "svc-01", "type": "card", "label": "Primary Service", "groupId": "grp-inner", "attrs": { "region": "zone-a", "health": "warn" } },
-      { "id": "svc-02", "type": "card", "label": "Standby Service", "groupId": "grp-inner", "attrs": { "region": "zone-b", "health": "ok" } },
-      { "id": "store-01", "type": "card", "label": "State Store", "groupId": null, "attrs": { "region": "zone-b", "health": "ok" } }
+      {
+        "id": "gw-01",
+        "type": "card",
+        "label": "Ingress Gateway",
+        "groupId": "grp-outer",
+        "attrs": { "region": "zone-a", "health": "ok" }
+      },
+      {
+        "id": "svc-01",
+        "type": "card",
+        "label": "Primary Service",
+        "groupId": "grp-inner",
+        "attrs": { "region": "zone-a", "health": "warn" }
+      },
+      {
+        "id": "svc-02",
+        "type": "card",
+        "label": "Standby Service",
+        "groupId": "grp-inner",
+        "attrs": { "region": "zone-b", "health": "ok" }
+      },
+      {
+        "id": "store-01",
+        "type": "card",
+        "label": "State Store",
+        "groupId": null,
+        "attrs": { "region": "zone-b", "health": "ok" }
+      }
     ],
     "edges": [
-      { "id": "e-gw-svc1-a", "type": "primary", "source": "gw-01", "target": "svc-01", "directed": true, "label": "RPC-A", "attrs": {} },
-      { "id": "e-gw-svc1-b", "type": "backup", "source": "gw-01", "target": "svc-01", "directed": true, "label": "RPC-B", "attrs": {} },
-      { "id": "e-svc1-store", "type": "primary", "source": "svc-01", "target": "store-01", "directed": true, "label": "Sync", "attrs": {} },
-      { "id": "e-svc2-store", "type": "backup", "source": "svc-02", "target": "store-01", "directed": true, "label": "Async", "attrs": {} }
+      {
+        "id": "e-gw-svc1-a",
+        "type": "primary",
+        "source": "gw-01",
+        "target": "svc-01",
+        "directed": true,
+        "label": "RPC-A",
+        "attrs": {}
+      },
+      {
+        "id": "e-gw-svc1-b",
+        "type": "backup",
+        "source": "gw-01",
+        "target": "svc-01",
+        "directed": true,
+        "label": "RPC-B",
+        "attrs": {}
+      },
+      {
+        "id": "e-svc1-store",
+        "type": "primary",
+        "source": "svc-01",
+        "target": "store-01",
+        "directed": true,
+        "label": "Sync",
+        "attrs": {}
+      },
+      {
+        "id": "e-svc2-store",
+        "type": "backup",
+        "source": "svc-02",
+        "target": "store-01",
+        "directed": true,
+        "label": "Async",
+        "attrs": {}
+      }
     ]
   },
   "zoneDimensions": [

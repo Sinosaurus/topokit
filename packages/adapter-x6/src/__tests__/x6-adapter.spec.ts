@@ -102,8 +102,8 @@ describe('@nova-cbb/topo-adapter-x6 独立协议与 Graph 适配器', () => {
     expect(n2.id).toBe('b');
     expect(e1.id).toBe('e-ab');
     expect(graph.getCellCount()).toBe(3);
-    expect(graph.getNodesInArea({ x: 50, y: 50, width: 100, height: 100 }).map(n => n.id)).toEqual(['a']);
-    expect(graph.getNodesFromPoint(100, 100).map(n => n.id)).toEqual(['a']);
+    expect(graph.getNodesInArea({ x: 50, y: 50, width: 100, height: 100 }).map((n) => n.id)).toEqual(['a']);
+    expect(graph.getNodesFromPoint(100, 100).map((n) => n.id)).toEqual(['a']);
     expect(graph.getShortestPath('a', 'b', { directed: true })).toEqual(['a', 'b']);
 
     // 批处理与撤销重做
@@ -129,8 +129,11 @@ describe('@nova-cbb/topo-adapter-x6 独立协议与 Graph 适配器', () => {
     expect(node.getLabel()).toBe('A-Updated');
 
     const edge = graph.wrapEdge('e-ab')!;
-    edge.setLabels(['10GE']).setVertices([{ x: 220, y: 140 }]).setRouter('manhattan');
-    expect(edge.getLabels().map(l => l.text)).toEqual(['10GE']);
+    edge
+      .setLabels(['10GE'])
+      .setVertices([{ x: 220, y: 140 }])
+      .setRouter('manhattan');
+    expect(edge.getLabels().map((l) => l.text)).toEqual(['10GE']);
     expect(edge.getRouter()).toBe('manhattan');
     edge.remove();
     expect(graph.hasCell('e-ab')).toBe(false);
@@ -149,8 +152,8 @@ describe('@nova-cbb/topo-adapter-x6 独立协议与 Graph 适配器', () => {
       focusNode,
       setCamera,
       zoomToCenter,
-      worldToScreen: pt => ({ x: pt.x * 2 + 10, y: pt.y * 2 + 20 }),
-      screenToWorld: pt => ({ x: (pt.x - 10) / 2, y: (pt.y - 20) / 2 }),
+      worldToScreen: (pt) => ({ x: pt.x * 2 + 10, y: pt.y * 2 + 20 }),
+      screenToWorld: (pt) => ({ x: (pt.x - 10) / 2, y: (pt.y - 20) / 2 }),
     });
 
     viewAdapter.zoomTo(1.5);
@@ -176,7 +179,7 @@ describe('@nova-cbb/topo-adapter-x6 独立协议与 Graph 适配器', () => {
     });
     expect(doc.activeView).toBe(VIEW_KEY_NONE);
     expect(doc.views[VIEW_KEY_NONE]?.positions.x1).toEqual([150, 240]);
-    expect(doc.graph.nodes.find(n => n.id === 'x2')?.visible).toBe(false);
+    expect(doc.graph.nodes.find((n) => n.id === 'x2')?.visible).toBe(false);
 
     doc.zoneDimensions.push({
       id: 'tier',

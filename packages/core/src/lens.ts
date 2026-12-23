@@ -99,7 +99,11 @@ export function createHighlightLens(
 }
 
 function rgbaToHex(rgba: readonly [number, number, number, number]): string {
-  const toHex = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0').toUpperCase();
+  const toHex = (n: number) =>
+    Math.max(0, Math.min(255, Math.round(n)))
+      .toString(16)
+      .padStart(2, '0')
+      .toUpperCase();
   return `#${toHex(rgba[0])}${toHex(rgba[1])}${toHex(rgba[2])}`;
 }
 
@@ -118,11 +122,7 @@ function resolveLensStyleValue(val: StyleValue, theme: ResolvedTheme): StyleScal
   return val.literal;
 }
 
-function applyResolvedProps(
-  dst: Record<string, StyleScalar>,
-  src: StyleProps | undefined,
-  theme: ResolvedTheme
-): void {
+function applyResolvedProps(dst: Record<string, StyleScalar>, src: StyleProps | undefined, theme: ResolvedTheme): void {
   if (!src) return;
   for (const [k, v] of Object.entries(src)) {
     if (v !== undefined) {
@@ -144,7 +144,7 @@ export function composeVisualLenses(
   }
 ): ComposedLensState {
   const active = lenses
-    .filter(l => l.enabled !== false)
+    .filter((l) => l.enabled !== false)
     .slice()
     .sort((a, b) => (a.priority !== b.priority ? a.priority - b.priority : a.id.localeCompare(b.id)));
 
@@ -214,10 +214,8 @@ export function composeVisualLenses(
           }
           for (const b of rule.badges) {
             const fill = String(resolveLensStyleValue(b.fill, theme));
-            const textColor = b.textColor
-              ? String(resolveLensStyleValue(b.textColor, theme))
-              : '#FFFFFF';
-            const existingIdx = list.findIndex(item => item.id === b.id);
+            const textColor = b.textColor ? String(resolveLensStyleValue(b.textColor, theme)) : '#FFFFFF';
+            const existingIdx = list.findIndex((item) => item.id === b.id);
             const resolvedBadge: ResolvedLensBadge = {
               id: b.id,
               anchor: b.anchor,
@@ -291,7 +289,7 @@ export function composeVisualLenses(
   }
 
   return {
-    activeLensIds: active.map(l => l.id),
+    activeLensIds: active.map((l) => l.id),
     highlightedIds,
     dimmedIds,
     nodeStyles,
@@ -323,14 +321,14 @@ export class RuntimeLensManager {
     this.rev += 1;
     this.activeCache = null;
     this.hasFlowCache = null;
-    this.onChanged?.(this.peekActive().map(l => l.id));
+    this.onChanged?.(this.peekActive().map((l) => l.id));
   }
 
   /** 内部零拷贝只读激活镜头视图（仅供引擎热路径与渲染循环读取，严禁外部修改） */
   peekActive(): readonly VisualLensSpec[] {
     if (!this.activeCache) {
       this.activeCache = Array.from(this.lenses.values())
-        .filter(l => l.enabled !== false)
+        .filter((l) => l.enabled !== false)
         .sort((a, b) => (a.priority !== b.priority ? a.priority - b.priority : a.id.localeCompare(b.id)));
     }
     return this.activeCache;
@@ -339,9 +337,7 @@ export class RuntimeLensManager {
   /** O(1) 缓存读取当前是否有激活镜头声明了连线流向动画 */
   hasFlowAnimation(): boolean {
     if (this.hasFlowCache === null) {
-      this.hasFlowCache = this.peekActive().some(l =>
-        Boolean(l.edgeRules?.some(r => r.flowAnimation?.enabled))
-      );
+      this.hasFlowCache = this.peekActive().some((l) => Boolean(l.edgeRules?.some((r) => r.flowAnimation?.enabled)));
     }
     return this.hasFlowCache;
   }
@@ -397,12 +393,12 @@ export class RuntimeLensManager {
 
   list(): VisualLensSpec[] {
     return Array.from(this.lenses.values())
-      .map(l => clonePlain(l))
+      .map((l) => clonePlain(l))
       .sort((a, b) => (a.priority !== b.priority ? a.priority - b.priority : a.id.localeCompare(b.id)));
   }
 
   getActive(): VisualLensSpec[] {
-    return this.peekActive().map(l => clonePlain(l));
+    return this.peekActive().map((l) => clonePlain(l));
   }
 
   replaceAll(specs: readonly VisualLensSpec[]): void {

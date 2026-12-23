@@ -7,7 +7,11 @@ import type {
   TopoEngineInstance,
 } from '@nova-cbb/topo-core';
 import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } from '@nova-cbb/topo-layout';
-import { createTopologyAnonymizer, executeAiLayoutPlan, validatePrivateLlmEndpoint } from '@nova-cbb/topo-plugin-ai-layout';
+import {
+  createTopologyAnonymizer,
+  executeAiLayoutPlan,
+  validatePrivateLlmEndpoint,
+} from '@nova-cbb/topo-plugin-ai-layout';
 import { LAYOUT_OPTIONS, type TopoViewExposed, type UiEdgeStyle } from '../types';
 
 export interface GraphOperationsDeps {
@@ -48,9 +52,7 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
   function toggleEdgeAnchorMode() {
     edgeAnchorMode.value = edgeAnchorMode.value === 'edge' ? 'center' : 'edge';
     flashToast(
-      edgeAnchorMode.value === 'edge'
-        ? '连线端点已切换为：边缘出发（清晰显示箭头）'
-        : '连线端点已切换为：中心点出发'
+      edgeAnchorMode.value === 'edge' ? '连线端点已切换为：边缘出发（清晰显示箭头）' : '连线端点已切换为：中心点出发'
     );
   }
 
@@ -68,7 +70,7 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
     eng.execute('node.setPosition', { positions }, { txLabel: `layout:${algorithm}` });
     revisionTick.value += 1;
     window.setTimeout(() => topoViewRef.value?.fitView?.(), 16);
-    const label = LAYOUT_OPTIONS.find(o => o.value === algorithm)?.label ?? algorithm;
+    const label = LAYOUT_OPTIONS.find((o) => o.value === algorithm)?.label ?? algorithm;
     flashToast(`已应用全图「${label}」`);
   }
 
@@ -87,7 +89,7 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
     if (positions.length === 0) return;
     eng.execute('node.setPosition', { positions }, { txLabel: `layout:selection:${algorithm}` });
     revisionTick.value += 1;
-    const label = LAYOUT_OPTIONS.find(o => o.value === algorithm)?.label ?? algorithm;
+    const label = LAYOUT_OPTIONS.find((o) => o.value === algorithm)?.label ?? algorithm;
     flashToast(`已对选中的 ${positions.length} 个节点执行「${label}」（其余节点保持不动）`);
   }
 
@@ -115,8 +117,7 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
     if (!eng || isReadonly.value) return;
     const doc = eng.getDocument();
     const anchorId =
-      selectedNodeIds.value[0] ??
-      (eng.state.getNode('sw-core-01') ? 'sw-core-01' : doc.graph.nodes[0]?.id);
+      selectedNodeIds.value[0] ?? (eng.state.getNode('sw-core-01') ? 'sw-core-01' : doc.graph.nodes[0]?.id);
     if (!anchorId) return;
     const anchorPos = doc.views[doc.activeView]?.positions[anchorId] ?? [400, 260];
     const addedIds: ElementId[] = [];
@@ -157,7 +158,7 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
       cascade: 'remove-edges',
     });
     eng.execute('node.setPosition', {
-      positions: addedIds.map(id => ({ id, value: [anchorPos[0], anchorPos[1]] as [number, number] })),
+      positions: addedIds.map((id) => ({ id, value: [anchorPos[0], anchorPos[1]] as [number, number] })),
     });
     const nextPos = runDocumentIncrementalLayout(eng.getDocument(), {
       targetIds: addedIds,
@@ -169,7 +170,9 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
     }
     selectedIds.value = addedIds;
     revisionTick.value += 1;
-    flashToast(`已在「${eng.state.getNode(anchorId)?.label ?? anchorId}」旁新增 3 个节点并完成增量布局（原有节点 0 位移）`);
+    flashToast(
+      `已在「${eng.state.getNode(anchorId)?.label ?? anchorId}」旁新增 3 个节点并完成增量布局（原有节点 0 位移）`
+    );
   }
 
   function handleSimulatePrivateAiLayout() {
@@ -201,7 +204,9 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
       zoneDim.value = 'securityDomain';
       revisionTick.value += 1;
       window.setTimeout(() => topoViewRef.value?.fitView?.(), 16);
-      flashToast(`私有模型 DSL 校验通过并执行（已脱敏 ${sanitized.nodes.length} 节点，影响 ${audit.affectedNodeCount} 节点，可单步撤销）`);
+      flashToast(
+        `私有模型 DSL 校验通过并执行（已脱敏 ${sanitized.nodes.length} 节点，影响 ${audit.affectedNodeCount} 节点，可单步撤销）`
+      );
     }
   }
 
@@ -222,16 +227,16 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
     const doc = eng.getDocument();
     const viewKey = eng.state.activeView;
     const positions = doc.views[viewKey]?.positions ?? {};
-    const detachedNodeIds = new Set(selectedIds.value.filter(id => Boolean(eng.state.getNode(id)?.groupId)));
+    const detachedNodeIds = new Set(selectedIds.value.filter((id) => Boolean(eng.state.getNode(id)?.groupId)));
     const affectedGroups = new Set<ElementId>();
     for (const nid of detachedNodeIds) {
       const gid = eng.state.getNode(nid)?.groupId;
       if (gid) affectedGroups.add(gid);
     }
-    eng.transaction('toolbar-detach-group', apply => {
+    eng.transaction('toolbar-detach-group', (apply) => {
       for (const gid of affectedGroups) {
         const ch = eng.state.childrenOf(gid);
-        const remNodes = ch.nodes.filter(nid => !detachedNodeIds.has(nid));
+        const remNodes = ch.nodes.filter((nid) => !detachedNodeIds.has(nid));
         if (remNodes.length === 0 && ch.groups.length === 0) {
           const existingFrame = doc.views[viewKey]?.groupFrames?.[gid];
           if (!existingFrame) {
@@ -284,14 +289,13 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
     const eng = engineInstance.value;
     if (!eng || isReadonly.value) return;
     const doc = eng.getDocument();
-    const targetEdges =
-      selectedEdgeIds.value.length > 0 ? selectedEdgeIds.value : doc.graph.edges.map(e => e.id);
+    const targetEdges = selectedEdgeIds.value.length > 0 ? selectedEdgeIds.value : doc.graph.edges.map((e) => e.id);
     if (targetEdges.length === 0) return;
 
     const viewKey = eng.state.activeView;
     const curRoutes = doc.views[viewKey]?.edgeRoutes ?? {};
 
-    eng.transaction(`edge.style:${style}`, apply => {
+    eng.transaction(`edge.style:${style}`, (apply) => {
       for (const eid of targetEdges) {
         const prev = curRoutes[eid];
         const anchorExtras: Partial<EdgeRouteOverride> = {};
@@ -314,7 +318,7 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
         } else if (style === 'sharp-polyline') {
           const prevBends =
             prev?.mode === 'manual-bends' && prev.bends && prev.bends.length > 0
-              ? prev.bends.map(b => ({ ...b, smooth: false }))
+              ? prev.bends.map((b) => ({ ...b, smooth: false }))
               : [{ t: 0.5, n: 32, smooth: false }];
           route = { mode: 'manual-bends', bends: prevBends, ...anchorExtras };
         }
@@ -381,7 +385,7 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
       cascade: 'remove-edges',
     });
     eng.execute('node.setPosition', {
-      positions: [{ id: nodeId, value: [740 + ((idx % 3) * 60), 210 + ((idx % 4) * 85)] }],
+      positions: [{ id: nodeId, value: [740 + (idx % 3) * 60, 210 + (idx % 4) * 85] }],
     });
     selectedIds.value = [nodeId];
     revisionTick.value += 1;

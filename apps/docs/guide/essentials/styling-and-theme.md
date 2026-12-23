@@ -94,16 +94,16 @@ engine.execute('style.setOverride', {
 
 #### 基础卡片与子图元属性
 
-| 样式键（`props`） | 类型 | 作用说明 |
-| :--- | :--- | :--- |
-| `fill` | `string` | 节点主卡片背景填充色 |
-| `stroke` | `string` | 节点主卡片边框色 |
-| `strokeWidth` | `number` | 节点主卡片边框线宽 |
-| `textColor` | `string` | 节点主标题（`title`）文字颜色 |
-| `fontSize` / `fontWeight` | `number` | 节点主标题字号（`8 ~ 36`）与字重（`100 ~ 900`） |
-| `textAlign` | `'left' \| 'center' \| 'right'` | 节点主标题文字对齐方式 |
-| `iconTint` | `string` | 节点矢量图标着色 |
-| `primitive.<id>.<prop>` | `any` | 精准覆写模板内指定图元属性（如 `primitive.bg.radius`、`primitive.subtitle.fontSize`、`primitive.subtitle.align`、`primitive.alarm.size`、`primitive.alarm.fill`、`primitive.alarm.image`） |
+| 样式键（`props`）         | 类型                            | 作用说明                                                                                                                                                                                   |
+| :------------------------ | :------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fill`                    | `string`                        | 节点主卡片背景填充色                                                                                                                                                                       |
+| `stroke`                  | `string`                        | 节点主卡片边框色                                                                                                                                                                           |
+| `strokeWidth`             | `number`                        | 节点主卡片边框线宽                                                                                                                                                                         |
+| `textColor`               | `string`                        | 节点主标题（`title`）文字颜色                                                                                                                                                              |
+| `fontSize` / `fontWeight` | `number`                        | 节点主标题字号（`8 ~ 36`）与字重（`100 ~ 900`）                                                                                                                                            |
+| `textAlign`               | `'left' \| 'center' \| 'right'` | 节点主标题文字对齐方式                                                                                                                                                                     |
+| `iconTint`                | `string`                        | 节点矢量图标着色                                                                                                                                                                           |
+| `primitive.<id>.<prop>`   | `any`                           | 精准覆写模板内指定图元属性（如 `primitive.bg.radius`、`primitive.subtitle.fontSize`、`primitive.subtitle.align`、`primitive.alarm.size`、`primitive.alarm.fill`、`primitive.alarm.image`） |
 
 ```ts
 // 修改节点卡片配色、圆角与角标大小
@@ -159,11 +159,11 @@ const node = {
 
 分组容器同时支持**展开态虚线框**与**折叠态聚合卡片**的自定义样式覆写：
 
-| 样式键（`props`） | 类型 | 作用说明 |
-| :--- | :--- | :--- |
-| `fill` | `string` | 分组背景填充色（展开态建议使用半透明 `rgba(...)`） |
-| `stroke` | `string` | 分组边框色（展开态虚线框与折叠态卡片边框同步生效） |
-| `strokeWidth` | `number` | 分组边框线宽（默认展开态 `1.4`、折叠态 `2.0`） |
+| 样式键（`props`） | 类型     | 作用说明                                           |
+| :---------------- | :------- | :------------------------------------------------- |
+| `fill`            | `string` | 分组背景填充色（展开态建议使用半透明 `rgba(...)`） |
+| `stroke`          | `string` | 分组边框色（展开态虚线框与折叠态卡片边框同步生效） |
+| `strokeWidth`     | `number` | 分组边框线宽（默认展开态 `1.4`、折叠态 `2.0`）     |
 
 ```ts
 // 自定义分组容器颜色与边框粗细
@@ -182,12 +182,12 @@ engine.execute('style.setOverride', {
 
 连线支持单条/批量样式覆写、线型路由切换、全局线宽缩放以及高扇出焦点隔离：
 
-| 样式键（`props`） | 类型 | 作用说明 |
-| :--- | :--- | :--- |
-| `edgeColor` | `string` | 连线与箭头颜色 |
-| `edgeWidth` | `number` | 连线基础线宽（默认 `1.2`） |
-| `edgeDash` | `string` | 虚线样式（如 `'8,4'`、`''` 表示实线） |
-| `arrowSource` / `arrowTarget` | `'none' \| 'triangle' \| 'vee' \| 'circle'` | 起止端箭头样式 |
+| 样式键（`props`）             | 类型                                        | 作用说明                              |
+| :---------------------------- | :------------------------------------------ | :------------------------------------ |
+| `edgeColor`                   | `string`                                    | 连线与箭头颜色                        |
+| `edgeWidth`                   | `number`                                    | 连线基础线宽（默认 `1.2`）            |
+| `edgeDash`                    | `string`                                    | 虚线样式（如 `'8,4'`、`''` 表示实线） |
+| `arrowSource` / `arrowTarget` | `'none' \| 'triangle' \| 'vee' \| 'circle'` | 起止端箭头样式                        |
 
 ```ts
 // 批量修改主干连线的颜色、线宽、虚线与箭头
@@ -212,7 +212,7 @@ engine.execute('style.setOverride', {
 将指定元素的覆写置为 `null` 即可恢复主题与模板默认样式：
 
 ```ts
-engine.transaction('style:clear', apply => {
+engine.transaction('style:clear', (apply) => {
   apply({ op: 'style.override.set', id: 'srv-db-01', value: null });
   apply({ op: 'style.assign', id: 'srv-db-01', classes: [] });
 });

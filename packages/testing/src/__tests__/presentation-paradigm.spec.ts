@@ -77,20 +77,16 @@ const telemetryPlugin: TopoPluginDefinition = {
       viewBox: 24,
       svgPath: 'M 4 4 L 20 4 L 20 20 L 4 20 Z',
     });
-    ctx.zoneResolvers.register('telemetry/tier', node => {
+    ctx.zoneResolvers.register('telemetry/tier', (node) => {
       const tier = node.attrs.cidrTier;
-      return typeof tier === 'string'
-        ? { zoneKey: tier, label: `Tier:${tier.toUpperCase()}` }
-        : null;
+      return typeof tier === 'string' ? { zoneKey: tier, label: `Tier:${tier.toUpperCase()}` } : null;
     });
     ctx.filterFns.register('telemetry/high-bw', (target, args) => {
       const threshold = typeof args?.[0] === 'number' ? args[0] : 1_000_000_000;
       const bw = target.attrs.bwBps;
       return typeof bw === 'number' && bw >= threshold;
     });
-    ctx.bindingMappers.register('telemetry/upper', val =>
-      typeof val === 'string' ? val.toUpperCase() : val
-    );
+    ctx.bindingMappers.register('telemetry/upper', (val) => (typeof val === 'string' ? val.toUpperCase() : val));
   },
 };
 
@@ -236,11 +232,11 @@ describe('Presentation Paradigm v2.0 (Zero-DOM + Pure JSON)', () => {
       name: 'local-tx-guard',
       version: '1.0.0',
       setup(ctx) {
-        ctx.txHooks.registerLocal('audit-and-veto', tx => {
+        ctx.txHooks.registerLocal('audit-and-veto', (tx) => {
           if (vetoArmed) {
             tx.veto('Locked by presentation policy');
           }
-          const movedOp = tx.appliedOps.find(op => op.op === 'position.set');
+          const movedOp = tx.appliedOps.find((op) => op.op === 'position.set');
           if (movedOp && movedOp.op === 'position.set') {
             tx.apply({
               op: 'extension.set',
@@ -261,7 +257,7 @@ describe('Presentation Paradigm v2.0 (Zero-DOM + Pure JSON)', () => {
     // 1. DomainPack legend 与 encodings 自动生效
     const loadedDoc = engine.getDocument();
     expect(loadedDoc.legend?.sections[0]?.id).toBe('status-sec');
-    expect(loadedDoc.styles.encodings.some(e => e.id === 'telemetry-status-border')).toBe(true);
+    expect(loadedDoc.styles.encodings.some((e) => e.id === 'telemetry-status-border')).toBe(true);
 
     // 2. 自定义命名空间 ZoneResolver 正常投影
     engine.execute('zone.switchDimension', { dimensionId: 'tier' });
@@ -278,7 +274,7 @@ describe('Presentation Paradigm v2.0 (Zero-DOM + Pure JSON)', () => {
 
     // 4. 本地事务钩子 veto 产出结构化 CommandVetoError 并发射 error 事件，且不拦截 origin === 'remote'
     const capturedErrors: TopoError[] = [];
-    engine.events.on('error', err => capturedErrors.push(err));
+    engine.events.on('error', (err) => capturedErrors.push(err));
     vetoArmed = true;
     let caughtErr: unknown;
     try {
@@ -289,9 +285,13 @@ describe('Presentation Paradigm v2.0 (Zero-DOM + Pure JSON)', () => {
     expect(caughtErr).toBeInstanceOf(CommandVetoError);
     expect((caughtErr as CommandVetoError).code).toBe('E_COMMAND_VETOED');
     expect((caughtErr as CommandVetoError).hookId).toBe('audit-and-veto');
-    expect(capturedErrors.some(e => e.code === 'E_COMMAND_VETOED')).toBe(true);
+    expect(capturedErrors.some((e) => e.code === 'E_COMMAND_VETOED')).toBe(true);
     expect(() =>
-      engine.execute('node.move', { ids: ['n-core'], delta: { x: 15, y: 0 } }, { origin: 'remote', recordHistory: false })
+      engine.execute(
+        'node.move',
+        { ids: ['n-core'], delta: { x: 15, y: 0 } },
+        { origin: 'remote', recordHistory: false }
+      )
     ).not.toThrow();
   });
 
@@ -315,12 +315,12 @@ describe('Presentation Paradigm v2.0 (Zero-DOM + Pure JSON)', () => {
     const propLensB = createHighlightLens('prop:b', ['n-edge'], { priority: 30 });
     engine.lenses.syncBatch([propLensA, propLensB], []);
     expect(changeCount).toBe(1);
-    expect(engine.lenses.list().map(l => l.id)).toEqual(['plugin:owned', 'prop:a', 'prop:b']);
+    expect(engine.lenses.list().map((l) => l.id)).toEqual(['plugin:owned', 'prop:a', 'prop:b']);
 
     // Prop 侧移除 prop:a，仍保留 plugin:owned
     engine.lenses.syncBatch([propLensB], ['prop:a']);
     expect(changeCount).toBe(2);
-    expect(engine.lenses.list().map(l => l.id)).toEqual(['plugin:owned', 'prop:b']);
+    expect(engine.lenses.list().map((l) => l.id)).toEqual(['plugin:owned', 'prop:b']);
 
     // 无 engine 实例的无头 SVG 导出直接读取 itNetPack.icons 声明式矢量图标
     const headlessSvg = exportDocumentToSvg(engine.serialize(), engine.theme.getCurrent(), {
@@ -336,24 +336,24 @@ describe('Presentation Paradigm v2.0 (Zero-DOM + Pure JSON)', () => {
 
     const frame = buildSceneFrameIR(engine.getDocument(), engine.theme.getCurrent(), {
       ignoreLod: true,
-      nodeTemplates: t => engine.plugins.getNodeTemplate(t),
-      edgeTemplates: t => engine.plugins.getEdgeTemplate(t),
-      icons: n => engine.plugins.getIcon(n),
-      zoneResolvers: n => engine.plugins.getZoneResolver(n),
-      filterFns: n => engine.plugins.getFilterFn(n),
-      bindingMappers: n => engine.plugins.getBindingMapper(n),
+      nodeTemplates: (t) => engine.plugins.getNodeTemplate(t),
+      edgeTemplates: (t) => engine.plugins.getEdgeTemplate(t),
+      icons: (n) => engine.plugins.getIcon(n),
+      zoneResolvers: (n) => engine.plugins.getZoneResolver(n),
+      filterFns: (n) => engine.plugins.getFilterFn(n),
+      bindingMappers: (n) => engine.plugins.getBindingMapper(n),
     });
 
     expect(frame.zones.length).toBe(2);
-    const coreNode = frame.nodes.find(n => n.id === 'n-core')!;
-    const edgeNode = frame.nodes.find(n => n.id === 'n-edge')!;
+    const coreNode = frame.nodes.find((n) => n.id === 'n-core')!;
+    const edgeNode = frame.nodes.find((n) => n.id === 'n-edge')!;
     expect(coreNode).toBeDefined();
 
     // 验证纯 JSON template 插值与 number-format (bps -> Gbps, ms -> s) 及 dict-map 角标
-    const titlePrim = coreNode.primitives.find(p => p.id === 'title' && p.kind === 'text');
-    const subPrim = coreNode.primitives.find(p => p.id === 'subtitle' && p.kind === 'text');
-    const barPrim = coreNode.primitives.find(p => p.id === 'cpu-bar' && p.kind === 'bar');
-    const downBadge = edgeNode.primitives.find(p => p.id === 'status-badge' && p.kind === 'badge');
+    const titlePrim = coreNode.primitives.find((p) => p.id === 'title' && p.kind === 'text');
+    const subPrim = coreNode.primitives.find((p) => p.id === 'subtitle' && p.kind === 'text');
+    const barPrim = coreNode.primitives.find((p) => p.id === 'cpu-bar' && p.kind === 'bar');
+    const downBadge = edgeNode.primitives.find((p) => p.id === 'status-badge' && p.kind === 'badge');
 
     expect(titlePrim && titlePrim.kind === 'text' ? titlePrim.text : '').toBe('Core-GW [10.1.0.1]');
     expect(subPrim && subPrim.kind === 'text' ? subPrim.text : '').toBe('2.5 Gbps');

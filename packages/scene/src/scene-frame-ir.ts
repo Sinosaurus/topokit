@@ -21,10 +21,7 @@ import {
   type TopoDocument,
   type ZoneInstance,
 } from '@nova-cbb/topo-core';
-import {
-  resolveNodeOverlayIconGeometry,
-  resolveNodeUnderlayGeometry,
-} from './node-decorations-ir';
+import { resolveNodeOverlayIconGeometry, resolveNodeUnderlayGeometry } from './node-decorations-ir';
 import { buildOrthogonalSvgPath, routeOrthogonalEdge } from './orthogonal-edge';
 import { resolveBendWorldPoint, routeParallelEdges } from './parallel-edge';
 import {
@@ -120,12 +117,12 @@ export function buildSceneFrameIR(
     filterFns: opts?.filterFns,
   };
   const activeDimId = doc.activeView.startsWith('zone:') ? doc.activeView.slice(5) : null;
-  const activeDim = activeDimId ? doc.zoneDimensions.find(d => d.id === activeDimId) : undefined;
+  const activeDim = activeDimId ? doc.zoneDimensions.find((d) => d.id === activeDimId) : undefined;
   const zoneProj = activeDim ? computeZoneProjection(doc, activeDim, zoneOpts) : null;
 
   const normGroups = normalizeGroupForest(doc.groups).groups;
-  const groupById = new Map<ElementId, GroupRecord>(normGroups.map(g => [g.id, g]));
-  const nodeById = new Map<ElementId, NodeRecord>(doc.graph.nodes.map(n => [n.id, n]));
+  const groupById = new Map<ElementId, GroupRecord>(normGroups.map((g) => [g.id, g]));
+  const nodeById = new Map<ElementId, NodeRecord>(doc.graph.nodes.map((n) => [n.id, n]));
 
   // 先做一轮可见性计算以确定哪些节点直接展开可见
   const initialVis = projectVisibleGraph(doc, collapsed, zoneOpts);
@@ -221,14 +218,8 @@ export function buildSceneFrameIR(
       filterFns: opts?.filterFns,
     });
 
-  const hiSet = new Set<ElementId>([
-    ...(opts?.highlightedIds ?? []),
-    ...lensState.highlightedIds,
-  ]);
-  const dimSet = new Set<ElementId>([
-    ...(opts?.dimmedIds ?? []),
-    ...lensState.dimmedIds,
-  ]);
+  const hiSet = new Set<ElementId>([...(opts?.highlightedIds ?? []), ...lensState.highlightedIds]);
+  const dimSet = new Set<ElementId>([...(opts?.dimmedIds ?? []), ...lensState.dimmedIds]);
   for (const hid of hiSet) dimSet.delete(hid);
 
   const canvasBg = resolveThemeTokenColor(theme, 'color.canvas.bg', '#0B101B');
@@ -241,7 +232,7 @@ export function buildSceneFrameIR(
 
   // 3. 节点与折叠分组代表卡求值
   const orderedNodes = doc.graph.nodes
-    .filter(n => vis.visibleNodes.has(n.id) && !zoneProj?.hiddenNodes.has(n.id))
+    .filter((n) => vis.visibleNodes.has(n.id) && !zoneProj?.hiddenNodes.has(n.id))
     .slice()
     .sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
 
@@ -382,12 +373,7 @@ export function buildSceneFrameIR(
       }
       if (hasCollapsedAncestor) continue;
 
-      const descIds = collectVisibleDescendantNodeIds(
-        gid,
-        vis.hiddenGroups,
-        directNodesByGroup,
-        childGroupsByParent
-      );
+      const descIds = collectVisibleDescendantNodeIds(gid, vis.hiddenGroups, directNodesByGroup, childGroupsByParent);
       let cx: number;
       let cy: number;
       if (descIds.length > 0) {
@@ -483,9 +469,7 @@ export function buildSceneFrameIR(
     const title = frag.total > 1 ? `${titleBase} (${frag.index}/${frag.total})` : titleBase;
     const grpOv = doc.styles.overrides[frag.groupId];
     const customFill =
-      grpOv?.fill && 'literal' in grpOv.fill && typeof grpOv.fill.literal === 'string'
-        ? grpOv.fill.literal
-        : groupBg;
+      grpOv?.fill && 'literal' in grpOv.fill && typeof grpOv.fill.literal === 'string' ? grpOv.fill.literal : groupBg;
     const customStroke =
       grpOv?.stroke && 'literal' in grpOv.stroke && typeof grpOv.stroke.literal === 'string'
         ? grpOv.stroke.literal
@@ -539,7 +523,7 @@ export function buildSceneFrameIR(
   }
 
   // 6. 连线与折叠分组聚合连线求值
-  const edgeById = new Map<ElementId, EdgeRecord>(doc.graph.edges.map(e => [e.id, e]));
+  const edgeById = new Map<ElementId, EdgeRecord>(doc.graph.edges.map((e) => [e.id, e]));
   const activeRepIds = new Set<ElementId>(nodeBoundsById.keys());
   const virtualEdges: Array<{
     record: EdgeRecord;
@@ -571,7 +555,7 @@ export function buildSceneFrameIR(
   }
 
   virtualEdges.sort((a, b) => (a.record.zIndex ?? 0) - (b.record.zIndex ?? 0));
-  const routingEdgeList = virtualEdges.map(v => v.record);
+  const routingEdgeList = virtualEdges.map((v) => v.record);
 
   const posForRouting: Record<string, [number, number]> = {};
   for (const [nid, pt] of Object.entries(positions)) {
@@ -581,7 +565,7 @@ export function buildSceneFrameIR(
     parallelGap: metrics['edge.parallel.gap'] ?? 24,
     maxParallelEdges: view?.settings.maxParallelEdges ?? 8,
   });
-  const routedById = new Map(parallelRouted.map(r => [r.edgeId, r]));
+  const routedById = new Map(parallelRouted.map((r) => [r.edgeId, r]));
 
   const siblingsByPairKey = new Map<string, EdgeRecord[]>();
   const makePairKey = (u: ElementId, v: ElementId): string => (u <= v ? `${u}|${v}` : `${v}|${u}`);
@@ -649,7 +633,10 @@ export function buildSceneFrameIR(
       svgPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} L ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
     } else if (ov?.mode === 'orthogonal') {
       const pairSiblings = siblingsByPairKey.get(makePairKey(edge.source, edge.target)) ?? [edge];
-      const slotIndex = Math.max(0, pairSiblings.findIndex(ed => ed.id === edge.id));
+      const slotIndex = Math.max(
+        0,
+        pairSiblings.findIndex((ed) => ed.id === edge.id)
+      );
       const ortho = routeOrthogonalEdge(
         { x: s[0], y: s[1] },
         { x: t[0], y: t[1] },
@@ -662,7 +649,7 @@ export function buildSceneFrameIR(
       svgPath = buildOrthogonalSvgPath(ortho.points, ov.cornerRadius ?? 6);
       labelPoint = ortho.labelPos;
     } else if (ov?.mode === 'manual-bends' && ov.bends && ov.bends.length > 0) {
-      const pts = ov.bends.map(b => resolveBendWorldPoint({ x: s[0], y: s[1] }, { x: t[0], y: t[1] }, b).pt);
+      const pts = ov.bends.map((b) => resolveBendWorldPoint({ x: s[0], y: s[1] }, { x: t[0], y: t[1] }, b).pt);
       const isSmooth = ov.bends[0]?.smooth ?? true;
       if (pts.length === 1 && isSmooth) {
         const c = pts[0]!;
@@ -670,7 +657,7 @@ export function buildSceneFrameIR(
         svgPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} Q ${c.x.toFixed(1)} ${c.y.toFixed(1)} ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
         labelPoint = { x: 0.25 * s[0] + 0.5 * c.x + 0.25 * t[0], y: 0.25 * s[1] + 0.5 * c.y + 0.25 * t[1] };
       } else {
-        const segs = pts.map(p => `L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+        const segs = pts.map((p) => `L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
         svgPath = `M ${s[0].toFixed(1)} ${s[1].toFixed(1)} ${segs} L ${t[0].toFixed(1)} ${t[1].toFixed(1)}`;
         labelPoint = pts[Math.floor(pts.length * 0.5)] ?? labelPoint;
       }

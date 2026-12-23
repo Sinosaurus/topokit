@@ -5,7 +5,7 @@ describe('TopologyDiff & createTopologyDiffPlugin (拓扑差异对比插件)', (
   it('能精确识别节点、边与分组的增删改及坐标偏移，并支持忽略指定属性键', () => {
     const engine = createTopoEngine({ id: 'diff-base' });
     const viewKey = engine.getDocument().activeView;
-    engine.transaction('seed', apply => {
+    engine.transaction('seed', (apply) => {
       apply({
         op: 'group.add',
         group: {
@@ -19,7 +19,10 @@ describe('TopologyDiff & createTopologyDiffPlugin (拓扑差异对比插件)', (
           emptyPolicy: 'keep',
         },
       });
-      apply({ op: 'node.add', node: { id: 'n1', type: 'box', label: 'A', groupId: 'g1', attrs: { status: 'ok', ts: 1 } } });
+      apply({
+        op: 'node.add',
+        node: { id: 'n1', type: 'box', label: 'A', groupId: 'g1', attrs: { status: 'ok', ts: 1 } },
+      });
       apply({ op: 'node.add', node: { id: 'n2', type: 'box', label: 'B', groupId: null, attrs: { status: 'ok' } } });
       apply({
         op: 'edge.add',
@@ -31,7 +34,7 @@ describe('TopologyDiff & createTopologyDiffPlugin (拓扑差异对比插件)', (
 
     const baseDoc = engine.serialize();
 
-    engine.transaction('mutate', apply => {
+    engine.transaction('mutate', (apply) => {
       apply({ op: 'node.update', id: 'n1', patch: { attrs: { status: 'critical', ts: 2 } } });
       apply({ op: 'node.remove', id: 'n2' });
       apply({ op: 'edge.remove', id: 'e1' });
@@ -50,9 +53,9 @@ describe('TopologyDiff & createTopologyDiffPlugin (拓扑差异对比插件)', (
     expect(diff.nodeStatusById.get('n2')).toBe('removed');
     expect(diff.nodeStatusById.get('n1')).toBe('modified');
 
-    const modN1 = diff.nodes.find(n => n.id === 'n1')!;
+    const modN1 = diff.nodes.find((n) => n.id === 'n1')!;
     expect(modN1.changedFields).toEqual(['attrs.status']);
-    const remN2 = diff.nodes.find(n => n.id === 'n2')!;
+    const remN2 = diff.nodes.find((n) => n.id === 'n2')!;
     expect(remN2.beforePosition).toEqual([300, 100]);
 
     engine.dispose();
@@ -65,13 +68,13 @@ describe('TopologyDiff & createTopologyDiffPlugin (拓扑差异对比插件)', (
     });
     const viewKey = engine.getDocument().activeView;
 
-    engine.transaction('v1', apply => {
+    engine.transaction('v1', (apply) => {
       apply({ op: 'node.add', node: { id: 'a', type: 'box', label: 'A', groupId: null, attrs: {} } });
       apply({ op: 'position.set', view: viewKey, id: 'a', value: [50, 50] });
     });
     const snap1 = engine.serialize();
 
-    engine.transaction('v2', apply => {
+    engine.transaction('v2', (apply) => {
       apply({ op: 'node.remove', id: 'a' });
       apply({ op: 'node.add', node: { id: 'b', type: 'box', label: 'B', groupId: null, attrs: {} } });
       apply({ op: 'position.set', view: viewKey, id: 'b', value: [200, 80] });
@@ -85,7 +88,7 @@ describe('TopologyDiff & createTopologyDiffPlugin (拓扑差异对比插件)', (
     expect(res.summary.removedNodes).toBe(1);
 
     const layers = engine.plugins.getRenderLayers('afterNodes');
-    expect(layers.some(l => l.id === 'topology-diff-overlay')).toBe(true);
+    expect(layers.some((l) => l.id === 'topology-diff-overlay')).toBe(true);
 
     const drawnTags: string[] = [];
     const mockCtx = {
@@ -113,12 +116,12 @@ describe('TopologyDiff & createTopologyDiffPlugin (拓扑差异对比插件)', (
       phase: 0,
     };
 
-    layers.find(l => l.id === 'topology-diff-overlay')!.render(mockCtx, frame);
+    layers.find((l) => l.id === 'topology-diff-overlay')!.render(mockCtx, frame);
     expect(drawnTags.sort()).toEqual(['+', '-']);
 
     engine.plugins.executeCommand('diff.clear', undefined);
     drawnTags.length = 0;
-    layers.find(l => l.id === 'topology-diff-overlay')!.render(mockCtx, frame);
+    layers.find((l) => l.id === 'topology-diff-overlay')!.render(mockCtx, frame);
     expect(drawnTags).toHaveLength(0);
 
     engine.dispose();

@@ -16,12 +16,7 @@ function extractIdatBytes(png: Uint8Array): { idatCount: number; zlibStream: Uin
 
   while (offset + 12 <= png.length) {
     const len = view.getUint32(offset, false);
-    const type = String.fromCharCode(
-      png[offset + 4]!,
-      png[offset + 5]!,
-      png[offset + 6]!,
-      png[offset + 7]!
-    );
+    const type = String.fromCharCode(png[offset + 4]!, png[offset + 5]!, png[offset + 6]!, png[offset + 7]!);
     if (type === 'IDAT') {
       idatCount += 1;
       parts.push(png.subarray(offset + 8, offset + 8 + len));
@@ -122,11 +117,10 @@ describe('@nova-cbb/topo-export-png single-zlib-stream multi-IDAT encoder', () =
   });
 
   it('tiles full-graph export into horizontal bands + column strips with pHYs DPI and auto-clamps oversize', () => {
-    const clamped = planFullGraphExportBounds(
-      { x: 0, y: 0, width: 20000, height: 10000 },
-      4,
-      { maxTotalPixels: 16 * 1024 * 1024, clampOnOversize: true }
-    );
+    const clamped = planFullGraphExportBounds({ x: 0, y: 0, width: 20000, height: 10000 }, 4, {
+      maxTotalPixels: 16 * 1024 * 1024,
+      clampOnOversize: true,
+    });
     expect(clamped.clamped).toBe(true);
     expect(clamped.width * clamped.height).toBeLessThanOrEqual(16 * 1024 * 1024 + 50000);
 
@@ -142,7 +136,7 @@ describe('@nova-cbb/topo-export-png single-zlib-stream multi-IDAT encoder', () =
       bandHeight: 64,
       maxTileWidth: 160,
       baseDpi: 72,
-      rasterizeTile: req => {
+      rasterizeTile: (req) => {
         const buf = new Uint8Array(req.pixelWidth * req.pixelHeight * 4);
         for (let y = 0; y < req.pixelHeight; y++) {
           const gy = req.pixelY + y;

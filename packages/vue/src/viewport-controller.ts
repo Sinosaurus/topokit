@@ -167,22 +167,19 @@ export function createViewportController(deps: ViewportControllerDeps) {
     }
   };
 
-  const getZoomBounds = (): ResolvedZoomBounds =>
-    resolveZoomBounds(deps.getMinZoom?.(), deps.getMaxZoom?.());
+  const getZoomBounds = (): ResolvedZoomBounds => resolveZoomBounds(deps.getMinZoom?.(), deps.getMaxZoom?.());
 
   const getInitialZoomBounds = (override?: { minZoom?: number; maxZoom?: number }): ResolvedZoomBounds => {
     const globalBounds = getZoomBounds();
-    const baseInit = resolveInitialZoomBounds(
-      globalBounds.min,
-      globalBounds.max,
-      deps.getInitialZoomRange?.()
-    );
-    const min = override?.minZoom !== undefined && Number.isFinite(override.minZoom) && override.minZoom > 0
-      ? Math.max(globalBounds.min, Math.min(globalBounds.max, override.minZoom))
-      : baseInit.min;
-    const max = override?.maxZoom !== undefined && Number.isFinite(override.maxZoom) && override.maxZoom > 0
-      ? Math.max(min, Math.min(globalBounds.max, override.maxZoom))
-      : Math.max(min, baseInit.max);
+    const baseInit = resolveInitialZoomBounds(globalBounds.min, globalBounds.max, deps.getInitialZoomRange?.());
+    const min =
+      override?.minZoom !== undefined && Number.isFinite(override.minZoom) && override.minZoom > 0
+        ? Math.max(globalBounds.min, Math.min(globalBounds.max, override.minZoom))
+        : baseInit.min;
+    const max =
+      override?.maxZoom !== undefined && Number.isFinite(override.maxZoom) && override.maxZoom > 0
+        ? Math.max(min, Math.min(globalBounds.max, override.maxZoom))
+        : Math.max(min, baseInit.max);
     return { min, max };
   };
 
@@ -200,15 +197,12 @@ export function createViewportController(deps: ViewportControllerDeps) {
     return clamped;
   };
 
-  const applyCameraTarget = (
-    target: { tx: number; ty: number; zoom: number },
-    opts?: ViewportTransitionOptions
-  ) => {
+  const applyCameraTarget = (target: { tx: number; ty: number; zoom: number }, opts?: ViewportTransitionOptions) => {
     cancelCameraTransition();
     const targetZoom = clampZoom(target.zoom, getZoomBounds());
     const shouldAnimate = Boolean(
       (opts?.animate || (typeof opts?.durationMs === 'number' && opts.durationMs > 0)) &&
-        typeof requestAnimationFrame === 'function'
+      typeof requestAnimationFrame === 'function'
     );
     const durationMs = Math.max(16, Math.min(2000, opts?.durationMs ?? 320));
     const easing = opts?.easing ?? 'ease-out';
@@ -389,10 +383,7 @@ export function createViewportController(deps: ViewportControllerDeps) {
     applyCameraTarget({ tx: nextTx, ty: nextTy, zoom: nextZoom }, opts);
   };
 
-  const setCamera = (
-    next: { tx?: number; ty?: number; zoom?: number },
-    opts?: ViewportTransitionOptions
-  ) => {
+  const setCamera = (next: { tx?: number; ty?: number; zoom?: number }, opts?: ViewportTransitionOptions) => {
     const targetTx = next.tx ?? cam.tx;
     const targetTy = next.ty ?? cam.ty;
     const targetZoom = next.zoom ?? cam.zoom;
@@ -419,8 +410,7 @@ export function createViewportController(deps: ViewportControllerDeps) {
     const interactionMode: InteractionMode = deps.getInteractionMode?.() ?? 'select';
     const portModeActive = connectable || interactionMode === 'connect';
     const hoverPortNodeId = portModeActive ? (deps.getHoverNodeId?.() ?? '') : '';
-    const zoomBucket =
-      selectionMirror.value.length === 1 || hoverPortNodeId ? Math.round(cam.zoom * 20) : 0;
+    const zoomBucket = selectionMirror.value.length === 1 || hoverPortNodeId ? Math.round(cam.zoom * 20) : 0;
     const drillKey = deps.getDrillDownGroupId?.() ?? '';
     const key = buildStaticSceneCacheKey({
       revision: engine.state.revision,
@@ -541,9 +531,7 @@ export function createViewportController(deps: ViewportControllerDeps) {
         let hx: number;
         let hy: number;
         const attachedNode =
-          (h.kind === 'connect-handle' || h.kind === 'resize-handle') && h.id
-            ? snap.nodeById.get(h.id)
-            : undefined;
+          (h.kind === 'connect-handle' || h.kind === 'resize-handle') && h.id ? snap.nodeById.get(h.id) : undefined;
         if (attachedNode) {
           const ncx = attachedNode.bounds.x + attachedNode.bounds.width * 0.5;
           const ncy = attachedNode.bounds.y + attachedNode.bounds.height * 0.5;
@@ -712,7 +700,7 @@ export function createViewportController(deps: ViewportControllerDeps) {
           groups: snap.groups,
         });
     if (hit.kind === 'resize-handle' && hit.index === 2 && hit.id) {
-      const grp = snap.groups.find(g => g.id === hit.id);
+      const grp = snap.groups.find((g) => g.id === hit.id);
       if (grp && pointInsideRect(worldPt, grp.toggleRect, 2 / Math.max(cam.zoom, 1e-4))) {
         hit = { kind: 'group-toggle', id: hit.id, world: worldPt };
       }

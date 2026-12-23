@@ -9,7 +9,7 @@ describe('Core Transaction & Undo Invariants (INV-TX-01 / PBT-TX)', () => {
     const engine = createTransactionEngine(doc);
 
     expect(() => {
-      engine.transaction('batch-add', apply => {
+      engine.transaction('batch-add', (apply) => {
         apply({
           op: 'node.add',
           node: { id: 'n-1', type: 'card', groupId: null, attrs: {} },
@@ -25,14 +25,11 @@ describe('Core Transaction & Undo Invariants (INV-TX-01 / PBT-TX)', () => {
   it('PBT-TX: apply -> invert restores original document for arbitrary node position mutations', () => {
     fc.assert(
       fc.property(
-        fc.array(
-          fc.tuple(
-            fc.integer({ min: -5000, max: 5000 }),
-            fc.integer({ min: -5000, max: 5000 })
-          ),
-          { minLength: 1, maxLength: 15 }
-        ),
-        coords => {
+        fc.array(fc.tuple(fc.integer({ min: -5000, max: 5000 }), fc.integer({ min: -5000, max: 5000 })), {
+          minLength: 1,
+          maxLength: 15,
+        }),
+        (coords) => {
           const doc = createMinimalDocument({
             graph: {
               attrsPolicy: 'collab',
@@ -45,7 +42,7 @@ describe('Core Transaction & Undo Invariants (INV-TX-01 / PBT-TX)', () => {
           const engine = createTransactionEngine(doc);
           const before = JSON.parse(JSON.stringify(engine.snapshot())) as typeof doc;
 
-          const { changeSet } = engine.transaction('random-moves', apply => {
+          const { changeSet } = engine.transaction('random-moves', (apply) => {
             for (const [x, y] of coords) {
               apply({ op: 'position.set', view: VIEW_KEY_NONE, id: 'n-0', value: [x, y] });
             }
@@ -61,7 +58,6 @@ describe('Core Transaction & Undo Invariants (INV-TX-01 / PBT-TX)', () => {
     );
   });
 });
-
 
 describe('P0-1: All 27 AtomicOps, Savepoints & 10k O(1) Transaction Budget', () => {
   it('supports savepoint() and rollbackTo() for nested partial rollback', () => {
@@ -95,10 +91,15 @@ describe('P0-1: All 27 AtomicOps, Savepoints & 10k O(1) Transaction Budget', () 
     const engine = createTransactionEngine(doc);
     const baseline = engine.snapshot();
 
-    const { changeSet } = engine.transaction('all-remaining-ops', apply => {
+    const { changeSet } = engine.transaction('all-remaining-ops', (apply) => {
       apply({ op: 'edge.update', id: 'e-1', patch: { label: 'Updated-Edge' } });
       apply({ op: 'route.set', view: VIEW_KEY_NONE, id: 'e-1', value: { mode: 'manual-curve', curvature: 0.4 } });
-      apply({ op: 'zoneFrame.set', view: VIEW_KEY_NONE, zoneKey: 'z-1', value: { frame: { x: 10, y: 20, width: 300, height: 200 }, locked: true } });
+      apply({
+        op: 'zoneFrame.set',
+        view: VIEW_KEY_NONE,
+        zoneKey: 'z-1',
+        value: { frame: { x: 10, y: 20, width: 300, height: 200 }, locked: true },
+      });
       apply({ op: 'groupFrame.set', view: VIEW_KEY_NONE, id: 'g-1', value: { offset: { x: 5, y: 5 } } });
       apply({ op: 'groupUi.set', view: VIEW_KEY_NONE, id: 'g-1', value: { state: 'expanded' } });
       apply({
@@ -167,7 +168,7 @@ describe('P0-1: All 27 AtomicOps, Savepoints & 10k O(1) Transaction Budget', () 
 
     const t0 = Date.now();
     for (let i = 0; i < 100; i++) {
-      engine.transaction(`move-${i}`, apply => {
+      engine.transaction(`move-${i}`, (apply) => {
         apply({ op: 'position.set', view: VIEW_KEY_NONE, id: `n-${i * 50}`, value: [i * 10, i * 20] });
       });
     }

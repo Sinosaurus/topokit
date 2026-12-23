@@ -35,7 +35,7 @@ export function readRawAttrByPath(node: NodeRecord, rawPath: string): unknown {
 
 export function collectVisibleLayoutNodes(doc: TopoDocument, includeHidden?: boolean): NodeRecord[] {
   if (includeHidden) return doc.graph.nodes.slice();
-  const groupMap = new Map<ElementId, GroupRecord>(doc.groups.map(g => [g.id, g]));
+  const groupMap = new Map<ElementId, GroupRecord>(doc.groups.map((g) => [g.id, g]));
   const hiddenGroupMemo = new Map<ElementId, boolean>();
   const isGroupHidden = (gid: ElementId): boolean => {
     const cached = hiddenGroupMemo.get(gid);
@@ -54,9 +54,7 @@ export function collectVisibleLayoutNodes(doc: TopoDocument, includeHidden?: boo
     hiddenGroupMemo.set(gid, hidden);
     return hidden;
   };
-  return doc.graph.nodes.filter(
-    n => n.visible !== false && (n.groupId === null || !isGroupHidden(n.groupId))
-  );
+  return doc.graph.nodes.filter((n) => n.visible !== false && (n.groupId === null || !isGroupHidden(n.groupId)));
 }
 
 export function lookupInjectedZone(
@@ -86,8 +84,8 @@ export function resolveLocalNodeZoneKey(node: NodeRecord, dim: ZoneDimensionDefi
 
     if (Array.isArray(raw)) {
       const candidates = raw
-        .filter(v => v !== null && v !== undefined && String(v).length > 0)
-        .map(v => normalizeStr(String(v)));
+        .filter((v) => v !== null && v !== undefined && String(v).length > 0)
+        .map((v) => normalizeStr(String(v)));
       if (candidates.length === 0) return null;
       if (dim.multiValue === 'highest-priority' && orderRank.size > 0) {
         candidates.sort((a, b) => {
@@ -121,11 +119,7 @@ export function resolveLocalNodeZoneKey(node: NodeRecord, dim: ZoneDimensionDefi
   return null;
 }
 
-export function packTreemapBlocks(
-  blocks: readonly ZoneBlockItem[],
-  origin: Point,
-  gap: number
-): Map<string, Point> {
+export function packTreemapBlocks(blocks: readonly ZoneBlockItem[], origin: Point, gap: number): Map<string, Point> {
   const placements = new Map<string, Point>();
   if (blocks.length === 0) return placements;
   if (blocks.length === 1) {
@@ -137,9 +131,7 @@ export function packTreemapBlocks(
   const targetW = Math.max(480, Math.sqrt(totalNaturalArea * 1.38));
   const targetH = Math.max(360, totalNaturalArea / targetW);
 
-  const sorted = [...blocks].sort((a, b) =>
-    b.weight !== a.weight ? b.weight - a.weight : a.key.localeCompare(b.key)
-  );
+  const sorted = [...blocks].sort((a, b) => (b.weight !== a.weight ? b.weight - a.weight : a.key.localeCompare(b.key)));
 
   const subdivide = (items: ZoneBlockItem[], rect: Rect): void => {
     if (items.length === 0) return;
@@ -187,7 +179,7 @@ export function packTreemapBlocks(
 
   subdivide(sorted, { x: origin.x, y: origin.y, width: targetW, height: targetH });
 
-  const boxes = sorted.map(b => {
+  const boxes = sorted.map((b) => {
     const pt = placements.get(b.key) ?? origin;
     return { key: b.key, x: pt.x, y: pt.y, w: b.width, h: b.height };
   });

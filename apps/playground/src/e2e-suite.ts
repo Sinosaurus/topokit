@@ -71,11 +71,7 @@ export async function runBrowserE2ERegression(defaults: {
   const conn = await api.runEdgeConnectCheck();
   rows.push({
     name: '手动连线创建 (端口拖拽 + 连线模式 + Undo)',
-    pass:
-      conn.portDragCreated &&
-      conn.portDragUndone &&
-      conn.connectModeCreated &&
-      conn.connectModeUndone,
+    pass: conn.portDragCreated && conn.portDragUndone && conn.connectModeCreated && conn.connectModeUndone,
     detail: conn.detail,
   });
 

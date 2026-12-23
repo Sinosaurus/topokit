@@ -34,7 +34,13 @@ describe('Theme & 8-Layer Style Resolution (T-THEME-01~03 / INV-THEME-04)', () =
   it('T-THEME-01: merges encoding + inherited group class + manual override per-property and preserves state modifier on theme flip', () => {
     const sheet: StyleSheetData = {
       classes: [
-        { id: 'cls-group', name: 'Group Tint', appliesTo: ['group', 'node'], inherit: true, props: { fill: { token: 'color.categorical.2' } } },
+        {
+          id: 'cls-group',
+          name: 'Group Tint',
+          appliesTo: ['group', 'node'],
+          inherit: true,
+          props: { fill: { token: 'color.categorical.2' } },
+        },
       ],
       encodings: [
         {
@@ -83,7 +89,6 @@ describe('Theme & 8-Layer Style Resolution (T-THEME-01~03 / INV-THEME-04)', () =
     expect(() => resolveTheme(badTheme)).toThrow(/E_THEME_INVALID/);
   });
 });
-
 
 import { contrastRatioHex } from '@nova-cbb/topo-core';
 

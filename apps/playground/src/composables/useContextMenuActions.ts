@@ -104,7 +104,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
     const doc = eng.getDocument();
     const view = doc.views[doc.activeView];
     const hit = payload.target;
-    const selNodes = selectedIds.value.filter(id => eng.state.getNode(id) !== undefined);
+    const selNodes = selectedIds.value.filter((id) => eng.state.getNode(id) !== undefined);
 
     let kind: ContextMenuState['kind'] = 'canvas';
     let targetId: ElementId | null = hit.id ?? null;
@@ -123,7 +123,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       const n = eng.state.getNode(hit.id)!;
       targetLabel = n.label ?? n.id;
       isPinned = Boolean(view?.pinned?.[n.id]);
-      hasGroup = selNodes.some(id => Boolean(eng.state.getNode(id)?.groupId));
+      hasGroup = selNodes.some((id) => Boolean(eng.state.getNode(id)?.groupId));
       isFlowHighlighted = Boolean(n.attrs.flowHighlight);
       isFixedLod = Boolean(n.attrs.fixedLod || n.attrs.fixedSize);
     } else if (
@@ -154,11 +154,11 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       kind,
       targetId: targetId ?? undefined,
       selectedNodeIds: selNodes,
-      selectedEdgeIds: selectedIds.value.filter(id => eng.state.getEdge(id) !== undefined),
+      selectedEdgeIds: selectedIds.value.filter((id) => eng.state.getEdge(id) !== undefined),
     };
     activePluginMenuCtx = menuCtx;
     activePluginMenuItems = eng.plugins.getContextMenuItems(menuCtx);
-    const pluginItems = activePluginMenuItems.map(it => ({ id: it.id, label: it.label }));
+    const pluginItems = activePluginMenuItems.map((it) => ({ id: it.id, label: it.label }));
 
     if (kind === 'edge' && isReadonly.value && pluginItems.length === 0) {
       ctxMenu.value.visible = false;
@@ -189,7 +189,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       canRedo: canRedo.value,
       readonly: isReadonly.value,
       hiddenCount: hiddenInfo.nodes.length + hiddenInfo.groups.length,
-      availableGroups: doc.groups.map(g => ({ id: g.id, label: g.label ?? g.id })),
+      availableGroups: doc.groups.map((g) => ({ id: g.id, label: g.label ?? g.id })),
       pluginItems,
     };
   }
@@ -201,10 +201,11 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
     const doc = eng.getDocument();
     const viewKey = eng.state.activeView;
     const view = doc.views[viewKey];
-    const nodeTargets = selectedNodeIds.value.length > 0 ? [...selectedNodeIds.value] : st.targetId ? [st.targetId] : [];
+    const nodeTargets =
+      selectedNodeIds.value.length > 0 ? [...selectedNodeIds.value] : st.targetId ? [st.targetId] : [];
 
     if (action === 'plugin.menu' && typeof value === 'string') {
-      const item = activePluginMenuItems.find(it => it.id === value);
+      const item = activePluginMenuItems.find((it) => it.id === value);
       if (item && activePluginMenuCtx) item.run(activePluginMenuCtx);
       return;
     }
@@ -220,7 +221,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       if (!cur) return;
       const nextName = window.prompt('输入新的节点名称：', cur.label ?? cur.id);
       if (nextName !== null && nextName.trim()) {
-        eng.transaction('ctx:node.rename', apply => {
+        eng.transaction('ctx:node.rename', (apply) => {
           apply({ op: 'node.update', id: cur.id, patch: { label: nextName.trim() } });
         });
       }
@@ -235,7 +236,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       if (!src) return;
       const newId = `${src.id}-copy-${nextDynamicIndex()}`;
       const p = view?.positions[src.id] ?? [st.worldX, st.worldY];
-      eng.transaction('ctx:node.duplicate', apply => {
+      eng.transaction('ctx:node.duplicate', (apply) => {
         apply({
           op: 'node.add',
           node: {
@@ -251,7 +252,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       handleRunNHop();
     } else if (action === 'node.toggleFlowHighlight') {
       const nextVal = !st.isFlowHighlighted;
-      eng.transaction('ctx:node.flowHighlight', apply => {
+      eng.transaction('ctx:node.flowHighlight', (apply) => {
         for (const nid of nodeTargets) {
           const n = eng.state.getNode(nid);
           if (!n) continue;
@@ -261,7 +262,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       flashToast(nextVal ? '已设为特殊加粗流转节点样式' : '已取消节点流转高亮样式');
     } else if (action === 'node.toggleFixedLod') {
       const nextVal = !st.isFixedLod;
-      eng.transaction('ctx:node.fixedLod', apply => {
+      eng.transaction('ctx:node.fixedLod', (apply) => {
         for (const nid of nodeTargets) {
           const n = eng.state.getNode(nid);
           if (!n) continue;
@@ -276,9 +277,9 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
     } else if (action === 'node.startFlow') {
       startFlowAnimation(st.targetId ?? nodeTargets[0]);
     } else if (action === 'node.align' && typeof value === 'string' && nodeTargets.length >= 2) {
-      const pts = nodeTargets.map(id => ({ id, p: view?.positions[id] ?? ([0, 0] as [number, number]) }));
-      const xs = pts.map(x => x.p[0]);
-      const ys = pts.map(x => x.p[1]);
+      const pts = nodeTargets.map((id) => ({ id, p: view?.positions[id] ?? ([0, 0] as [number, number]) }));
+      const xs = pts.map((x) => x.p[0]);
+      const ys = pts.map((x) => x.p[1]);
       const targetX =
         value === 'left'
           ? Math.min(...xs)
@@ -303,7 +304,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
         { txLabel: `align:${value}` }
       );
     } else if (action === 'node.distribute' && typeof value === 'string' && nodeTargets.length >= 3) {
-      const pts = nodeTargets.map(id => ({ id, p: view?.positions[id] ?? ([0, 0] as [number, number]) }));
+      const pts = nodeTargets.map((id) => ({ id, p: view?.positions[id] ?? ([0, 0] as [number, number]) }));
       const isH = value === 'h';
       pts.sort((a, b) => (isH ? a.p[0] - b.p[0] : a.p[1] - b.p[1]));
       const first = isH ? pts[0]!.p[0] : pts[0]!.p[1];
@@ -332,7 +333,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       const gLabel = eng.state.getGroup(value)?.label ?? value;
       flashToast(`已将 ${nodeTargets.length} 个节点移入「${gLabel}」`);
     } else if (action === 'node.resetSize') {
-      eng.transaction('ctx:node.resetSize', apply => {
+      eng.transaction('ctx:node.resetSize', (apply) => {
         for (const nid of nodeTargets) {
           const n = eng.state.getNode(nid);
           if (!n) continue;
@@ -346,14 +347,18 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       eng.visibility.hide(nodeTargets);
       flashToast(`已隐藏 ${nodeTargets.length} 个节点（可撤销或在显隐面板恢复）`);
     } else if (action === 'node.delete') {
-      eng.execute('graph.applyPatch', { removeNodes: nodeTargets, cascade: 'remove-edges', attrsMerge: 'shallow-merge' });
+      eng.execute('graph.applyPatch', {
+        removeNodes: nodeTargets,
+        cascade: 'remove-edges',
+        attrsMerge: 'shallow-merge',
+      });
       selectedIds.value = [];
     } else if (action === 'edge.mode' && typeof value === 'string') {
       handleApplyEdgeStyle(value as UiEdgeStyle);
     } else if (action === 'edge.color' && typeof value === 'string' && st.targetId) {
       eng.execute('style.setOverride', { ids: [st.targetId], props: { edgeColor: { literal: value } }, merge: true });
     } else if (action === 'edge.width' && typeof value === 'number' && st.targetId) {
-      const selEdges = selectedIds.value.filter(id => eng.state.getEdge(id) !== undefined);
+      const selEdges = selectedIds.value.filter((id) => eng.state.getEdge(id) !== undefined);
       const edgeTargets = selEdges.includes(st.targetId) && selEdges.length > 1 ? selEdges : [st.targetId];
       eng.execute('style.setOverride', { ids: edgeTargets, props: { edgeWidth: { literal: value } }, merge: true });
     } else if (action === 'edge.dash' && typeof value === 'string' && st.targetId) {
@@ -375,7 +380,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       const edge = eng.state.getEdge(st.targetId);
       if (edge) {
         const nextVal = !st.isFlowHighlighted;
-        eng.transaction('ctx:edge.flowHighlight', apply => {
+        eng.transaction('ctx:edge.flowHighlight', (apply) => {
           apply({ op: 'edge.update', id: edge.id, patch: { attrs: { ...edge.attrs, flowHighlight: nextVal } } });
         });
         flashToast(nextVal ? '已设为特殊加粗动态流转线' : '已取消连线流转动画');
@@ -385,7 +390,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       if (!cur) return;
       const nextLabel = window.prompt('输入新的链路标签（留空可隐藏）：', cur.label ?? '');
       if (nextLabel !== null) {
-        eng.transaction('ctx:edge.rename', apply => {
+        eng.transaction('ctx:edge.rename', (apply) => {
           apply({ op: 'edge.update', id: cur.id, patch: { label: nextLabel.trim() || undefined } });
         });
       }
@@ -408,13 +413,20 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
         const smooth = prevBends[0]?.smooth ?? true;
         eng.execute('edge.setRoute', {
           edgeId: edge.id,
-          route: { mode: 'manual-bends', bends: [...prevBends, { t: tVal, n: nVal, smooth }].sort((a, b) => a.t - b.t) },
+          route: {
+            mode: 'manual-bends',
+            bends: [...prevBends, { t: tVal, n: nVal, smooth }].sort((a, b) => a.t - b.t),
+          },
         });
       }
     } else if (action === 'edge.resetRoute' && st.targetId) {
       eng.execute('edge.setRoute', { edgeId: st.targetId, route: null });
     } else if (action === 'edge.delete' && st.targetId) {
-      eng.execute('graph.applyPatch', { removeEdges: [st.targetId], cascade: 'remove-edges', attrsMerge: 'shallow-merge' });
+      eng.execute('graph.applyPatch', {
+        removeEdges: [st.targetId],
+        cascade: 'remove-edges',
+        attrsMerge: 'shallow-merge',
+      });
       selectedIds.value = [];
     } else if (action === 'group.theme' && typeof value === 'string' && st.targetId) {
       const [fill, stroke] = value.split('|');
@@ -430,7 +442,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       if (!cur) return;
       const nextLabel = window.prompt('输入新的分组名称：', cur.label ?? cur.id);
       if (nextLabel !== null && nextLabel.trim()) {
-        eng.transaction('ctx:group.rename', apply => {
+        eng.transaction('ctx:group.rename', (apply) => {
           apply({ op: 'group.update', id: cur.id, patch: { label: nextLabel.trim() } });
         });
       }
@@ -460,7 +472,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
     } else if (action === 'group.detachParent' && st.targetId) {
       eng.execute('group.reparent', { groupId: st.targetId, parentId: null });
     } else if (action === 'group.resetSize' && st.targetId) {
-      eng.transaction('ctx:group.resetSize', apply => {
+      eng.transaction('ctx:group.resetSize', (apply) => {
         apply({ op: 'groupFrame.set', view: viewKey, id: st.targetId!, value: null });
       });
       flashToast('已恢复分组自适应大小');
@@ -492,7 +504,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       const idx = nextDynamicIndex();
       const nodeId = `node-custom-${idx}`;
       const parentGroupId = topoViewRef.value?.drillDownGroupId ?? null;
-      eng.transaction('ctx:canvas.addNode', apply => {
+      eng.transaction('ctx:canvas.addNode', (apply) => {
         apply({
           op: 'node.add',
           node: {
@@ -524,7 +536,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
       const parentGroupId = topoViewRef.value?.drillDownGroupId ?? null;
       const defaultW = 260;
       const defaultH = 180;
-      eng.transaction('ctx:canvas.addGroup', apply => {
+      eng.transaction('ctx:canvas.addGroup', (apply) => {
         apply({
           op: 'group.add',
           group: {
@@ -573,7 +585,7 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
     } else if (action === 'canvas.redo') {
       handleRedo();
     } else if (action === 'canvas.toggleGridSnap' && view) {
-      eng.transaction('ctx:toggleGridSnap', apply => {
+      eng.transaction('ctx:toggleGridSnap', (apply) => {
         apply({
           op: 'view.settings.set',
           view: viewKey,

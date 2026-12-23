@@ -108,7 +108,7 @@ export class CrdtTopoDoc {
     this.boundYDoc = { doc: ydoc, map: ymap };
     // 先将 Y.Doc 中已有单元格合入本地
     const incoming: CrdtCell[] = [];
-    ymap.forEach(cell => {
+    ymap.forEach((cell) => {
       if (cell && typeof cell.key === 'string') {
         incoming.push(cell);
       }
@@ -447,7 +447,7 @@ export class CrdtTopoDoc {
     }
 
     const sortedNodeIds = Array.from(nodeIds).sort();
-    const nodes: NodeRecord[] = sortedNodeIds.map(id => {
+    const nodes: NodeRecord[] = sortedNodeIds.map((id) => {
       const p = `node:${encodeKeySegment(id)}`;
       const attrs = this.collectAttrs(`${p}:attr:`);
       const label = getVal<string>(`${p}:label`);
@@ -468,7 +468,7 @@ export class CrdtTopoDoc {
     });
 
     const sortedEdgeIds = Array.from(edgeIds).sort();
-    const edges: EdgeRecord[] = sortedEdgeIds.map(id => {
+    const edges: EdgeRecord[] = sortedEdgeIds.map((id) => {
       const p = `edge:${encodeKeySegment(id)}`;
       const attrs = this.collectAttrs(`${p}:attr:`);
       const sourcePort = getVal<string>(`${p}:sourcePort`);
@@ -491,7 +491,7 @@ export class CrdtTopoDoc {
     });
 
     const sortedGroupIds = Array.from(groupIds).sort();
-    const groups: GroupRecord[] = sortedGroupIds.map(id => {
+    const groups: GroupRecord[] = sortedGroupIds.map((id) => {
       const p = `group:${encodeKeySegment(id)}`;
       const attrs = this.collectAttrs(`${p}:attr:`);
       const label = getVal<string>(`${p}:label`);

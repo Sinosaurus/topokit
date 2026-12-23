@@ -1,11 +1,11 @@
 {
   "name": "@nova-cbb/topo-testing",
   "version": "3.0.0",
+  "private": true,
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
     "@nova-cbb/topo-core": "workspace:*"
-  },
-  "private": true
+  }
 }

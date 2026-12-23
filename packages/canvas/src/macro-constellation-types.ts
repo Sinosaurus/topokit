@@ -1,9 +1,5 @@
 import type { ElementId } from '@nova-cbb/topo-core';
-import {
-  resolveSemanticLodLevel,
-  type LodThresholdConfig,
-  type SemanticLodLevel,
-} from '@nova-cbb/topo-scene';
+import { resolveSemanticLodLevel, type LodThresholdConfig, type SemanticLodLevel } from '@nova-cbb/topo-scene';
 import type { MacroConstellationConfig } from './canvas-types';
 
 export interface NormalizedMacroConstellationConfig {
@@ -152,18 +148,20 @@ export function normalizeMacroConstellationConfig(
     };
   }
   if (input.enabled === false) return null;
-  const rawBundle = typeof input.bundleStrength === 'number' && Number.isFinite(input.bundleStrength)
-    ? input.bundleStrength
-    : 0.62;
-  const rawMinNodes = typeof input.minNodeCount === 'number' && Number.isFinite(input.minNodeCount)
-    ? Math.max(0, Math.floor(input.minNodeCount))
-    : 0;
-  const rawMaxLabels = typeof input.maxEscapeLabels === 'number' && Number.isFinite(input.maxEscapeLabels)
-    ? Math.max(0, Math.min(80, Math.floor(input.maxEscapeLabels)))
-    : 18;
-  const rawHubDeg = typeof input.hubMinDegree === 'number' && Number.isFinite(input.hubMinDegree)
-    ? Math.max(2, Math.floor(input.hubMinDegree))
-    : 8;
+  const rawBundle =
+    typeof input.bundleStrength === 'number' && Number.isFinite(input.bundleStrength) ? input.bundleStrength : 0.62;
+  const rawMinNodes =
+    typeof input.minNodeCount === 'number' && Number.isFinite(input.minNodeCount)
+      ? Math.max(0, Math.floor(input.minNodeCount))
+      : 0;
+  const rawMaxLabels =
+    typeof input.maxEscapeLabels === 'number' && Number.isFinite(input.maxEscapeLabels)
+      ? Math.max(0, Math.min(80, Math.floor(input.maxEscapeLabels)))
+      : 18;
+  const rawHubDeg =
+    typeof input.hubMinDegree === 'number' && Number.isFinite(input.hubMinDegree)
+      ? Math.max(2, Math.floor(input.hubMinDegree))
+      : 8;
   return {
     enabled: true,
     minNodeCount: rawMinNodes,
@@ -172,7 +170,8 @@ export function normalizeMacroConstellationConfig(
     showClusterBubbles: input.showClusterBubbles ?? true,
     enableVisualEscape: input.enableVisualEscape ?? true,
     maxEscapeLabels: rawMaxLabels,
-    alertAttrKeys: input.alertAttrKeys && input.alertAttrKeys.length > 0 ? input.alertAttrKeys : DEFAULT_ALERT_ATTR_KEYS,
+    alertAttrKeys:
+      input.alertAttrKeys && input.alertAttrKeys.length > 0 ? input.alertAttrKeys : DEFAULT_ALERT_ATTR_KEYS,
     hubMinDegree: rawHubDeg,
   };
 }
@@ -196,11 +195,7 @@ export function computeMacroLodState(
   const intraRamp = smoothstep(lodCfg.l0MaxZoom * 0.82, lodCfg.l2MaxZoom * 0.95, zoom);
   const intraEdgeAlphaMul = 0.08 + 0.92 * intraRamp;
 
-  const ordinaryNodeAlphaMul = !config.showClusterBubbles
-    ? 1
-    : clusterMix >= 0.88
-      ? 0
-      : clamp01(1 - clusterMix * 0.88);
+  const ordinaryNodeAlphaMul = !config.showClusterBubbles ? 1 : clusterMix >= 0.88 ? 0 : clamp01(1 - clusterMix * 0.88);
 
   const frameFade = smoothstep(lodCfg.l0MaxZoom * 0.85, lodCfg.l1MaxZoom * 0.92, zoom);
   const groupFrameAlphaMul = config.showClusterBubbles ? frameFade : 1;
@@ -220,11 +215,7 @@ export function computeMacroLodState(
 /**
  * 按当前可见边规模与 LOD 档位计算自适应透明度衰减系数，防止大规模连线形成毛线团。
  */
-export function computeAdaptiveEdgeAlpha(
-  visibleEdgeCount: number,
-  semLod: SemanticLodLevel,
-  enabled: boolean
-): number {
+export function computeAdaptiveEdgeAlpha(visibleEdgeCount: number, semLod: SemanticLodLevel, enabled: boolean): number {
   if (!enabled || visibleEdgeCount <= 0) return 1;
   if (semLod >= 3) return 1;
   if (semLod === 2) {
@@ -259,10 +250,7 @@ export function computeBundledControlPoint(
   const clusterMidY = (c1y + c2y) * 0.5;
   const corridorX = clusterMidX * 0.72 + graphCenterX * 0.28;
   const corridorY = clusterMidY * 0.72 + graphCenterY * 0.28;
-  return [
-    mx * (1 - beta) + corridorX * beta,
-    my * (1 - beta) + corridorY * beta,
-  ];
+  return [mx * (1 - beta) + corridorX * beta, my * (1 - beta) + corridorY * beta];
 }
 
 /**

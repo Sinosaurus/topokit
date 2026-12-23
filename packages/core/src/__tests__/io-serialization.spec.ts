@@ -25,9 +25,7 @@ function makeDoc(): TopoDocument {
         { id: 'n2', type: 'node', label: 'Beta', groupId: null, attrs: { z: 1, a: 2 } },
         { id: 'n1', type: 'node', label: 'Alpha', groupId: null, attrs: { a: 2, z: 1 } },
       ],
-      edges: [
-        { id: 'e1', source: 'n1', target: 'n2', type: 'link', directed: true, attrs: { weight: 10 } },
-      ],
+      edges: [{ id: 'e1', source: 'n1', target: 'n2', type: 'link', directed: true, attrs: { weight: 10 } }],
     },
     zoneDimensions: [],
     activeView: VIEW_KEY_NONE,

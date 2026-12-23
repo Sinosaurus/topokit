@@ -28,9 +28,7 @@ const sampleAiPlan = {
   ],
   anchors: {
     grid: { cols: 4, rows: 3 },
-    placements: [
-      { selector: { kind: 'ids', ids: ['fw-01'] }, cell: [1, 0], span: [2, 1] },
-    ],
+    placements: [{ selector: { kind: 'ids', ids: ['fw-01'] }, cell: [1, 0], span: [2, 1] }],
   },
 };
 
@@ -43,7 +41,7 @@ if (!validateAiPlan(sampleAiPlan)) {
 }
 
 const examplesDir = new URL('../spec/examples', import.meta.url);
-const files = readdirSync(examplesDir).filter(f => f.endsWith('.json'));
+const files = readdirSync(examplesDir).filter((f) => f.endsWith('.json'));
 
 for (const file of files) {
   const data = JSON.parse(readFileSync(join(examplesDir.pathname, file), 'utf8'));
@@ -56,7 +54,7 @@ for (const file of files) {
 }
 
 const goldenDir = new URL('../packages/testing/fixtures/v1.0', import.meta.url);
-const goldenFiles = readdirSync(goldenDir).filter(f => f.endsWith('.json'));
+const goldenFiles = readdirSync(goldenDir).filter((f) => f.endsWith('.json'));
 for (const file of goldenFiles) {
   const data = JSON.parse(readFileSync(join(goldenDir.pathname, file), 'utf8'));
   if (!validate(data)) {
@@ -105,7 +103,10 @@ if (extendedDoc.views?.[av]?.settings) {
   ];
 }
 if (!validate(extendedDoc)) {
-  console.error('[FAIL] Schema validation failed for extended protocol fields (visible / savedLenses):', validate.errors);
+  console.error(
+    '[FAIL] Schema validation failed for extended protocol fields (visible / savedLenses):',
+    validate.errors
+  );
   process.exit(1);
 }
 console.log('[PASS] Schema valid: extended protocol fields (visible / zIndex / LensBadgeAttachment)');

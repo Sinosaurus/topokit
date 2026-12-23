@@ -23,8 +23,8 @@ describe('AsyncLayoutScheduler 异步调度、任务抢占取消与 Rebase 合�
 
     const pendingResolvers: Array<() => void> = [];
     const scheduler = new AsyncLayoutScheduler({
-      runIncremental: async req => {
-        await new Promise<void>(resolve => pendingResolvers.push(resolve));
+      runIncremental: async (req) => {
+        await new Promise<void>((resolve) => pendingResolvers.push(resolve));
         return runIncrementalLayout(req);
       },
       runBatch: async () => ({}),
@@ -70,7 +70,12 @@ describe('AsyncLayoutScheduler 异步调度、任务抢占取消与 Rebase 合�
       origin: 'local',
       clientId: 'local-1',
       hlc: { wall: Date.now(), logical: 0, clientId: 'local-1' },
-      ops: [{ op: { op: 'position.set', view: VIEW_KEY_NONE, id: 'n1', value: [999, 888] }, inverse: { op: 'position.set', view: VIEW_KEY_NONE, id: 'n1', value: [100, 100] } }],
+      ops: [
+        {
+          op: { op: 'position.set', view: VIEW_KEY_NONE, id: 'n1', value: [999, 888] },
+          inverse: { op: 'position.set', view: VIEW_KEY_NONE, id: 'n1', value: [100, 100] },
+        },
+      ],
       impact: {
         nodes: { added: [], removed: [], updated: ['n1'] },
         edges: { added: [], removed: [], updated: [] },
@@ -84,7 +89,7 @@ describe('AsyncLayoutScheduler 异步调度、任务抢占取消与 Rebase 合�
     scheduler.recordInterveningChange(fakeChange);
 
     // 放行两个异步任务
-    pendingResolvers.forEach(r => r());
+    pendingResolvers.forEach((r) => r());
     const [out1, out2] = await Promise.all([p1, p2]);
 
     expect(out1.status).toBe('cancelled');

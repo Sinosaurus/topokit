@@ -2,18 +2,20 @@
   "name": "@nova-cbb/topo-export-png",
   "version": "3.0.0",
   "description": "Streaming tiled PNG exporter for large-scale TopoKit graphs with pHYs DPI metadata and bounded memory footprint.",
-  "license": "MIT",
-  "author": "Nova CBB Team",
   "keywords": [
-    "topokit",
-    "topology",
     "export",
     "png",
-    "tiled"
+    "tiled",
+    "topokit",
+    "topology"
   ],
-  "engines": {
-    "node": ">=20.0.0"
-  },
+  "license": "MIT",
+  "author": "Nova CBB Team",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -25,15 +27,13 @@
       "import": "./dist/index.js"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
   "publishConfig": {
     "access": "public"
   },
   "dependencies": {
     "@nova-cbb/topo-core": "workspace:*"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   }
 }

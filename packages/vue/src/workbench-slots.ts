@@ -23,10 +23,7 @@ export interface RenderWorkbenchSlotsArgs {
   readonly screenToWorld: (pt: Point) => Point;
 }
 
-function buildDrillDownChain(
-  engine: TopoEngineInstance,
-  drillDownGroupId: ElementId | null
-): BreadcrumbChainItem[] {
+function buildDrillDownChain(engine: TopoEngineInstance, drillDownGroupId: ElementId | null): BreadcrumbChainItem[] {
   if (!drillDownGroupId) return [];
   const chain: BreadcrumbChainItem[] = [];
   let cur: ElementId | null | undefined = drillDownGroupId;

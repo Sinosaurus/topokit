@@ -153,10 +153,7 @@ export function renderMacroConstellationOverlay(params: {
       const orbColor = clusterColorMap.get(c.id) ?? c.accentColor;
       const auraColor = isFocus ? themeAccent : c.alertCount > 0 ? '#EF4444' : orbColor;
       const basePeak = isLightTheme ? 0.14 : 0.24;
-      const peakAlpha =
-        basePeak *
-        lodState.clusterMix *
-        (isFocus ? 1.48 : isNeighbor ? 1.08 : isClusterDim ? 0.2 : 1);
+      const peakAlpha = basePeak * lodState.clusterMix * (isFocus ? 1.48 : isNeighbor ? 1.08 : isClusterDim ? 0.2 : 1);
       const grad = ctx.createRadialGradient(sp.sx, sp.sy, auraR * 0.1, sp.sx, sp.sy, auraR);
       grad.addColorStop(0, hexOrCssWithAlpha(auraColor, peakAlpha));
       grad.addColorStop(0.5, hexOrCssWithAlpha(auraColor, peakAlpha * 0.34));
@@ -196,7 +193,15 @@ export function renderMacroConstellationOverlay(params: {
           (activeFocusClusterIds.has(link.sourceClusterId) || activeFocusClusterIds.has(link.targetClusterId)));
       const isLinkDim = hasClusterSpotlight && !isFocusLink;
 
-      const [cx, cy] = computeArcControlPoint(sp0.sx, sp0.sy, sp2.sx, sp2.sy, gcx, gcy, 0.72 + config.bundleStrength * 0.45);
+      const [cx, cy] = computeArcControlPoint(
+        sp0.sx,
+        sp0.sy,
+        sp2.sx,
+        sp2.sy,
+        gcx,
+        gcy,
+        0.72 + config.bundleStrength * 0.45
+      );
       renderedLinks.push({
         linkId: link.id,
         sourceClusterId: link.sourceClusterId,
@@ -276,7 +281,7 @@ export function renderMacroConstellationOverlay(params: {
 
       // 聚光灯或悬停时在弧线中点准备链路数徽章 & 流动光点
       if (isFocusLink) {
-        const tFlow = ((flowPhase * 0.42 + i * 0.17) % 1 + 1) % 1;
+        const tFlow = (((flowPhase * 0.42 + i * 0.17) % 1) + 1) % 1;
         const [px, py] = evalQuadPoint(sp0.sx, sp0.sy, cx, cy, sp2.sx, sp2.sy, tFlow);
         ctx.fillStyle = hasAlert ? '#FCA5A5' : isLightTheme ? themeAccent : '#E0F2FE';
         ctx.globalAlpha = Math.min(1, arcMix * 0.95);
@@ -303,7 +308,9 @@ export function renderMacroConstellationOverlay(params: {
         const lbl = linkLabelsToDraw[i]!;
         if (lbl.mx < 16 || lbl.mx > cssW - 16 || lbl.my < 16 || lbl.my > cssH - 16) continue;
         ctx.save();
-        ctx.font = lbl.isStrong ? '700 10.5px ui-monospace, system-ui, sans-serif' : '700 9.5px ui-monospace, system-ui, sans-serif';
+        ctx.font = lbl.isStrong
+          ? '700 10.5px ui-monospace, system-ui, sans-serif'
+          : '700 9.5px ui-monospace, system-ui, sans-serif';
         const tw = Math.ceil(ctx.measureText(lbl.text).width) + 10;
         const th = 16;
         const lx = lbl.mx - tw * 0.5;
@@ -461,7 +468,10 @@ export function renderMacroConstellationOverlay(params: {
       ctx.globalAlpha = alpha;
       const hint = isHovered && c.groupId && lodState.clusterMix > 0.25 ? ' · 双击下钻' : '';
       const rawName = `${c.label}${hint}`;
-      ctx.font = isFocus || isHovered ? '700 10.5px "PingFang SC", system-ui, sans-serif' : '600 10.5px "PingFang SC", system-ui, sans-serif';
+      ctx.font =
+        isFocus || isHovered
+          ? '700 10.5px "PingFang SC", system-ui, sans-serif'
+          : '600 10.5px "PingFang SC", system-ui, sans-serif';
       const titleText = isHovered ? rawName : truncateText(ctx, rawName, 148, 'ellipsis');
       const pw = Math.ceil(ctx.measureText(titleText).width) + 14;
       const ph = 19;
@@ -490,13 +500,18 @@ export function renderMacroConstellationOverlay(params: {
           ctx.shadowOffsetY = 1;
         }
         ctx.fillStyle = isLightTheme
-          ? isHovered || isFocus ? 'rgba(255, 255, 255, 0.99)' : 'rgba(255, 255, 255, 0.94)'
-          : isHovered || isFocus ? 'rgba(15, 23, 42, 0.96)' : 'rgba(11, 16, 27, 0.84)';
-        ctx.strokeStyle = isFocus || isHovered
-          ? hexOrCssWithAlpha(themeAccent, 0.9)
-          : isLightTheme
-            ? hexOrCssWithAlpha(orbColor, 0.36)
-            : hexOrCssWithAlpha(orbColor, 0.45);
+          ? isHovered || isFocus
+            ? 'rgba(255, 255, 255, 0.99)'
+            : 'rgba(255, 255, 255, 0.94)'
+          : isHovered || isFocus
+            ? 'rgba(15, 23, 42, 0.96)'
+            : 'rgba(11, 16, 27, 0.84)';
+        ctx.strokeStyle =
+          isFocus || isHovered
+            ? hexOrCssWithAlpha(themeAccent, 0.9)
+            : isLightTheme
+              ? hexOrCssWithAlpha(orbColor, 0.36)
+              : hexOrCssWithAlpha(orbColor, 0.45);
         ctx.lineWidth = isFocus || isHovered ? 1.3 : 1;
         drawRoundRectPath(ctx, { x: lx, y: ly, width: pw, height: ph }, 9.5);
         ctx.fill();
@@ -544,11 +559,9 @@ export function renderMacroConstellationOverlay(params: {
 
       const inActiveCluster = Boolean(node.clusterId && activeFocusClusterIds.has(node.clusterId));
       const inNeighborCluster = Boolean(node.clusterId && neighborClusterIds.has(node.clusterId));
-      const isClusterDim =
-        hasClusterSpotlight && !isSel && !isNodeHover && !inActiveCluster && !inNeighborCluster;
+      const isClusterDim = hasClusterSpotlight && !isSel && !isNodeHover && !inActiveCluster && !inNeighborCluster;
       const isDim = (!isSel && !isNodeHover && dimSet.has(node.id)) || isClusterDim;
-      const beaconColor =
-        node.level === 'critical' ? '#EF4444' : node.level === 'warn' ? '#F59E0B' : themeAccent;
+      const beaconColor = node.level === 'critical' ? '#EF4444' : node.level === 'warn' ? '#F59E0B' : themeAccent;
       const coreR =
         (node.level === 'critical' ? 5.4 : node.level === 'warn' ? 4.5 : 3.8) + (isNodeHover || isSel ? 1.8 : 0);
 
@@ -617,15 +630,19 @@ export function renderMacroConstellationOverlay(params: {
         (lodState.showEscapeLabels &&
           placedLabels < config.maxEscapeLabels &&
           !isDim &&
-          !(lodState.clusterMix > 0.65 && node.level === 'hub' && placedLabels >= Math.ceil(config.maxEscapeLabels * 0.45)));
+          !(
+            lodState.clusterMix > 0.65 &&
+            node.level === 'hub' &&
+            placedLabels >= Math.ceil(config.maxEscapeLabels * 0.45)
+          ));
 
       if (allowLabel) {
         const clusterLabel = node.clusterId ? clusterById.get(node.clusterId)?.label : undefined;
         const displayName =
-          !forceShow && lodState.clusterMix > 0.35
-            ? compactEscapeLabel(node.label, clusterLabel)
-            : node.label;
-        ctx.font = forceShow ? '700 10.5px "PingFang SC", system-ui, sans-serif' : '600 10px "PingFang SC", system-ui, sans-serif';
+          !forceShow && lodState.clusterMix > 0.35 ? compactEscapeLabel(node.label, clusterLabel) : node.label;
+        ctx.font = forceShow
+          ? '700 10.5px "PingFang SC", system-ui, sans-serif'
+          : '600 10px "PingFang SC", system-ui, sans-serif';
         const prefix = node.level === 'critical' ? '● ' : node.level === 'warn' ? '▲ ' : '◆ ';
         const text = truncateText(ctx, `${prefix}${displayName}`, forceShow ? 176 : 124, 'ellipsis');
         const pw = Math.ceil(ctx.measureText(text).width) + 14;
@@ -681,8 +698,12 @@ export function renderMacroConstellationOverlay(params: {
             ctx.shadowOffsetY = 1;
           }
           ctx.fillStyle = isLightTheme
-            ? forceShow ? 'rgba(255, 255, 255, 0.99)' : 'rgba(255, 255, 255, 0.95)'
-            : forceShow ? 'rgba(15, 23, 42, 0.96)' : 'rgba(15, 23, 42, 0.9)';
+            ? forceShow
+              ? 'rgba(255, 255, 255, 0.99)'
+              : 'rgba(255, 255, 255, 0.95)'
+            : forceShow
+              ? 'rgba(15, 23, 42, 0.96)'
+              : 'rgba(15, 23, 42, 0.9)';
           ctx.strokeStyle = hexOrCssWithAlpha(isSel ? themeAccent : beaconColor, forceShow ? 0.98 : 0.82);
           ctx.lineWidth = forceShow ? 1.5 : 1.05;
           drawRoundRectPath(ctx, { x: bx, y: by, width: pw, height: ph }, 9.5);

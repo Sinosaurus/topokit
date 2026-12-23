@@ -45,15 +45,9 @@ export interface SvgExportOptions {
   domainPacks?: readonly DomainPackDefinition[];
   /** 显式覆盖呈现镜头栈 */
   lenses?: readonly VisualLensSpec[];
-  nodeTemplates?:
-    | ReadonlyMap<string, NodeTemplateDefinition>
-    | ((type: string) => NodeTemplateDefinition | undefined);
-  edgeTemplates?:
-    | ReadonlyMap<string, EdgeTemplateDefinition>
-    | ((type: string) => EdgeTemplateDefinition | undefined);
-  icons?:
-    | ReadonlyMap<string, PluginIconDefinition>
-    | ((name: string) => PluginIconDefinition | undefined);
+  nodeTemplates?: ReadonlyMap<string, NodeTemplateDefinition> | ((type: string) => NodeTemplateDefinition | undefined);
+  edgeTemplates?: ReadonlyMap<string, EdgeTemplateDefinition> | ((type: string) => EdgeTemplateDefinition | undefined);
+  icons?: ReadonlyMap<string, PluginIconDefinition> | ((name: string) => PluginIconDefinition | undefined);
   customPrimitives?:
     | ReadonlyMap<string, PluginCustomPrimitiveDefinition>
     | ((name: string) => PluginCustomPrimitiveDefinition | undefined);
@@ -69,8 +63,7 @@ function lookupIcon(
 ): PluginIconDefinition | undefined {
   const key = name.toLowerCase();
   if (opts?.icons) {
-    const hit =
-      typeof opts.icons === 'function' ? opts.icons(name) : opts.icons.get(key) ?? opts.icons.get(name);
+    const hit = typeof opts.icons === 'function' ? opts.icons(name) : (opts.icons.get(key) ?? opts.icons.get(name));
     if (hit) return hit;
   }
   if (opts?.engine) {
@@ -86,9 +79,7 @@ function lookupCustomPrimitive(
 ): PluginCustomPrimitiveDefinition | undefined {
   if (opts?.customPrimitives) {
     const hit =
-      typeof opts.customPrimitives === 'function'
-        ? opts.customPrimitives(name)
-        : opts.customPrimitives.get(name);
+      typeof opts.customPrimitives === 'function' ? opts.customPrimitives(name) : opts.customPrimitives.get(name);
     if (hit) return hit;
   }
   return opts?.engine?.plugins.getCustomPrimitive(name);
@@ -106,14 +97,9 @@ function renderUnderlayToSvg(u: ResolvedNodeUnderlayGeometry): string {
   if (u.kind === 'custom-icon-draw') {
     return '';
   }
-  const dashAttr =
-    u.lineDash && u.lineDash.length > 0
-      ? ` stroke-dasharray="${escapeXml(u.lineDash.join(','))}"`
-      : '';
+  const dashAttr = u.lineDash && u.lineDash.length > 0 ? ` stroke-dasharray="${escapeXml(u.lineDash.join(','))}"` : '';
   const fillAttr =
-    u.fill && u.fill !== 'none' && u.fill !== 'transparent'
-      ? ` fill="${escapeXml(u.fill)}"`
-      : ' fill="none"';
+    u.fill && u.fill !== 'none' && u.fill !== 'transparent' ? ` fill="${escapeXml(u.fill)}"` : ' fill="none"';
   const strokeAttr =
     u.stroke && u.stroke !== 'none' && u.strokeWidth > 0
       ? ` stroke="${escapeXml(u.stroke)}" stroke-width="${u.strokeWidth.toFixed(2)}"`
@@ -129,7 +115,7 @@ function renderUnderlayToSvg(u: ResolvedNodeUnderlayGeometry): string {
         : '';
     const scaledDashAttr =
       u.lineDash && u.lineDash.length > 0
-        ? ` stroke-dasharray="${escapeXml(u.lineDash.map(d => (d / avgScale).toFixed(2)).join(','))}"`
+        ? ` stroke-dasharray="${escapeXml(u.lineDash.map((d) => (d / avgScale).toFixed(2)).join(','))}"`
         : '';
     const rotTransform =
       Math.abs(u.rotationDeg) > 0.01
@@ -164,9 +150,7 @@ function renderOverlayIconToSvg(ov: ResolvedNodeOverlayIconGeometry): string {
   const opAttr = ov.opacity < 1 ? ` opacity="${ov.opacity.toFixed(2)}"` : '';
   const parts: string[] = [];
   if (ov.backdrop && ov.backdrop !== 'none' && ov.backdrop !== 'transparent') {
-    const strokeAttr = ov.strokeColor
-      ? ` stroke="${escapeXml(ov.strokeColor)}" stroke-width="1.4"`
-      : '';
+    const strokeAttr = ov.strokeColor ? ` stroke="${escapeXml(ov.strokeColor)}" stroke-width="1.4"` : '';
     parts.push(
       `<circle cx="${ov.cx.toFixed(1)}" cy="${ov.cy.toFixed(1)}" r="${(ov.radius + 3).toFixed(1)}" fill="${escapeXml(ov.backdrop)}"${strokeAttr}/>`
     );
@@ -268,15 +252,12 @@ function renderPrimitiveToSvg(
         prim.stroke && (prim.strokeWidth ?? 1) > 0
           ? ` stroke="${escapeXml(prim.stroke)}" stroke-width="${(prim.strokeWidth ?? 1.2).toFixed(2)}"`
           : '';
-      const opAttr =
-        prim.opacity !== undefined && prim.opacity < 1 ? ` opacity="${prim.opacity.toFixed(2)}"` : '';
+      const opAttr = prim.opacity !== undefined && prim.opacity < 1 ? ` opacity="${prim.opacity.toFixed(2)}"` : '';
       let bgShape: string;
       if (!prim.shape || (prim.shape === 'circle' && Math.abs(w - h) < 0.5)) {
         bgShape = `<circle cx="${prim.cx.toFixed(1)}" cy="${prim.cy.toFixed(1)}" r="${prim.radius.toFixed(1)}" fill="${escapeXml(prim.fill)}"${strokeAttr}/>`;
       } else {
-        const rx =
-          prim.borderRadius ??
-          (prim.shape === 'square' ? 2 : prim.shape === 'rounded' ? 5 : h * 0.5);
+        const rx = prim.borderRadius ?? (prim.shape === 'square' ? 2 : prim.shape === 'rounded' ? 5 : h * 0.5);
         bgShape = `<rect x="${(prim.cx - w * 0.5).toFixed(1)}" y="${(prim.cy - h * 0.5).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${rx.toFixed(1)}" fill="${escapeXml(prim.fill)}"${strokeAttr}/>`;
       }
       const fs = prim.fontSize ?? Math.max(8, Math.round(prim.radius * 1.1));
@@ -312,11 +293,7 @@ function renderPrimitiveToSvg(
  *   EncodingRule / ZoneProjection (VPSC) / 折叠分组代表卡与聚合边 / VisualLens / 画布工具矢量叠加层；
  * - 支持 IO Worker 与 Node 服务端无头执行；全部动态字符串经 escapeXml 严格转义。
  */
-export function exportDocumentToSvg(
-  doc: TopoDocument,
-  theme: ResolvedTheme,
-  opts?: SvgExportOptions
-): string {
+export function exportDocumentToSvg(doc: TopoDocument, theme: ResolvedTheme, opts?: SvgExportOptions): string {
   const pad = opts?.padding ?? 48;
   const eng = opts?.engine;
   const isLightTheme = theme.colorScheme === 'light';
@@ -345,12 +322,12 @@ export function exportDocumentToSvg(
     domainPacks: opts?.domainPacks,
     lenses: opts?.lenses,
     precomposedLens: !opts?.lenses && eng ? eng.lenses.compose() : undefined,
-    nodeTemplates: opts?.nodeTemplates ?? (eng ? t => eng.plugins.getNodeTemplate(t) : undefined),
-    edgeTemplates: opts?.edgeTemplates ?? (eng ? t => eng.plugins.getEdgeTemplate(t) : undefined),
-    icons: opts?.icons ?? (eng ? n => eng.plugins.getIcon(n) : undefined),
-    zoneResolvers: opts?.zoneResolvers ?? (eng ? n => eng.plugins.getZoneResolver(n) : undefined),
-    filterFns: opts?.filterFns ?? (eng ? n => eng.plugins.getFilterFn(n) : undefined),
-    bindingMappers: opts?.bindingMappers ?? (eng ? n => eng.plugins.getBindingMapper(n) : undefined),
+    nodeTemplates: opts?.nodeTemplates ?? (eng ? (t) => eng.plugins.getNodeTemplate(t) : undefined),
+    edgeTemplates: opts?.edgeTemplates ?? (eng ? (t) => eng.plugins.getEdgeTemplate(t) : undefined),
+    icons: opts?.icons ?? (eng ? (n) => eng.plugins.getIcon(n) : undefined),
+    zoneResolvers: opts?.zoneResolvers ?? (eng ? (n) => eng.plugins.getZoneResolver(n) : undefined),
+    filterFns: opts?.filterFns ?? (eng ? (n) => eng.plugins.getFilterFn(n) : undefined),
+    bindingMappers: opts?.bindingMappers ?? (eng ? (n) => eng.plugins.getBindingMapper(n) : undefined),
   });
 
   const vbX = Math.floor(frame.bounds.x - pad);
@@ -370,9 +347,7 @@ export function exportDocumentToSvg(
   lines.push(
     `    <marker id="topo-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${escapeXml(defaultEdgeColor)}"/></marker>`
   );
-  lines.push(
-    '    <symbol id="topo-node-badge" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5"/></symbol>'
-  );
+  lines.push('    <symbol id="topo-node-badge" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5"/></symbol>');
   lines.push('  </defs>');
 
   lines.push(`  <rect x="${vbX}" y="${vbY}" width="${vbW}" height="${vbH}" fill="${escapeXml(frame.canvasBg)}"/>`);
@@ -400,7 +375,7 @@ export function exportDocumentToSvg(
   lines.push('  </g>');
 
   // 图层 2.5: 节点衬底（置于连线与节点卡片下方）
-  const nodesWithUnderlay = frame.nodes.filter(n => n.underlay);
+  const nodesWithUnderlay = frame.nodes.filter((n) => n.underlay);
   if (nodesWithUnderlay.length > 0) {
     lines.push('  <g id="layer-underlays">');
     for (const n of nodesWithUnderlay) {
@@ -417,14 +392,13 @@ export function exportDocumentToSvg(
   for (const e of frame.edges) {
     const markerEnd = e.visual.arrowTarget !== 'none' ? ' marker-end="url(#topo-arrow)"' : '';
     const markerStart = e.visual.arrowSource !== 'none' ? ' marker-start="url(#topo-arrow)"' : '';
-    const dashAttr =
-      e.visual.dash.length > 0 ? ` stroke-dasharray="${escapeXml(e.visual.dash.join(','))}"` : '';
+    const dashAttr = e.visual.dash.length > 0 ? ` stroke-dasharray="${escapeXml(e.visual.dash.join(','))}"` : '';
     const opAttr = e.opacity < 1 ? ` opacity="${e.opacity.toFixed(2)}"` : '';
     const aggAttr = e.isAggregated ? ` data-aggregated-count="${e.aggregatedCount ?? 1}"` : '';
     let labelSvg = '';
     if (e.extraLabels && e.extraLabels.length > 0) {
       labelSvg = e.extraLabels
-        .map(lb => {
+        .map((lb) => {
           const col = escapeXml(lb.color ?? textPrimary);
           const fs = lb.fontSize ?? 10.5;
           return `<text x="${lb.point.x.toFixed(1)}" y="${(lb.point.y - 5).toFixed(1)}" fill="${col}" font-size="${fs}" text-anchor="middle">${escapeXml(lb.text)}</text>`;
@@ -444,9 +418,7 @@ export function exportDocumentToSvg(
   for (const n of frame.nodes) {
     const opAttr = n.opacity < 1 ? ` opacity="${n.opacity.toFixed(2)}"` : '';
     const collapsedAttr = n.isCollapsedGroup ? ' data-collapsed-group="true"' : '';
-    const primsSvg = n.primitives
-      .map(p => renderPrimitiveToSvg(p, opts, packIcons, isLightTheme))
-      .join('');
+    const primsSvg = n.primitives.map((p) => renderPrimitiveToSvg(p, opts, packIcons, isLightTheme)).join('');
     const overlaySvg = n.overlayIcon ? renderOverlayIconToSvg(n.overlayIcon) : '';
     lines.push(`    <g data-node-id="${escapeXml(n.id)}"${collapsedAttr}${opAttr}>${primsSvg}${overlaySvg}</g>`);
   }

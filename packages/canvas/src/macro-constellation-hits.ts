@@ -45,10 +45,7 @@ export interface MacroRenderedHitRegistry {
 /** 按 PickSnapshotResult 弱引用保存最新一帧实际绘制的星图交互热区，确保命中与视觉像素严格一致 */
 const renderedHitCache = new WeakMap<PickSnapshotResult, MacroRenderedHitRegistry>();
 
-export function recordMacroRenderedHits(
-  snapshot: PickSnapshotResult,
-  registry: MacroRenderedHitRegistry
-): void {
+export function recordMacroRenderedHits(snapshot: PickSnapshotResult, registry: MacroRenderedHitRegistry): void {
   renderedHitCache.set(snapshot, registry);
 }
 
@@ -157,16 +154,7 @@ export function hitTestMacroClusterLink(
   let bestDist = thresholdPx;
   for (let i = 0; i < reg.links.length; i++) {
     const link = reg.links[i]!;
-    const d = distanceToQuadraticBezier(
-      screenX,
-      screenY,
-      link.x0,
-      link.y0,
-      link.cx,
-      link.cy,
-      link.x2,
-      link.y2
-    );
+    const d = distanceToQuadraticBezier(screenX, screenY, link.x0, link.y0, link.cx, link.cy, link.x2, link.y2);
     if (d <= bestDist) {
       bestDist = d;
       best = link;

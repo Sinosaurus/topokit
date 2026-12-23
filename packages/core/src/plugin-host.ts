@@ -209,9 +209,7 @@ export interface TopoPluginDefinition<Options = unknown, Api = unknown> {
   teardown?(): void;
 }
 
-export type PluginRegistration =
-  | TopoPluginDefinition<any, any>
-  | [TopoPluginDefinition<any, any>, unknown];
+export type PluginRegistration = TopoPluginDefinition<any, any> | [TopoPluginDefinition<any, any>, unknown];
 
 export interface PluginSetupContext {
   readonly templates: {
@@ -286,7 +284,9 @@ export function validateNodeTemplateBudget(
     if (prim.kind === 'text') {
       textCount += 1;
       if ((prim.maxLines ?? 1) > budget.maxTextLines) {
-        throw new Error(`E_TEMPLATE_BUDGET: Template "${def.type}" text "${prim.id}" exceeds maxTextLines (${budget.maxTextLines})`);
+        throw new Error(
+          `E_TEMPLATE_BUDGET: Template "${def.type}" text "${prim.id}" exceeds maxTextLines (${budget.maxTextLines})`
+        );
       }
     }
   }
@@ -352,17 +352,29 @@ export class PluginHost {
   registerNodeTemplate(def: NodeTemplateDefinition): Disposable {
     validateNodeTemplateBudget(def);
     this.nodeTemplates.set(def.type, def);
-    return { dispose: () => { this.nodeTemplates.delete(def.type); } };
+    return {
+      dispose: () => {
+        this.nodeTemplates.delete(def.type);
+      },
+    };
   }
 
   registerEdgeTemplate(def: EdgeTemplateDefinition): Disposable {
     this.edgeTemplates.set(def.type, def);
-    return { dispose: () => { this.edgeTemplates.delete(def.type); } };
+    return {
+      dispose: () => {
+        this.edgeTemplates.delete(def.type);
+      },
+    };
   }
 
   registerCustomPrimitive(def: PluginCustomPrimitiveDefinition): Disposable {
     this.customPrimitives.set(def.name, def);
-    return { dispose: () => { this.customPrimitives.delete(def.name); } };
+    return {
+      dispose: () => {
+        this.customPrimitives.delete(def.name);
+      },
+    };
   }
 
   getCustomPrimitive(name: string): PluginCustomPrimitiveDefinition | undefined {
@@ -372,7 +384,11 @@ export class PluginHost {
   registerIcon(def: PluginIconDefinition): Disposable {
     const key = def.name.toLowerCase();
     this.icons.set(key, def);
-    return { dispose: () => { this.icons.delete(key); } };
+    return {
+      dispose: () => {
+        this.icons.delete(key);
+      },
+    };
   }
 
   getIcon(name: string): PluginIconDefinition | undefined {
@@ -397,11 +413,13 @@ export class PluginHost {
     return Array.from(this.icons.keys());
   }
 
-  registerCommand<TPayload = unknown, TResult = unknown>(
-    def: PluginCommandDefinition<TPayload, TResult>
-  ): Disposable {
+  registerCommand<TPayload = unknown, TResult = unknown>(def: PluginCommandDefinition<TPayload, TResult>): Disposable {
     this.commands.set(def.id, def);
-    return { dispose: () => { this.commands.delete(def.id); } };
+    return {
+      dispose: () => {
+        this.commands.delete(def.id);
+      },
+    };
   }
 
   executeCommand<TPayload = unknown, TResult = unknown>(id: string, payload?: TPayload): TResult {
@@ -416,7 +434,11 @@ export class PluginHost {
 
   registerLayout(name: string, runner: PluginLayoutRunner): Disposable {
     this.layouts.set(name, runner);
-    return { dispose: () => { this.layouts.delete(name); } };
+    return {
+      dispose: () => {
+        this.layouts.delete(name);
+      },
+    };
   }
 
   getLayout(name: string): PluginLayoutRunner | undefined {
@@ -429,7 +451,11 @@ export class PluginHost {
 
   registerRenderLayer(layer: PluginRenderLayerDefinition): Disposable {
     this.renderLayers.set(layer.id, layer);
-    return { dispose: () => { this.renderLayers.delete(layer.id); } };
+    return {
+      dispose: () => {
+        this.renderLayers.delete(layer.id);
+      },
+    };
   }
 
   getRenderLayers(stage: PluginRenderStage): PluginRenderLayerDefinition[] {
@@ -445,7 +471,11 @@ export class PluginHost {
 
   registerCanvasTool(tool: PluginCanvasToolDefinition): Disposable {
     this.canvasTools.set(tool.id, tool);
-    return { dispose: () => { this.canvasTools.delete(tool.id); } };
+    return {
+      dispose: () => {
+        this.canvasTools.delete(tool.id);
+      },
+    };
   }
 
   getCanvasTools(): PluginCanvasToolDefinition[] {
@@ -462,15 +492,17 @@ export class PluginHost {
 
   registerContextMenu(item: PluginContextMenuContribution): Disposable {
     this.menuItems.set(item.id, item);
-    return { dispose: () => { this.menuItems.delete(item.id); } };
+    return {
+      dispose: () => {
+        this.menuItems.delete(item.id);
+      },
+    };
   }
 
   getContextMenuItems(ctx: PluginMenuRuntimeContext): PluginContextMenuContribution[] {
     const matched: PluginContextMenuContribution[] = [];
     for (const item of this.menuItems.values()) {
-      const targetMatch = Array.isArray(item.target)
-        ? item.target.includes(ctx.kind)
-        : item.target === ctx.kind;
+      const targetMatch = Array.isArray(item.target) ? item.target.includes(ctx.kind) : item.target === ctx.kind;
       if (!targetMatch) continue;
       if (item.when && !item.when(ctx)) continue;
       matched.push(item);
@@ -483,7 +515,11 @@ export class PluginHost {
 
   registerValidator(name: string, fn: PluginValidatorFn): Disposable {
     this.validators.set(name, fn);
-    return { dispose: () => { this.validators.delete(name); } };
+    return {
+      dispose: () => {
+        this.validators.delete(name);
+      },
+    };
   }
 
   runValidators(doc: TopoDocument): PluginValidationIssue[] {
@@ -496,7 +532,11 @@ export class PluginHost {
 
   registerZoneResolver(name: `${string}/${string}`, fn: PluginZoneResolverFn): Disposable {
     this.zoneResolvers.set(name, fn);
-    return { dispose: () => { this.zoneResolvers.delete(name); } };
+    return {
+      dispose: () => {
+        this.zoneResolvers.delete(name);
+      },
+    };
   }
 
   getZoneResolver(name: string): PluginZoneResolverFn | undefined {
@@ -505,7 +545,11 @@ export class PluginHost {
 
   registerFilterFn(name: string, fn: PluginFilterPredicateFn): Disposable {
     this.filterFns.set(name, fn);
-    return { dispose: () => { this.filterFns.delete(name); } };
+    return {
+      dispose: () => {
+        this.filterFns.delete(name);
+      },
+    };
   }
 
   getFilterFn(name: string): PluginFilterPredicateFn | undefined {
@@ -514,7 +558,11 @@ export class PluginHost {
 
   registerBindingMapper(name: string, fn: BindingMapperFn): Disposable {
     this.bindingMappers.set(name, fn);
-    return { dispose: () => { this.bindingMappers.delete(name); } };
+    return {
+      dispose: () => {
+        this.bindingMappers.delete(name);
+      },
+    };
   }
 
   getBindingMapper(name: string): BindingMapperFn | undefined {
@@ -523,7 +571,11 @@ export class PluginHost {
 
   registerLocalTxHook(id: string, hook: PluginLocalTxHook): Disposable {
     this.localTxHooks.set(id, hook);
-    return { dispose: () => { this.localTxHooks.delete(id); } };
+    return {
+      dispose: () => {
+        this.localTxHooks.delete(id);
+      },
+    };
   }
 
   runLocalTxHooks(ctxOrBuilder: LocalTxHookContext | ((hookId: string) => LocalTxHookContext)): void {
@@ -538,7 +590,7 @@ export class PluginHost {
       Array.isArray(e) ? { plugin: e[0], options: e[1], order: idx } : { plugin: e, options: undefined, order: idx }
     );
 
-    const byName = new Map(normalized.map(item => [item.plugin.name, item]));
+    const byName = new Map(normalized.map((item) => [item.plugin.name, item]));
 
     // 1. 校验缺失依赖
     for (const { plugin } of normalized) {
@@ -566,7 +618,7 @@ export class PluginHost {
     }
 
     const ready = normalized
-      .filter(it => (inDegree.get(it.plugin.name) ?? 0) === 0)
+      .filter((it) => (inDegree.get(it.plugin.name) ?? 0) === 0)
       .sort((a, b) => {
         const ra = ENFORCE_RANK[a.plugin.enforce ?? 'normal'];
         const rb = ENFORCE_RANK[b.plugin.enforce ?? 'normal'];
@@ -593,8 +645,8 @@ export class PluginHost {
 
     if (sorted.length !== normalized.length) {
       const stuck = normalized
-        .filter(it => !sorted.includes(it))
-        .map(it => it.plugin.name)
+        .filter((it) => !sorted.includes(it))
+        .map((it) => it.plugin.name)
         .join(' -> ');
       throw new Error(`E_PLUGIN: Cyclic plugin dependency detected: ${stuck}`);
     }
@@ -608,52 +660,52 @@ export class PluginHost {
       };
       const ctx: PluginSetupContext = {
         templates: {
-          registerNode: def => track(this.registerNodeTemplate(def)),
-          registerEdge: def => track(this.registerEdgeTemplate(def)),
-          registerCustomPrimitive: def => track(this.registerCustomPrimitive(def)),
+          registerNode: (def) => track(this.registerNodeTemplate(def)),
+          registerEdge: (def) => track(this.registerEdgeTemplate(def)),
+          registerCustomPrimitive: (def) => track(this.registerCustomPrimitive(def)),
         },
         icons: {
-          register: def => track(this.registerIcon(def)),
-          get: name => this.getIcon(name),
+          register: (def) => track(this.registerIcon(def)),
+          get: (name) => this.getIcon(name),
         },
         commands: {
-          register: def => track(this.registerCommand(def)),
+          register: (def) => track(this.registerCommand(def)),
           execute: (id, payload) => this.executeCommand(id, payload),
         },
         layouts: {
           register: (name, runner) => track(this.registerLayout(name, runner)),
-          get: name => this.getLayout(name),
+          get: (name) => this.getLayout(name),
         },
         renderLayers: {
-          register: layer => track(this.registerRenderLayer(layer)),
+          register: (layer) => track(this.registerRenderLayer(layer)),
         },
         canvasTools: {
-          register: tool => track(this.registerCanvasTool(tool)),
+          register: (tool) => track(this.registerCanvasTool(tool)),
         },
         contextMenu: {
-          register: item => track(this.registerContextMenu(item)),
+          register: (item) => track(this.registerContextMenu(item)),
         },
         validators: {
           register: (name, fn) => track(this.registerValidator(name, fn)),
         },
         zoneResolvers: {
           register: (name, fn) => track(this.registerZoneResolver(name, fn)),
-          get: name => this.getZoneResolver(name),
+          get: (name) => this.getZoneResolver(name),
         },
         filterFns: {
           register: (name, fn) => track(this.registerFilterFn(name, fn)),
-          get: name => this.getFilterFn(name),
+          get: (name) => this.getFilterFn(name),
         },
         bindingMappers: {
           register: (name, fn) => track(this.registerBindingMapper(name, fn)),
-          get: name => this.getBindingMapper(name),
+          get: (name) => this.getBindingMapper(name),
         },
         txHooks: {
           registerLocal: (id, hook) => track(this.registerLocalTxHook(id, hook)),
         },
         getEngine: () => this.getEngine(),
-        getPluginApi: name => this.getApi(name),
-        onDispose: fn => {
+        getPluginApi: (name) => this.getApi(name),
+        onDispose: (fn) => {
           pluginDisposers.push(fn);
         },
       };

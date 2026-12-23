@@ -23,18 +23,8 @@ export {
 } from './hit-test';
 
 export { HybridSpatialIndex, type SpatialItem } from './spatial-index';
-export {
-  GestureArbiter,
-  type BehaviorTrigger,
-  type GestureBehavior,
-  type PointerInput,
-} from './gesture-arbiter';
-export {
-  solveSnap,
-  type SnapGuide,
-  type SnapSolveOptions,
-  type SnapSolveResult,
-} from './snapline';
+export { GestureArbiter, type BehaviorTrigger, type GestureBehavior, type PointerInput } from './gesture-arbiter';
+export { solveSnap, type SnapGuide, type SnapSolveOptions, type SnapSolveResult } from './snapline';
 
 export {
   resolveBendWorldPoint,

@@ -57,12 +57,7 @@ function estimateLabelPillRect(label: string | undefined, cx: number, cy: number
 
 /** 刻意保留 4 行本地实现以维持插件仅依赖 @nova-cbb/topo-core（不引入 @nova-cbb/topo-scene 运行时依赖） */
 function pointInRect(pt: Point, r: Rect, pad = 0): boolean {
-  return (
-    pt.x >= r.x - pad &&
-    pt.x <= r.x + r.width + pad &&
-    pt.y >= r.y - pad &&
-    pt.y <= r.y + r.height + pad
-  );
+  return pt.x >= r.x - pad && pt.x <= r.x + r.width + pad && pt.y >= r.y - pad && pt.y <= r.y + r.height + pad;
 }
 
 export function getTacticalPlotBounds(plot: TacticalPlotItem): Rect {
@@ -182,14 +177,10 @@ export function getTacticalPlotHandles(plot: TacticalPlotItem): Point[] {
   return [];
 }
 
-export function translateTacticalPlot(
-  plot: TacticalPlotItem,
-  dx: number,
-  dy: number
-): TacticalPlotItem {
+export function translateTacticalPlot(plot: TacticalPlotItem, dx: number, dy: number): TacticalPlotItem {
   return {
     ...plot,
-    points: plot.points.map(p => ({ x: p.x + dx, y: p.y + dy })),
+    points: plot.points.map((p) => ({ x: p.x + dx, y: p.y + dy })),
   };
 }
 
@@ -210,9 +201,23 @@ export function updateTacticalPlotHandle(
     const x1 = Math.max(pts[0]!.x, pts[1]!.x);
     const y1 = Math.max(pts[0]!.y, pts[1]!.y);
     if (handleIndex === 0) return { ...plot, points: [{ ...worldPt }, { x: x1, y: y1 }] };
-    if (handleIndex === 1) return { ...plot, points: [{ x: x0, y: worldPt.y }, { x: worldPt.x, y: y1 }] };
+    if (handleIndex === 1)
+      return {
+        ...plot,
+        points: [
+          { x: x0, y: worldPt.y },
+          { x: worldPt.x, y: y1 },
+        ],
+      };
     if (handleIndex === 2) return { ...plot, points: [{ x: x0, y: y0 }, { ...worldPt }] };
-    if (handleIndex === 3) return { ...plot, points: [{ x: worldPt.x, y: y0 }, { x: x1, y: worldPt.y }] };
+    if (handleIndex === 3)
+      return {
+        ...plot,
+        points: [
+          { x: worldPt.x, y: y0 },
+          { x: x1, y: worldPt.y },
+        ],
+      };
   }
   if (isPointScalableKind(plot.kind) && pts.length >= 1 && handleIndex >= 0 && handleIndex < 4) {
     const anchor = pts[0]!;
@@ -243,12 +248,7 @@ export function updateTacticalPlotHandle(
   return plot;
 }
 
-function hitTestSinglePlotBody(
-  plot: TacticalPlotItem,
-  world: Point,
-  tol: number,
-  allowSolidAreaHit: boolean
-): boolean {
+function hitTestSinglePlotBody(plot: TacticalPlotItem, world: Point, tol: number, allowSolidAreaHit: boolean): boolean {
   if (plot.visible === false || plot.points.length === 0) return false;
   const pts = plot.points;
 
@@ -315,7 +315,12 @@ function hitTestSinglePlotBody(
 
     const band = tol + (plot.style?.strokeWidth ?? 2) * 0.5;
     if (allowSolidAreaHit) {
-      return world.x >= x0 - band * 0.4 && world.x <= rx1 + band * 0.4 && world.y >= y0 - band * 0.4 && world.y <= ry1 + band * 0.4;
+      return (
+        world.x >= x0 - band * 0.4 &&
+        world.x <= rx1 + band * 0.4 &&
+        world.y >= y0 - band * 0.4 &&
+        world.y <= ry1 + band * 0.4
+      );
     }
     // 空心四边命中：仅命中矩形外框线带，不拦截防区内部节点
     const inOuter = world.x >= x0 - band && world.x <= rx1 + band && world.y >= y0 - band && world.y <= ry1 + band;
@@ -371,7 +376,7 @@ export function hitTestTacticalPlots(
 
   // 1. 优先命中当前选中标绘的控制手柄
   if (selectedPlotId) {
-    const sel = plots.find(p => p.id === selectedPlotId && p.visible !== false);
+    const sel = plots.find((p) => p.id === selectedPlotId && p.visible !== false);
     if (sel && !(skipLocked && sel.locked)) {
       const handles = getTacticalPlotHandles(sel);
       for (let i = 0; i < handles.length; i++) {

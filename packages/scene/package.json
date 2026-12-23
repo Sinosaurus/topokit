@@ -2,19 +2,21 @@
   "name": "@nova-cbb/topo-scene",
   "version": "3.0.0",
   "description": "Zero-framework topology geometry & scene graph engine: hybrid BVH hit testing, 4 edge routing modes, snaplines, and semantic LOD.",
+  "keywords": [
+    "bvh",
+    "lod",
+    "routing",
+    "scene",
+    "topokit",
+    "topology"
+  ],
   "license": "MIT",
   "author": "Nova CBB Team",
-  "keywords": [
-    "topokit",
-    "topology",
-    "scene",
-    "bvh",
-    "routing",
-    "lod"
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
-  "engines": {
-    "node": ">=20.0.0"
-  },
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -26,15 +28,13 @@
       "import": "./dist/index.js"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
   "publishConfig": {
     "access": "public"
   },
   "dependencies": {
     "@nova-cbb/topo-core": "workspace:*"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   }
 }

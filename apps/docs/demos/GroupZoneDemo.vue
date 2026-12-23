@@ -59,17 +59,53 @@ function toggleAllGroups(collapse: boolean) {
         :zone-dimension="zoneDimension"
         :auto-group-collapse-on-zoom="autoCollapse"
         v-model:selection="selectedIds"
-        @ready="e => (engineRef = e)"
+        @ready="(e) => (engineRef = e)"
       />
     </div>
   </div>
 </template>
 
 <style scoped>
-.zone-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); color: var(--tk-demo-text); }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn.active { border-color: #38bdf8; background: #0284c7;  color: var(--tk-demo-accent-text); }
-.toggle { font-size: 12px; display: inline-flex; align-items: center; gap: 4px; margin: 0 4px; }
-.stage { flex: 1; min-height: 0; }
+.zone-demo {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+  color: var(--tk-demo-text);
+}
+.demo-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn.active {
+  border-color: #38bdf8;
+  background: #0284c7;
+  color: var(--tk-demo-accent-text);
+}
+.toggle {
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 4px;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

@@ -116,9 +116,10 @@ function estimateBadgeDimensions(
 ): { width: number; height: number } {
   const safeR = typeof radius === 'number' && Number.isFinite(radius) && radius > 0 ? radius : 9;
   const dia = safeR * 2;
-  const effFont = typeof fontSize === 'number' && Number.isFinite(fontSize) && fontSize > 0
-    ? fontSize
-    : Math.max(7.5, Math.min(15, safeR * 1.05));
+  const effFont =
+    typeof fontSize === 'number' && Number.isFinite(fontSize) && fontSize > 0
+      ? fontSize
+      : Math.max(7.5, Math.min(15, safeR * 1.05));
   const padX = typeof paddingX === 'number' && Number.isFinite(paddingX) ? Math.max(0, paddingX) : 5;
   const padY = typeof paddingY === 'number' && Number.isFinite(paddingY) ? Math.max(0, paddingY) : 2;
   const height = Math.max(dia, effFont + padY * 2);
@@ -166,11 +167,32 @@ function resolveAnchorGeometry(
       case 'top-left':
         return { baseX: originX + pad, baseY: originY + pad, dirX: 1, dirY: 1, shiftFromEdgeX: 0, shiftFromEdgeY: 0 };
       case 'top-right':
-        return { baseX: originX + width - pad, baseY: originY + pad, dirX: -1, dirY: 1, shiftFromEdgeX: 0, shiftFromEdgeY: 0 };
+        return {
+          baseX: originX + width - pad,
+          baseY: originY + pad,
+          dirX: -1,
+          dirY: 1,
+          shiftFromEdgeX: 0,
+          shiftFromEdgeY: 0,
+        };
       case 'bottom-left':
-        return { baseX: originX + pad, baseY: originY + height - pad, dirX: 1, dirY: -1, shiftFromEdgeX: 0, shiftFromEdgeY: 0 };
+        return {
+          baseX: originX + pad,
+          baseY: originY + height - pad,
+          dirX: 1,
+          dirY: -1,
+          shiftFromEdgeX: 0,
+          shiftFromEdgeY: 0,
+        };
       case 'bottom-right':
-        return { baseX: originX + width - pad, baseY: originY + height - pad, dirX: -1, dirY: -1, shiftFromEdgeX: 0, shiftFromEdgeY: 0 };
+        return {
+          baseX: originX + width - pad,
+          baseY: originY + height - pad,
+          dirX: -1,
+          dirY: -1,
+          shiftFromEdgeX: 0,
+          shiftFromEdgeY: 0,
+        };
       case 'top-center':
       case 'top':
         return { baseX: cx, baseY: originY + pad, dirX: 0, dirY: 1, shiftFromEdgeX: 0, shiftFromEdgeY: 0 };
@@ -185,16 +207,44 @@ function resolveAnchorGeometry(
       case 'left':
         return { baseX: originX + pad, baseY: cy, dirX: 1, dirY: 0, shiftFromEdgeX: 0, shiftFromEdgeY: 0 };
       case 'left-bottom':
-        return { baseX: originX + pad, baseY: originY + height - pad, dirX: 1, dirY: -1, shiftFromEdgeX: 0, shiftFromEdgeY: 0 };
+        return {
+          baseX: originX + pad,
+          baseY: originY + height - pad,
+          dirX: 1,
+          dirY: -1,
+          shiftFromEdgeX: 0,
+          shiftFromEdgeY: 0,
+        };
       case 'right-top':
-        return { baseX: originX + width - pad, baseY: originY + pad, dirX: -1, dirY: 1, shiftFromEdgeX: 0, shiftFromEdgeY: 0 };
+        return {
+          baseX: originX + width - pad,
+          baseY: originY + pad,
+          dirX: -1,
+          dirY: 1,
+          shiftFromEdgeX: 0,
+          shiftFromEdgeY: 0,
+        };
       case 'right-center':
       case 'right':
         return { baseX: originX + width - pad, baseY: cy, dirX: -1, dirY: 0, shiftFromEdgeX: 0, shiftFromEdgeY: 0 };
       case 'right-bottom':
-        return { baseX: originX + width - pad, baseY: originY + height - pad, dirX: -1, dirY: -1, shiftFromEdgeX: 0, shiftFromEdgeY: 0 };
+        return {
+          baseX: originX + width - pad,
+          baseY: originY + height - pad,
+          dirX: -1,
+          dirY: -1,
+          shiftFromEdgeX: 0,
+          shiftFromEdgeY: 0,
+        };
       default:
-        return { baseX: originX + width - pad, baseY: originY + pad, dirX: -1, dirY: 1, shiftFromEdgeX: 0, shiftFromEdgeY: 0 };
+        return {
+          baseX: originX + width - pad,
+          baseY: originY + pad,
+          dirX: -1,
+          dirY: 1,
+          shiftFromEdgeX: 0,
+          shiftFromEdgeY: 0,
+        };
     }
   }
 
@@ -207,32 +257,81 @@ function resolveAnchorGeometry(
     case 'left-top':
       return { baseX: originX - outGap, baseY: originY, dirX: -1, dirY: 1, shiftFromEdgeX: -1, shiftFromEdgeY: 1 };
     case 'left-bottom':
-      return { baseX: originX - outGap, baseY: originY + height, dirX: -1, dirY: -1, shiftFromEdgeX: -1, shiftFromEdgeY: -1 };
+      return {
+        baseX: originX - outGap,
+        baseY: originY + height,
+        dirX: -1,
+        dirY: -1,
+        shiftFromEdgeX: -1,
+        shiftFromEdgeY: -1,
+      };
     case 'right':
     case 'right-center':
       return { baseX: originX + width + outGap, baseY: cy, dirX: 1, dirY: 0, shiftFromEdgeX: 1, shiftFromEdgeY: 0 };
     case 'right-top':
-      return { baseX: originX + width + outGap, baseY: originY, dirX: 1, dirY: 1, shiftFromEdgeX: 1, shiftFromEdgeY: 1 };
+      return {
+        baseX: originX + width + outGap,
+        baseY: originY,
+        dirX: 1,
+        dirY: 1,
+        shiftFromEdgeX: 1,
+        shiftFromEdgeY: 1,
+      };
     case 'right-bottom':
-      return { baseX: originX + width + outGap, baseY: originY + height, dirX: 1, dirY: -1, shiftFromEdgeX: 1, shiftFromEdgeY: -1 };
+      return {
+        baseX: originX + width + outGap,
+        baseY: originY + height,
+        dirX: 1,
+        dirY: -1,
+        shiftFromEdgeX: 1,
+        shiftFromEdgeY: -1,
+      };
     case 'top':
     case 'top-center':
       return { baseX: cx, baseY: originY - outGap, dirX: 0, dirY: -1, shiftFromEdgeX: 0, shiftFromEdgeY: -1 };
     case 'top-left':
       return { baseX: originX, baseY: originY - outGap, dirX: 1, dirY: -1, shiftFromEdgeX: 1, shiftFromEdgeY: -1 };
     case 'top-right':
-      return { baseX: originX + width, baseY: originY - outGap, dirX: -1, dirY: -1, shiftFromEdgeX: -1, shiftFromEdgeY: -1 };
+      return {
+        baseX: originX + width,
+        baseY: originY - outGap,
+        dirX: -1,
+        dirY: -1,
+        shiftFromEdgeX: -1,
+        shiftFromEdgeY: -1,
+      };
     case 'bottom':
     case 'bottom-center':
       return { baseX: cx, baseY: originY + height + outGap, dirX: 0, dirY: 1, shiftFromEdgeX: 0, shiftFromEdgeY: 1 };
     case 'bottom-left':
-      return { baseX: originX, baseY: originY + height + outGap, dirX: 1, dirY: 1, shiftFromEdgeX: 1, shiftFromEdgeY: 1 };
+      return {
+        baseX: originX,
+        baseY: originY + height + outGap,
+        dirX: 1,
+        dirY: 1,
+        shiftFromEdgeX: 1,
+        shiftFromEdgeY: 1,
+      };
     case 'bottom-right':
-      return { baseX: originX + width, baseY: originY + height + outGap, dirX: -1, dirY: 1, shiftFromEdgeX: -1, shiftFromEdgeY: 1 };
+      return {
+        baseX: originX + width,
+        baseY: originY + height + outGap,
+        dirX: -1,
+        dirY: 1,
+        shiftFromEdgeX: -1,
+        shiftFromEdgeY: 1,
+      };
     case 'center':
       return { baseX: cx, baseY: cy, dirX: 0, dirY: 0, shiftFromEdgeX: 0, shiftFromEdgeY: 0 };
     default:
-      return { baseX: originX + width + outGap, baseY: originY, dirX: 1, dirY: 1, shiftFromEdgeX: 1, shiftFromEdgeY: 1 };
+      return {
+        baseX: originX + width + outGap,
+        baseY: originY,
+        dirX: 1,
+        dirY: 1,
+        shiftFromEdgeX: 1,
+        shiftFromEdgeY: 1,
+      };
   }
 }
 
@@ -270,10 +369,7 @@ function buildPlacedResult(
   };
 }
 
-export function layoutNodeBadges(
-  bounds: Rect,
-  items: readonly BadgeLayoutInput[]
-): PlacedBadgeResult[] {
+export function layoutNodeBadges(bounds: Rect, items: readonly BadgeLayoutInput[]): PlacedBadgeResult[] {
   if (items.length === 0) return [];
 
   interface PreparedItem {
@@ -307,7 +403,15 @@ export function layoutNodeBadges(
     );
     const gap = typeof item.gap === 'number' && Number.isFinite(item.gap) ? Math.max(0, item.gap) : 4;
     const outMargin = typeof item.margin === 'number' && Number.isFinite(item.margin) ? item.margin : 2;
-    const geom = resolveAnchorGeometry(item.anchor, placement, bounds.x, bounds.y, bounds.width, bounds.height, outMargin);
+    const geom = resolveAnchorGeometry(
+      item.anchor,
+      placement,
+      bounds.x,
+      bounds.y,
+      bounds.width,
+      bounds.height,
+      outMargin
+    );
     const norm = item.anchor.startsWith('outside-') ? item.anchor.slice('outside-'.length) : item.anchor;
     const slotKey = `${norm}|${placement}|${direction}`;
     let list = groups.get(slotKey);
@@ -328,8 +432,7 @@ export function layoutNodeBadges(
     if (direction === 'row') {
       if (geom.dirX === 0) {
         const totalW =
-          list.reduce((acc, it) => acc + it.width, 0) +
-          list.slice(0, -1).reduce((acc, it) => acc + it.gap, 0);
+          list.reduce((acc, it) => acc + it.width, 0) + list.slice(0, -1).reduce((acc, it) => acc + it.gap, 0);
         let cursorX = geom.baseX - totalW * 0.5;
         for (const it of list) {
           const cx = cursorX + it.width * 0.5 + (it.input.offset?.x ?? 0);
@@ -342,15 +445,8 @@ export function layoutNodeBadges(
         for (const it of list) {
           const halfW = it.width * 0.5;
           const anchorOffsetX = geom.shiftFromEdgeX === 0 ? 0 : geom.shiftFromEdgeX * halfW;
-          const cx =
-            geom.baseX +
-            anchorOffsetX +
-            geom.dirX * cursorOffset +
-            (it.input.offset?.x ?? 0);
-          const cy =
-            geom.baseY +
-            geom.shiftFromEdgeY * (it.height * 0.5) +
-            (it.input.offset?.y ?? 0);
+          const cx = geom.baseX + anchorOffsetX + geom.dirX * cursorOffset + (it.input.offset?.x ?? 0);
+          const cy = geom.baseY + geom.shiftFromEdgeY * (it.height * 0.5) + (it.input.offset?.y ?? 0);
           results.push(buildPlacedResult(it, cx, cy));
           cursorOffset += it.width + it.gap;
         }
@@ -358,8 +454,7 @@ export function layoutNodeBadges(
     } else {
       if (geom.dirY === 0) {
         const totalH =
-          list.reduce((acc, it) => acc + it.height, 0) +
-          list.slice(0, -1).reduce((acc, it) => acc + it.gap, 0);
+          list.reduce((acc, it) => acc + it.height, 0) + list.slice(0, -1).reduce((acc, it) => acc + it.gap, 0);
         let cursorY = geom.baseY - totalH * 0.5;
         for (const it of list) {
           const cx = geom.baseX + geom.shiftFromEdgeX * (it.width * 0.5) + (it.input.offset?.x ?? 0);
@@ -372,15 +467,8 @@ export function layoutNodeBadges(
         for (const it of list) {
           const halfH = it.height * 0.5;
           const anchorOffsetY = geom.shiftFromEdgeY === 0 ? 0 : geom.shiftFromEdgeY * halfH;
-          const cx =
-            geom.baseX +
-            geom.shiftFromEdgeX * (it.width * 0.5) +
-            (it.input.offset?.x ?? 0);
-          const cy =
-            geom.baseY +
-            anchorOffsetY +
-            geom.dirY * cursorOffset +
-            (it.input.offset?.y ?? 0);
+          const cx = geom.baseX + geom.shiftFromEdgeX * (it.width * 0.5) + (it.input.offset?.x ?? 0);
+          const cy = geom.baseY + anchorOffsetY + geom.dirY * cursorOffset + (it.input.offset?.y ?? 0);
           results.push(buildPlacedResult(it, cx, cy));
           cursorOffset += it.height + it.gap;
         }
@@ -423,10 +511,7 @@ export function normalizeAttrBadges(raw: unknown): NodeBadgeSpec[] {
       strokeWidth: typeof b.strokeWidth === 'number' ? b.strokeWidth : undefined,
       borderRadius: typeof b.borderRadius === 'number' ? b.borderRadius : undefined,
       fontSize: typeof b.fontSize === 'number' ? b.fontSize : undefined,
-      fontWeight:
-        typeof b.fontWeight === 'number' || typeof b.fontWeight === 'string'
-          ? b.fontWeight
-          : undefined,
+      fontWeight: typeof b.fontWeight === 'number' || typeof b.fontWeight === 'string' ? b.fontWeight : undefined,
       fontFamily: typeof b.fontFamily === 'string' && b.fontFamily.trim() ? b.fontFamily : undefined,
       paddingX: typeof b.paddingX === 'number' ? b.paddingX : undefined,
       paddingY: typeof b.paddingY === 'number' ? b.paddingY : undefined,
@@ -434,8 +519,14 @@ export function normalizeAttrBadges(raw: unknown): NodeBadgeSpec[] {
       offset:
         b.offset && typeof b.offset === 'object' && !Array.isArray(b.offset)
           ? {
-              x: typeof (b.offset as Record<string, unknown>).x === 'number' ? ((b.offset as Record<string, unknown>).x as number) : 0,
-              y: typeof (b.offset as Record<string, unknown>).y === 'number' ? ((b.offset as Record<string, unknown>).y as number) : 0,
+              x:
+                typeof (b.offset as Record<string, unknown>).x === 'number'
+                  ? ((b.offset as Record<string, unknown>).x as number)
+                  : 0,
+              y:
+                typeof (b.offset as Record<string, unknown>).y === 'number'
+                  ? ((b.offset as Record<string, unknown>).y as number)
+                  : 0,
             }
           : undefined,
     });

@@ -1,14 +1,6 @@
 import type { ElementId, TopoDocument } from '@nova-cbb/topo-core';
-import {
-  parseCssColorToRgbaFloat,
-  resolveThemeTokenColor,
-  type PickableNode,
-} from '@nova-cbb/topo-scene';
-import {
-  drawAggregatedCountBadge,
-  drawRoundRectPath,
-  truncateText,
-} from './canvas-primitives';
+import { parseCssColorToRgbaFloat, resolveThemeTokenColor, type PickableNode } from '@nova-cbb/topo-scene';
+import { drawAggregatedCountBadge, drawRoundRectPath, truncateText } from './canvas-primitives';
 import { collectGroupDescendantNodes, withAlpha } from './geometry-helpers';
 import {
   blendRgbaOverOpaque,
@@ -53,9 +45,7 @@ export function drawCollapsedGroupNodeCard(
   const grp = groupById.get(pn.id);
   const grpOv = doc.styles.overrides[pn.id];
   const customFill =
-    grpOv?.fill && 'literal' in grpOv.fill && typeof grpOv.fill.literal === 'string'
-      ? grpOv.fill.literal
-      : null;
+    grpOv?.fill && 'literal' in grpOv.fill && typeof grpOv.fill.literal === 'string' ? grpOv.fill.literal : null;
   const customStroke =
     grpOv?.stroke && 'literal' in grpOv.stroke && typeof grpOv.stroke.literal === 'string'
       ? grpOv.stroke.literal
@@ -85,9 +75,7 @@ export function drawCollapsedGroupNodeCard(
 
   if (glCollectors && !isCollapsedDropHover) {
     const rawGrpFill = parseCssColorToRgbaFloat(fillCss);
-    const grpFill = isDim
-      ? blendRgbaOverOpaque(withAlpha(rawGrpFill, alphaMul), bgRgba)
-      : rawGrpFill;
+    const grpFill = isDim ? blendRgbaOverOpaque(withAlpha(rawGrpFill, alphaMul), bgRgba) : rawGrpFill;
     glCollectors.fgShapes.push({
       cx: b.x + b.width * 0.5,
       cy: b.y + b.height * 0.5,
@@ -174,8 +162,7 @@ export function drawCollapsedGroupNodeCard(
 
   if (pn.toggleRect) {
     const tr = pn.toggleRect;
-    const isHoverToggle =
-      opts.includeOverlays && hoverTarget?.kind === 'group-toggle' && hoverTarget?.id === pn.id;
+    const isHoverToggle = opts.includeOverlays && hoverTarget?.kind === 'group-toggle' && hoverTarget?.id === pn.id;
     ctx.fillStyle = isHoverToggle ? 'rgba(56, 189, 248, 0.24)' : 'rgba(148, 163, 184, 0.12)';
     ctx.strokeStyle = isHoverToggle ? accentCss : strokeCss;
     ctx.lineWidth = isHoverToggle ? 1.5 : 1.1;
@@ -196,9 +183,7 @@ export function drawCollapsedGroupNodeCard(
 
   ctx.fillStyle = textSec;
   ctx.font = '10.5px system-ui, sans-serif';
-  const hintStr = isCollapsedDropHover
-    ? i18n.t('canvas.dropIntoGroupShort')
-    : i18n.t('canvas.collapsedGroupHint');
+  const hintStr = isCollapsedDropHover ? i18n.t('canvas.dropIntoGroupShort') : i18n.t('canvas.collapsedGroupHint');
   ctx.fillText(truncateText(ctx, hintStr, b.width - 24, 'ellipsis'), b.x + 12, b.y + 52);
   ctx.restore();
 }

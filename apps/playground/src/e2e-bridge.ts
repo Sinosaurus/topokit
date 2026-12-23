@@ -31,7 +31,11 @@ export interface E2EBridgeBindings {
   setTheme: (theme: 'dark' | 'light') => void;
   setCamera: (next: { tx?: number; ty?: number; zoom?: number }) => void;
   fitView: () => void;
-  exportFullGraphPng: (opts?: { scale?: number; bandHeight?: number; maxTileWidth?: number }) => Promise<TiledPngExportResult | null>;
+  exportFullGraphPng: (opts?: {
+    scale?: number;
+    bandHeight?: number;
+    maxTileWidth?: number;
+  }) => Promise<TiledPngExportResult | null>;
   notifyDataChanged: () => void;
 }
 
@@ -102,7 +106,7 @@ declare global {
 }
 
 function nextFrames(count = 2): Promise<void> {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     let left = count;
     const step = () => {
       left -= 1;
@@ -146,7 +150,7 @@ function buildSyntheticStressDoc(nodeCount: number, edgeCount: number, seed = 42
       groupId: null,
       attrs: {
         deviceType: deviceTypes[i % deviceTypes.length]!,
-        mgmtIp: `10.${(i >> 8) & 255}.${(i >> 4) & 15}.${(i & 255) || 1}`,
+        mgmtIp: `10.${(i >> 8) & 255}.${(i >> 4) & 15}.${i & 255 || 1}`,
         status: statuses[i % statuses.length]!,
         alarmCount: i % 17 === 0 ? 2 : 0,
         metrics: { cpu: Math.floor(rand() * 100) },
@@ -281,7 +285,7 @@ export function installE2EBridge(bindings: E2EBridgeBindings): () => void {
         const tx = 120 + Math.cos(angle) * 260;
         const ty = 100 + Math.sin(angle) * 180;
         bindings.setCamera({ tx, ty, zoom });
-        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         const now = performance.now();
         durations.push(now - prevTs);
         prevTs = now;
@@ -375,8 +379,9 @@ export function installE2EBridge(bindings: E2EBridgeBindings): () => void {
 
     async runEdgeConnectCheck() {
       const eng = bindings.getEngine();
-      const canvas = document.querySelector<HTMLCanvasElement>('.topo-view-root canvas:last-of-type')
-        ?? document.querySelector<HTMLCanvasElement>('.topo-view-root canvas');
+      const canvas =
+        document.querySelector<HTMLCanvasElement>('.topo-view-root canvas:last-of-type') ??
+        document.querySelector<HTMLCanvasElement>('.topo-view-root canvas');
       if (!eng || !canvas) throw new Error('TopoView canvas not mounted');
       const metrics = bindings.getSceneMetrics?.();
       if (!metrics || !bindings.worldToScreen) {
@@ -385,7 +390,7 @@ export function installE2EBridge(bindings: E2EBridgeBindings): () => void {
 
       const doc = eng.getDocument();
       const collapsed = eng.groups.getCollapsedIds();
-      const visibleNodes = doc.graph.nodes.filter(n => {
+      const visibleNodes = doc.graph.nodes.filter((n) => {
         if (n.visible === false) return false;
         if (!metrics.positions[n.id]) return false;
         if (n.groupId && collapsed.has(n.groupId)) return false;
@@ -419,13 +424,23 @@ export function installE2EBridge(bindings: E2EBridgeBindings): () => void {
         const from = toClient(fromW);
         const to = toClient(toW);
         const mid = { x: (from.x + to.x) * 0.5, y: (from.y + to.y) * 0.5 };
-        canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: from.x, clientY: from.y, pointerId: 1, bubbles: true }));
+        canvas.dispatchEvent(
+          new PointerEvent('pointermove', { clientX: from.x, clientY: from.y, pointerId: 1, bubbles: true })
+        );
         await nextFrames(2);
-        canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: from.x, clientY: from.y, button: 0, pointerId: 1, bubbles: true }));
+        canvas.dispatchEvent(
+          new PointerEvent('pointerdown', { clientX: from.x, clientY: from.y, button: 0, pointerId: 1, bubbles: true })
+        );
         await nextFrames(1);
-        canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: mid.x, clientY: mid.y, pointerId: 1, bubbles: true }));
-        canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: to.x, clientY: to.y, pointerId: 1, bubbles: true }));
-        canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: to.x, clientY: to.y, button: 0, pointerId: 1, bubbles: true }));
+        canvas.dispatchEvent(
+          new PointerEvent('pointermove', { clientX: mid.x, clientY: mid.y, pointerId: 1, bubbles: true })
+        );
+        canvas.dispatchEvent(
+          new PointerEvent('pointermove', { clientX: to.x, clientY: to.y, pointerId: 1, bubbles: true })
+        );
+        canvas.dispatchEvent(
+          new PointerEvent('pointerup', { clientX: to.x, clientY: to.y, button: 0, pointerId: 1, bubbles: true })
+        );
         await nextFrames(2);
       };
 

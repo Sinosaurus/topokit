@@ -107,35 +107,43 @@ export function compileNodeFilterClauses(clauses: readonly FilterClause[]): {
     };
 
     if (op === 'eq') {
-      syncPreds.push(n => readTarget(n) === value);
+      syncPreds.push((n) => readTarget(n) === value);
     } else if (op === 'neq') {
-      syncPreds.push(n => readTarget(n) !== value);
+      syncPreds.push((n) => readTarget(n) !== value);
     } else if (op === 'contains') {
       const needle = String(value).toLowerCase();
-      syncPreds.push(n => String(readTarget(n) ?? '').toLowerCase().includes(needle));
+      syncPreds.push((n) =>
+        String(readTarget(n) ?? '')
+          .toLowerCase()
+          .includes(needle)
+      );
     } else if (op === 'startsWith') {
       const prefix = String(value).toLowerCase();
-      syncPreds.push(n => String(readTarget(n) ?? '').toLowerCase().startsWith(prefix));
+      syncPreds.push((n) =>
+        String(readTarget(n) ?? '')
+          .toLowerCase()
+          .startsWith(prefix)
+      );
     } else if (op === 'gt') {
       const threshold = Number(value);
-      syncPreds.push(n => {
+      syncPreds.push((n) => {
         const num = Number(readTarget(n));
         return Number.isFinite(num) && num > threshold;
       });
     } else if (op === 'lt') {
       const threshold = Number(value);
-      syncPreds.push(n => {
+      syncPreds.push((n) => {
         const num = Number(readTarget(n));
         return Number.isFinite(num) && num < threshold;
       });
     } else if (op === 'in') {
       const set = new Set(Array.isArray(value) ? value : [value]);
-      syncPreds.push(n => set.has(readTarget(n) as string | number));
+      syncPreds.push((n) => set.has(readTarget(n) as string | number));
     }
   }
 
   return {
-    syncPredicate: node => {
+    syncPredicate: (node) => {
       for (let i = 0; i < syncPreds.length; i++) {
         if (!syncPreds[i]!(node)) return false;
       }
@@ -187,10 +195,10 @@ export class SafeRegexFilterExecutor {
         clause.path === 'id'
           ? n.id
           : clause.path === 'label'
-            ? n.label ?? ''
+            ? (n.label ?? '')
             : clause.path === 'type'
               ? n.type
-              : readAttrString(n.attrs, clause.path) ?? '';
+              : (readAttrString(n.attrs, clause.path) ?? '');
       candidates.push({ id: n.id, text: raw });
     }
 
@@ -212,7 +220,7 @@ export class SafeRegexFilterExecutor {
           flags: clause.flags ?? '',
           candidates,
         }),
-        new Promise<'__TIMEOUT__'>(resolve => {
+        new Promise<'__TIMEOUT__'>((resolve) => {
           if (typeof host.setTimeout === 'function') {
             timer = host.setTimeout(() => resolve('__TIMEOUT__'), this.timeoutMs);
           }
@@ -263,10 +271,7 @@ function resolveLegendItemLabel(
 /**
  * 阶段 4 §1.1：从文档数据驱动编码规则与边类型自动生成带实时计数的动态图例项
  */
-export function buildDynamicLegend(
-  doc: TopoDocument,
-  options?: BuildDynamicLegendOptions
-): DynamicLegendItem[] {
+export function buildDynamicLegend(doc: TopoDocument, options?: BuildDynamicLegendOptions): DynamicLegendItem[] {
   const items: DynamicLegendItem[] = [];
   const hiddenNodes = options?.includeHidden ? null : computeEffectiveHiddenSets(doc).hiddenNodes;
 
@@ -283,10 +288,7 @@ export function buildDynamicLegend(
       for (const [val, styleVal] of Object.entries(ch.mapping)) {
         const tokenOrColor = 'token' in styleVal ? styleVal.token : String(styleVal.literal);
         const key = `node:${ch.path}:${val}`;
-        const label = resolveLegendItemLabel(
-          { key, group: 'node-encoding', attrPath: ch.path, value: val },
-          options
-        );
+        const label = resolveLegendItemLabel({ key, group: 'node-encoding', attrPath: ch.path, value: val }, options);
         items.push({
           key,
           group: 'node-encoding',
@@ -307,10 +309,7 @@ export function buildDynamicLegend(
   }
   for (const [etype, cnt] of Array.from(edgeTypeCounts.entries()).sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     const key = `edge:type:${etype}`;
-    const label = resolveLegendItemLabel(
-      { key, group: 'edge-type', attrPath: 'type', value: etype },
-      options
-    );
+    const label = resolveLegendItemLabel({ key, group: 'edge-type', attrPath: 'type', value: etype }, options);
     items.push({
       key,
       group: 'edge-type',
@@ -354,10 +353,7 @@ export interface TopologyFilterEvaluation {
 /**
  * 阶段 4 §1.1.2：O(|V| + |E|) 图例、编译谓词、keepNeighbors 邻域传播与 edgePolicy 联合过滤求值器
  */
-export function evaluateTopologyFilter(
-  doc: TopoDocument,
-  criteria: TopologyFilterCriteria
-): TopologyFilterEvaluation {
+export function evaluateTopologyFilter(doc: TopoDocument, criteria: TopologyFilterCriteria): TopologyFilterEvaluation {
   const disabled = criteria.disabledLegendKeys ?? new Set<string>();
   const kw = (criteria.keyword ?? '').trim().toLowerCase();
   const behavior = criteria.unmatchedBehavior ?? 'dim';
@@ -397,7 +393,7 @@ export function evaluateTopologyFilter(
       const matchId = n.id.toLowerCase().includes(kw);
       const matchLabel = (n.label ?? '').toLowerCase().includes(kw);
       const matchAttr = Object.values(n.attrs).some(
-        v => (typeof v === 'string' || typeof v === 'number') && String(v).toLowerCase().includes(kw)
+        (v) => (typeof v === 'string' || typeof v === 'number') && String(v).toLowerCase().includes(kw)
       );
       if (!matchId && !matchLabel && !matchAttr) pass = false;
     }
@@ -411,10 +407,16 @@ export function evaluateTopologyFilter(
     for (const e of doc.graph.edges) {
       if (explicitHiddenNodes && (explicitHiddenNodes.has(e.source) || explicitHiddenNodes.has(e.target))) continue;
       let lu = adj.get(e.source);
-      if (!lu) { lu = []; adj.set(e.source, lu); }
+      if (!lu) {
+        lu = [];
+        adj.set(e.source, lu);
+      }
       lu.push(e.target);
       let lv = adj.get(e.target);
-      if (!lv) { lv = []; adj.set(e.target, lv); }
+      if (!lv) {
+        lv = [];
+        adj.set(e.target, lv);
+      }
       lv.push(e.source);
     }
 
@@ -463,9 +465,7 @@ export function evaluateTopologyFilter(
     const srcMatched = matchedNodes.has(e.source);
     const dstMatched = matchedNodes.has(e.target);
     const endpointsPass =
-      edgePolicy === 'hide-if-both-ends-hidden'
-        ? srcMatched || dstMatched
-        : srcMatched && dstMatched;
+      edgePolicy === 'hide-if-both-ends-hidden' ? srcMatched || dstMatched : srcMatched && dstMatched;
 
     if (!endpointsPass && behavior === 'hide') {
       hiddenEdges.add(e.id);
@@ -502,7 +502,7 @@ export function createLegendFilterPlugin(): TopoPluginDefinition<void, LegendFil
       ctx.commands.register<BuildDynamicLegendOptions | undefined, DynamicLegendItem[]>({
         id: 'legend.build',
         label: 'Build Dynamic Legend',
-        handler: opts => {
+        handler: (opts) => {
           const engine = ctx.getEngine<TopoEngineInstance>();
           return engine ? buildDynamicLegend(engine.getDocument(), opts) : [];
         },

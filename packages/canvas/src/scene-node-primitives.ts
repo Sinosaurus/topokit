@@ -25,11 +25,7 @@ import {
   truncateText,
 } from './canvas-primitives';
 import { TRANSPARENT_RGBA, withAlpha } from './geometry-helpers';
-import {
-  computeNodeAnimationTransform,
-  renderNodeAnimationHalo,
-  resolveNodeAnimation,
-} from './animation-helpers';
+import { computeNodeAnimationTransform, renderNodeAnimationHalo, resolveNodeAnimation } from './animation-helpers';
 import { drawNodeOverlayIcon, drawNodeUnderlay } from './node-decorations';
 import type {
   ConnectingEdgeState,
@@ -202,9 +198,7 @@ export function drawEvaluatedSceneNode(
     !isHover &&
     shared.nodeEvalCache !== undefined &&
     (!lensState || (lensState.nodeStyles.size === 0 && lensState.nodeBadges.size === 0));
-  let evaluated: EvaluatedNodeVisual | undefined = canCacheNodeEval
-    ? shared.nodeEvalCache!.get(pn.id)
-    : undefined;
+  let evaluated: EvaluatedNodeVisual | undefined = canCacheNodeEval ? shared.nodeEvalCache!.get(pn.id) : undefined;
   if (!evaluated) {
     evaluated = evaluateSceneNodeVisual({
       node: {
@@ -223,8 +217,8 @@ export function drawEvaluatedSceneNode(
       lodThresholds: isSpecialFixed ? undefined : lodCfg,
       ignoreLod: isSpecialFixed,
       sizeOverride: { width: b.width, height: b.height },
-      filterFns: name => engine.plugins.getFilterFn(name),
-      bindingMappers: name => engine.plugins.getBindingMapper(name),
+      filterFns: (name) => engine.plugins.getFilterFn(name),
+      bindingMappers: (name) => engine.plugins.getBindingMapper(name),
     });
     if (canCacheNodeEval) {
       shared.nodeEvalCache!.set(pn.id, evaluated);
@@ -235,8 +229,7 @@ export function drawEvaluatedSceneNode(
   const isNodeFlowActive = flowActiveNodes.has(pn.id) || isNodePersistentFlow;
   const isNodeFlowDone = !isNodeFlowActive && flowCompletedNodes.has(pn.id);
   const isEndpointHover =
-    opts.includeOverlays &&
-    (draggingEndpoint?.hoverNodeId === pn.id || connectingState?.hoverNodeId === pn.id);
+    opts.includeOverlays && (draggingEndpoint?.hoverNodeId === pn.id || connectingState?.hoverNodeId === pn.id);
   const resolvedNodeAnim = isDim
     ? null
     : resolveNodeAnimation({
@@ -248,7 +241,7 @@ export function drawEvaluatedSceneNode(
   const animTransform = computeNodeAnimationTransform(resolvedNodeAnim, flowPhase);
   const hasAnimTransform = animTransform.offsetX !== 0 || animTransform.offsetY !== 0 || animTransform.scale !== 1;
   const hasUnderlay = Boolean(evaluated.lodMode !== 'dot' && effectiveNodeAttrs?.underlay);
-  const hasCustomPrim = evaluated.primitives.some(p => p.kind === 'custom');
+  const hasCustomPrim = evaluated.primitives.some((p) => p.kind === 'custom');
   const effectiveCollectors =
     hasAnimTransform || resolvedNodeAnim || hasUnderlay || hasCustomPrim ? undefined : collectors;
 
@@ -366,9 +359,7 @@ export function drawEvaluatedSceneNode(
   for (const prim of evaluated.primitives) {
     if (prim.kind === 'dot') {
       if (effectiveCollectors) {
-        const dotFill = isFaded
-          ? blendRgbaOverOpaque(withAlpha(prim.fillRgba, alphaMul), bgRgba)
-          : prim.fillRgba;
+        const dotFill = isFaded ? blendRgbaOverOpaque(withAlpha(prim.fillRgba, alphaMul), bgRgba) : prim.fillRgba;
         effectiveCollectors.fgShapes.push({
           cx: prim.cx,
           cy: prim.cy,
@@ -400,7 +391,9 @@ export function drawEvaluatedSceneNode(
       }
     } else if (prim.kind === 'rect') {
       const hasFill = Boolean(prim.fill && prim.fill.trim().toLowerCase() !== 'transparent');
-      const hasStroke = Boolean(prim.stroke && prim.stroke.trim().toLowerCase() !== 'transparent' && prim.strokeWidth > 0);
+      const hasStroke = Boolean(
+        prim.stroke && prim.stroke.trim().toLowerCase() !== 'transparent' && prim.strokeWidth > 0
+      );
       if (!hasFill && !hasStroke) continue;
       if (effectiveCollectors) {
         const rawFill = hasFill ? (prim.fillRgba ?? surfaceRgba) : TRANSPARENT_RGBA;
@@ -418,9 +411,17 @@ export function drawEvaluatedSceneNode(
           strokeWidth: hasStroke ? prim.strokeWidth : 0,
           shapeKind: 0,
           fill: rectFill,
-          stroke: hasStroke ? (prim.strokeRgba ? withAlpha(prim.strokeRgba, alphaMul) : withAlpha(borderDefaultRgba, alphaMul)) : TRANSPARENT_RGBA,
+          stroke: hasStroke
+            ? prim.strokeRgba
+              ? withAlpha(prim.strokeRgba, alphaMul)
+              : withAlpha(borderDefaultRgba, alphaMul)
+            : TRANSPARENT_RGBA,
         });
-        if (opts.webglOverlayOnly && hasFill && (shared.overlayDirtyRef === undefined || shared.overlayDirtyRef.value)) {
+        if (
+          opts.webglOverlayOnly &&
+          hasFill &&
+          (shared.overlayDirtyRef === undefined || shared.overlayDirtyRef.value)
+        ) {
           punchCanvasOverlayRoundRect(ctx, prim.rect, prim.radius, rectFill[3]);
         }
       } else {
@@ -489,16 +490,14 @@ export function drawEvaluatedSceneNode(
       const badgeShape = prim.shape ?? 'circle';
       const useGlCircle = Boolean(
         effectiveCollectors &&
-          !prim.image &&
-          !prim.icon &&
-          !prim.stroke &&
-          prim.opacity === undefined &&
-          badgeShape === 'circle'
+        !prim.image &&
+        !prim.icon &&
+        !prim.stroke &&
+        prim.opacity === undefined &&
+        badgeShape === 'circle'
       );
       if (useGlCircle && effectiveCollectors) {
-        const badgeFill = isFaded
-          ? blendRgbaOverOpaque(withAlpha(prim.fillRgba, alphaMul), bgRgba)
-          : prim.fillRgba;
+        const badgeFill = isFaded ? blendRgbaOverOpaque(withAlpha(prim.fillRgba, alphaMul), bgRgba) : prim.fillRgba;
         effectiveCollectors.fgShapes.push({
           cx: prim.cx,
           cy: prim.cy,

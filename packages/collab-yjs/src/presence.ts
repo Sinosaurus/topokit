@@ -1,12 +1,5 @@
 import { clonePlain } from '@nova-cbb/topo-core';
-import type {
-  ClientId,
-  Disposable,
-  ElementId,
-  PresenceChannel,
-  PresenceState,
-  ViewKey,
-} from '@nova-cbb/topo-core';
+import type { ClientId, Disposable, ElementId, PresenceChannel, PresenceState, ViewKey } from '@nova-cbb/topo-core';
 
 export const DEFAULT_PRESENCE_THROTTLE_MS = 50;
 export const DEFAULT_LEASE_TTL_MS = 5000;
@@ -89,9 +82,12 @@ export function createPresenceChannel(options: PresenceChannelOptions): CollabPr
     onBroadcastLocal?.(clonePlain(local));
   };
 
-  const pruneExpiredLeases = (state: PresenceState, currentTime: number): Array<{ id: ElementId; expiresAt: number }> => {
+  const pruneExpiredLeases = (
+    state: PresenceState,
+    currentTime: number
+  ): Array<{ id: ElementId; expiresAt: number }> => {
     if (!state.leases || state.leases.length === 0) return [];
-    return state.leases.filter(l => l.expiresAt > currentTime);
+    return state.leases.filter((l) => l.expiresAt > currentTime);
   };
 
   return {
@@ -116,8 +112,7 @@ export function createPresenceChannel(options: PresenceChannelOptions): CollabPr
       // 判断是否仅更新高频字段（cursor / draggingPreview / viewport）
       const keys = Object.keys(patch);
       const isHighFreqOnly =
-        keys.length > 0 &&
-        keys.every(k => k === 'cursor' || k === 'draggingPreview' || k === 'viewport');
+        keys.length > 0 && keys.every((k) => k === 'cursor' || k === 'draggingPreview' || k === 'viewport');
 
       const elapsed = now() - lastBroadcastAt;
       if (!isHighFreqOnly || throttleMs <= 0 || elapsed >= throttleMs) {
@@ -198,7 +193,7 @@ export function createPresenceChannel(options: PresenceChannelOptions): CollabPr
         return;
       }
       const drop = new Set(ids);
-      const remaining = local.leases.filter(l => !drop.has(l.id));
+      const remaining = local.leases.filter((l) => !drop.has(l.id));
       this.setLocal({ leases: remaining });
     },
 

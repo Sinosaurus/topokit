@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { ref, shallowRef } from 'vue';
-import type {
-  DomainPackDefinition,
-  ElementId,
-  TopoEngineInstance,
-} from '@nova-cbb/topo-core';
+import type { DomainPackDefinition, ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
 import { TopoView } from '@nova-cbb/topo-vue';
 import { createDemoDoc } from './_doc-helper';
 
@@ -257,12 +253,14 @@ const doc = createDemoDoc({
 
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>([]);
-const tip = ref('节点真实边界仅包裹上方圆形/方形主体，文字无背景外置在下方；选中节点可见选中框、连线端点与角标均紧贴图形边缘');
+const tip = ref(
+  '节点真实边界仅包裹上方圆形/方形主体，文字无背景外置在下方；选中节点可见选中框、连线端点与角标均紧贴图形边缘'
+);
 
 function getTargetId(): ElementId {
   const engine = engineRef.value;
   if (!engine) return 'n-cloud';
-  return selectedIds.value.find(id => engine.state.getNode(id)) ?? 'n-cloud';
+  return selectedIds.value.find((id) => engine.state.getNode(id)) ?? 'n-cloud';
 }
 
 function patchNodeAttrs(patch: Record<string, unknown>, desc: string) {
@@ -271,7 +269,7 @@ function patchNodeAttrs(patch: Record<string, unknown>, desc: string) {
   const id = getTargetId();
   const node = engine.state.getNode(id);
   if (!node) return;
-  engine.transaction('node:icon-label-style', apply => {
+  engine.transaction('node:icon-label-style', (apply) => {
     apply({ op: 'node.update', id, patch: { attrs: { ...node.attrs, ...patch } } });
   });
   tip.value = `已更新节点 ${id}：${desc}`;
@@ -285,9 +283,15 @@ function patchNodeAttrs(patch: Record<string, unknown>, desc: string) {
       <button class="demo-btn" @click="patchNodeAttrs({ shapeRadius: 34 }, '圆形主体')">圆形</button>
       <button class="demo-btn" @click="patchNodeAttrs({ shapeRadius: 16 }, '圆角方形主体')">圆角方</button>
       <button class="demo-btn" @click="patchNodeAttrs({ shapeRadius: 2 }, '直角方形主体')">直角方</button>
-      <button class="demo-btn" @click="patchNodeAttrs({ shapeFill: '#00A82D', shapeStroke: '#059669' }, '绿色主体')">绿色</button>
-      <button class="demo-btn" @click="patchNodeAttrs({ shapeFill: '#0EA5E9', shapeStroke: '#0369A1' }, '蓝色主体')">蓝色</button>
-      <button class="demo-btn" @click="patchNodeAttrs({ shapeFill: '#7C3AED', shapeStroke: '#5B21B6' }, '紫色主体')">紫色</button>
+      <button class="demo-btn" @click="patchNodeAttrs({ shapeFill: '#00A82D', shapeStroke: '#059669' }, '绿色主体')">
+        绿色
+      </button>
+      <button class="demo-btn" @click="patchNodeAttrs({ shapeFill: '#0EA5E9', shapeStroke: '#0369A1' }, '蓝色主体')">
+        蓝色
+      </button>
+      <button class="demo-btn" @click="patchNodeAttrs({ shapeFill: '#7C3AED', shapeStroke: '#5B21B6' }, '紫色主体')">
+        紫色
+      </button>
 
       <span class="grp">居中图标</span>
       <button class="demo-btn" @click="patchNodeAttrs({ iconTint: '#FF1E1E' }, '红色图标')">红</button>
@@ -295,8 +299,18 @@ function patchNodeAttrs(patch: Record<string, unknown>, desc: string) {
       <button class="demo-btn" @click="patchNodeAttrs({ iconTint: '#FACC15' }, '亮黄图标')">黄</button>
 
       <span class="grp">底部文字</span>
-      <button class="demo-btn" @click="patchNodeAttrs({ labelBg: 'transparent', labelColor: '' }, '无背景纯文字（默认）')">无背景（默认）</button>
-      <button class="demo-btn" @click="patchNodeAttrs({ labelBg: '#0284C7', labelColor: '#FFFFFF', labelRadius: 11 }, '蓝色胶囊底框')">可选蓝底胶囊</button>
+      <button
+        class="demo-btn"
+        @click="patchNodeAttrs({ labelBg: 'transparent', labelColor: '' }, '无背景纯文字（默认）')"
+      >
+        无背景（默认）
+      </button>
+      <button
+        class="demo-btn"
+        @click="patchNodeAttrs({ labelBg: '#0284C7', labelColor: '#FFFFFF', labelRadius: 11 }, '蓝色胶囊底框')"
+      >
+        可选蓝底胶囊
+      </button>
     </div>
 
     <div class="tip-bar">{{ tip }}</div>
@@ -307,18 +321,57 @@ function patchNodeAttrs(patch: Record<string, unknown>, desc: string) {
         :document="doc"
         :engine-options="{ domainPacks: [iconLabelBelowPack] }"
         v-model:selection="selectedIds"
-        @ready="e => (engineRef = e)"
+        @ready="(e) => (engineRef = e)"
       />
     </div>
   </div>
 </template>
 
 <style scoped>
-.demo-box { display: flex; flex-direction: column; height: 460px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.grp { font-size: 11px; font-weight: 600; color: var(--tk-demo-muted); margin-left: 6px; }
-.demo-btn { padding: 3px 8px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn:hover { border-color: #38bdf8; }
-.tip-bar { padding: 6px 12px; background: var(--tk-demo-bar-bg); border-top: 1px solid var(--tk-demo-border); font-size: 12px; color: #38bdf8; font-family: ui-monospace, SFMono-Regular, monospace; }
-.stage { flex: 1; min-height: 0; }
+.demo-box {
+  display: flex;
+  flex-direction: column;
+  height: 460px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.grp {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tk-demo-muted);
+  margin-left: 6px;
+}
+.demo-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn:hover {
+  border-color: #38bdf8;
+}
+.tip-bar {
+  padding: 6px 12px;
+  background: var(--tk-demo-bar-bg);
+  border-top: 1px solid var(--tk-demo-border);
+  font-size: 12px;
+  color: #38bdf8;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

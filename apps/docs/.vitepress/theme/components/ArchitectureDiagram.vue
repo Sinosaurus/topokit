@@ -79,11 +79,7 @@ const layers: ArchLayer[] = [
     </div>
 
     <div class="arch-flow">
-      <div
-        v-for="(layer, idx) in layers"
-        :key="layer.level"
-        class="arch-row"
-      >
+      <div v-for="(layer, idx) in layers" :key="layer.level" class="arch-row">
         <!-- 中央主轴：架构分层卡片 + 向下依赖箭头 -->
         <div class="arch-main-col">
           <div class="arch-card" :class="`arch-card--${layer.tone}`">
@@ -201,7 +197,9 @@ const layers: ArchLayer[] = [
   border: 1.5px solid var(--vp-c-brand-1);
   background: var(--vp-c-bg);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .arch-card:hover {

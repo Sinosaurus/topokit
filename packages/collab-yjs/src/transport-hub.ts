@@ -96,22 +96,22 @@ export class InMemoryCollabHub {
         }
       },
 
-      onUpdate: cb => {
+      onUpdate: (cb) => {
         peer.updateListeners.add(cb);
         return { dispose: () => peer.updateListeners.delete(cb) };
       },
 
-      onPresence: cb => {
+      onPresence: (cb) => {
         peer.presenceListeners.add(cb);
         return { dispose: () => peer.presenceListeners.delete(cb) };
       },
 
-      onPeerLeave: cb => {
+      onPeerLeave: (cb) => {
         peer.leaveListeners.add(cb);
         return { dispose: () => peer.leaveListeners.delete(cb) };
       },
 
-      onConnectionChange: cb => {
+      onConnectionChange: (cb) => {
         peer.connListeners.add(cb);
         return { dispose: () => peer.connListeners.delete(cb) };
       },
@@ -169,8 +169,7 @@ export class InMemoryCollabHub {
     this.packetBuffer = [];
     if (packets.length === 0) return 0;
 
-    const indices =
-      order ?? Array.from({ length: packets.length }, (_, i) => packets.length - 1 - i);
+    const indices = order ?? Array.from({ length: packets.length }, (_, i) => packets.length - 1 - i);
     let delivered = 0;
     for (const idx of indices) {
       const pkt = packets[idx];

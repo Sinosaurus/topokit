@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DEFAULT_CI_GATE_BUDGETS,
-  evaluateCiGateReport,
-  type HeadlessE2EReport,
-} from '../ci-gate';
+import { DEFAULT_CI_GATE_BUDGETS, evaluateCiGateReport, type HeadlessE2EReport } from '../ci-gate';
 
 const budgets = DEFAULT_CI_GATE_BUDGETS;
 
@@ -54,10 +50,10 @@ describe('P0/P4 CI Gate SLA 预算与门禁断言校验', () => {
     const res = evaluateCiGateReport(bad, budgets);
     expect(res.passed).toBe(false);
     expect(res.violations.length).toBeGreaterThanOrEqual(6);
-    expect(res.violations.some(v => v.includes('theme-hot-switch'))).toBe(true);
-    expect(res.violations.some(v => v.includes('loadMs'))).toBe(true);
-    expect(res.violations.some(v => v.includes('hardware-GL'))).toBe(true);
-    expect(res.violations.some(v => v.includes('PNG signature'))).toBe(true);
-    expect(res.violations.some(v => v.includes('bundle gzip'))).toBe(true);
+    expect(res.violations.some((v) => v.includes('theme-hot-switch'))).toBe(true);
+    expect(res.violations.some((v) => v.includes('loadMs'))).toBe(true);
+    expect(res.violations.some((v) => v.includes('hardware-GL'))).toBe(true);
+    expect(res.violations.some((v) => v.includes('PNG signature'))).toBe(true);
+    expect(res.violations.some((v) => v.includes('bundle gzip'))).toBe(true);
   });
 });

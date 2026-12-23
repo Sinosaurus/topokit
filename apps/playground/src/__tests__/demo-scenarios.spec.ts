@@ -16,7 +16,7 @@ describe('playground demo-scenarios', () => {
     expect(hub?.label).toContain('高扇出核心交换机');
 
     const incidentEdges = loaded.graph.edges.filter(
-      (e) => e.source === 'hub-fanout-core' || e.target === 'hub-fanout-core',
+      (e) => e.source === 'hub-fanout-core' || e.target === 'hub-fanout-core'
     );
     expect(incidentEdges).toHaveLength(18);
     expect(loaded.views[VIEW_KEY_NONE]?.groupUi?.['grp-dr']?.state).toBe('collapsed');
@@ -25,7 +25,7 @@ describe('playground demo-scenarios', () => {
     const vis = projectVisibleGraph(loaded, new Set(['grp-dr']));
     expect(vis.visibleNodes.has('hub-fanout-core')).toBe(true);
     expect(
-      vis.visibleEdges.filter((e) => e.source === 'hub-fanout-core' || e.target === 'hub-fanout-core'),
+      vis.visibleEdges.filter((e) => e.source === 'hub-fanout-core' || e.target === 'hub-fanout-core')
     ).toHaveLength(18);
   });
 

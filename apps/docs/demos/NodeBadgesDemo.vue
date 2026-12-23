@@ -8,11 +8,7 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
 } from '@nova-cbb/topo-core';
-import {
-  TopoView,
-  type BadgeClickPayload,
-  type NodeClickPayload,
-} from '@nova-cbb/topo-vue';
+import { TopoView, type BadgeClickPayload, type NodeClickPayload } from '@nova-cbb/topo-vue';
 import { itNetPack } from '@nova-cbb/topo-preset-itnet';
 
 const { topoTheme } = useDemoTheme();
@@ -54,42 +50,94 @@ function createBadgeShowcaseDoc(): TopoDocument {
           type: 'device-card',
           label: 'MD 默认角标 (r=9)',
           groupId: null,
-          attrs: { deviceType: 'switch', ip: '10.1.0.13', status: 'degraded', cpu: 66, alarmCount: 8, alarmBadgeSize: 'md' },
+          attrs: {
+            deviceType: 'switch',
+            ip: '10.1.0.13',
+            status: 'degraded',
+            cpu: 66,
+            alarmCount: 8,
+            alarmBadgeSize: 'md',
+          },
         },
         {
           id: 'n-lg',
           type: 'device-card',
           label: 'LG 大号角标 (r=12)',
           groupId: null,
-          attrs: { deviceType: 'firewall', ip: '10.1.0.14', status: 'degraded', cpu: 78, alarmCount: 15, alarmBadgeSize: 'lg', badgeImage: IMG_SHIELD, badgeSize: 'lg' },
+          attrs: {
+            deviceType: 'firewall',
+            ip: '10.1.0.14',
+            status: 'degraded',
+            cpu: 78,
+            alarmCount: 15,
+            alarmBadgeSize: 'lg',
+            badgeImage: IMG_SHIELD,
+            badgeSize: 'lg',
+          },
         },
         {
           id: 'n-xl',
           type: 'device-card',
           label: 'XL 特大图片角标 (r=15)',
           groupId: null,
-          attrs: { deviceType: 'router', ip: '10.1.0.15', status: 'down', cpu: 92, alarmCount: 99, alarmBadgeSize: 'xl', badgeImage: IMG_STAR, badgeSize: 'xl' },
+          attrs: {
+            deviceType: 'router',
+            ip: '10.1.0.15',
+            status: 'down',
+            cpu: 92,
+            alarmCount: 99,
+            alarmBadgeSize: 'xl',
+            badgeImage: IMG_STAR,
+            badgeSize: 'xl',
+          },
         },
         {
           id: 'n-custom',
           type: 'device-card',
           label: '自定义数值半径 (r=18)',
           groupId: null,
-          attrs: { deviceType: 'cloud', ip: '10.1.0.16', status: 'up', cpu: 45, badgeImage: IMG_CLOUD, badgeSize: 18, alarmCount: 2, alarmBadgeSize: 'md' },
+          attrs: {
+            deviceType: 'cloud',
+            ip: '10.1.0.16',
+            status: 'up',
+            cpu: 45,
+            badgeImage: IMG_CLOUD,
+            badgeSize: 18,
+            alarmCount: 2,
+            alarmBadgeSize: 'md',
+          },
         },
         {
           id: 'n-text-tag',
           type: 'device-card',
           label: '双角标：图片 + 文本',
           groupId: null,
-          attrs: { deviceType: 'database', ip: '10.1.0.21', status: 'degraded', cpu: 72, badgeText: 'VIP', badgeSize: 'lg', badgeFill: '#7c3aed', alarmBadgeImage: IMG_WARN, alarmBadgeSize: 'lg' },
+          attrs: {
+            deviceType: 'database',
+            ip: '10.1.0.21',
+            status: 'degraded',
+            cpu: 72,
+            badgeText: 'VIP',
+            badgeSize: 'lg',
+            badgeFill: '#7c3aed',
+            alarmBadgeImage: IMG_WARN,
+            alarmBadgeSize: 'lg',
+          },
         },
         {
           id: 'n-agg',
           type: 'device-card',
           label: '聚合计算集群节点',
           groupId: null,
-          attrs: { deviceType: 'server', ip: '10.1.2.0/24', status: 'up', cpu: 52, aggregatedCount: 6, badgeImage: IMG_CLOUD, badgeSize: 'md' },
+          attrs: {
+            deviceType: 'server',
+            ip: '10.1.2.0/24',
+            status: 'up',
+            cpu: 52,
+            aggregatedCount: 6,
+            badgeImage: IMG_CLOUD,
+            badgeSize: 'md',
+          },
         },
       ],
       edges: [
@@ -122,7 +170,13 @@ function createBadgeShowcaseDoc(): TopoDocument {
         edgeRoutes: {},
         layoutSpec: {
           root: { algorithm: 'dagre' },
-          incremental: { neighborhoodHops: 1, maxDisplacement: 120, stability: 0.85, fullRelayoutRatio: 0.3, compactOnRemove: false },
+          incremental: {
+            neighborhoodHops: 1,
+            maxDisplacement: 120,
+            stability: 0.85,
+            fullRelayoutRatio: 0.3,
+            compactOnRemove: false,
+          },
         },
         layoutSeed: 42,
         settings: {
@@ -163,7 +217,7 @@ function onBadgeClick(ev: BadgeClickPayload) {
 function getTargetNodeId(): ElementId {
   const engine = engineRef.value;
   if (!engine) return 'n-lg';
-  return selectedIds.value.find(id => engine.state.getNode(id)) ?? 'n-lg';
+  return selectedIds.value.find((id) => engine.state.getNode(id)) ?? 'n-lg';
 }
 
 function applyBadgeSize(size: BadgeSize) {
@@ -201,7 +255,7 @@ function bumpAlarm(delta: number) {
   if (!node) return;
   const cur = Number(node.attrs.alarmCount ?? 0);
   const next = Math.max(0, cur + delta);
-  engine.transaction('badge:alarm', apply => {
+  engine.transaction('badge:alarm', (apply) => {
     apply({ op: 'node.update', id, patch: { attrs: { ...node.attrs, alarmCount: next } } });
   });
   clickLog.value = `节点 ${id} 告警角标数值更新为 ${next}${next === 0 ? '（自动隐藏）' : ''}`;
@@ -226,7 +280,7 @@ function applyOutsideMultiBadges(count = customOutsideCount.value) {
     { id: 'ext-lt-6', text: 'WAF', fill: '#E11D48', stroke: '#BE123C', shape: 'rounded' as const },
   ];
   const badges = [
-    ...leftTopPool.slice(0, clamped).map(item => ({
+    ...leftTopPool.slice(0, clamped).map((item) => ({
       ...item,
       anchor: 'left-top' as const,
       placement: 'outside' as const,
@@ -262,7 +316,7 @@ function applyOutsideMultiBadges(count = customOutsideCount.value) {
       fontWeight: 800,
     },
   ];
-  engine.transaction('badge:outside-multi', apply => {
+  engine.transaction('badge:outside-multi', (apply) => {
     apply({
       op: 'node.update',
       id,
@@ -289,7 +343,7 @@ function cycleOverlayIcon() {
   const nextAttrs = { ...node.attrs };
   if (next) nextAttrs.overlayIcon = next;
   else delete nextAttrs.overlayIcon;
-  engine.transaction('node:overlay-icon', apply => {
+  engine.transaction('node:overlay-icon', (apply) => {
     apply({ op: 'node.update', id, patch: { attrs: nextAttrs } });
   });
   clickLog.value = next ? `节点 ${id} 覆盖状态图标切换为「${next}」` : `已清除节点 ${id} 的覆盖状态图标`;
@@ -299,9 +353,18 @@ const UNDERLAY_PRESETS = [
   { label: '六边形', spec: { shape: 'hexagon', stroke: '#10B981', strokeWidth: 2, padding: 14 } },
   { label: '五边形', spec: { shape: 'pentagon', stroke: '#0EA5E9', strokeWidth: 2, padding: 14 } },
   { label: '八边形', spec: { shape: 'octagon', stroke: '#8B5CF6', strokeWidth: 2, padding: 14 } },
-  { label: '护盾图标', spec: { shape: 'shield', stroke: '#0284C7', fill: 'rgba(2, 132, 199, 0.10)', strokeWidth: 2, padding: 16 } },
-  { label: '云朵图标', spec: { shape: 'cloud', stroke: '#059669', fill: 'rgba(5, 150, 105, 0.10)', strokeWidth: 2, padding: 18 } },
-  { label: '星形底托', spec: { shape: 'star', stroke: '#F59E0B', fill: 'rgba(245, 158, 11, 0.10)', strokeWidth: 2, padding: 18 } },
+  {
+    label: '护盾图标',
+    spec: { shape: 'shield', stroke: '#0284C7', fill: 'rgba(2, 132, 199, 0.10)', strokeWidth: 2, padding: 16 },
+  },
+  {
+    label: '云朵图标',
+    spec: { shape: 'cloud', stroke: '#059669', fill: 'rgba(5, 150, 105, 0.10)', strokeWidth: 2, padding: 18 },
+  },
+  {
+    label: '星形底托',
+    spec: { shape: 'star', stroke: '#F59E0B', fill: 'rgba(245, 158, 11, 0.10)', strokeWidth: 2, padding: 18 },
+  },
   {
     label: '自定义 SVG 菱冠',
     spec: {
@@ -332,7 +395,7 @@ function cycleUnderlayShape() {
     delete nextAttrs.underlay;
     clickLog.value = `已清除节点 ${id} 的置底大外框`;
   }
-  engine.transaction('node:underlay', apply => {
+  engine.transaction('node:underlay', (apply) => {
     apply({ op: 'node.update', id, patch: { attrs: nextAttrs } });
   });
 }
@@ -360,7 +423,9 @@ function cycleUnderlayShape() {
       <button class="demo-btn ghost" @click="bumpAlarm(-999)">清零</button>
 
       <span class="grp-label">扩展能力</span>
-      <button class="demo-btn" @click="applyOutsideMultiBadges(customOutsideCount)">贴边外排 ({{ customOutsideCount }}个)</button>
+      <button class="demo-btn" @click="applyOutsideMultiBadges(customOutsideCount)">
+        贴边外排 ({{ customOutsideCount }}个)
+      </button>
       <button class="demo-btn" @click="applyOutsideMultiBadges(customOutsideCount + 1)">+角标</button>
       <button class="demo-btn" @click="applyOutsideMultiBadges(customOutsideCount - 1)">-角标</button>
       <button class="demo-btn" @click="cycleOverlayIcon">覆盖图标 (❌/✓/⚠)</button>
@@ -384,12 +449,54 @@ function cycleUnderlayShape() {
 </template>
 
 <style scoped>
-.badge-demo { display: flex; flex-direction: column; height: 500px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.grp-label { font-size: 11px; font-weight: 600; color: var(--tk-demo-muted); margin-left: 6px; }
-.demo-btn { padding: 4px 9px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn:hover { border-color: #38bdf8; }
-.demo-btn.ghost { border-style: dashed; color: var(--tk-demo-muted); }
-.event-bar { padding: 6px 12px; background: var(--tk-demo-bar-bg); border-top: 1px solid var(--tk-demo-border); font-size: 12px; color: #38bdf8; font-family: ui-monospace, SFMono-Regular, monospace; }
-.stage { flex: 1; min-height: 0; }
+.badge-demo {
+  display: flex;
+  flex-direction: column;
+  height: 500px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.grp-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tk-demo-muted);
+  margin-left: 6px;
+}
+.demo-btn {
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn:hover {
+  border-color: #38bdf8;
+}
+.demo-btn.ghost {
+  border-style: dashed;
+  color: var(--tk-demo-muted);
+}
+.event-bar {
+  padding: 6px 12px;
+  background: var(--tk-demo-bar-bg);
+  border-top: 1px solid var(--tk-demo-border);
+  font-size: 12px;
+  color: #38bdf8;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

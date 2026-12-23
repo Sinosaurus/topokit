@@ -60,7 +60,8 @@
   gap: 5px;
   font-size: 12px;
 }
-button, select {
+button,
+select {
   height: 25px;
   padding: 0 7px;
   border-radius: 5px;
@@ -70,7 +71,8 @@ button, select {
   font-size: 11px;
   cursor: pointer;
 }
-.is-light button, .is-light select {
+.is-light button,
+.is-light select {
   background: #ffffff;
 }
 button:disabled {

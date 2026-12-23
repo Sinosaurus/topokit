@@ -9,17 +9,20 @@ import type {
   NodeBadgeSpec,
   TopoEngineInstance,
 } from '@nova-cbb/topo-core';
-import {
-  TopoView,
-  type BadgeClickPayload,
-  type NodeClickPayload,
-} from '@nova-cbb/topo-vue';
+import { TopoView, type BadgeClickPayload, type NodeClickPayload } from '@nova-cbb/topo-vue';
 import { itNetPack } from '@nova-cbb/topo-preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 
 const { topoTheme } = useDemoTheme();
 
-const OUT_POOL: Array<{ id: string; text: string; fill: string; textColor?: string; stroke: string; shape: BadgeShape }> = [
+const OUT_POOL: Array<{
+  id: string;
+  text: string;
+  fill: string;
+  textColor?: string;
+  stroke: string;
+  shape: BadgeShape;
+}> = [
   { id: 'b-1', text: '主', fill: '#10B981', stroke: '#047857', shape: 'rounded' },
   { id: 'b-2', text: '备', fill: '#0284C7', stroke: '#0369A1', shape: 'rounded' },
   { id: 'b-3', text: 'HA', fill: '#7C3AED', stroke: '#5B21B6', shape: 'pill' },
@@ -34,7 +37,7 @@ function buildOutsideBadges(
   margin: number,
   shapeOverride?: BadgeShape
 ): NodeBadgeSpec[] {
-  return OUT_POOL.slice(0, count).map(item => ({
+  return OUT_POOL.slice(0, count).map((item) => ({
     id: item.id,
     text: item.text,
     anchor: 'left-top',
@@ -314,7 +317,7 @@ const log = ref('选中任意节点后，可通过上方工具栏实时增减外
 function getTargetId(): ElementId {
   const engine = engineRef.value;
   if (!engine) return 'n-outside-row';
-  return selectedIds.value.find(id => engine.state.getNode(id)) ?? 'n-outside-row';
+  return selectedIds.value.find((id) => engine.state.getNode(id)) ?? 'n-outside-row';
 }
 
 function syncTargetBadges() {
@@ -328,9 +331,9 @@ function syncTargetBadges() {
     direction.value,
     marginVal.value,
     shapeMode.value === 'mixed' ? undefined : shapeMode.value
-  ).map(b => ({ ...b, placement: placement.value }));
+  ).map((b) => ({ ...b, placement: placement.value }));
 
-  engine.transaction('badge:customize', apply => {
+  engine.transaction('badge:customize', (apply) => {
     apply({ op: 'node.update', id, patch: { attrs: { ...node.attrs, badges } } });
   });
   log.value = `已更新节点 ${id}：${badgeCount.value} 个角标 · placement=${placement.value} · direction=${direction.value} · margin=${marginVal.value} · shape=${shapeMode.value}`;
@@ -380,7 +383,9 @@ function onBadgeClick(ev: BadgeClickPayload) {
 
       <span class="grp">方向</span>
       <button class="demo-btn" :class="{ active: direction === 'row' }" @click="setDirection('row')">水平 row</button>
-      <button class="demo-btn" :class="{ active: direction === 'column' }" @click="setDirection('column')">垂直 column</button>
+      <button class="demo-btn" :class="{ active: direction === 'column' }" @click="setDirection('column')">
+        垂直 column
+      </button>
 
       <span class="grp">贴边间距</span>
       <button class="demo-btn" :class="{ active: marginVal === 0 }" @click="setMargin(0)">0 (紧贴)</button>
@@ -388,9 +393,15 @@ function onBadgeClick(ev: BadgeClickPayload) {
       <button class="demo-btn" :class="{ active: marginVal === 6 }" @click="setMargin(6)">6 (宽松)</button>
 
       <span class="grp">放置模式</span>
-      <button class="demo-btn" :class="{ active: placement === 'outside' }" @click="setPlacement('outside')">外排 outside</button>
-      <button class="demo-btn" :class="{ active: placement === 'border' }" @click="setPlacement('border')">骑边 border</button>
-      <button class="demo-btn" :class="{ active: placement === 'inside' }" @click="setPlacement('inside')">内侧 inside</button>
+      <button class="demo-btn" :class="{ active: placement === 'outside' }" @click="setPlacement('outside')">
+        外排 outside
+      </button>
+      <button class="demo-btn" :class="{ active: placement === 'border' }" @click="setPlacement('border')">
+        骑边 border
+      </button>
+      <button class="demo-btn" :class="{ active: placement === 'inside' }" @click="setPlacement('inside')">
+        内侧 inside
+      </button>
 
       <span class="grp">形状</span>
       <button class="demo-btn" :class="{ active: shapeMode === 'mixed' }" @click="setShape('mixed')">混合</button>
@@ -408,7 +419,7 @@ function onBadgeClick(ev: BadgeClickPayload) {
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         v-model:selection="selectedIds"
-        @ready="e => (engineRef = e)"
+        @ready="(e) => (engineRef = e)"
         @node-click="onNodeClick"
         @badge-click="onBadgeClick"
       />
@@ -417,12 +428,55 @@ function onBadgeClick(ev: BadgeClickPayload) {
 </template>
 
 <style scoped>
-.demo-box { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.grp { font-size: 11px; font-weight: 600; color: var(--tk-demo-muted); margin-left: 6px; }
-.demo-btn { padding: 3px 8px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn:hover { border-color: #38bdf8; }
-.demo-btn.active { background: #0284c7; border-color: #38bdf8; color: var(--tk-demo-accent-text); }
-.tip-bar { padding: 6px 12px; background: var(--tk-demo-bar-bg); border-top: 1px solid var(--tk-demo-border); font-size: 12px; color: #38bdf8; font-family: ui-monospace, SFMono-Regular, monospace; }
-.stage { flex: 1; min-height: 0; }
+.demo-box {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.grp {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tk-demo-muted);
+  margin-left: 6px;
+}
+.demo-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn:hover {
+  border-color: #38bdf8;
+}
+.demo-btn.active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: var(--tk-demo-accent-text);
+}
+.tip-bar {
+  padding: 6px 12px;
+  background: var(--tk-demo-bar-bg);
+  border-top: 1px solid var(--tk-demo-border);
+  font-size: 12px;
+  color: #38bdf8;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

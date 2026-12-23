@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { ref, shallowRef } from 'vue';
-import {
-  TOPO_PROTOCOL_VERSION,
-  type ElementId,
-  type TopoDocument,
-  type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
+import { TOPO_PROTOCOL_VERSION, type ElementId, type TopoDocument, type TopoEngineInstance } from '@nova-cbb/topo-core';
 import { TopoView } from '@nova-cbb/topo-vue';
 import { itNetPack } from '@nova-cbb/topo-preset-itnet';
 
@@ -17,7 +12,13 @@ function createNodeStyleDoc(): TopoDocument {
   return {
     protocolVersion: TOPO_PROTOCOL_VERSION,
     id: 'demo-node-style-custom',
-    meta: { title: '节点大小、圆角与文字排版自定义', createdAt: now, updatedAt: now, domainPacks: ['itnet'], revision: 1 },
+    meta: {
+      title: '节点大小、圆角与文字排版自定义',
+      createdAt: now,
+      updatedAt: now,
+      domainPacks: ['itnet'],
+      revision: 1,
+    },
     graph: {
       attrsPolicy: 'collab',
       nodes: [
@@ -40,14 +41,26 @@ function createNodeStyleDoc(): TopoDocument {
           type: 'device-card',
           label: '宽幅大字标题节点 · 居中排版',
           groupId: null,
-          attrs: { deviceType: 'router', ip: '核心网关 · 10.2.0.254', status: 'degraded', cpu: 76, size: { width: 248, height: 76 } },
+          attrs: {
+            deviceType: 'router',
+            ip: '核心网关 · 10.2.0.254',
+            status: 'degraded',
+            cpu: 76,
+            size: { width: 248, height: 76 },
+          },
         },
         {
           id: 'n-hero',
           type: 'device-card',
           label: '高对比胶囊风格大节点',
           groupId: null,
-          attrs: { deviceType: 'database', ip: '主库集群 · 10.2.1.8', status: 'up', cpu: 62, size: { width: 240, height: 92 } },
+          attrs: {
+            deviceType: 'database',
+            ip: '主库集群 · 10.2.1.8',
+            status: 'up',
+            cpu: 62,
+            size: { width: 240, height: 92 },
+          },
         },
       ],
       edges: [
@@ -72,7 +85,13 @@ function createNodeStyleDoc(): TopoDocument {
         edgeRoutes: {},
         layoutSpec: {
           root: { algorithm: 'dagre' },
-          incremental: { neighborhoodHops: 1, maxDisplacement: 120, stability: 0.85, fullRelayoutRatio: 0.3, compactOnRemove: false },
+          incremental: {
+            neighborhoodHops: 1,
+            maxDisplacement: 120,
+            stability: 0.85,
+            fullRelayoutRatio: 0.3,
+            compactOnRemove: false,
+          },
         },
         layoutSeed: 42,
         settings: {
@@ -133,7 +152,7 @@ function onReady(engine: TopoEngineInstance) {
 function getTargetNodeId(): ElementId {
   const engine = engineRef.value;
   if (!engine) return 'n-standard';
-  return selectedIds.value.find(id => engine.state.getNode(id)) ?? 'n-standard';
+  return selectedIds.value.find((id) => engine.state.getNode(id)) ?? 'n-standard';
 }
 
 function applySize(width: number, height: number) {
@@ -144,7 +163,7 @@ function applySize(width: number, height: number) {
   if (!node) return;
   widthInput.value = width;
   heightInput.value = height;
-  engine.transaction('node:resize', apply => {
+  engine.transaction('node:resize', (apply) => {
     apply({
       op: 'node.update',
       id,
@@ -199,7 +218,7 @@ function resetSelectedNode() {
   const node = engine.state.getNode(id);
   if (!node) return;
   const { size: _removed, ...restAttrs } = node.attrs as Record<string, unknown>;
-  engine.transaction('node:reset-style', apply => {
+  engine.transaction('node:reset-style', (apply) => {
     apply({ op: 'node.update', id, patch: { attrs: restAttrs } });
     apply({ op: 'style.override.set', id, value: null });
   });
@@ -247,8 +266,12 @@ function resetSelectedNode() {
       <button class="demo-btn" @click="applyTextStyle({ align: 'right' })">右</button>
 
       <span class="grp-label">文字色</span>
-      <button class="demo-btn" @click="applyTextStyle({ titleColor: '#fde047', subtitleColor: '#fef08a' })">金黄</button>
-      <button class="demo-btn" @click="applyTextStyle({ titleColor: '#67e8f9', subtitleColor: '#a5f3fc' })">青蓝</button>
+      <button class="demo-btn" @click="applyTextStyle({ titleColor: '#fde047', subtitleColor: '#fef08a' })">
+        金黄
+      </button>
+      <button class="demo-btn" @click="applyTextStyle({ titleColor: '#67e8f9', subtitleColor: '#a5f3fc' })">
+        青蓝
+      </button>
 
       <span class="grp-label">圆角</span>
       <button class="demo-btn" @click="applyCardRadius(0)">直角</button>
@@ -273,13 +296,58 @@ function resetSelectedNode() {
 </template>
 
 <style scoped>
-.node-style-demo { display: flex; flex-direction: column; height: 500px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.grp-label { font-size: 11px; font-weight: 600; color: var(--tk-demo-muted); margin-left: 4px; }
-.demo-btn { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn:hover { border-color: #38bdf8; }
-.demo-btn.ghost { border-style: dashed; color: var(--tk-demo-muted); }
-.slider { width: 64px; accent-color: #38bdf8; cursor: pointer; }
-.tip-bar { padding: 6px 12px; background: var(--tk-demo-bar-bg); border-top: 1px solid var(--tk-demo-border); font-size: 12px; color: #38bdf8; }
-.stage { flex: 1; min-height: 0; }
+.node-style-demo {
+  display: flex;
+  flex-direction: column;
+  height: 500px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.grp-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tk-demo-muted);
+  margin-left: 4px;
+}
+.demo-btn {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn:hover {
+  border-color: #38bdf8;
+}
+.demo-btn.ghost {
+  border-style: dashed;
+  color: var(--tk-demo-muted);
+}
+.slider {
+  width: 64px;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+.tip-bar {
+  padding: 6px 12px;
+  background: var(--tk-demo-bar-bg);
+  border-top: 1px solid var(--tk-demo-border);
+  font-size: 12px;
+  color: #38bdf8;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

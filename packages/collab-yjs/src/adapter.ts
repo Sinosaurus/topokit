@@ -211,7 +211,7 @@ export class YjsCollabAdapter implements CollabAdapter {
       initialViewKey: VIEW_KEY_NONE,
       throttleMs: options.presenceThrottleMs,
       now: this.now,
-      onBroadcastLocal: state => {
+      onBroadcastLocal: (state) => {
         if (this._status === 'live') {
           this.transport.sendPresence(state);
         }
@@ -252,13 +252,13 @@ export class YjsCollabAdapter implements CollabAdapter {
       this.transport.onUpdate((update, fromClientId) => {
         this.handleIncomingUpdate(update, fromClientId);
       }),
-      this.transport.onPresence(state => {
+      this.transport.onPresence((state) => {
         this.presence.applyRemoteState(state);
       }),
-      this.transport.onPeerLeave(peerId => {
+      this.transport.onPeerLeave((peerId) => {
         this.presence.removePeer(peerId);
       }),
-      this.transport.onConnectionChange(online => {
+      this.transport.onConnectionChange((online) => {
         if (!online) {
           this.setStatus('reconnecting');
         } else {
@@ -300,7 +300,7 @@ export class YjsCollabAdapter implements CollabAdapter {
       throw new Error('E_COLLAB_DENIED: Viewer role is read-only and cannot push changes');
     }
 
-    const atomicOps = cs.ops.map(a => a.op);
+    const atomicOps = cs.ops.map((a) => a.op);
 
     // 2. attrsPolicy === 'external' 写保护
     const currentDoc = this.crdtDoc.toTopoDocument();
@@ -387,7 +387,7 @@ export class YjsCollabAdapter implements CollabAdapter {
     const healOps: AtomicOp[] = [];
 
     // 1. 悬空边检测与清理（T-COLLAB-01）
-    const nodeIds = new Set(beforeDoc.graph.nodes.map(n => n.id));
+    const nodeIds = new Set(beforeDoc.graph.nodes.map((n) => n.id));
     const danglingEdgeIds: ElementId[] = [];
     for (const edge of beforeDoc.graph.edges) {
       if (!nodeIds.has(edge.source) || !nodeIds.has(edge.target)) {
@@ -475,7 +475,7 @@ export class YjsCollabAdapter implements CollabAdapter {
     if (this.offlineQueue.length === 0) return;
     const queued = this.offlineQueue;
     this.offlineQueue = [];
-    const mergedCells = queued.flatMap(u => u.cells);
+    const mergedCells = queued.flatMap((u) => u.cells);
     if (mergedCells.length > 0) {
       this.transport.sendUpdate({ cells: mergedCells });
     }
@@ -486,12 +486,7 @@ export class YjsCollabAdapter implements CollabAdapter {
     const clonedOps = clonePlain(ops) as AppliedOp[];
     const top = this.undoStack[this.undoStack.length - 1];
 
-    if (
-      !this.captureStopped &&
-      top &&
-      top.label === label &&
-      currentTime - top.createdAt <= this.undoMergeWindowMs
-    ) {
+    if (!this.captureStopped && top && top.label === label && currentTime - top.createdAt <= this.undoMergeWindowMs) {
       top.ops.push(...clonedOps);
       top.createdAt = currentTime;
     } else {
@@ -536,7 +531,7 @@ export class YjsCollabAdapter implements CollabAdapter {
     if (!entry) return false;
     this.captureStopped = true;
 
-    const forwardOps: AtomicOp[] = entry.ops.map(item => clonePlain(item.op));
+    const forwardOps: AtomicOp[] = entry.ops.map((item) => clonePlain(item.op));
     const emittedCells = [];
     for (const op of forwardOps) {
       emittedCells.push(...this.crdtDoc.applyAtomicOp(op, () => this.clock.tick()));
@@ -562,7 +557,7 @@ export class YjsCollabAdapter implements CollabAdapter {
     sourceClientId: ClientId,
     ops: readonly AtomicOp[]
   ): void {
-    const appliedOps: AppliedOp[] = ops.map(op => ({ op, inverse: op }));
+    const appliedOps: AppliedOp[] = ops.map((op) => ({ op, inverse: op }));
     const cs: ChangeSet = {
       txId: `collab-tx-${this.remoteTxSeq++}`,
       label,
@@ -584,24 +579,21 @@ export class YjsCollabAdapter implements CollabAdapter {
  * - 远端同步与协同 Undo/Redo 变更以 `origin: 'remote', recordHistory: false` 应用回本地引擎，杜绝回环；
  * - 转发 `collab:status` 与 `presence:change` 事件到 `engine.events`。
  */
-export function attachCollabToEngine(
-  engine: TopoEngineInstance,
-  adapter: CollabAdapter
-): Disposable {
+export function attachCollabToEngine(engine: TopoEngineInstance, adapter: CollabAdapter): Disposable {
   let applyingRemote = false;
 
-  const offEngineChange = engine.events.on('change', cs => {
+  const offEngineChange = engine.events.on('change', (cs) => {
     if (applyingRemote) return;
     if (cs.origin === 'remote') return;
     adapter.pushLocal(cs);
   });
 
-  const offRemote = adapter.onRemote(cs => {
+  const offRemote = adapter.onRemote((cs) => {
     applyingRemote = true;
     try {
       engine.transaction(
         cs.label,
-        apply => {
+        (apply) => {
           for (const { op } of cs.ops) {
             if (!isSafeToApply(engine, op)) continue;
             apply(op);
@@ -614,11 +606,11 @@ export function attachCollabToEngine(
     }
   });
 
-  const offStatus = adapter.onStatus(status => {
+  const offStatus = adapter.onStatus((status) => {
     engine.events.emit('collab:status', { status });
   });
 
-  const offPresence = adapter.presence.onChange(clients => {
+  const offPresence = adapter.presence.onChange((clients) => {
     engine.events.emit('presence:change', { clients });
   });
 

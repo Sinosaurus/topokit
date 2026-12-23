@@ -5,7 +5,7 @@ describe('i18n Provider & Observability Telemetry (@nova-cbb/topo-core)', () => 
   it('switches locales, interpolates parameters, and notifies subscribers', () => {
     const i18n = createI18nProvider('zh-CN');
     const seen: string[] = [];
-    const sub = i18n.onChange(loc => seen.push(loc));
+    const sub = i18n.onChange((loc) => seen.push(loc));
 
     expect(i18n.t('canvas.zoneTitle', { label: 'DMZ', count: 4 })).toBe('分区 · DMZ (4)');
 
@@ -30,7 +30,7 @@ describe('i18n Provider & Observability Telemetry (@nova-cbb/topo-core)', () => 
       frameWarnMs: 30,
       hitTestWarnMs: 2.0,
       memoryWarnBytes: 100 * 1024 * 1024,
-      onWarning: w => warnings.push(w),
+      onWarning: (w) => warnings.push(w),
     });
 
     for (let i = 1; i <= 20; i++) {
@@ -53,7 +53,7 @@ describe('i18n Provider & Observability Telemetry (@nova-cbb/topo-core)', () => 
     expect(snap.counters.contextLostCount).toBe(1);
     expect(snap.counters.backendFallbackCount).toBe(1);
     expect(snap.counters.warningCount).toBe(4);
-    expect(warnings.map(w => w.kind)).toEqual([
+    expect(warnings.map((w) => w.kind)).toEqual([
       'frame-budget',
       'hit-test-budget',
       'context-lost',

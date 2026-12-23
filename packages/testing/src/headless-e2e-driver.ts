@@ -21,11 +21,7 @@ export interface HeadlessBrowserHandle {
 }
 
 export interface HeadlessChromiumLauncher {
-  launch(options: {
-    headless: boolean;
-    args: string[];
-    executablePath?: string;
-  }): Promise<HeadlessBrowserHandle>;
+  launch(options: { headless: boolean; args: string[]; executablePath?: string }): Promise<HeadlessBrowserHandle>;
 }
 
 export interface RunHeadlessGateOptions {
@@ -69,7 +65,7 @@ export async function runHeadlessBrowserGate(
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const pageErrors: string[] = [];
-    page.on('pageerror', err => pageErrors.push(String(err)));
+    page.on('pageerror', (err) => pageErrors.push(String(err)));
 
     await page.goto(options.targetUrl, { waitUntil: 'networkidle' });
     await page.waitForFunction(
@@ -131,11 +127,7 @@ export async function runHeadlessBrowserGate(
         const conn = await api.runEdgeConnectCheck();
         rows.push({
           name: 'edge-connect-and-undo',
-          pass:
-            conn.portDragCreated &&
-            conn.portDragUndone &&
-            conn.connectModeCreated &&
-            conn.connectModeUndone,
+          pass: conn.portDragCreated && conn.portDragUndone && conn.connectModeCreated && conn.connectModeUndone,
           detail: conn.detail,
         });
       }
@@ -167,11 +159,8 @@ export async function runHeadlessBrowserGate(
     const hb = options.budgets.headlessBrowser;
     const stress: HeadlessE2EReport['stress'] = options.skipStress
       ? { nodeCount: 0, edgeCount: 0, loadMs: 0, samples: [] }
-      : await page.evaluate<
-          HeadlessE2EReport['stress'],
-          { nodeCount: number; edgeCount: number; frames: number }
-        >(
-          async cfg => {
+      : await page.evaluate<HeadlessE2EReport['stress'], { nodeCount: number; edgeCount: number; frames: number }>(
+          async (cfg) => {
             const api = (globalThis as unknown as { __TOPOKIT_E2E__: any }).__TOPOKIT_E2E__;
             const loaded = await api.loadSyntheticScale({
               nodeCount: cfg.nodeCount,

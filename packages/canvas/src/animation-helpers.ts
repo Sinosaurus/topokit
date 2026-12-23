@@ -54,20 +54,18 @@ function clampNumber(value: unknown, fallback: number, min: number, max: number)
 }
 
 function asObject(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
 function isObjectPoint(v: unknown): v is Point {
   return Boolean(
     v &&
-      typeof v === 'object' &&
-      !Array.isArray(v) &&
-      typeof (v as Point).x === 'number' &&
-      Number.isFinite((v as Point).x) &&
-      typeof (v as Point).y === 'number' &&
-      Number.isFinite((v as Point).y)
+    typeof v === 'object' &&
+    !Array.isArray(v) &&
+    typeof (v as Point).x === 'number' &&
+    Number.isFinite((v as Point).x) &&
+    typeof (v as Point).y === 'number' &&
+    Number.isFinite((v as Point).y)
   );
 }
 
@@ -108,8 +106,7 @@ export function normalizeEdgeOrderLabel(
   } else if (isObjectPoint(obj.offset)) {
     offset = { x: obj.offset.x, y: obj.offset.y };
   }
-  const shape =
-    obj.shape === 'pill' || obj.shape === 'rounded' || obj.shape === 'circle' ? obj.shape : 'circle';
+  const shape = obj.shape === 'pill' || obj.shape === 'rounded' || obj.shape === 'circle' ? obj.shape : 'circle';
   return {
     text,
     position,
@@ -138,8 +135,7 @@ export function normalizeEdgeAnimationConfig(raw: unknown): EdgeAnimationConfig 
   const direction = VALID_EDGE_DIRECTIONS.has(obj.direction as EdgeAnimationDirection)
     ? (obj.direction as EdgeAnimationDirection)
     : undefined;
-  const order =
-    typeof obj.order === 'number' || typeof obj.order === 'string' ? obj.order : undefined;
+  const order = typeof obj.order === 'number' || typeof obj.order === 'string' ? obj.order : undefined;
   const orderLabel =
     obj.orderLabel !== undefined && obj.orderLabel !== null
       ? (obj.orderLabel as EdgeAnimationConfig['orderLabel'])
@@ -198,8 +194,7 @@ export function resolveEdgeAnimation(params: {
   const hasExplicit = Boolean(propCfg?.enabled || attrCfg?.enabled || lensActive);
   if (!hasExplicit && !flowAnimated) return null;
 
-  const effect: EdgeAnimationEffect =
-    propCfg?.effect ?? attrCfg?.effect ?? params.flowAnim?.effect ?? 'dash-dot';
+  const effect: EdgeAnimationEffect = propCfg?.effect ?? attrCfg?.effect ?? params.flowAnim?.effect ?? 'dash-dot';
   const direction: EdgeAnimationDirection =
     propCfg?.direction ?? attrCfg?.direction ?? params.flowAnim?.direction ?? 'forward';
   const speed = clampNumber(
@@ -324,8 +319,7 @@ export function resolveNodeAnimation(params: {
   const hasExplicit = Boolean(propCfg?.enabled || attrCfg?.enabled);
   if (!hasExplicit && !flowEnabled) return null;
 
-  const effect: NodeAnimationEffect =
-    propCfg?.effect ?? attrCfg?.effect ?? params.flowAnim?.nodeEffect ?? 'pulse';
+  const effect: NodeAnimationEffect = propCfg?.effect ?? attrCfg?.effect ?? params.flowAnim?.nodeEffect ?? 'pulse';
   const color = propCfg?.color ?? attrCfg?.color ?? params.flowAnim?.color;
   const speed = clampNumber(propCfg?.speed ?? attrCfg?.speed ?? params.flowAnim?.speed, 1, 0.1, 6);
   const intensity = clampNumber(propCfg?.intensity ?? attrCfg?.intensity, 1, 0.3, 2);
@@ -376,7 +370,12 @@ export function samplePartialEdgePolyline(
   const xs: number[] = [];
   const ys: number[] = [];
   if (curveKind === 1 && pts.length >= 6) {
-    const x0 = pts[0]!, y0 = pts[1]!, cx = pts[2]!, cy = pts[3]!, x2 = pts[4]!, y2 = pts[5]!;
+    const x0 = pts[0]!,
+      y0 = pts[1]!,
+      cx = pts[2]!,
+      cy = pts[3]!,
+      x2 = pts[4]!,
+      y2 = pts[5]!;
     const steps = 28;
     for (let s = 0; s <= steps; s++) {
       const t = s / steps;
@@ -453,12 +452,7 @@ export function renderEdgeAnimationEffect(
 
   if (anim.effect === 'grow') {
     const progress = computeGrowProgress(flowPhase, speed);
-    const drawSegment = (
-      tStart: number,
-      tEnd: number,
-      headAtEnd: boolean,
-      arrowStyle: GrowArrowStyle = 'none'
-    ) => {
+    const drawSegment = (tStart: number, tEnd: number, headAtEnd: boolean, arrowStyle: GrowArrowStyle = 'none') => {
       const segPts = samplePartialEdgePolyline(drawPts, curveKind, tStart, tEnd);
       if (segPts.length < 2) return;
       const traceSeg = () => {

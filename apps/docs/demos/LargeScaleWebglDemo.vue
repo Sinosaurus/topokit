@@ -85,13 +85,31 @@ function generateScaleDoc(nodeCount: number): TopoDocument {
         edgeRoutes: {},
         layoutSpec: {
           root: { algorithm: 'grid' },
-          incremental: { neighborhoodHops: 1, maxDisplacement: 120, stability: 0.85, fullRelayoutRatio: 0.3, compactOnRemove: false },
+          incremental: {
+            neighborhoodHops: 1,
+            maxDisplacement: 120,
+            stability: 0.85,
+            fullRelayoutRatio: 0.3,
+            compactOnRemove: false,
+          },
         },
         layoutSeed: 42,
-        settings: { crossZoneGroup: 'fragment', zoneDropPolicy: 'clamp', autoPinOnDrag: false, snapToGrid: false, gridSize: 10, maxParallelEdges: 4 },
+        settings: {
+          crossZoneGroup: 'fragment',
+          zoneDropPolicy: 'clamp',
+          autoPinOnDrag: false,
+          snapToGrid: false,
+          gridSize: 10,
+          maxParallelEdges: 4,
+        },
       },
     },
-    styles: { classes: [], encodings: itNetPack.encodings ? [...itNetPack.encodings] : [], classAssignments: {}, overrides: {} },
+    styles: {
+      classes: [],
+      encodings: itNetPack.encodings ? [...itNetPack.encodings] : [],
+      classAssignments: {},
+      overrides: {},
+    },
     theme: { themeId: 'dark', densityId: 'comfortable', overridePolicy: 'auto-contrast' },
   };
 }
@@ -139,7 +157,7 @@ function onViewportChange(vp: ViewportState) {
       </button>
       <span class="sep">|</span>
       <button
-        v-for="r in (['auto', 'webgl2', 'canvas2d'] as const)"
+        v-for="r in ['auto', 'webgl2', 'canvas2d'] as const"
         :key="r"
         class="demo-btn"
         :class="{ active: rendererPref === r }"
@@ -148,7 +166,8 @@ function onViewportChange(vp: ViewportState) {
         {{ r }}
       </button>
       <span class="metrics">
-        后端: <strong>{{ activeBackend }}</strong> · LOD: <strong>L{{ lodLevel }}</strong> · 缩放: {{ Math.round(zoom * 100) }}%
+        后端: <strong>{{ activeBackend }}</strong> · LOD: <strong>L{{ lodLevel }}</strong> · 缩放:
+        {{ Math.round(zoom * 100) }}%
         <template v-if="loadMs > 0"> · 生成: {{ loadMs }}ms</template>
       </span>
     </div>
@@ -160,8 +179,8 @@ function onViewportChange(vp: ViewportState) {
         :engine-options="{ domainPacks: [itNetPack] }"
         :renderer="rendererPref"
         :readonly="true"
-        @ready="e => (engineRef = e)"
-        @backend-change="b => (activeBackend = b.kind)"
+        @ready="(e) => (engineRef = e)"
+        @backend-change="(b) => (activeBackend = b.kind)"
         @viewport-change="onViewportChange"
       />
     </div>
@@ -169,12 +188,49 @@ function onViewportChange(vp: ViewportState) {
 </template>
 
 <style scoped>
-.scale-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.demo-btn { padding: 4px 9px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn.active { border-color: #38bdf8; background: #0284c7;  color: var(--tk-demo-accent-text); }
-.sep { color: #334155; }
-.metrics { margin-left: auto; font-size: 12px; color: var(--tk-demo-muted); }
-.metrics strong { color: #38bdf8; }
-.stage { flex: 1; min-height: 0; }
+.scale-demo {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.demo-btn {
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn.active {
+  border-color: #38bdf8;
+  background: #0284c7;
+  color: var(--tk-demo-accent-text);
+}
+.sep {
+  color: #334155;
+}
+.metrics {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--tk-demo-muted);
+}
+.metrics strong {
+  color: #38bdf8;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

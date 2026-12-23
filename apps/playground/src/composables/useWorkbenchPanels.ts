@@ -70,7 +70,7 @@ export function useWorkbenchPanels(opts: WorkbenchPanelsOptions) {
         label: '模拟高负载瞬态告警 (遥测)',
         target: 'node',
         order: 10,
-        run: menuCtx => {
+        run: (menuCtx) => {
           const eng = ctx.getEngine<TopoEngineInstance>();
           if (!eng || !menuCtx.targetId) return;
           eng.liveMetrics.setNode(menuCtx.targetId, { cpu: 96, status: 'critical', alarmCount: 3 });
@@ -83,7 +83,7 @@ export function useWorkbenchPanels(opts: WorkbenchPanelsOptions) {
         label: '2 跳邻域高亮 (插件命令)',
         target: 'node',
         order: 20,
-        run: menuCtx => {
+        run: (menuCtx) => {
           const eng = ctx.getEngine<TopoEngineInstance>();
           if (!eng || !menuCtx.targetId) return;
           const res = eng.plugins.executeCommand<
@@ -225,7 +225,7 @@ export function useWorkbenchPanels(opts: WorkbenchPanelsOptions) {
     }
     return {
       nodes,
-      zones: metrics.zones.map(z => ({ key: z.key, frame: z.frame })),
+      zones: metrics.zones.map((z) => ({ key: z.key, frame: z.frame })),
     };
   });
 
@@ -246,7 +246,8 @@ export function useWorkbenchPanels(opts: WorkbenchPanelsOptions) {
     const pathParts = new Array<string>(proj.nodes.length);
     for (let i = 0; i < proj.nodes.length; i++) {
       const r = proj.nodes[i]!.rect;
-      pathParts[i] = `M${r.x.toFixed(1)} ${r.y.toFixed(1)}h${r.width.toFixed(1)}v${r.height.toFixed(1)}h${(-r.width).toFixed(1)}Z`;
+      pathParts[i] =
+        `M${r.x.toFixed(1)} ${r.y.toFixed(1)}h${r.width.toFixed(1)}v${r.height.toFixed(1)}h${(-r.width).toFixed(1)}Z`;
     }
     return {
       ...proj,

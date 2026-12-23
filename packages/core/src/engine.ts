@@ -178,7 +178,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
   const packEncodings: EncodingRule[] = [];
   let defaultPackLegend: LegendSpec | undefined;
   let groupCounter = 1;
-  const lensManager = new RuntimeLensManager(activeIds => {
+  const lensManager = new RuntimeLensManager((activeIds) => {
     events.emit('lens:change', { activeIds });
   });
 
@@ -200,12 +200,12 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
 
   const applyPackDefaultsToDoc = (targetDoc: TopoDocument): void => {
     for (const dim of packDimensions) {
-      if (!targetDoc.zoneDimensions.some(d => d.id === dim.id)) {
+      if (!targetDoc.zoneDimensions.some((d) => d.id === dim.id)) {
         targetDoc.zoneDimensions.push(clonePlain(dim));
       }
     }
     for (const enc of packEncodings) {
-      if (!targetDoc.styles.encodings.some(e => e.id === enc.id)) {
+      if (!targetDoc.styles.encodings.some((e) => e.id === enc.id)) {
         targetDoc.styles.encodings.push(clonePlain(enc));
       }
     }
@@ -222,7 +222,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
   let currentTheme: ResolvedTheme = resolveTheme(
     typeof options?.theme === 'object'
       ? options.theme
-      : themeRegistry.get(options?.theme ?? 'dark') ?? BUILTIN_DARK_THEME,
+      : (themeRegistry.get(options?.theme ?? 'dark') ?? BUILTIN_DARK_THEME),
     themeRegistry
   );
 
@@ -246,7 +246,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
 
   const pruneInvalidOrHiddenSelection = (origin: ChangeOrigin = 'local'): void => {
     if (selectionIds.length === 0) return;
-    const next = selectionIds.filter(id => {
+    const next = selectionIds.filter((id) => {
       if (txEngine.state.getNode(id)) return isNodeEffectivelyVisible(id);
       if (txEngine.state.getGroup(id)) return isGroupEffectivelyVisible(id);
       const edge = txEngine.state.getEdge(id);
@@ -289,7 +289,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
       const trackedCtx: TransactionRunContext = {
         apply: trackedApply,
         savepoint: ctx.savepoint,
-        rollbackTo: sp => {
+        rollbackTo: (sp) => {
           localOps.length = Math.max(0, Math.min(localOps.length, sp));
           ctx.rollbackTo(sp);
         },
@@ -297,7 +297,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
       const out = fn(trackedApply, trackedCtx);
       // 仅针对本地源事务运行插件校验与同事务联动钩子（严禁拦截远端协同与历史回放）
       if (origin === 'local' && !opts?.preview) {
-        plugins.runLocalTxHooks(hookId => ({
+        plugins.runLocalTxHooks((hookId) => ({
           label,
           state: txEngine.state,
           appliedOps: localOps,
@@ -349,7 +349,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
     if (!av.startsWith('zone:')) return undefined;
     const dimId = av.slice(5);
     const docSnap = txEngine.readonlyDoc();
-    return docSnap.zoneDimensions.find(d => d.id === dimId) ?? packDimensions.find(d => d.id === dimId);
+    return docSnap.zoneDimensions.find((d) => d.id === dimId) ?? packDimensions.find((d) => d.id === dimId);
   };
 
   let cachedZoneProjKey = '';
@@ -375,8 +375,8 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
       };
     } else {
       cachedZoneProj = computeZoneProjection(txEngine.readonlyDoc(), dim, {
-        zoneResolvers: name => plugins.getZoneResolver(name),
-        filterFns: name => plugins.getFilterFn(name),
+        zoneResolvers: (name) => plugins.getZoneResolver(name),
+        filterFns: (name) => plugins.getFilterFn(name),
       });
     }
     cachedZoneProjKey = key;
@@ -418,10 +418,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
       getIds: () => selectionIds,
       set(ids, origin = 'local') {
         const dedup = Array.from(new Set(ids));
-        if (
-          dedup.length === selectionIds.length &&
-          dedup.every((v, idx) => v === selectionIds[idx])
-        ) {
+        if (dedup.length === selectionIds.length && dedup.every((v, idx) => v === selectionIds[idx])) {
           return;
         }
         selectionIds = dedup;
@@ -467,7 +464,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
         if (!entry) return null;
         let lastForward: ChangeSet | null = null;
         for (const cs of entry.changeSets) {
-          const { changeSet } = txEngine.transaction(`redo:${cs.label}`, apply => {
+          const { changeSet } = txEngine.transaction(`redo:${cs.label}`, (apply) => {
             for (const { op } of cs.ops) apply(op);
           });
           lastForward = { ...changeSet, origin: 'history' };
@@ -568,11 +565,11 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
     },
 
     lenses: {
-      set: spec => lensManager.set(spec),
-      remove: id => lensManager.remove(id),
+      set: (spec) => lensManager.set(spec),
+      remove: (id) => lensManager.remove(id),
       setEnabled: (id, enabled) => lensManager.setEnabled(id, enabled),
       syncBatch: (upserts, removeIds) => lensManager.syncBatch(upserts, removeIds),
-      get: id => lensManager.get(id),
+      get: (id) => lensManager.get(id),
       list: () => lensManager.list(),
       getActive: () => lensManager.getActive(),
       hasFlowAnimation: () => lensManager.hasFlowAnimation(),
@@ -590,7 +587,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
         const zoneProj = computeCurrentZoneProjection();
         cachedLensComposed = composeVisualLenses(docSnap, activeSpecs, currentTheme, {
           nodeZones: zoneProj.nodeZone,
-          filterFns: name => plugins.getFilterFn(name),
+          filterFns: (name) => plugins.getFilterFn(name),
         });
         cachedLensKey = key;
         return cachedLensComposed;
@@ -604,7 +601,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
           ...clonePlain(targetView.settings),
           savedLenses: lensManager.list(),
         };
-        runCommittedTx('lens.saveToView', apply => {
+        runCommittedTx('lens.saveToView', (apply) => {
           apply({ op: 'view.settings.set', view: vk, value: nextSettings });
         });
       },
@@ -661,8 +658,8 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
 
     getVisibleProjection() {
       return projectVisibleGraph(txEngine.readonlyDoc(), getCollapsedGroupSet(), {
-        zoneResolvers: name => plugins.getZoneResolver(name),
-        filterFns: name => plugins.getFilterFn(name),
+        zoneResolvers: (name) => plugins.getZoneResolver(name),
+        filterFns: (name) => plugins.getFilterFn(name),
       });
     },
 
@@ -680,7 +677,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
 
       const validation = validateDocumentSemantic(copy);
       if (!validation.ok) {
-        const msg = validation.errors.map(e => `[${e.rule}] ${e.message}`).join('; ');
+        const msg = validation.errors.map((e) => `[${e.rule}] ${e.message}`).join('; ');
         throw new Error(`E_SEMANTIC: ${msg}`);
       }
 
@@ -737,8 +734,6 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
       events.clear();
     },
   };
-
-
 
   plugins.bindEngine(engine);
   if (pendingPlugins.length > 0) {

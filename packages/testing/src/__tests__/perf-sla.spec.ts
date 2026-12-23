@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHighlightLens, createTopoEngine, VIEW_KEY_NONE } from '@nova-cbb/topo-core';
-import {
-  evaluateNodeTemplate,
-  FALLBACK_NODE_TEMPLATE,
-  HybridSpatialIndex,
-} from '@nova-cbb/topo-scene';
+import { evaluateNodeTemplate, FALLBACK_NODE_TEMPLATE, HybridSpatialIndex } from '@nova-cbb/topo-scene';
 import { exportTiledTopologyToPng } from '@nova-cbb/topo-export-png';
 import { createSeededRandom, generateSyntheticTopology } from '../index';
 
@@ -95,7 +91,7 @@ describe('TopoKit 10k-Node SLA 性能压测套件', () => {
     const index = new HybridSpatialIndex();
 
     const tBuild0 = nowMs();
-    const boxes = nodes.map(n => {
+    const boxes = nodes.map((n) => {
       const [x, y] = positions[n.id]!;
       return {
         id: n.id,
@@ -159,7 +155,7 @@ describe('TopoKit 10k-Node SLA 性能压测套件', () => {
       bandHeight: 256,
       maxTileWidth: 1024,
       baseDpi: 72,
-      rasterizeTile: tile => {
+      rasterizeTile: (tile) => {
         const rgba = new Uint8Array(tile.pixelWidth * tile.pixelHeight * 4);
         for (let i = 0; i < rgba.length; i += 4) {
           rgba[i] = 15;

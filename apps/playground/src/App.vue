@@ -10,11 +10,7 @@ import {
 import { createPathfinderPlugin } from '@nova-cbb/topo-plugin-pathfinder';
 import { createLegendFilterPlugin } from '@nova-cbb/topo-plugin-legend-filter';
 import { itNetPack } from '@nova-cbb/topo-preset-itnet';
-import {
-  DEMO_SCENARIOS,
-  createDemoDocumentById,
-  type DemoScenarioId,
-} from './demo-scenarios';
+import { DEMO_SCENARIOS, createDemoDocumentById, type DemoScenarioId } from './demo-scenarios';
 import {
   DEFAULT_LOD_THRESHOLDS,
   DEFAULT_VIEW_3D_CONFIG,
@@ -34,6 +30,7 @@ import TacticalPlotDock from './components/TacticalPlotDock.vue';
 import VisibilityPanel from './components/VisibilityPanel.vue';
 import View3DControls from './components/View3DControls.vue';
 import StageOverlays from './components/StageOverlays.vue';
+import ToolbarEditAnalyzeMenus from './components/ToolbarEditAnalyzeMenus.vue';
 import ToolbarExportSettings from './components/ToolbarExportSettings.vue';
 import ToolbarLayoutMenu from './components/ToolbarLayoutMenu.vue';
 import { type ToolbarMenuId, type TopoViewExposed } from './types';
@@ -340,7 +337,7 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
         <strong>TopoKit</strong>
         <select
           class="menu-select"
-          style="max-width: 170px; height: 26px; font-size: 12px;"
+          style="max-width: 170px; height: 26px; font-size: 12px"
           :value="activeScenario"
           title="切换演示拓扑场景"
           @change="switchDemoScenario(($event.target as HTMLSelectElement).value as DemoScenarioId)"
@@ -363,26 +360,51 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
 
       <div class="controls">
         <div class="btn-group" role="group" :aria-label="t('mode.select')">
-          <button type="button" :class="{ accent: interactionMode === 'select' }" :title="t('mode.selectTitle')" @click="interactionMode = 'select'">
+          <button
+            type="button"
+            :class="{ accent: interactionMode === 'select' }"
+            :title="t('mode.selectTitle')"
+            @click="interactionMode = 'select'"
+          >
             <UiIcon name="cursor" :size="13" /><span>{{ t('mode.select') }}</span>
           </button>
-          <button type="button" :class="{ accent: interactionMode === 'pan' }" :title="t('mode.panTitle')" @click="interactionMode = 'pan'">
+          <button
+            type="button"
+            :class="{ accent: interactionMode === 'pan' }"
+            :title="t('mode.panTitle')"
+            @click="interactionMode = 'pan'"
+          >
             <UiIcon name="hand" :size="13" /><span>{{ t('mode.pan') }}</span>
           </button>
-          <button type="button" :disabled="isReadonly" :class="{ accent: interactionMode === 'connect' }" :title="t('mode.connectTitle')" @click="interactionMode = 'connect'">
+          <button
+            type="button"
+            :disabled="isReadonly"
+            :class="{ accent: interactionMode === 'connect' }"
+            :title="t('mode.connectTitle')"
+            @click="interactionMode = 'connect'"
+          >
             <UiIcon name="route" :size="13" /><span>{{ t('mode.connect') }}</span>
           </button>
         </div>
 
         <div class="btn-group" role="group">
-          <button type="button" :disabled="!canUndo || isReadonly" title="⌘Z" @click="handleUndo"><UiIcon name="undo" :size="13" /><span>{{ t('history.undo') }}</span></button>
-          <button type="button" :disabled="!canRedo || isReadonly" title="⇧⌘Z" @click="handleRedo"><UiIcon name="redo" :size="13" /><span>{{ t('history.redo') }}</span></button>
-          <button type="button" :title="t('history.fitTitle')" @click="topoViewRef?.fitView?.()"><UiIcon name="fit" :size="13" /><span>{{ t('history.fit') }}</span></button>
+          <button type="button" :disabled="!canUndo || isReadonly" title="⌘Z" @click="handleUndo">
+            <UiIcon name="undo" :size="13" /><span>{{ t('history.undo') }}</span>
+          </button>
+          <button type="button" :disabled="!canRedo || isReadonly" title="⇧⌘Z" @click="handleRedo">
+            <UiIcon name="redo" :size="13" /><span>{{ t('history.redo') }}</span>
+          </button>
+          <button type="button" :title="t('history.fitTitle')" @click="topoViewRef?.fitView?.()">
+            <UiIcon name="fit" :size="13" /><span>{{ t('history.fit') }}</span>
+          </button>
           <button
             type="button"
             :class="{ accent: focusMode }"
             title="焦点隔离模式：悬停或选中节点/连线时自动压暗无关元素"
-            @click="focusMode = !focusMode; flashToast(focusMode ? '已开启焦点隔离模式：悬停/选中元素可仅聚焦 1 跳链路' : '已关闭焦点隔离模式')"
+            @click="
+              focusMode = !focusMode;
+              flashToast(focusMode ? '已开启焦点隔离模式：悬停/选中元素可仅聚焦 1 跳链路' : '已关闭焦点隔离模式');
+            "
           >
             <UiIcon name="target" :size="13" /><span>焦点隔离</span>
           </button>
@@ -390,7 +412,14 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
             type="button"
             :class="{ accent: macroConstellation }"
             title="宏观星图模式：L0 聚簇星云气泡 + 跨簇边捆绑 + 密度自适应衰减 + 视觉逃逸（滚轮缩放可平滑过渡至 L1~L3）"
-            @click="macroConstellation = !macroConstellation; flashToast(macroConstellation ? '已开启宏观星图模式：L0 聚簇星云 + 跨簇边捆绑 + 视觉逃逸' : '已切换为标准全量渲染模式')"
+            @click="
+              macroConstellation = !macroConstellation;
+              flashToast(
+                macroConstellation
+                  ? '已开启宏观星图模式：L0 聚簇星云 + 跨簇边捆绑 + 视觉逃逸'
+                  : '已切换为标准全量渲染模式'
+              );
+            "
           >
             <UiIcon name="sparkle" :size="13" /><span>宏观星图</span>
           </button>
@@ -400,7 +429,9 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
             title="红蓝对抗战术标绘：在拓扑图上绘制突击箭头、椭圆区域、防线框、插旗与战术点标"
             @click="toggleTacticalDock"
           >
-            <UiIcon name="pin" :size="13" /><span>红蓝标绘{{ tacticalPlots.length ? ` (${tacticalPlots.length})` : '' }}</span>
+            <UiIcon name="pin" :size="13" /><span
+              >红蓝标绘{{ tacticalPlots.length ? ` (${tacticalPlots.length})` : '' }}</span
+            >
           </button>
           <button
             type="button"
@@ -413,13 +444,22 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
         </div>
 
         <div v-if="flowAnim" class="btn-group" role="group">
-          <span class="grp-label">{{ t('flow.label', { cur: flowAnim.currentStep + 1, total: flowAnim.steps.length }) }}</span>
+          <span class="grp-label">{{
+            t('flow.label', { cur: flowAnim.currentStep + 1, total: flowAnim.steps.length })
+          }}</span>
           <button type="button" :title="t('flow.prev')" @click="stepFlow(-1)">◀</button>
-          <button type="button" class="accent" :title="flowPlaying ? t('flow.pause') : t('flow.play')" @click="toggleFlowPlay">
+          <button
+            type="button"
+            class="accent"
+            :title="flowPlaying ? t('flow.pause') : t('flow.play')"
+            @click="toggleFlowPlay"
+          >
             <UiIcon :name="flowPlaying ? 'pause' : 'play'" :size="12" />
           </button>
           <button type="button" :title="t('flow.next')" @click="stepFlow(1)">▶</button>
-          <button type="button" class="warn" :title="t('flow.stop')" @click="stopFlowAnimation"><UiIcon name="stop" :size="12" /></button>
+          <button type="button" class="warn" :title="t('flow.stop')" @click="stopFlowAnimation">
+            <UiIcon name="stop" :size="12" />
+          </button>
         </div>
 
         <span class="toolbar-divider"></span>
@@ -442,115 +482,46 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           @update:zone-dim="zoneDim = $event"
         />
 
-        <div class="menu-wrap">
-          <button type="button" class="menu-trigger" :class="{ active: openMenu === 'edit' }" @click="toggleMenu('edit')">
-            <UiIcon name="edit" :size="13" /><span>{{ t('menu.edit') }}</span>
-          </button>
-          <div v-if="openMenu === 'edit'" class="menu-panel menu-panel-wide">
-            <div class="menu-section">{{ t('menu.editNodes') }}</div>
-            <button type="button" class="menu-item accent-item" :disabled="isReadonly" @click="handleInjectAlarmDevice(); closeMenus()">
-              <span class="ic-label"><UiIcon name="zap" /><span>{{ t('menu.injectAlarm') }}</span></span>
-              <span class="menu-hint">{{ t('menu.injectAlarmHint') }}</span>
-            </button>
-            <div class="menu-pills">
-              <button type="button" :disabled="selectedIds.length === 0 || isReadonly" @click="handleCreateGroup(); closeMenus()">{{ t('menu.createGroup', { n: selectedIds.length }) }}</button>
-              <button type="button" :disabled="!canDetachSelection" @click="handleDetachFromGroup(); closeMenus()">{{ t('menu.detachGroup') }}</button>
-              <button type="button" @click="handleToggleAllGroups(true); closeMenus()">{{ t('menu.collapseAll') }}</button>
-              <button type="button" @click="handleToggleAllGroups(false); closeMenus()">{{ t('menu.expandAll') }}</button>
-            </div>
-            <button type="button" class="menu-item" @click="showVisibilityPanel = !showVisibilityPanel; closeMenus()">
-              <span class="ic-label"><UiIcon :name="hiddenElementsCount > 0 ? 'eye-off' : 'eye'" /><span>节点 / 分组显隐管理</span></span>
-              <span class="menu-hint">{{ hiddenElementsCount > 0 ? `${hiddenElementsCount} 隐藏` : '面板' }}</span>
-            </button>
-            <div class="menu-divider"></div>
-            <div class="menu-section">{{ selectedEdgeIds.length ? t('menu.edgeStyleSel', { n: selectedEdgeIds.length }) : t('menu.edgeStyleAll') }}</div>
-            <div class="menu-pills">
-              <button type="button" :disabled="isReadonly" @click="handleApplyEdgeStyle('auto-curve'); closeMenus()">{{ t('edge.curve') }}</button>
-              <button type="button" :disabled="isReadonly" @click="handleApplyEdgeStyle('straight'); closeMenus()">{{ t('edge.straight') }}</button>
-              <button type="button" :disabled="isReadonly" @click="handleApplyEdgeStyle('orthogonal'); closeMenus()">{{ t('edge.orthogonal') }}</button>
-              <button type="button" :disabled="isReadonly" @click="handleApplyEdgeStyle('sharp-polyline'); closeMenus()">{{ t('edge.sharp') }}</button>
-            </div>
-            <button type="button" class="menu-item" @click="toggleEdgeAnchorMode()">
-              <span class="ic-label"><UiIcon name="target" /><span>{{ t('menu.edgeAnchor') }}</span></span>
-              <span class="menu-hint">{{ edgeAnchorMode === 'edge' ? t('edge.anchorEdge') : t('edge.anchorCenter') }}</span>
-            </button>
-            <div class="menu-row" style="gap: 8px; padding-top: 4px;">
-              <span class="menu-label" style="white-space: nowrap;">全局线宽</span>
-              <input
-                v-model.number="edgeWidthScale"
-                type="range"
-                min="0.4"
-                max="3.0"
-                step="0.1"
-                style="flex: 1; accent-color: #38bdf8; cursor: pointer;"
-                title="按比例调节全图连线与箭头粗细"
-              />
-              <button
-                type="button"
-                style="min-width: 40px; padding: 2px 6px; font-size: 11px;"
-                title="点击恢复默认 1.0x"
-                @click="edgeWidthScale = 1"
-              >
-                {{ edgeWidthScale.toFixed(1) }}x
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="menu-wrap">
-          <button type="button" class="menu-trigger" :class="{ active: openMenu === 'analyze', accent: Boolean(flowAnim) || analysisHighlight.size > 0 }" @click="toggleMenu('analyze')">
-            <UiIcon name="activity" :size="13" /><span>{{ t('menu.analyze') }}</span>
-          </button>
-          <div v-if="openMenu === 'analyze'" class="menu-panel">
-            <div class="menu-section">{{ t('menu.analyzeFlow') }}</div>
-            <button v-if="!flowAnim" type="button" class="menu-item accent-item" @click="startFlowAnimation(); closeMenus()">
-              <span class="ic-label"><UiIcon name="play" /><span>{{ t('menu.startFlow') }}</span></span>
-              <span class="menu-hint">{{ t('menu.startFlowHint') }}</span>
-            </button>
-            <button v-else type="button" class="menu-item warn-item" @click="stopFlowAnimation(); closeMenus()">
-              <span class="ic-label"><UiIcon name="stop" /><span>{{ t('menu.stopFlow') }}</span></span>
-            </button>
-            <button type="button" class="menu-item" :disabled="selectedNodeIds.length === 0" @click="handleRunNHop(); closeMenus()">
-              <span class="ic-label"><UiIcon name="search" /><span>{{ t('menu.nhop') }}</span></span>
-              <span class="menu-hint">{{ t('menu.nhopHint') }}</span>
-            </button>
-            <button type="button" class="menu-item" :disabled="selectedNodeIds.length < 2" @click="handleRunShortestPath(); closeMenus()">
-              <span class="ic-label"><UiIcon name="route" /><span>{{ t('menu.shortestPath') }}</span></span>
-              <span class="menu-hint">{{ t('menu.shortestPathHint') }}</span>
-            </button>
-            <button v-if="analysisHighlight.size > 0" type="button" class="menu-item warn-item" @click="clearAnalysisHighlight(); closeMenus()">
-              <span class="ic-label"><UiIcon name="x" /><span>{{ t('menu.clearHighlight') }}</span></span>
-            </button>
-            <div class="menu-divider"></div>
-            <div class="menu-section">企业级微内核与实时监控</div>
-            <button type="button" class="menu-item" @click="showCommandPalette = true; closeMenus()">
-              <span class="ic-label"><UiIcon name="sliders" /><span>命令面板 (插件总线)</span></span>
-              <span class="menu-hint">⌘K</span>
-            </button>
-            <button type="button" class="menu-item" :class="{ 'accent-item': liveTelemetryActive }" @click="toggleLiveTelemetry(); closeMenus()">
-              <span class="ic-label"><UiIcon :name="liveTelemetryActive ? 'stop' : 'zap'" /><span>{{ liveTelemetryActive ? '停止实时遥测 (2Hz)' : '模拟高频实时遥测 (2Hz)' }}</span></span>
-              <span class="menu-hint">{{ liveTelemetryActive ? `v${liveTelemetryVersion}` : '零历史' }}</span>
-            </button>
-            <button type="button" class="menu-item" @click="captureDiffBaseline(); closeMenus()">
-              <span class="ic-label"><UiIcon name="pin" /><span>记录拓扑基线快照</span></span>
-              <span class="menu-hint">{{ diffBaseline ? '已记录' : 'Diff' }}</span>
-            </button>
-            <button type="button" class="menu-item" :class="{ 'warn-item': diffActive }" :disabled="!diffBaseline" @click="toggleDiffCompare(); closeMenus()">
-              <span class="ic-label"><UiIcon :name="diffActive ? 'x' : 'diff'" /><span>{{ diffActive ? '清除拓扑 Diff 叠层' : '对比拓扑 Diff 差异' }}</span></span>
-              <span class="menu-hint">{{ diffSummaryText || '+/~/-' }}</span>
-            </button>
-            <div class="menu-divider"></div>
-            <div class="menu-section">{{ t('menu.advancedDemo') }}</div>
-            <button type="button" class="menu-item" @click="showCollabMode = true; closeMenus()">
-              <span class="ic-label"><UiIcon name="users" /><span>{{ t('menu.collab') }}</span></span>
-              <span class="menu-hint">CRDT</span>
-            </button>
-            <button type="button" class="menu-item" @click="showBenchModal = true; closeMenus()">
-              <span class="ic-label"><UiIcon name="activity" /><span>{{ t('menu.bench') }}</span></span>
-              <span class="menu-hint">{{ t('menu.benchHint') }}</span>
-            </button>
-          </div>
-        </div>
+        <ToolbarEditAnalyzeMenus
+          :open-menu="openMenu"
+          :is-readonly="isReadonly"
+          :selected-ids="selectedIds"
+          :selected-node-ids="selectedNodeIds"
+          :selected-edge-ids="selectedEdgeIds"
+          :can-detach-selection="canDetachSelection"
+          :hidden-elements-count="hiddenElementsCount"
+          :edge-anchor-mode="edgeAnchorMode"
+          :edge-width-scale="edgeWidthScale"
+          :has-flow-anim="Boolean(flowAnim)"
+          :analysis-highlight-size="analysisHighlight.size"
+          :live-telemetry-active="liveTelemetryActive"
+          :live-telemetry-version="liveTelemetryVersion"
+          :has-diff-baseline="Boolean(diffBaseline)"
+          :diff-active="diffActive"
+          :diff-summary-text="diffSummaryText"
+          :t="t"
+          @toggle-menu="toggleMenu"
+          @close-menus="closeMenus"
+          @inject-alarm="handleInjectAlarmDevice"
+          @create-group="handleCreateGroup"
+          @detach-group="handleDetachFromGroup"
+          @toggle-all-groups="handleToggleAllGroups"
+          @toggle-visibility="showVisibilityPanel = !showVisibilityPanel"
+          @apply-edge-style="handleApplyEdgeStyle"
+          @toggle-edge-anchor="toggleEdgeAnchorMode"
+          @update:edge-width-scale="edgeWidthScale = $event"
+          @start-flow="startFlowAnimation"
+          @stop-flow="stopFlowAnimation"
+          @run-nhop="handleRunNHop"
+          @run-shortest-path="handleRunShortestPath"
+          @clear-highlight="clearAnalysisHighlight"
+          @open-command-palette="showCommandPalette = true"
+          @toggle-live-telemetry="toggleLiveTelemetry"
+          @capture-diff-baseline="captureDiffBaseline"
+          @toggle-diff-compare="toggleDiffCompare"
+          @open-collab="showCollabMode = true"
+          @open-bench="showBenchModal = true"
+        />
 
         <ToolbarExportSettings
           :open-menu="openMenu"
@@ -580,8 +551,24 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           @open-help="showHelpModal = true"
         />
 
-        <button type="button" class="cmd-trigger-btn" title="命令面板 (⌘K / Ctrl+K)" @click="showCommandPalette = true; closeMenus()">⌘K</button>
-        <button type="button" class="cmd-trigger-btn" :class="{ active: showInspector }" :title="showInspector ? '收起详情面板' : '展开详情与运行状态'" @click="showInspector = !showInspector">
+        <button
+          type="button"
+          class="cmd-trigger-btn"
+          title="命令面板 (⌘K / Ctrl+K)"
+          @click="
+            showCommandPalette = true;
+            closeMenus();
+          "
+        >
+          ⌘K
+        </button>
+        <button
+          type="button"
+          class="cmd-trigger-btn"
+          :class="{ active: showInspector }"
+          :title="showInspector ? '收起详情面板' : '展开详情与运行状态'"
+          @click="showInspector = !showInspector"
+        >
           <UiIcon name="info" :size="13" /><span>{{ selectedPrimaryDetail ? '属性' : '详情' }}</span>
         </button>
       </div>
@@ -725,7 +712,10 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
         :inspector-hit-ms-label="t('inspector.hitMs')"
         :inspector-help-link-label="t('inspector.helpLink')"
         @focus-macro-alert="focusNextMacroAlert"
-        @reset-macro="topoViewRef?.exitDrillDown?.(); topoViewRef?.fitView?.({ animate: true, durationMs: 320 })"
+        @reset-macro="
+          topoViewRef?.exitDrillDown?.();
+          topoViewRef?.fitView?.({ animate: true, durationMs: 320 });
+        "
         @exit-macro="macroConstellation = false"
         @stop-live-telemetry="toggleLiveTelemetry"
         @clear-diff="clearDiffOverlay"
@@ -735,7 +725,12 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
         @step-zoom="stepZoom"
         @reset-zoom="topoViewRef?.zoomToCenter?.(1)"
         @toggle-lod-jumpers="showLodJumpers = !showLodJumpers"
-        @jump-lod-tier="tier => { jumpToLodTier(tier); showLodJumpers = false; }"
+        @jump-lod-tier="
+          (tier) => {
+            jumpToLodTier(tier);
+            showLodJumpers = false;
+          }
+        "
         @toggle-minimap="showMinimap = !showMinimap"
         @close-inspector="showInspector = false"
         @open-help="showHelpModal = true"

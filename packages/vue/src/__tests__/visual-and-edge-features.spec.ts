@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createTopoEngine, TOPO_PROTOCOL_VERSION, type TopoDocument } from '@nova-cbb/topo-core';
 import { normalizeNodeOverlayIcon, normalizeNodeUnderlay } from '@nova-cbb/topo-canvas';
-import { collectEdgeLabels, drawEdgeLabels, normalizeUprightAngle, sampleEdgePointAndNormalAtT } from '@nova-cbb/topo-canvas';
+import {
+  collectEdgeLabels,
+  drawEdgeLabels,
+  normalizeUprightAngle,
+  sampleEdgePointAndNormalAtT,
+} from '@nova-cbb/topo-canvas';
 import { computeGrowProgress, samplePartialEdgePolyline } from '@nova-cbb/topo-canvas';
 import { commitActiveDragOnPointerUp } from '@nova-cbb/topo-canvas';
 import { createInteractionState } from '../types';
@@ -31,10 +36,23 @@ function makeTwoNodeDoc(): TopoDocument {
         edgeRoutes: {},
         layoutSpec: {
           root: { algorithm: 'dagre' },
-          incremental: { neighborhoodHops: 1, maxDisplacement: 120, stability: 0.85, fullRelayoutRatio: 0.3, compactOnRemove: false },
+          incremental: {
+            neighborhoodHops: 1,
+            maxDisplacement: 120,
+            stability: 0.85,
+            fullRelayoutRatio: 0.3,
+            compactOnRemove: false,
+          },
         },
         layoutSeed: 1,
-        settings: { crossZoneGroup: 'fragment', zoneDropPolicy: 'clamp', autoPinOnDrag: false, snapToGrid: false, gridSize: 10, maxParallelEdges: 6 },
+        settings: {
+          crossZoneGroup: 'fragment',
+          zoneDropPolicy: 'clamp',
+          autoPinOnDrag: false,
+          snapToGrid: false,
+          gridSize: 10,
+          maxParallelEdges: 6,
+        },
       },
     },
     styles: { classes: [], classAssignments: {}, encodings: [], overrides: {} },
@@ -176,7 +194,7 @@ describe('visual-and-edge-features', () => {
       getDefaultEdgeType: () => 'physical-link',
       getDefaultEdgeDirected: () => true,
       emitEdgeCreate,
-      computeEffectivePositions: d => ({ positions: d.views[d.activeView]!.positions }),
+      computeEffectivePositions: (d) => ({ positions: d.views[d.activeView]!.positions }),
     });
 
     const edges = engine.getDocument().graph.edges;

@@ -13,12 +13,7 @@ import {
   formatDefaultDeleteMessage,
   renderDeleteConfirmModal,
 } from '../delete-confirm-modal';
-import {
-  buildTintedSvgDataUri,
-  extractSvgMarkup,
-  isSvgIconSource,
-  recolorSvgMarkup,
-} from '@nova-cbb/topo-canvas';
+import { buildTintedSvgDataUri, extractSvgMarkup, isSvgIconSource, recolorSvgMarkup } from '@nova-cbb/topo-canvas';
 import { resolveCollapsedGroupCenter } from '@nova-cbb/topo-canvas';
 import { buildPickSnapshotForDoc } from '@nova-cbb/topo-canvas';
 import { commitActiveDragOnPointerUp } from '@nova-cbb/topo-canvas';
@@ -44,7 +39,14 @@ function makeBaseDoc(overrides?: {
         { id: 'n3', type: 'device-card', label: 'Node 3', groupId: null, attrs: {} },
       ],
       edges: overrides?.edges ?? [
-        { id: 'e1', source: 'n1', target: 'n2', type: 'physical-link', directed: true, attrs: { animation: { enabled: true, order: 1 } } },
+        {
+          id: 'e1',
+          source: 'n1',
+          target: 'n2',
+          type: 'physical-link',
+          directed: true,
+          attrs: { animation: { enabled: true, order: 1 } },
+        },
         { id: 'e2', source: 'n2', target: 'n3', type: 'physical-link', directed: true, attrs: { flowHighlight: true } },
       ],
     },
@@ -60,10 +62,23 @@ function makeBaseDoc(overrides?: {
         groupFrames: overrides?.groupFrames,
         layoutSpec: {
           root: { algorithm: 'dagre' },
-          incremental: { neighborhoodHops: 1, maxDisplacement: 120, stability: 0.85, fullRelayoutRatio: 0.3, compactOnRemove: false },
+          incremental: {
+            neighborhoodHops: 1,
+            maxDisplacement: 120,
+            stability: 0.85,
+            fullRelayoutRatio: 0.3,
+            compactOnRemove: false,
+          },
         },
         layoutSeed: 1,
-        settings: { crossZoneGroup: 'fragment', zoneDropPolicy: 'clamp', autoPinOnDrag: false, snapToGrid: false, gridSize: 10, maxParallelEdges: 6 },
+        settings: {
+          crossZoneGroup: 'fragment',
+          zoneDropPolicy: 'clamp',
+          autoPinOnDrag: false,
+          snapToGrid: false,
+          gridSize: 10,
+          maxParallelEdges: 6,
+        },
       },
     },
     styles: { classes: [], classAssignments: {}, encodings: [], overrides: {} },
@@ -295,7 +310,8 @@ describe('Feature 4: SVG node icons & dynamic color tinting', () => {
   });
 
   it('extracts and recolors inline and base64 SVG markup cleanly', () => {
-    const rawSvg = '<svg viewBox="0 0 24 24"><path fill="#000000" stroke="none" d="M2 2h20v20H2z"/><circle stroke="#333" fill="none" cx="12" cy="12" r="5"/></svg>';
+    const rawSvg =
+      '<svg viewBox="0 0 24 24"><path fill="#000000" stroke="none" d="M2 2h20v20H2z"/><circle stroke="#333" fill="none" cx="12" cy="12" r="5"/></svg>';
     const recolored = recolorSvgMarkup(rawSvg, '#10B981');
     expect(recolored).toContain('color="#10B981"');
     expect(recolored).toContain('fill="#10B981"');
@@ -351,7 +367,7 @@ describe('Feature 4: SVG node icons & dynamic color tinting', () => {
       theme: engine.theme.getCurrent(),
       zoom: 1,
     });
-    const iconPrim = evaluated.primitives.find(p => p.kind === 'icon');
+    const iconPrim = evaluated.primitives.find((p) => p.kind === 'icon');
     expect(iconPrim).toBeDefined();
     if (iconPrim && iconPrim.kind === 'icon') {
       expect(iconPrim.icon).toContain('<svg');
@@ -408,7 +424,7 @@ describe('BUG 1: Empty group remains visible and expandable after collapse', () 
       drillDownGroupId: null,
     });
 
-    const collapsedNode = snap.nodes.find(n => n.id === 'g-empty');
+    const collapsedNode = snap.nodes.find((n) => n.id === 'g-empty');
     expect(collapsedNode).toBeDefined();
     expect(collapsedNode?.isCollapsedGroup).toBe(true);
     expect(collapsedNode?.toggleRect).toBeDefined();
@@ -423,19 +439,15 @@ describe('BUG 1: Empty group remains visible and expandable after collapse', () 
 
 describe('BUG 2: Overlapping nodes zIndex & hit-test order determinism', () => {
   it('picks later-rendered topmost node when two overlapping nodes share the same zIndex', () => {
-    const hit = hitTest(
-      { x: 150, y: 130 },
-      1,
-      {
-        handles: [],
-        nodes: [
-          { id: 'bottom', bounds: { x: 100, y: 100, width: 120, height: 60 }, shape: 'rect', zIndex: 0, pickable: true },
-          { id: 'top', bounds: { x: 100, y: 100, width: 120, height: 60 }, shape: 'rect', zIndex: 0, pickable: true },
-        ],
-        edges: [],
-        groups: [],
-      }
-    );
+    const hit = hitTest({ x: 150, y: 130 }, 1, {
+      handles: [],
+      nodes: [
+        { id: 'bottom', bounds: { x: 100, y: 100, width: 120, height: 60 }, shape: 'rect', zIndex: 0, pickable: true },
+        { id: 'top', bounds: { x: 100, y: 100, width: 120, height: 60 }, shape: 'rect', zIndex: 0, pickable: true },
+      ],
+      edges: [],
+      groups: [],
+    });
     expect(hit.kind).toBe('node');
     expect(hit.id).toBe('top');
   });
@@ -461,7 +473,7 @@ describe('BUG 2: Overlapping nodes zIndex & hit-test order determinism', () => {
 
     commitActiveDragOnPointerUp(engine, ix, {
       getEdgeAnchorMode: () => 'edge',
-      computeEffectivePositions: d => {
+      computeEffectivePositions: (d) => {
         const pos = { ...d.views[d.activeView]!.positions };
         pos.n1 = [300, 100];
         return { positions: pos };
@@ -473,22 +485,28 @@ describe('BUG 2: Overlapping nodes zIndex & hit-test order determinism', () => {
     expect(n1.zIndex ?? 0).toBeGreaterThan(n2.zIndex ?? 0);
 
     // Verify hit-test on the overlapped center now deterministically selects n1
-    const snap = buildPickSnapshotForDoc(engine, engine.getDocument(), engine.getDocument().views.default!.positions, false, {
-      dragMode: 'none',
-      dragDelta: { x: 0, y: 0 },
-      draggingIds: [],
-      draggingGroupIds: [],
-      draggingBend: null,
-      draggingOrtho: null,
-      draggingEndpoint: null,
-      resizingState: null,
-      preDragGroupFrames: [],
-      selection: [],
-      zoom: 1,
-      edgeAnchorMode: 'edge',
-      lodThresholds: DEFAULT_LOD_THRESHOLDS,
-      drillDownGroupId: null,
-    });
+    const snap = buildPickSnapshotForDoc(
+      engine,
+      engine.getDocument(),
+      engine.getDocument().views.default!.positions,
+      false,
+      {
+        dragMode: 'none',
+        dragDelta: { x: 0, y: 0 },
+        draggingIds: [],
+        draggingGroupIds: [],
+        draggingBend: null,
+        draggingOrtho: null,
+        draggingEndpoint: null,
+        resizingState: null,
+        preDragGroupFrames: [],
+        selection: [],
+        zoom: 1,
+        edgeAnchorMode: 'edge',
+        lodThresholds: DEFAULT_LOD_THRESHOLDS,
+        drillDownGroupId: null,
+      }
+    );
     const hit = hitTest({ x: 300, y: 100 }, 1, snap);
     expect(hit.kind).toBe('node');
     expect(hit.id).toBe('n1');

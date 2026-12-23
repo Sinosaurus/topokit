@@ -2,11 +2,7 @@ import type { Ref, ShallowRef } from 'vue';
 import type { ElementId, TelemetryCollector, TopoEngineInstance } from '@nova-cbb/topo-core';
 import { rgbaTupleToCss, type RgbaFloat } from '@nova-cbb/topo-scene';
 import { GpuContextManager, type ManagedGpuInstance } from '@nova-cbb/topo-adapter-kit';
-import type {
-  TopoWebGL2Renderer,
-  WebGL2EdgeInstance,
-  WebGL2ShapeInstance,
-} from '@nova-cbb/topo-canvas';
+import type { TopoWebGL2Renderer, WebGL2EdgeInstance, WebGL2ShapeInstance } from '@nova-cbb/topo-canvas';
 import { C2D_AFFINE_CACHE_MIN_NODES, DRAG_STATIC_CACHE_MIN_NODES } from '@nova-cbb/topo-canvas';
 import { normalizeEdgeAnimationConfig, normalizeNodeAnimationConfig } from '@nova-cbb/topo-canvas';
 import type {
@@ -296,16 +292,16 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
     const eng = engineRef.value;
     if (!eng) return false;
     if (deps.hasMacroPulse?.()) return true;
-    if (eng.plugins.getCanvasTools().some(t => t.hasActiveAnimation?.())) return true;
+    if (eng.plugins.getCanvasTools().some((t) => t.hasActiveAnimation?.())) return true;
     if (eng.lenses.hasFlowAnimation()) return true;
     if (cachedHasPersistentFlow === null) {
       const doc = eng.getDocument();
       cachedHasPersistentFlow =
         doc.graph.nodes.some(
-          n => n.attrs?.flowHighlight === true || Boolean(normalizeNodeAnimationConfig(n.attrs?.animation)?.enabled)
+          (n) => n.attrs?.flowHighlight === true || Boolean(normalizeNodeAnimationConfig(n.attrs?.animation)?.enabled)
         ) ||
         doc.graph.edges.some(
-          e => e.attrs?.flowHighlight === true || Boolean(normalizeEdgeAnimationConfig(e.attrs?.animation)?.enabled)
+          (e) => e.attrs?.flowHighlight === true || Boolean(normalizeEdgeAnimationConfig(e.attrs?.animation)?.enabled)
         );
     }
     return cachedHasPersistentFlow;
@@ -458,13 +454,12 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
         cachedHasFixedLodAttr = engine
           .getDocument()
           .graph.nodes.some(
-            n => n.attrs?.fixedLod === true || n.attrs?.fixedSize === true || n.attrs?.flowHighlight === true
+            (n) => n.attrs?.fixedLod === true || n.attrs?.fixedSize === true || n.attrs?.flowHighlight === true
           );
       }
       const fa = getFlowAnimation();
       const hasFixedLodActiveNow =
-        cam.zoom < 0.999 &&
-        ((fa?.active && (fa.keepNodesFixedSize ?? true)) || cachedHasFixedLodAttr);
+        cam.zoom < 0.999 && ((fa?.active && (fa.keepNodesFixedSize ?? true)) || cachedHasFixedLodAttr);
       const canUseAffineCache =
         !is25DActive &&
         isCameraInteracting &&

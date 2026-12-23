@@ -5,7 +5,7 @@ const docUrl = new URL('../docs/02-阶段2-SDD规范层与TDD测试契约.md', i
 const targetUrl = new URL('../spec/topo-protocol.ts', import.meta.url);
 
 const doc = readFileSync(docUrl, 'utf8');
-const blocks = [...doc.matchAll(/```typescript\n([\s\S]*?)```/g)].map(m => m[1]);
+const blocks = [...doc.matchAll(/```typescript\n([\s\S]*?)```/g)].map((m) => m[1]);
 const generated = blocks.join('\n');
 
 if (process.argv.includes('--check')) {

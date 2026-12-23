@@ -99,8 +99,8 @@ export function runLayeredLayout(
   const pins = opts?.hardPins;
 
   const sortedNodes = [...nodes].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const idSet = new Set(sortedNodes.map(n => n.id));
-  const groupOf = new Map(sortedNodes.map(n => [n.id, n.groupId ?? '']));
+  const idSet = new Set(sortedNodes.map((n) => n.id));
+  const groupOf = new Map(sortedNodes.map((n) => [n.id, n.groupId ?? '']));
 
   // 1. Eades-Lin-Smyth 贪心源汇剥离去环（优先剥离源点与汇点，保持主干拓扑层级关系）
   const outAdj = new Map<ElementId, Set<ElementId>>();
@@ -119,7 +119,7 @@ export function runLayeredLayout(
     remIn.get(e.target)!.add(e.source);
   }
 
-  const remaining = new Set(sortedNodes.map(n => n.id));
+  const remaining = new Set(sortedNodes.map((n) => n.id));
   const leftSeq: ElementId[] = [];
   const rightSeq: ElementId[] = [];
   const peelNode = (u: ElementId) => {
@@ -267,7 +267,7 @@ export function runLayeredLayout(
   }
 
   // 4. 居中坐标分配
-  const maxLayerWidth = Math.max(1, ...layers.map(l => l.length));
+  const maxLayerWidth = Math.max(1, ...layers.map((l) => l.length));
   const totalBreadth = (maxLayerWidth - 1) * nodeGap;
 
   for (let r = 0; r <= maxRank; r++) {
@@ -307,7 +307,7 @@ export function runRadialLayout(
   if (nodes.length === 0) return out;
 
   const sortedNodes = [...nodes].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const idSet = new Set(sortedNodes.map(n => n.id));
+  const idSet = new Set(sortedNodes.map((n) => n.id));
   const adj = new Map<ElementId, ElementId[]>();
   for (const n of sortedNodes) adj.set(n.id, []);
   for (const e of edges) {
@@ -463,7 +463,7 @@ export function runConcentricLayout(
   let ringIdx = 0;
   while (idx < sorted.length) {
     const cap = ringIdx === 0 ? 1 : ringIdx * 6;
-    rings.push(sorted.slice(idx, idx + cap).map(n => n.id));
+    rings.push(sorted.slice(idx, idx + cap).map((n) => n.id));
     idx += cap;
     ringIdx += 1;
   }

@@ -41,7 +41,14 @@ function resetAngles() {
       </label>
       <label class="slider">
         浮空 {{ cfg.nodeElevation }}px
-        <input v-model.number="cfg.nodeElevation" type="range" min="0" max="36" step="1" :disabled="viewMode !== '2.5d'" />
+        <input
+          v-model.number="cfg.nodeElevation"
+          type="range"
+          min="0"
+          max="36"
+          step="1"
+          :disabled="viewMode !== '2.5d'"
+        />
       </label>
       <label class="slider">
         飞线 {{ cfg.arcLift }}px
@@ -69,13 +76,60 @@ function resetAngles() {
 </template>
 
 <style scoped>
-.v3d-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.demo-btn { padding: 4px 9px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn.active { border-color: #0284c7; background: #0284c7; color: #fff; }
-.sep { color: var(--tk-demo-muted); opacity: 0.4; }
-.slider { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--tk-demo-muted); }
-.slider input { width: 72px; }
-.check { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--tk-demo-muted); cursor: pointer; }
-.stage { flex: 1; min-height: 0; }
+.v3d-demo {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.demo-btn {
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn.active {
+  border-color: #0284c7;
+  background: #0284c7;
+  color: #fff;
+}
+.sep {
+  color: var(--tk-demo-muted);
+  opacity: 0.4;
+}
+.slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--tk-demo-muted);
+}
+.slider input {
+  width: 72px;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--tk-demo-muted);
+  cursor: pointer;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

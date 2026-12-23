@@ -4,7 +4,7 @@ import { createTopoEngine } from '../index';
 describe('LiveMetricsChannel (零历史高频瞬态遥测通道)', () => {
   it('高频推送指标不污染 Undo/Redo 历史栈与持久化文档，并支持合并读取与订阅通知', () => {
     const engine = createTopoEngine({ id: 'live-metrics-1' });
-    engine.transaction('init-graph', apply => {
+    engine.transaction('init-graph', (apply) => {
       apply({
         op: 'node.add',
         node: { id: 'n1', type: 'box', label: 'Node 1', groupId: null, attrs: { load: 0.1, region: 'east' } },
@@ -21,8 +21,8 @@ describe('LiveMetricsChannel (零历史高频瞬态遥测通道)', () => {
     engine.history.clear();
 
     const doc = engine.getDocument();
-    const n1 = doc.graph.nodes.find(n => n.id === 'n1')!;
-    const e1 = doc.graph.edges.find(e => e.id === 'e1')!;
+    const n1 = doc.graph.nodes.find((n) => n.id === 'n1')!;
+    const e1 = doc.graph.edges.find((e) => e.id === 'e1')!;
 
     // 无实时数据时零拷贝直接返回原 attrs 引用
     expect(engine.liveMetrics.hasData()).toBe(false);
@@ -30,7 +30,7 @@ describe('LiveMetricsChannel (零历史高频瞬态遥测通道)', () => {
     expect(engine.liveMetrics.resolveEdgeAttrs(e1)).toBe(e1.attrs);
 
     const events: Array<{ version: number; nodes: number; edges: number; cleared: boolean }> = [];
-    const unsub = engine.liveMetrics.subscribe(ev => {
+    const unsub = engine.liveMetrics.subscribe((ev) => {
       events.push({ version: ev.version, nodes: ev.nodeIds.length, edges: ev.edgeIds.length, cleared: ev.cleared });
     });
 
@@ -47,7 +47,7 @@ describe('LiveMetricsChannel (零历史高频瞬态遥测通道)', () => {
     expect(mergedNode.load).toBe(0.92);
     expect(mergedNode.status).toBe('warning');
     expect(mergedNode.region).toBe('east');
-    expect(engine.serialize().graph.nodes.find(n => n.id === 'n1')?.attrs.load).toBe(0.1);
+    expect(engine.serialize().graph.nodes.find((n) => n.id === 'n1')?.attrs.load).toBe(0.1);
 
     const mergedEdge = engine.liveMetrics.resolveEdgeAttrs(e1);
     expect(mergedEdge.util).toBe(0.88);

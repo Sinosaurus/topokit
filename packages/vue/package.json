@@ -2,18 +2,20 @@
   "name": "@nova-cbb/topo-vue",
   "version": "3.0.0",
   "description": "Vue 3 enterprise topology view component (<TopoView>) with WebGL2/Canvas2D dual backend, full interactive gestures, and composables.",
-  "license": "MIT",
-  "author": "Nova CBB Team",
   "keywords": [
+    "canvas2d",
     "topokit",
     "topology",
     "vue3",
-    "webgl2",
-    "canvas2d"
+    "webgl2"
   ],
-  "engines": {
-    "node": ">=20.0.0"
-  },
+  "license": "MIT",
+  "author": "Nova CBB Team",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -25,11 +27,6 @@
       "import": "./dist/index.js"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
   "publishConfig": {
     "access": "public"
   },
@@ -40,10 +37,13 @@
     "@nova-cbb/topo-export-png": "workspace:*",
     "@nova-cbb/topo-scene": "workspace:*"
   },
+  "devDependencies": {
+    "vue": "^3.5.13"
+  },
   "peerDependencies": {
     "vue": "^3.3.0"
   },
-  "devDependencies": {
-    "vue": "^3.5.13"
+  "engines": {
+    "node": ">=20.0.0"
   }
 }

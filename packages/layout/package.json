@@ -2,20 +2,22 @@
   "name": "@nova-cbb/topo-layout",
   "version": "3.0.0",
   "description": "Deterministic zero-DOM topology layout engine supporting 7 batch layouts, subgraph relayout, incremental anchoring, and layout rebase.",
-  "license": "MIT",
-  "author": "Nova CBB Team",
   "keywords": [
-    "topokit",
-    "topology",
-    "layout",
     "dagre",
     "elk",
     "force",
+    "layout",
+    "topokit",
+    "topology",
     "worker"
   ],
-  "engines": {
-    "node": ">=20.0.0"
-  },
+  "license": "MIT",
+  "author": "Nova CBB Team",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -27,11 +29,6 @@
       "import": "./dist/index.js"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
   "publishConfig": {
     "access": "public"
   },
@@ -43,5 +40,8 @@
     "@nova-cbb/topo-core": {
       "optional": true
     }
+  },
+  "engines": {
+    "node": ">=20.0.0"
   }
 }

@@ -10,13 +10,13 @@ import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet'
 
 describe('@nova-cbb/topo-plugin-ai-layout intranet security guard, anonymizer & DSL executor', () => {
   it('blocks external commercial LLM endpoints by default and allows intranet / whitelisted hosts', () => {
-    expect(() =>
-      validatePrivateLlmEndpoint('https://api.openai.com/v1/chat/completions')
-    ).toThrow(/E_SECURITY_EXTERNAL_LLM_BLOCKED/);
+    expect(() => validatePrivateLlmEndpoint('https://api.openai.com/v1/chat/completions')).toThrow(
+      /E_SECURITY_EXTERNAL_LLM_BLOCKED/
+    );
 
-    expect(() =>
-      validatePrivateLlmEndpoint('https://generativelanguage.googleapis.com/v1beta/models')
-    ).toThrow(/E_SECURITY_EXTERNAL_LLM_BLOCKED/);
+    expect(() => validatePrivateLlmEndpoint('https://generativelanguage.googleapis.com/v1beta/models')).toThrow(
+      /E_SECURITY_EXTERNAL_LLM_BLOCKED/
+    );
 
     expect(validatePrivateLlmEndpoint('https://10.24.8.15:8443/v1/chat').ok).toBe(true);
     expect(validatePrivateLlmEndpoint('https://vllm.noc.corp.internal/v1/chat').ok).toBe(true);
@@ -64,7 +64,7 @@ describe('@nova-cbb/topo-plugin-ai-layout intranet security guard, anonymizer & 
     });
     const badVal = validateAiLayoutPlan(engine.serialize(), blockedPlan);
     expect(badVal.ok).toBe(false);
-    expect(badVal.errors.some(e => e.code === 'V-AI-PINNED')).toBe(true);
+    expect(badVal.errors.some((e) => e.code === 'V-AI-PINNED')).toBe(true);
 
     // 显式 unpin + switchDimension + setLayout 合法计划应顺利执行且支持撤销
     const validPseudoPlan: AiLayoutPlan = {

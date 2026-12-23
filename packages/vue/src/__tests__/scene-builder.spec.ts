@@ -96,18 +96,12 @@ describe('@nova-cbb/topo-vue scene-builder', () => {
     engine.load(doc);
 
     const positions = doc.views[VIEW_KEY_NONE]!.positions;
-    const snap = buildPickSnapshotForDoc(
-      engine,
-      doc,
-      positions,
-      false,
-      makeDragState({ selection: ['n1'] })
-    );
+    const snap = buildPickSnapshotForDoc(engine, doc, positions, false, makeDragState({ selection: ['n1'] }));
 
     expect(snap.nodes).toHaveLength(3);
     expect(snap.groups).toHaveLength(1);
     expect(snap.edges).toHaveLength(2);
     // Selected node n1 should emit 8 resize handles
-    expect(snap.handles.filter(h => h.kind === 'resize-handle' && h.id === 'n1')).toHaveLength(8);
+    expect(snap.handles.filter((h) => h.kind === 'resize-handle' && h.id === 'n1')).toHaveLength(8);
   });
 });

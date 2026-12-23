@@ -89,7 +89,7 @@ export function setupTopoViewWatchers(deps: TopoViewWatchersDeps): void {
 
   watch(
     () => props.lenses,
-    nextLenses => {
+    (nextLenses) => {
       const eng = deps.engineRef.value;
       if (!eng || nextLenses === undefined) return;
       deps.syncPropLenses(eng, nextLenses);
@@ -98,7 +98,7 @@ export function setupTopoViewWatchers(deps: TopoViewWatchersDeps): void {
 
   watch(
     () => props.locale,
-    nextLocale => {
+    (nextLocale) => {
       if (!props.i18n && nextLocale) {
         deps.invalidateC2dCache();
         deps.getInternalI18n().setLocale(nextLocale);
@@ -109,12 +109,12 @@ export function setupTopoViewWatchers(deps: TopoViewWatchersDeps): void {
 
   watch(
     () => props.renderer,
-    nextPref => deps.initOrSwitchBackend(nextPref, 'prop-change')
+    (nextPref) => deps.initOrSwitchBackend(nextPref, 'prop-change')
   );
 
   watch(
     () => props.viewMode,
-    nextMode => {
+    (nextMode) => {
       const resolved: ViewMode = nextMode === '2.5d' ? '2.5d' : '2d';
       if (resolved !== deps.viewModeMirror.value) deps.setViewMode(resolved, { animate: true });
     }
@@ -134,7 +134,7 @@ export function setupTopoViewWatchers(deps: TopoViewWatchersDeps): void {
 
   watch(
     () => props.drillDownGroupId,
-    nextId => {
+    (nextId) => {
       if (nextId !== undefined && nextId !== deps.drillDownGroupIdRef.value) {
         deps.setDrillDownGroup(nextId ?? null, false);
       }

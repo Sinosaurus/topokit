@@ -30,7 +30,7 @@ const METRIC_TOKEN_PREFIXES = [
 const COLOR_STYLE_PROPS = new Set(['fill', 'stroke', 'textColor', 'iconTint', 'edgeColor']);
 
 function isMetricToken(name: string): boolean {
-  return METRIC_TOKEN_PREFIXES.some(p => name === p || name.startsWith(p));
+  return METRIC_TOKEN_PREFIXES.some((p) => name === p || name.startsWith(p));
 }
 
 function parseColorString(str: string): [number, number, number, number] | null {
@@ -67,7 +67,11 @@ function parseColorString(str: string): [number, number, number, number] | null 
 }
 
 function rgbaToHex(rgba: readonly [number, number, number, number]): string {
-  const toHex = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0').toUpperCase();
+  const toHex = (n: number) =>
+    Math.max(0, Math.min(255, Math.round(n)))
+      .toString(16)
+      .padStart(2, '0')
+      .toUpperCase();
   return `#${toHex(rgba[0])}${toHex(rgba[1])}${toHex(rgba[2])}`;
 }
 
@@ -172,14 +176,8 @@ function ensureAutoContrast(hexColor: string, bgRgba: readonly [number, number, 
 
 let themeVersionCounter = 0;
 
-export function resolveTheme(
-  def: ThemeDefinition,
-  registry?: ReadonlyMap<string, ThemeDefinition>
-): ResolvedTheme {
-  const allTokenNames = [
-    ...Object.keys(def.semantic),
-    ...Object.keys(def.component ?? {}),
-  ];
+export function resolveTheme(def: ThemeDefinition, registry?: ReadonlyMap<string, ThemeDefinition>): ResolvedTheme {
+  const allTokenNames = [...Object.keys(def.semantic), ...Object.keys(def.component ?? {})];
   const badMetrics = allTokenNames.filter(isMetricToken);
   if (badMetrics.length > 0) {
     throw new Error(`E_THEME_INVALID: Theme "${def.id}" contains forbidden Metric tokens: ${badMetrics.join(', ')}`);
@@ -297,8 +295,7 @@ function resolveStyleValue(
     (COLOR_STYLE_PROPS.has(propName) || propName.endsWith('.fill') || propName.endsWith('.stroke'))
   ) {
     const canvasBg =
-      theme.colors.get('color.canvas.bg') ??
-      (theme.colorScheme === 'dark' ? [11, 16, 27, 255] : [255, 255, 255, 255]);
+      theme.colors.get('color.canvas.bg') ?? (theme.colorScheme === 'dark' ? [11, 16, 27, 255] : [255, 255, 255, 255]);
     return ensureAutoContrast(val.literal, canvasBg);
   }
   return val.literal;
@@ -339,15 +336,15 @@ export function resolveElementStyle(input: {
     } else if (!hasDocEnc) {
       combinedEncodings = input.packEncodings!;
     } else {
-      const docEncodingIds = new Set(input.styleSheet.encodings.map(r => r.id));
+      const docEncodingIds = new Set(input.styleSheet.encodings.map((r) => r.id));
       combinedEncodings = [
-        ...input.packEncodings!.filter(r => !docEncodingIds.has(r.id)),
+        ...input.packEncodings!.filter((r) => !docEncodingIds.has(r.id)),
         ...input.styleSheet.encodings,
       ];
     }
     const applicableEncodings = combinedEncodings
       .filter(
-        r =>
+        (r) =>
           r.appliesTo === input.kind &&
           (!r.when || evaluateFilterExpr(r.when, evalTarget, { kind: input.kind, filterFns: input.filterFns }))
       )
@@ -384,10 +381,7 @@ export function resolveElementStyle(input: {
             let ratio = (raw - d0) / span;
             if (channel.clamp) ratio = Math.max(0, Math.min(1, ratio));
             if (ratio >= 0 && ratio <= 1) {
-              const tIdx = Math.min(
-                channel.tokens.length - 1,
-                Math.round(ratio * (channel.tokens.length - 1))
-              );
+              const tIdx = Math.min(channel.tokens.length - 1, Math.round(ratio * (channel.tokens.length - 1)));
               merged[prop] = { token: channel.tokens[tIdx]! };
             }
           }
@@ -396,7 +390,7 @@ export function resolveElementStyle(input: {
     }
   }
 
-  const classById = new Map(input.styleSheet.classes.map(c => [c.id, c]));
+  const classById = new Map(input.styleSheet.classes.map((c) => [c.id, c]));
   for (const clsId of input.ancestorGroupClasses) {
     const cls = classById.get(clsId);
     if (cls && cls.inherit) applyProps(cls.props);

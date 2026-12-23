@@ -9,7 +9,7 @@ describe('FrameworkAdapterBridge prop diffing & selection anti-loop', () => {
     const emittedSelections: Array<readonly string[]> = [];
 
     const bridge = new FrameworkAdapterBridge(engine, {
-      onSelectionEmit: ids => emittedSelections.push(ids),
+      onSelectionEmit: (ids) => emittedSelections.push(ids),
     });
 
     const doc = createItNetDemoDocument();
@@ -91,10 +91,6 @@ describe('GpuContextManager WebGL context cap eviction (R-08)', () => {
     mgr.acquire(inst2Visible);
     expect(mgr.isFrozen('tab-hidden-recent')).toBe(false);
     expect(mgr.isFrozen('tab-visible-old')).toBe(true);
-    expect(log).toEqual([
-      'freeze:tab-hidden-recent',
-      'restore:tab-hidden-recent',
-      'freeze:tab-visible-old',
-    ]);
+    expect(log).toEqual(['freeze:tab-hidden-recent', 'restore:tab-hidden-recent', 'freeze:tab-visible-old']);
   });
 });

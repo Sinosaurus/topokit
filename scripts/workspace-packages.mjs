@@ -20,25 +20,25 @@ function readJson(file) {
 function libraryDirs() {
   const yaml = readFileSync(resolve(ROOT_DIR, 'pnpm-workspace.yaml'), 'utf8');
   const globs = [...yaml.matchAll(/^\s*-\s*['"]?([^'"\n#]+?)['"]?\s*$/gm)]
-    .map(m => m[1])
-    .filter(g => g.startsWith('packages/'));
-  return globs.flatMap(glob => {
+    .map((m) => m[1])
+    .filter((g) => g.startsWith('packages/'));
+  return globs.flatMap((glob) => {
     if (!glob.endsWith('/*')) return [glob];
     const base = glob.slice(0, -2);
     const abs = resolve(ROOT_DIR, base);
     if (!existsSync(abs)) return [];
     return readdirSync(abs, { withFileTypes: true })
-      .filter(d => d.isDirectory())
-      .map(d => `${base}/${d.name}`);
+      .filter((d) => d.isDirectory())
+      .map((d) => `${base}/${d.name}`);
   });
 }
 
 /** 按 package.json 中声明的工作区依赖做拓扑排序（同层按包名稳定排序） */
 function topoSort(pkgs) {
-  const byName = new Map(pkgs.map(p => [p.name, p]));
+  const byName = new Map(pkgs.map((p) => [p.name, p]));
   const state = new Map();
   const sorted = [];
-  const visit = p => {
+  const visit = (p) => {
     const s = state.get(p.name);
     if (s === 2) return;
     if (s === 1) throw new Error(`[workspace-packages] Circular workspace dependency at ${p.name}`);
@@ -76,32 +76,34 @@ export function listLibraryPackages() {
       dom: 'vue' in (json.peerDependencies ?? {}),
       // 入口直接 re-export 仓库根 spec/ 协议定义（目前仅 topo-core）
       hasSpecImport: /from\s+['"](\.\.\/)+spec\//.test(readFileSync(entry, 'utf8')),
-      workspaceDeps: Object.keys(declared).filter(d => d.startsWith(PACKAGE_SCOPE)).sort(),
+      workspaceDeps: Object.keys(declared)
+        .filter((d) => d.startsWith(PACKAGE_SCOPE))
+        .sort(),
     });
   }
-  const names = new Set(raw.map(p => p.name));
-  for (const p of raw) p.workspaceDeps = p.workspaceDeps.filter(d => names.has(d));
+  const names = new Set(raw.map((p) => p.name));
+  for (const p of raw) p.workspaceDeps = p.workspaceDeps.filter((d) => names.has(d));
   cache = topoSort(raw);
   return cache;
 }
 
 /** 可发布（非 private）的库包，按依赖拓扑排序 */
 export function listPublishablePackages() {
-  return listLibraryPackages().filter(p => !p.private);
+  return listLibraryPackages().filter((p) => !p.private);
 }
 
 /** 包名 -> 源码入口绝对路径，用于 vitest / vite / vitepress 的 resolve.alias */
 export function sourceAliases({ includePrivate = true, includeDom = true } = {}) {
   return Object.fromEntries(
     listLibraryPackages()
-      .filter(p => (includePrivate || !p.private) && (includeDom || !p.dom))
-      .map(p => [p.name, p.entry])
+      .filter((p) => (includePrivate || !p.private) && (includeDom || !p.dom))
+      .map((p) => [p.name, p.entry])
   );
 }
 
 /** 包名 -> 在线 REPL bundle URL（/repl-libs/topo-*.js） */
 export function replImportMap() {
   return Object.fromEntries(
-    listPublishablePackages().map(p => [p.name, `/repl-libs/${p.name.replace('@nova-cbb/', '')}.js`])
+    listPublishablePackages().map((p) => [p.name, `/repl-libs/${p.name.replace('@nova-cbb/', '')}.js`])
   );
 }

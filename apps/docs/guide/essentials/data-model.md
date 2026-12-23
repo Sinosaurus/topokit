@@ -127,13 +127,13 @@ export const minimalDoc: TopoDocument = {
 
 ### 1. 节点 `NodeRecord`
 
-| 字段 | 类型 | 说明 |
-| :--- | :--- | :--- |
-| `id` | `string` | 全局唯一 ID（与边、分组共享同一命名空间，不可重名） |
-| `type` | `string` | 对应节点模板名（如 `device-card` 或默认 `default-node`） |
-| `label` | `string?` | 节点主标题 |
-| `groupId` | `string \| null` | 所属 UI 分组 ID，`null` 表示顶层节点 |
-| `attrs` | `Record<string, unknown>` | 任意业务属性（IP、状态、CPU、安全域等），供模板绑定、编码染色和分区投影使用 |
+| 字段      | 类型                      | 说明                                                                        |
+| :-------- | :------------------------ | :-------------------------------------------------------------------------- |
+| `id`      | `string`                  | 全局唯一 ID（与边、分组共享同一命名空间，不可重名）                         |
+| `type`    | `string`                  | 对应节点模板名（如 `device-card` 或默认 `default-node`）                    |
+| `label`   | `string?`                 | 节点主标题                                                                  |
+| `groupId` | `string \| null`          | 所属 UI 分组 ID，`null` 表示顶层节点                                        |
+| `attrs`   | `Record<string, unknown>` | 任意业务属性（IP、状态、CPU、安全域等），供模板绑定、编码染色和分区投影使用 |
 
 ::: warning 属性体积约束（规则 V-12）
 单个节点的 `attrs` 序列化体积建议控制在 **8 KB** 以内，超过 **64 KB** 会在加载校验时被拒绝。高频监控时序数据请勿直接塞进 `attrs`，应改用 [实时遥测通道](/guide/advanced/live-telemetry-and-flow)。
@@ -141,14 +141,14 @@ export const minimalDoc: TopoDocument = {
 
 ### 2. 连线 `EdgeRecord`
 
-| 字段 | 类型 | 说明 |
-| :--- | :--- | :--- |
-| `id` | `string` | 全局唯一 ID |
-| `type` | `string` | 对应边模板名（如 `physical-link`、`logical-link`） |
-| `source` / `target` | `string` | 起止节点 ID，加载时会校验不能悬空（规则 V-03） |
-| `directed` | `boolean` | 是否有向边（决定是否绘制方向箭头） |
-| `label` | `string?` | 连线标签文本 |
-| `attrs` | `Record<string, unknown>` | 业务属性（带宽、延迟、权重等） |
+| 字段                | 类型                      | 说明                                               |
+| :------------------ | :------------------------ | :------------------------------------------------- |
+| `id`                | `string`                  | 全局唯一 ID                                        |
+| `type`              | `string`                  | 对应边模板名（如 `physical-link`、`logical-link`） |
+| `source` / `target` | `string`                  | 起止节点 ID，加载时会校验不能悬空（规则 V-03）     |
+| `directed`          | `boolean`                 | 是否有向边（决定是否绘制方向箭头）                 |
+| `label`             | `string?`                 | 连线标签文本                                       |
+| `attrs`             | `Record<string, unknown>` | 业务属性（带宽、延迟、权重等）                     |
 
 ### 3. 视图 `ViewState`
 
@@ -163,11 +163,7 @@ export const minimalDoc: TopoDocument = {
 在加载外部 JSON 前，你可以直接调用 `@nova-cbb/topo-core` 提供的校验与规范化序列化工具：
 
 ```ts
-import {
-  validateDocumentSemantic,
-  serializeDocumentCanonical,
-  deserializeDocument,
-} from '@nova-cbb/topo-core';
+import { validateDocumentSemantic, serializeDocumentCanonical, deserializeDocument } from '@nova-cbb/topo-core';
 
 const check = validateDocumentSemantic(minimalDoc);
 if (!check.ok) {

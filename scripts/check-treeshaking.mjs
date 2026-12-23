@@ -113,7 +113,7 @@ async function main() {
         },
       });
       const out = Array.isArray(res) ? res[0].output : res.output;
-      const js = out.find(item => item.type === 'chunk');
+      const js = out.find((item) => item.type === 'chunk');
       const bytes = js ? Buffer.byteLength(js.code, 'utf8') : 0;
       const ok = bytes <= c.maxBytes;
       console.log(
@@ -136,7 +136,7 @@ async function main() {
   console.log(`[PASS] Tree-shaking check passed (${CASES.length}/${CASES.length} cases within budget).`);
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

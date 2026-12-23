@@ -14,7 +14,7 @@ describe('Parallel Edge Routing & Bend Relative Coordinates (T-EDGE-01~03 / PBT-
     const routed = routeParallelEdges(edges, positions, {}, { parallelGap: 24, maxParallelEdges: 8 });
 
     expect(routed).toHaveLength(3);
-    const apexYs = routed.map(r => r.apexPoint.y).sort((x, y) => x - y);
+    const apexYs = routed.map((r) => r.apexPoint.y).sort((x, y) => x - y);
     // True quadratic Bezier midpoint spacing equals parallelGap = 24
     expect(apexYs[1]! - apexYs[0]!).toBeCloseTo(24, 3);
     expect(apexYs[2]! - apexYs[1]!).toBeCloseTo(24, 3);
@@ -32,16 +32,12 @@ describe('Parallel Edge Routing & Bend Relative Coordinates (T-EDGE-01~03 / PBT-
     const positions = { a: [0, 0] as [number, number], b: [300, 0] as [number, number] };
     const routed = routeParallelEdges(edges, positions, {}, { parallelGap: 24, maxParallelEdges: 8 });
 
-    const bundledCount = routed.filter(r => r.bundled).length;
+    const bundledCount = routed.filter((r) => r.bundled).length;
     expect(bundledCount).toBeGreaterThan(0);
   });
 
   it('T-EDGE-03: handles coincident endpoints without producing NaN', () => {
-    const res = resolveBendWorldPoint(
-      { x: 100, y: 100 },
-      { x: 100, y: 100 },
-      { t: 0.5, n: 60, smooth: true }
-    );
+    const res = resolveBendWorldPoint({ x: 100, y: 100 }, { x: 100, y: 100 }, { t: 0.5, n: 60, smooth: true });
     expect(res.degenerated).toBe(true);
     expect(Number.isFinite(res.pt.x)).toBe(true);
     expect(Number.isFinite(res.pt.y)).toBe(true);
@@ -49,7 +45,7 @@ describe('Parallel Edge Routing & Bend Relative Coordinates (T-EDGE-01~03 / PBT-
 
   it('PBT-EDGE: all expanded parallel edges have pairwise distinct apex points >= gap', () => {
     fc.assert(
-      fc.property(fc.integer({ min: 2, max: 8 }), count => {
+      fc.property(fc.integer({ min: 2, max: 8 }), (count) => {
         const edges: EdgeRecord[] = Array.from({ length: count }, (_, i) => ({
           id: `e-${i}`,
           type: 'link',
@@ -74,7 +70,6 @@ describe('Parallel Edge Routing & Bend Relative Coordinates (T-EDGE-01~03 / PBT-
     );
   });
 });
-
 
 describe('P1-6/7: Self-Loop Water-Drop Routing & Short-Chord Adaptive Label Gap', () => {
   it('routes multiple self-loops (source === target) with distinct angles and finite control points', () => {

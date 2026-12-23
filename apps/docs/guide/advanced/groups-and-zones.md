@@ -4,12 +4,12 @@ TopoKit 最核心的架构特性之一，是把 **UI 分组（Group）** 与 **�
 
 ## Group 与 Zone 的核心区别
 
-| 对比项 | UI 分组（Group） | 业务分区（Zone） |
-| :--- | :--- | :--- |
-| **归属方式** | 显式静态归属（`node.groupId`、`group.parentId`） | 动态只读投影（按 `attrs.secZone`、`attrs.subnet` 等属性实时分组） |
-| **是否可嵌套** | 支持任意层级无环嵌套（内置环检测） | 扁平分区泳道/网格，按维度切换 |
-| **交互操作** | 支持创建、解散、整体拖动、拖入/拖出、折叠与展开 | 切换维度即切换独立 `ViewState`，不破坏原视图坐标 |
-| **防重叠机制** | 展开框自适应子元素边界或支持 8 方向手动调尺寸 | 内置 VPSC 求解器自动撑大并推开相邻分区 |
+| 对比项         | UI 分组（Group）                                 | 业务分区（Zone）                                                  |
+| :------------- | :----------------------------------------------- | :---------------------------------------------------------------- |
+| **归属方式**   | 显式静态归属（`node.groupId`、`group.parentId`） | 动态只读投影（按 `attrs.secZone`、`attrs.subnet` 等属性实时分组） |
+| **是否可嵌套** | 支持任意层级无环嵌套（内置环检测）               | 扁平分区泳道/网格，按维度切换                                     |
+| **交互操作**   | 支持创建、解散、整体拖动、拖入/拖出、折叠与展开  | 切换维度即切换独立 `ViewState`，不破坏原视图坐标                  |
+| **防重叠机制** | 展开框自适应子元素边界或支持 8 方向手动调尺寸    | 内置 VPSC 求解器自动撑大并推开相邻分区                            |
 
 ## 嵌套分组（Group）操作与折叠
 
@@ -40,10 +40,7 @@ engine.execute('group.toggle', { groupId, state: 'expanded' });
 当画布缩小到很远的比例时，可以开启 `auto-group-collapse-on-zoom`，让分组根据各自的 `expandPolicy` 自动收起，放大后再自动展开：
 
 ```vue
-<TopoView
-  :document="doc"
-  :auto-group-collapse-on-zoom="true"
-/>
+<TopoView :document="doc" :auto-group-collapse-on-zoom="true" />
 ```
 
 每个分组的折叠滞回阈值（避免临界缩放抖动）由 `expandPolicy` 控制：

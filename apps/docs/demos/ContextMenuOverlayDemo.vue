@@ -65,7 +65,7 @@ const minimapProj = computed(() => {
     canvasWidth: canvasSize.value.width,
     canvasHeight: canvasSize.value.height,
     camera: { tx: viewport.value.x, ty: viewport.value.y, zoom: viewport.value.zoom },
-    nodes: cur.graph.nodes.map(n => ({
+    nodes: cur.graph.nodes.map((n) => ({
       id: n.id,
       x: pos[n.id]?.[0] ?? 0,
       y: pos[n.id]?.[1] ?? 0,
@@ -134,7 +134,8 @@ function onContextMenu(payload: { target: HitTarget; world: Point; screen: Point
       actions: [
         {
           label: '设为 90° 正交折线',
-          run: () => engine.execute('edge.setRoute', { edgeId: target.id!, route: { mode: 'orthogonal', cornerRadius: 6 } }),
+          run: () =>
+            engine.execute('edge.setRoute', { edgeId: target.id!, route: { mode: 'orthogonal', cornerRadius: 6 } }),
         },
         {
           label: '设为直线',
@@ -184,7 +185,7 @@ function onContextMenu(payload: { target: HitTarget; world: Point; screen: Point
         label: '在此处新建服务器节点',
         run: () => {
           const id = `srv-ctx-${seq++}`;
-          engine.transaction(`create:${id}`, apply => {
+          engine.transaction(`create:${id}`, (apply) => {
             apply({
               op: 'node.add',
               node: {
@@ -223,10 +224,15 @@ function runAction(action: MenuAction) {
       :document="doc"
       :engine-options="{ domainPacks: [itNetPack] }"
       v-model:selection="selectedIds"
-      @ready="e => (engineRef = e)"
+      @ready="(e) => (engineRef = e)"
       @change="() => docVersion++"
-      @viewport-change="vp => (viewport = vp)"
-      @history-change="h => { canUndo = h.canUndo; canRedo = h.canRedo; }"
+      @viewport-change="(vp) => (viewport = vp)"
+      @history-change="
+        (h) => {
+          canUndo = h.canUndo;
+          canRedo = h.canRedo;
+        }
+      "
       @contextmenu="onContextMenu"
     >
       <template #overlay="{ engine }">
@@ -290,15 +296,93 @@ function runAction(action: MenuAction) {
 </template>
 
 <style scoped>
-.overlay-demo { position: relative; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.hud-toolbar { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; background: var(--tk-demo-popover-bg); border: 1px solid var(--tk-demo-btn-border); pointer-events: auto; }
-.hud-btn { padding: 3px 8px; border-radius: 5px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); font-size: 12px; cursor: pointer; }
-.hud-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.hud-zoom { font-size: 11px; font-weight: 600; color: var(--tk-demo-accent-border); min-width: 38px; text-align: right; }
-.minimap-box { position: absolute; right: 12px; bottom: 12px; border-radius: 6px; background: var(--tk-demo-popover-bg); border: 1px solid var(--tk-demo-btn-border); box-shadow: var(--tk-demo-shadow); backdrop-filter: blur(6px); overflow: hidden; cursor: crosshair; pointer-events: auto; }
-.ctx-menu { position: absolute; z-index: 30; min-width: 176px; padding: 4px; border-radius: 6px; background: var(--tk-demo-bar-bg); border: 1px solid var(--tk-demo-btn-border); box-shadow: var(--tk-demo-shadow); pointer-events: auto; }
-.ctx-title { padding: 4px 8px; font-size: 11px; color: var(--tk-demo-muted); border-bottom: 1px solid var(--tk-demo-border); margin-bottom: 3px; }
-.ctx-item { display: block; width: 100%; text-align: left; padding: 6px 8px; border: none; border-radius: 4px; background: transparent; color: var(--tk-demo-text); font-size: 12px; cursor: pointer; }
-.ctx-item:hover { background: var(--tk-demo-btn-bg); }
-.ctx-item.danger { color: #f87171; }
+.overlay-demo {
+  position: relative;
+  height: 480px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.hud-toolbar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--tk-demo-popover-bg);
+  border: 1px solid var(--tk-demo-btn-border);
+  pointer-events: auto;
+}
+.hud-btn {
+  padding: 3px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.hud-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.hud-zoom {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tk-demo-accent-border);
+  min-width: 38px;
+  text-align: right;
+}
+.minimap-box {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  border-radius: 6px;
+  background: var(--tk-demo-popover-bg);
+  border: 1px solid var(--tk-demo-btn-border);
+  box-shadow: var(--tk-demo-shadow);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+  cursor: crosshair;
+  pointer-events: auto;
+}
+.ctx-menu {
+  position: absolute;
+  z-index: 30;
+  min-width: 176px;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--tk-demo-bar-bg);
+  border: 1px solid var(--tk-demo-btn-border);
+  box-shadow: var(--tk-demo-shadow);
+  pointer-events: auto;
+}
+.ctx-title {
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--tk-demo-muted);
+  border-bottom: 1px solid var(--tk-demo-border);
+  margin-bottom: 3px;
+}
+.ctx-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tk-demo-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.ctx-item:hover {
+  background: var(--tk-demo-btn-bg);
+}
+.ctx-item.danger {
+  color: #f87171;
+}
 </style>

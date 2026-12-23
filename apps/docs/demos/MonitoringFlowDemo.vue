@@ -85,7 +85,7 @@ function nextFlowStep() {
 function simulateAttrChange() {
   const engine = engineRef.value;
   if (!engine) return;
-  engine.transaction('simulate-alert', apply => {
+  engine.transaction('simulate-alert', (apply) => {
     apply({
       op: 'node.update',
       id: 'sw-core-01',
@@ -153,17 +153,50 @@ onBeforeUnmount(() => {
         :engine-options="{ domainPacks: [itNetPack] }"
         :highlighted-ids="highlightedIds"
         :flow-animation="flowAnimation"
-        @ready="e => (engineRef = e)"
+        @ready="(e) => (engineRef = e)"
       />
     </div>
   </div>
 </template>
 
 <style scoped>
-.ops-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn.active { border-color: #38bdf8; background: #0284c7;  color: var(--tk-demo-accent-text); }
-.summary { font-size: 12px; color: #38bdf8; margin-left: auto; }
-.stage { flex: 1; min-height: 0; }
+.ops-demo {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.demo-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn.active {
+  border-color: #38bdf8;
+  background: #0284c7;
+  color: var(--tk-demo-accent-text);
+}
+.summary {
+  font-size: 12px;
+  color: #38bdf8;
+  margin-left: auto;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

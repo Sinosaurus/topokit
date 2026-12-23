@@ -44,7 +44,10 @@ export class LiveMetricsChannel {
   /**
    * 合并静态节点属性与实时遥测覆盖值；无实时数据时零拷贝直接返回原 attrs。
    */
-  resolveNodeAttrs(node: { readonly id: ElementId; readonly attrs: Readonly<Record<string, unknown>> }): Record<string, unknown> {
+  resolveNodeAttrs(node: {
+    readonly id: ElementId;
+    readonly attrs: Readonly<Record<string, unknown>>;
+  }): Record<string, unknown> {
     const live = this.nodeMetrics.get(node.id);
     if (!live) return node.attrs as Record<string, unknown>;
     return { ...node.attrs, ...live };
@@ -53,7 +56,10 @@ export class LiveMetricsChannel {
   /**
    * 合并静态边属性与实时遥测覆盖值；无实时数据时零拷贝直接返回原 attrs。
    */
-  resolveEdgeAttrs(edge: { readonly id: ElementId; readonly attrs: Readonly<Record<string, unknown>> }): Record<string, unknown> {
+  resolveEdgeAttrs(edge: {
+    readonly id: ElementId;
+    readonly attrs: Readonly<Record<string, unknown>>;
+  }): Record<string, unknown> {
     const live = this.edgeMetrics.get(edge.id);
     if (!live) return edge.attrs as Record<string, unknown>;
     return { ...edge.attrs, ...live };

@@ -22,10 +22,7 @@ export interface HlcClock {
   peek(): HlcTimestamp;
 }
 
-export function createHlcClock(
-  clientId: ClientId,
-  now: () => number = () => Date.now()
-): HlcClock {
+export function createHlcClock(clientId: ClientId, now: () => number = () => Date.now()): HlcClock {
   let lastWall = 0;
   let lastLogical = 0;
 

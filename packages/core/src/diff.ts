@@ -1,11 +1,4 @@
-import type {
-  EdgeRecord,
-  ElementId,
-  GroupRecord,
-  NodeRecord,
-  TopoDocument,
-  Vec2,
-} from '../../../spec/topo-protocol';
+import type { EdgeRecord, ElementId, GroupRecord, NodeRecord, TopoDocument, Vec2 } from '../../../spec/topo-protocol';
 import type { TopoPluginDefinition } from './plugin-host';
 
 export type DiffStatus = 'added' | 'removed' | 'modified';
@@ -192,8 +185,8 @@ export function diffDocuments(
   const edgeStatusById = new Map<ElementId, DiffStatus>();
   const groupStatusById = new Map<ElementId, DiffStatus>();
 
-  const baseNodes = new Map(baseDoc.graph.nodes.map(n => [n.id, n]));
-  const targetNodes = new Map(targetDoc.graph.nodes.map(n => [n.id, n]));
+  const baseNodes = new Map(baseDoc.graph.nodes.map((n) => [n.id, n]));
+  const targetNodes = new Map(targetDoc.graph.nodes.map((n) => [n.id, n]));
 
   let addedNodes = 0;
   let removedNodes = 0;
@@ -243,8 +236,8 @@ export function diffDocuments(
     }
   }
 
-  const baseEdges = new Map(baseDoc.graph.edges.map(e => [e.id, e]));
-  const targetEdges = new Map(targetDoc.graph.edges.map(e => [e.id, e]));
+  const baseEdges = new Map(baseDoc.graph.edges.map((e) => [e.id, e]));
+  const targetEdges = new Map(targetDoc.graph.edges.map((e) => [e.id, e]));
 
   let addedEdges = 0;
   let removedEdges = 0;
@@ -278,8 +271,8 @@ export function diffDocuments(
     }
   }
 
-  const baseGroups = new Map(baseDoc.groups.map(g => [g.id, g]));
-  const targetGroups = new Map(targetDoc.groups.map(g => [g.id, g]));
+  const baseGroups = new Map(baseDoc.groups.map((g) => [g.id, g]));
+  const targetGroups = new Map(targetDoc.groups.map((g) => [g.id, g]));
 
   let addedGroups = 0;
   let removedGroups = 0;
@@ -405,7 +398,7 @@ export function createTopologyDiffPlugin(options?: {
       >({
         id: 'diff.compare',
         label: 'Compare Topology Snapshots',
-        handler: payload => compare(payload.baseDoc, payload.targetDoc, payload.options),
+        handler: (payload) => compare(payload.baseDoc, payload.targetDoc, payload.options),
       });
 
       ctx.commands.register<void, void>({

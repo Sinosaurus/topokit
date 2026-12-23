@@ -24,7 +24,13 @@ interface BvhNode {
 
 const LEAF_CAPACITY = 16;
 
-function buildStaticBvh(indices: Int32Array, items: readonly SpatialItem[], start: number, end: number, depth: number): BvhNode {
+function buildStaticBvh(
+  indices: Int32Array,
+  items: readonly SpatialItem[],
+  start: number,
+  end: number,
+  depth: number
+): BvhNode {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -49,9 +55,7 @@ function buildStaticBvh(indices: Int32Array, items: readonly SpatialItem[], star
   sub.sort((a, b) => {
     const ia = items[a]!;
     const ib = items[b]!;
-    return splitByX
-      ? ia.minX + ia.maxX - (ib.minX + ib.maxX)
-      : ia.minY + ia.maxY - (ib.minY + ib.maxY);
+    return splitByX ? ia.minX + ia.maxX - (ib.minX + ib.maxX) : ia.minY + ia.maxY - (ib.minY + ib.maxY);
   });
   for (let i = 0; i < sub.length; i++) indices[start + i] = sub[i]!;
 

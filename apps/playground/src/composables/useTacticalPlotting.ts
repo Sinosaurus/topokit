@@ -41,7 +41,7 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
 
   const selectedPlot = computed<TacticalPlotItem | null>(() => {
     if (!selectedPlotId.value) return null;
-    return tacticalPlots.value.find(p => p.id === selectedPlotId.value) ?? null;
+    return tacticalPlots.value.find((p) => p.id === selectedPlotId.value) ?? null;
   });
 
   const onPlotDblClick = (payload: TacticalPlotDblClickPayload) => {
@@ -66,7 +66,7 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
   let pluginUnsub: Disposable | null = null;
   watch(
     engineInstance,
-    eng => {
+    (eng) => {
       pluginUnsub?.dispose();
       pluginUnsub = null;
       const api = eng?.plugins.getApi<TacticalPlotPluginApi>(TACTICAL_PLOT_PLUGIN_NAME);
@@ -80,7 +80,7 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
         persistTacticalPlots.value = snap.persistToDoc;
       };
       applyState();
-      pluginUnsub = api.onStateChange(snap => {
+      pluginUnsub = api.onStateChange((snap) => {
         tacticalPlots.value = [...snap.plots];
         tacticalTool.value = snap.activeTool;
         tacticalFaction.value = snap.faction;
@@ -91,7 +91,7 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
     { immediate: true }
   );
 
-  watch(tacticalDefaults, nextDefaults => {
+  watch(tacticalDefaults, (nextDefaults) => {
     getPluginApi()?.setDefaults(nextDefaults);
   });
 

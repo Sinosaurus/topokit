@@ -9,23 +9,26 @@ TopoKit 样式值支持 **语义 Token 引用**（换肤自动适配）或 **字
 ```ts
 export type StyleValue =
   | { token: TokenName }
-  | { literal: string | number | boolean; adaptive?: { light?: string | number | boolean; dark?: string | number | boolean } };
+  | {
+      literal: string | number | boolean;
+      adaptive?: { light?: string | number | boolean; dark?: string | number | boolean };
+    };
 ```
 
 ### 支持的标准样式属性（`StyleProperty`）
 
-| 属性键 | 适用对象 | 说明 |
-| :--- | :--- | :--- |
-| `fill` | 节点 / 分组 / 分区 | 主体背景填充色 |
-| `stroke` | 节点 / 边 / 分组 / 分区 | 边框或连线描边色 |
-| `strokeWidth` | 节点 / 边 / 分组 | 边框或连线宽度（`wu`） |
-| `strokeDash` | 节点 / 边 / 分组 | 虚线模式字符串（如 `'6 4'`） |
-| `opacity` | 节点 / 边 / 分组 | 整体透明度 `[0, 1]` |
-| `textColor` | 节点 / 边 / 分组 | 标题与标签文字颜色 |
-| `iconTint` | 节点 | 矢量图标着色 |
-| `edgeColor` / `edgeWidth` / `edgeDash` | 边 | 边专用颜色、线宽与虚线样式 |
-| `arrowSource` / `arrowTarget` | 边 | 起止端箭头形态（`'none' \| 'triangle' \| 'vee' \| 'circle'`） |
-| `primitive.<id>.<prop>` | 节点模板图元 | 精确覆盖节点模板内指定 ID 图元的属性（如 `primitive.bg.radius`、`primitive.title.fontSize`、`primitive.alarm.fill`） |
+| 属性键                                 | 适用对象                | 说明                                                                                                                 |
+| :------------------------------------- | :---------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| `fill`                                 | 节点 / 分组 / 分区      | 主体背景填充色                                                                                                       |
+| `stroke`                               | 节点 / 边 / 分组 / 分区 | 边框或连线描边色                                                                                                     |
+| `strokeWidth`                          | 节点 / 边 / 分组        | 边框或连线宽度（`wu`）                                                                                               |
+| `strokeDash`                           | 节点 / 边 / 分组        | 虚线模式字符串（如 `'6 4'`）                                                                                         |
+| `opacity`                              | 节点 / 边 / 分组        | 整体透明度 `[0, 1]`                                                                                                  |
+| `textColor`                            | 节点 / 边 / 分组        | 标题与标签文字颜色                                                                                                   |
+| `iconTint`                             | 节点                    | 矢量图标着色                                                                                                         |
+| `edgeColor` / `edgeWidth` / `edgeDash` | 边                      | 边专用颜色、线宽与虚线样式                                                                                           |
+| `arrowSource` / `arrowTarget`          | 边                      | 起止端箭头形态（`'none' \| 'triangle' \| 'vee' \| 'circle'`）                                                        |
+| `primitive.<id>.<prop>`                | 节点模板图元            | 精确覆盖节点模板内指定 ID 图元的属性（如 `primitive.bg.radius`、`primitive.title.fontSize`、`primitive.alarm.fill`） |
 
 ## 样式命令（`style.*`）
 
@@ -59,12 +62,12 @@ engine.execute('style.assignClass', {
 
 通过 `doc.styles.encodings` 将业务属性自动映射为视觉通道，支持 4 种编码器：
 
-| 编码器 `kind` | 关键参数 | 典型用途 |
-| :--- | :--- | :--- |
-| `'constant'` | `{ value: StyleValue }` | 对命中 `when` 条件的子集统一赋常量样式 |
-| `'categorical'` | `{ path, mapping, fallback? }` | 离散分类映射（如 `attrs.status` → 告警等级色） |
-| `'threshold'` | `{ path, thresholds: number[], values: StyleValue[] }` | 连续数值分段映射（如 CPU 利用率 `0-70 / 70-90 / 90+`） |
-| `'sequential'` | `{ path, domain: [min, max], tokens: TokenName[], clamp }` | 连续色带插值映射 |
+| 编码器 `kind`   | 关键参数                                                   | 典型用途                                               |
+| :-------------- | :--------------------------------------------------------- | :----------------------------------------------------- |
+| `'constant'`    | `{ value: StyleValue }`                                    | 对命中 `when` 条件的子集统一赋常量样式                 |
+| `'categorical'` | `{ path, mapping, fallback? }`                             | 离散分类映射（如 `attrs.status` → 告警等级色）         |
+| `'threshold'`   | `{ path, thresholds: number[], values: StyleValue[] }`     | 连续数值分段映射（如 CPU 利用率 `0-70 / 70-90 / 90+`） |
+| `'sequential'`  | `{ path, domain: [min, max], tokens: TokenName[], clamp }` | 连续色带插值映射                                       |
 
 ## 主题系统（`ThemeDefinition` & `engine.theme`）
 
@@ -95,14 +98,14 @@ engine.theme.apply('brand-ocean');
 
 ### 常用语义 Paint Token 速查
 
-| 分类 | 常用 Token |
-| :--- | :--- |
-| **画布与网格** | `color.canvas.bg`、`color.grid.minor`、`color.grid.major`、`color.snapline` |
-| **节点与进度条** | `color.node.surface`、`color.node.border`、`color.node.icon`、`color.node.track`、`color.bar.track`、`color.bar.normal`、`color.bar.warning`、`color.bar.critical` |
-| **连线** | `color.edge.default`、`color.edge.muted`、`color.edge.arrow`、`color.edge.label.bg` |
-| **分组与分区** | `color.group.bg`、`color.group.border`、`color.group.header`、`color.group.dropTarget.stroke`、`color.group.dropTarget.fill`、`color.zone.bg`、`color.zone.border`、`color.zone.dropTarget.stroke`、`color.zone.dropTarget.fill` |
-| **告警语义等级** | `color.level.critical`、`color.level.major`、`color.level.warning`、`color.level.normal`、`color.level.unknown` |
-| **交互状态** | `color.state.hover`、`color.state.selected`、`color.state.highlight`、`opacity.state.dimmed`、`color.accent` |
+| 分类             | 常用 Token                                                                                                                                                                                                                       |
+| :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **画布与网格**   | `color.canvas.bg`、`color.grid.minor`、`color.grid.major`、`color.snapline`                                                                                                                                                      |
+| **节点与进度条** | `color.node.surface`、`color.node.border`、`color.node.icon`、`color.node.track`、`color.bar.track`、`color.bar.normal`、`color.bar.warning`、`color.bar.critical`                                                               |
+| **连线**         | `color.edge.default`、`color.edge.muted`、`color.edge.arrow`、`color.edge.label.bg`                                                                                                                                              |
+| **分组与分区**   | `color.group.bg`、`color.group.border`、`color.group.header`、`color.group.dropTarget.stroke`、`color.group.dropTarget.fill`、`color.zone.bg`、`color.zone.border`、`color.zone.dropTarget.stroke`、`color.zone.dropTarget.fill` |
+| **告警语义等级** | `color.level.critical`、`color.level.major`、`color.level.warning`、`color.level.normal`、`color.level.unknown`                                                                                                                  |
+| **交互状态**     | `color.state.hover`、`color.state.selected`、`color.state.highlight`、`opacity.state.dimmed`、`color.accent`                                                                                                                     |
 
 ## 呈现镜头（Visual Lenses）
 
@@ -145,11 +148,11 @@ engine.lenses.restoreFromView();
 
 在节点/边模板的 `Binding<T>` 中，无需编写 JS 回调即可使用内置纯 JSON 转换算子（支持服务端 SVG 导出与安全序列化）：
 
-| 算子 `op` | 参数 | 示例 |
-| :--- | :--- | :--- |
-| `'dict-map'` | `{ mapping: Record<string, AttrPrimitive>; default? }` | 将 `'up' / 'down'` 映射为中文状态标签或颜色 |
-| `'range-map'` | `{ breaks: number[]; values: AttrPrimitive[] }` | 按数值区间分段映射文本或等级 |
-| `'number-format'` | `{ unit?: 'percent' \| 'bps' \| 'bytes' \| 'ms' \| 'count'; decimals?; suffix? }` | 将 `1250000000` 格式化为 `'1.25 Gbps'` |
-| `'template'` | `{ template: string }` | 字符串插值模板，如 `'CPU {{value}}%'` |
+| 算子 `op`         | 参数                                                                              | 示例                                        |
+| :---------------- | :-------------------------------------------------------------------------------- | :------------------------------------------ |
+| `'dict-map'`      | `{ mapping: Record<string, AttrPrimitive>; default? }`                            | 将 `'up' / 'down'` 映射为中文状态标签或颜色 |
+| `'range-map'`     | `{ breaks: number[]; values: AttrPrimitive[] }`                                   | 按数值区间分段映射文本或等级                |
+| `'number-format'` | `{ unit?: 'percent' \| 'bps' \| 'bytes' \| 'ms' \| 'count'; decimals?; suffix? }` | 将 `1250000000` 格式化为 `'1.25 Gbps'`      |
+| `'template'`      | `{ template: string }`                                                            | 字符串插值模板，如 `'CPU {{value}}%'`       |
 
 此外，`bar` 进度条图元新增 `thresholds?: BarThresholdSpec`（`{ warning, critical, warningFill?, criticalFill? }`），可按数值自动切换正常/告警/严重进度条配色。

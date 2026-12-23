@@ -90,14 +90,10 @@ export function encodeScanlinesToPng(opts: StreamingPngOptions): Uint8Array {
     throw new Error(`E_EXPORT_INVALID_SIZE: Invalid PNG size ${width}x${height}`);
   }
   if (width > MAX_PNG_DIMENSION || height > MAX_PNG_DIMENSION) {
-    throw new Error(
-      `E_EXPORT_OVERSIZE: PNG dimension ${width}x${height} exceeds maximum ${MAX_PNG_DIMENSION}px`
-    );
+    throw new Error(`E_EXPORT_OVERSIZE: PNG dimension ${width}x${height} exceeds maximum ${MAX_PNG_DIMENSION}px`);
   }
   if (width * height > maxPixels) {
-    throw new Error(
-      `E_EXPORT_OVERSIZE: PNG total pixels (${width * height}) exceeds budget (${maxPixels})`
-    );
+    throw new Error(`E_EXPORT_OVERSIZE: PNG total pixels (${width * height}) exceeds budget (${maxPixels})`);
   }
 
   const chunks: Uint8Array[] = [PNG_SIGNATURE];
@@ -106,8 +102,8 @@ export function encodeScanlinesToPng(opts: StreamingPngOptions): Uint8Array {
   const ihdr = new Uint8Array(13);
   writeUint32BE(ihdr, 0, width);
   writeUint32BE(ihdr, 4, height);
-  ihdr[8] = 8;  // bit depth
-  ihdr[9] = 6;  // RGBA
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 6; // RGBA
   ihdr[10] = 0; // compression: deflate
   ihdr[11] = 0; // filter: adaptive
   ihdr[12] = 0; // interlace: none
@@ -165,7 +161,7 @@ export function encodeScanlinesToPng(opts: StreamingPngOptions): Uint8Array {
 
   const emitDeflateStoredBlock = (isFinal: boolean) => {
     const len = blockFill;
-    const nlen = (~len) & 0xffff;
+    const nlen = ~len & 0xffff;
     const header = new Uint8Array(5);
     header[0] = isFinal ? 0x01 : 0x00;
     header[1] = len & 0xff;
@@ -256,7 +252,7 @@ export function encodeRgbaToPng(
     maxTotalPixels: opts?.maxTotalPixels,
     idatChunkTargetBytes: opts?.idatChunkTargetBytes,
     softwareTag: opts?.softwareTag ?? 'TopoKit Streaming PNG Exporter',
-    getScanlineRgba: y => rgba.subarray(y * rowBytes, (y + 1) * rowBytes),
+    getScanlineRgba: (y) => rgba.subarray(y * rowBytes, (y + 1) * rowBytes),
   });
 }
 
@@ -445,7 +441,7 @@ export function exportTiledTopologyToPng(opts: TiledPngExportOptions): TiledPngE
     maxTotalPixels: opts.maxTotalPixels,
     idatChunkTargetBytes: opts.idatChunkTargetBytes,
     softwareTag: opts.softwareTag ?? `TopoKit Tiled PNG Exporter (${dpi} DPI)`,
-    getScanlineRgba: y => {
+    getScanlineRgba: (y) => {
       ensureBandRasterized(y);
       const localY = y - currentBandIndex * bandHeight;
       if (localY < 0 || localY >= currentBandHeight) {

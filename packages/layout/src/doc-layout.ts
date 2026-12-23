@@ -1,13 +1,5 @@
 // FF-02: @nova-cbb/topo-layout 对 @nova-cbb/topo-core 只允许 import type
-import type {
-  Attrs,
-  ElementId,
-  LayoutRequest,
-  NodeRecord,
-  Point,
-  TopoDocument,
-  Vec2,
-} from '@nova-cbb/topo-core';
+import type { Attrs, ElementId, LayoutRequest, NodeRecord, Point, TopoDocument, Vec2 } from '@nova-cbb/topo-core';
 import { runIncrementalLayout } from './incremental-core';
 import {
   runCircularLayout,
@@ -35,10 +27,7 @@ import {
  * - 若处于自由视图：对全图运行选定算法（同分组节点自动聚拢）；
  * - 默认尊重 hard 锁定节点（respectHardPins = true 时硬锁定节点 0 位移）。
  */
-export function runDocumentLayout(
-  doc: TopoDocument,
-  opts?: BatchLayoutOptions
-): Record<ElementId, Vec2> {
+export function runDocumentLayout(doc: TopoDocument, opts?: BatchLayoutOptions): Record<ElementId, Vec2> {
   const view = doc.views[doc.activeView];
   const algo = opts?.algorithm ?? view?.layoutSpec.root.algorithm ?? 'dagre';
   const respectHardPins = opts?.respectHardPins ?? false;
@@ -114,13 +103,11 @@ export function runDocumentLayout(
   };
 
   const activeNodes = collectVisibleLayoutNodes(doc, opts?.includeHidden);
-  const activeNodeIdSet = new Set(activeNodes.map(n => n.id));
-  const activeEdges = doc.graph.edges.filter(
-    e => activeNodeIdSet.has(e.source) && activeNodeIdSet.has(e.target)
-  );
+  const activeNodeIdSet = new Set(activeNodes.map((n) => n.id));
+  const activeEdges = doc.graph.edges.filter((e) => activeNodeIdSet.has(e.source) && activeNodeIdSet.has(e.target));
 
   const activeDim = doc.activeView.startsWith('zone:')
-    ? doc.zoneDimensions.find(d => `zone:${d.id}` === doc.activeView)
+    ? doc.zoneDimensions.find((d) => `zone:${d.id}` === doc.activeView)
     : undefined;
 
   if (!activeDim) {
@@ -161,7 +148,7 @@ export function runDocumentLayout(
     activeDim.resolver.params.maxZones >= 2
   ) {
     const maxZones = activeDim.resolver.params.maxZones;
-    const nonOtherKeys = Array.from(buckets.keys()).filter(k => k !== '__other__');
+    const nonOtherKeys = Array.from(buckets.keys()).filter((k) => k !== '__other__');
     if (nonOtherKeys.length + (buckets.has('__other__') ? 1 : 0) > maxZones) {
       nonOtherKeys.sort((a, b) => {
         const diff = (buckets.get(b)?.length ?? 0) - (buckets.get(a)?.length ?? 0);
@@ -194,8 +181,8 @@ export function runDocumentLayout(
 
   for (const zk of orderedKeys) {
     const subNodes = buckets.get(zk)!;
-    const idSet = new Set(subNodes.map(n => n.id));
-    const subEdges = activeEdges.filter(e => idSet.has(e.source) && idSet.has(e.target));
+    const idSet = new Set(subNodes.map((n) => n.id));
+    const subEdges = activeEdges.filter((e) => idSet.has(e.source) && idSet.has(e.target));
     const rawPos = runSubLayout(subNodes, subEdges, { x: 0, y: 0 });
 
     let minX = Infinity;
@@ -256,10 +243,7 @@ export function runDocumentLayout(
         if (hardPins.has(nid)) {
           out[nid] = lp;
         } else {
-          out[nid] = [
-            Math.round((originPt.x + lp[0]) * 100) / 100,
-            Math.round((originPt.y + lp[1]) * 100) / 100,
-          ];
+          out[nid] = [Math.round((originPt.x + lp[0]) * 100) / 100, Math.round((originPt.y + lp[1]) * 100) / 100];
         }
       }
     }
@@ -304,8 +288,8 @@ export function runDocumentLayout(
   }
 
   if (outsideNodes.length > 0) {
-    const outIds = new Set(outsideNodes.map(n => n.id));
-    const outEdges = activeEdges.filter(e => outIds.has(e.source) && outIds.has(e.target));
+    const outIds = new Set(outsideNodes.map((n) => n.id));
+    const outEdges = activeEdges.filter((e) => outIds.has(e.source) && outIds.has(e.target));
     const outsidePos = runSubLayout(outsideNodes, outEdges, {
       x: baseOx,
       y: maxZoneBottom + gap * 0.5,
@@ -344,10 +328,7 @@ export interface SubgraphLayoutOptions extends BatchLayoutOptions {
   padding?: number;
 }
 
-function readNodeBoxSize(
-  attrs: Attrs | undefined,
-  fallback: { width: number; height: number }
-): [number, number] {
+function readNodeBoxSize(attrs: Attrs | undefined, fallback: { width: number; height: number }): [number, number] {
   const sz = attrs && typeof attrs === 'object' ? (attrs as Record<string, unknown>).size : undefined;
   if (sz && typeof sz === 'object' && !Array.isArray(sz)) {
     const w = (sz as Record<string, unknown>).width;
@@ -408,7 +389,7 @@ export function runDocumentIncrementalLayout(
 
   let targetSet: Set<ElementId>;
   if (opts?.targetIds && opts.targetIds.length > 0) {
-    targetSet = new Set(opts.targetIds.filter(id => idToIdx.has(id)));
+    targetSet = new Set(opts.targetIds.filter((id) => idToIdx.has(id)));
   } else {
     // 自动检测缺失坐标或与其他节点发生 AABB 重叠的节点
     targetSet = new Set<ElementId>();
@@ -482,7 +463,7 @@ export function runDocumentIncrementalLayout(
     timeoutMs: 5000,
     seed: opts?.seed ?? view?.layoutSeed ?? 42,
     graph: {
-      nodeIds: nodes.map(nd => nd.id),
+      nodeIds: nodes.map((nd) => nd.id),
       positions,
       sizes,
       edgeSource: new Uint32Array(edgeSrc),
@@ -523,10 +504,8 @@ export function runSubgraphLayout(
   if (uniqueIds.length === 0) return {};
 
   const view = doc.views[doc.activeView];
-  const nodeMap = new Map(doc.graph.nodes.map(n => [n.id, n]));
-  const subNodes = uniqueIds
-    .map(id => nodeMap.get(id))
-    .filter((n): n is NonNullable<typeof n> => Boolean(n));
+  const nodeMap = new Map(doc.graph.nodes.map((n) => [n.id, n]));
+  const subNodes = uniqueIds.map((id) => nodeMap.get(id)).filter((n): n is NonNullable<typeof n> => Boolean(n));
   if (subNodes.length === 0) return {};
   if (subNodes.length === 1) {
     const id = subNodes[0]!.id;
@@ -534,10 +513,8 @@ export function runSubgraphLayout(
     return cur ? { [id]: [cur[0], cur[1]] } : {};
   }
 
-  const selectedSet = new Set(subNodes.map(n => n.id));
-  const subEdges = doc.graph.edges.filter(
-    e => selectedSet.has(e.source) && selectedSet.has(e.target)
-  );
+  const selectedSet = new Set(subNodes.map((n) => n.id));
+  const subEdges = doc.graph.edges.filter((e) => selectedSet.has(e.source) && selectedSet.has(e.target));
 
   const respectHardPins = opts?.respectHardPins ?? true;
   const hardPins = new Map<ElementId, Vec2>();
@@ -662,7 +639,7 @@ export function runSubgraphLayout(
     }
 
     if (obstacles.length > 0) {
-      const movableSub = subNodes.filter(n => !hardPins.has(n.id));
+      const movableSub = subNodes.filter((n) => !hardPins.has(n.id));
       const boxById = new Map<ElementId, [number, number]>();
       for (const n of movableSub) {
         boxById.set(n.id, readNodeBoxSize(n.attrs, fallbackSize));

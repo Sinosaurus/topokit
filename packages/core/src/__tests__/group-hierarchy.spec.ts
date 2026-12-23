@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import {
-  normalizeGroupForest,
-  planDropIntoGroup,
-  stepGroupZoomState,
-  VIEW_KEY_NONE,
-} from '@nova-cbb/topo-core';
+import { normalizeGroupForest, planDropIntoGroup, stepGroupZoomState, VIEW_KEY_NONE } from '@nova-cbb/topo-core';
 import type { EngineStateReadonly, GroupRecord } from '@nova-cbb/topo-core';
 
 function makeGroup(id: string, parentId: string | null): GroupRecord {
@@ -65,33 +60,28 @@ describe('Group Forest, Zoom Hysteresis & Drop-Into-Group (INV-GROUP-01~04)', ()
     const res2 = normalizeGroupForest([g2, g1], 8); // permuted input order
 
     expect(res1.brokenCycles).toContain('g-b');
-    expect(res1.groups.find(g => g.id === 'g-b')?.parentId).toBeNull();
-    expect(res2.groups.find(g => g.id === 'g-b')?.parentId).toBeNull();
+    expect(res1.groups.find((g) => g.id === 'g-b')?.parentId).toBeNull();
+    expect(res2.groups.find((g) => g.id === 'g-b')?.parentId).toBeNull();
 
     // Property test: arbitrary parent pointers always normalize to an acyclic forest of depth <= 8
     fc.assert(
-      fc.property(
-        fc.array(fc.integer({ min: -1, max: 11 }), { minLength: 3, maxLength: 12 }),
-        parents => {
-          const groups = parents.map((p, idx) =>
-            makeGroup(`g-${idx}`, p >= 0 && p < parents.length ? `g-${p}` : null)
-          );
-          const norm = normalizeGroupForest(groups, 8);
-          const byId = new Map(norm.groups.map(g => [g.id, g]));
-          for (const g of norm.groups) {
-            let depth = 1;
-            let cur = g.parentId;
-            const seen = new Set([g.id]);
-            while (cur) {
-              expect(seen.has(cur)).toBe(false);
-              seen.add(cur);
-              cur = byId.get(cur)?.parentId ?? null;
-              depth++;
-            }
-            expect(depth).toBeLessThanOrEqual(8);
+      fc.property(fc.array(fc.integer({ min: -1, max: 11 }), { minLength: 3, maxLength: 12 }), (parents) => {
+        const groups = parents.map((p, idx) => makeGroup(`g-${idx}`, p >= 0 && p < parents.length ? `g-${p}` : null));
+        const norm = normalizeGroupForest(groups, 8);
+        const byId = new Map(norm.groups.map((g) => [g.id, g]));
+        for (const g of norm.groups) {
+          let depth = 1;
+          let cur = g.parentId;
+          const seen = new Set([g.id]);
+          while (cur) {
+            expect(seen.has(cur)).toBe(false);
+            seen.add(cur);
+            cur = byId.get(cur)?.parentId ?? null;
+            depth++;
           }
+          expect(depth).toBeLessThanOrEqual(8);
         }
-      ),
+      }),
       { numRuns: 30 }
     );
   });
@@ -102,35 +92,52 @@ describe('Group Forest, Zoom Hysteresis & Drop-Into-Group (INV-GROUP-01~04)', ()
     const mockState: EngineStateReadonly = {
       revision: 1,
       activeView: VIEW_KEY_NONE,
-      getNode: id =>
-        id === 'n-in-sub' ? { id: 'n-in-sub', type: 'card', groupId: 'g-sub', attrs: {} } : undefined,
+      getNode: (id) => (id === 'n-in-sub' ? { id: 'n-in-sub', type: 'card', groupId: 'g-sub', attrs: {} } : undefined),
       getEdge: () => undefined,
-      getGroup: id => (id === 'g-target' ? gTarget : id === 'g-sub' ? gSub : undefined),
+      getGroup: (id) => (id === 'g-target' ? gTarget : id === 'g-sub' ? gSub : undefined),
       getView: () => ({
         viewKey: VIEW_KEY_NONE,
         positions: { 'n-in-sub': [10, 10] },
         pinned: {},
         layoutSpec: {
           root: { algorithm: 'grid' },
-          incremental: { neighborhoodHops: 1, maxDisplacement: 100, stability: 0.8, fullRelayoutRatio: 0.3, compactOnRemove: false },
+          incremental: {
+            neighborhoodHops: 1,
+            maxDisplacement: 100,
+            stability: 0.8,
+            fullRelayoutRatio: 0.3,
+            compactOnRemove: false,
+          },
         },
         layoutSeed: 1,
-        settings: { crossZoneGroup: 'fragment', zoneDropPolicy: 'clamp', autoPinOnDrag: true, snapToGrid: false, gridSize: 10, maxParallelEdges: 8 },
+        settings: {
+          crossZoneGroup: 'fragment',
+          zoneDropPolicy: 'clamp',
+          autoPinOnDrag: true,
+          snapToGrid: false,
+          gridSize: 10,
+          maxParallelEdges: 8,
+        },
       }),
       edgesOf: () => [],
       childrenOf: () => ({ groups: [], nodes: [] }),
       ancestorsOf: () => [],
-      projection: () => ({ dimensionId: null, zones: new Map(), nodeZone: new Map(), hiddenNodes: new Set(), revision: 1 }),
+      projection: () => ({
+        dimensionId: null,
+        zones: new Map(),
+        nodeZone: new Map(),
+        hiddenNodes: new Set(),
+        revision: 1,
+      }),
     };
 
     // Dragging both g-sub and its child n-in-sub into g-target must NOT flatten n-in-sub out of g-sub
     const ops = planDropIntoGroup(['g-sub', 'n-in-sub'], 'g-target', { x: 50, y: 20 }, mockState);
     expect(ops).not.toBeNull();
-    expect(ops?.some(o => o.op === 'group.update' && o.id === 'g-sub' && o.patch.parentId === 'g-target')).toBe(true);
-    expect(ops?.some(o => o.op === 'node.update' && o.id === 'n-in-sub')).toBe(false);
+    expect(ops?.some((o) => o.op === 'group.update' && o.id === 'g-sub' && o.patch.parentId === 'g-target')).toBe(true);
+    expect(ops?.some((o) => o.op === 'node.update' && o.id === 'n-in-sub')).toBe(false);
   });
 });
-
 
 import { projectVisibleGraph } from '@nova-cbb/topo-core';
 import { createMinimalDocument } from '@nova-cbb/topo-testing';
@@ -145,7 +152,7 @@ describe('P0-3 & P1-7: Figure-8 Shared Cycles & Cross-Zone Group Fragments', () 
       makeGroup('g-d', 'g-a'),
     ];
     const norm = normalizeGroupForest(groups, 8);
-    const byId = new Map(norm.groups.map(g => [g.id, g]));
+    const byId = new Map(norm.groups.map((g) => [g.id, g]));
     for (const g of norm.groups) {
       let cur = g.parentId;
       const seen = new Set([g.id]);
@@ -191,6 +198,6 @@ describe('P0-3 & P1-7: Figure-8 Shared Cycles & Cross-Zone Group Fragments', () 
     const vis = projectVisibleGraph(doc, new Set());
     expect(vis.groupFragments).toHaveLength(2);
     expect(vis.groupFragments[0]?.total).toBe(2);
-    expect(vis.groupFragments.map(f => f.zoneKey).sort()).toEqual(['z1', 'z2']);
+    expect(vis.groupFragments.map((f) => f.zoneKey).sort()).toEqual(['z1', 'z2']);
   });
 });

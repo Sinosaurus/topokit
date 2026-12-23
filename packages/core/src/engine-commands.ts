@@ -55,13 +55,15 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const p = payload as CommandMap['graph.applyPatch']['payload'];
       const { changeSet } = runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           const removeNodeSet = new Set(p.removeNodes ?? []);
           if (removeNodeSet.size > 0) {
             for (const nid of removeNodeSet) {
               const incidentEdges = txEngine.state.edgesOf(nid, 'both');
               if (incidentEdges.length > 0 && p.cascade === 'reject') {
-                throw new Error(`E_DANGLING_EDGE: Cannot remove node "${nid}" with incident edges when cascade='reject'`);
+                throw new Error(
+                  `E_DANGLING_EDGE: Cannot remove node "${nid}" with incident edges when cascade='reject'`
+                );
               }
               for (const eid of incidentEdges) apply({ op: 'edge.remove', id: eid });
               apply({ op: 'node.remove', id: nid });
@@ -134,7 +136,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const viewKey = p.view ?? txEngine.state.activeView;
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           const v = txEngine.state.getView(viewKey);
           const grid = v?.settings.gridSize ?? 10;
           const shouldSnap = p.snap ?? v?.settings.snapToGrid ?? false;
@@ -171,7 +173,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const viewKey = p.view ?? txEngine.state.activeView;
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           for (const item of p.positions) {
             apply({ op: 'position.set', view: viewKey, id: item.id, value: item.value });
           }
@@ -186,15 +188,13 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const viewKey = p.view ?? txEngine.state.activeView;
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           for (const id of p.ids) {
             apply({
               op: 'pin.set',
               view: viewKey,
               id,
-              value: p.pin
-                ? { ...p.pin, at: { wall: nowFn(), logical: 0, clientId: 'local' } }
-                : null,
+              value: p.pin ? { ...p.pin, at: { wall: nowFn(), logical: 0, clientId: 'local' } } : null,
             });
           }
         },
@@ -208,7 +208,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const groupId = `grp-${ctx.nextGroupCounter()}-${nowFn().toString(36)}`;
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           apply({
             op: 'group.add',
             group: {
@@ -242,7 +242,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const p = payload as CommandMap['group.addMembers']['payload'];
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           const dropOps = planDropIntoGroup(p.members, p.groupId, { x: 0, y: 0 }, txEngine.state);
           if (dropOps === null) throw new Error('E_SEMANTIC: Cyclic group drop rejected');
           for (const op of dropOps) {
@@ -258,7 +258,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const p = payload as CommandMap['group.removeMembers']['payload'];
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           const targetGrp = txEngine.state.getGroup(p.groupId);
           const fallbackParent = targetGrp?.parentId ?? null;
           for (const id of p.members) {
@@ -287,7 +287,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       }
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           apply({ op: 'group.update', id: p.groupId, patch: { parentId: p.parentId } });
         },
         opts
@@ -299,7 +299,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const p = payload as CommandMap['group.dissolve']['payload'];
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           const grp = txEngine.state.getGroup(p.groupId);
           if (!grp) return;
           const parent = grp.parentId;
@@ -342,7 +342,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       if (grp.expandPolicy.manualStickiness === 'persistent') {
         runCommittedTx(
           label,
-          apply => {
+          (apply) => {
             apply({
               op: 'groupUi.set',
               view: txEngine.state.activeView,
@@ -362,7 +362,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const viewKey = p.view ?? txEngine.state.activeView;
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           apply({ op: 'route.set', view: viewKey, id: p.edgeId, value: p.route });
         },
         opts
@@ -377,14 +377,12 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       }
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           apply({
             op: 'edge.update',
             id: p.edgeId,
             patch:
-              p.end === 'source'
-                ? { source: p.nodeId, sourcePort: p.port }
-                : { target: p.nodeId, targetPort: p.port },
+              p.end === 'source' ? { source: p.nodeId, sourcePort: p.port } : { target: p.nodeId, targetPort: p.port },
           });
         },
         opts
@@ -397,7 +395,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const snap = txEngine.readonlyDoc();
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           for (const id of p.ids) {
             const prev = snap.styles.overrides[id];
             const next = p.merge && prev ? { ...prev, ...p.props } : p.props;
@@ -414,13 +412,13 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const snap = txEngine.readonlyDoc();
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           for (const id of p.ids) {
             const cur = snap.styles.classAssignments[id] ?? [];
             let next: string[];
             if (p.mode === 'replace') next = [p.classId];
             else if (p.mode === 'add') next = cur.includes(p.classId) ? cur : [...cur, p.classId];
-            else next = cur.filter(c => c !== p.classId);
+            else next = cur.filter((c) => c !== p.classId);
             apply({ op: 'style.assign', id, classes: next });
           }
         },
@@ -436,12 +434,12 @@ export function executeEngineCommand<K extends keyof CommandMap>(
 
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           if (p.dimensionId !== null) {
             const snap = txEngine.readonlyDoc();
-            const existsInDoc = snap.zoneDimensions.some(d => d.id === p.dimensionId);
+            const existsInDoc = snap.zoneDimensions.some((d) => d.id === p.dimensionId);
             if (!existsInDoc) {
-              const fromPack = packDimensions.find(d => d.id === p.dimensionId);
+              const fromPack = packDimensions.find((d) => d.id === p.dimensionId);
               if (!fromPack) {
                 throw new Error(`E_SEMANTIC: Unknown zone dimension "${p.dimensionId}"`);
               }
@@ -501,7 +499,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const p = payload as CommandMap['zone.setFrame']['payload'];
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           apply({
             op: 'zoneFrame.set',
             view: txEngine.state.activeView,
@@ -528,16 +526,16 @@ export function executeEngineCommand<K extends keyof CommandMap>(
         const ordered = items
           .map((item, idx) => ({ id: item.id, z: item.zIndex ?? 0, idx }))
           .sort((a, b) => a.z - b.z || a.idx - b.idx);
-        if (!ordered.some(it => selected.has(it.id))) return [];
+        if (!ordered.some((it) => selected.has(it.id))) return [];
 
         const nextOrder = [...ordered];
         if (action === 'front') {
-          const rest = nextOrder.filter(it => !selected.has(it.id));
-          const picked = nextOrder.filter(it => selected.has(it.id));
+          const rest = nextOrder.filter((it) => !selected.has(it.id));
+          const picked = nextOrder.filter((it) => selected.has(it.id));
           nextOrder.splice(0, nextOrder.length, ...rest, ...picked);
         } else if (action === 'back') {
-          const picked = nextOrder.filter(it => selected.has(it.id));
-          const rest = nextOrder.filter(it => !selected.has(it.id));
+          const picked = nextOrder.filter((it) => selected.has(it.id));
+          const rest = nextOrder.filter((it) => !selected.has(it.id));
           nextOrder.splice(0, nextOrder.length, ...picked, ...rest);
         } else if (action === 'forward') {
           for (let i = nextOrder.length - 2; i >= 0; i--) {
@@ -560,7 +558,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
         const updates: Array<{ id: ElementId; nextZ: number }> = [];
         for (let i = 0; i < nextOrder.length; i++) {
           const entry = nextOrder[i]!;
-          const orig = items.find(it => it.id === entry.id);
+          const orig = items.find((it) => it.id === entry.id);
           const nextZ = i + 1;
           if ((orig?.zIndex ?? 0) !== nextZ) {
             updates.push({ id: entry.id, nextZ });
@@ -573,7 +571,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const nodeUpdates = reorderByZ(snap.graph.nodes, targetSet, p.action);
       const edgeUpdates = reorderByZ(snap.graph.edges, targetSet, p.action);
       const groupUpdates: Array<{ id: ElementId; nextZ: number }> = [];
-      const groupsByParent = new Map<ElementId | null, typeof snap.groups[number][]>();
+      const groupsByParent = new Map<ElementId | null, (typeof snap.groups)[number][]>();
       for (const g of snap.groups) {
         const key = g.parentId ?? null;
         let bucket = groupsByParent.get(key);
@@ -593,7 +591,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
 
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           for (const u of nodeUpdates) {
             apply({ op: 'node.update', id: u.id, patch: { zIndex: u.nextZ } });
           }
@@ -635,7 +633,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       }
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           for (const nid of nodeIds) {
             apply({ op: 'node.update', id: nid, patch: { visible: nextValue } });
           }
@@ -652,7 +650,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const p = payload as CommandMap['filter.set']['payload'];
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           apply({ op: 'filter.set', value: p });
         },
         opts
@@ -671,7 +669,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       }
       runCommittedTx(
         label,
-        apply => {
+        (apply) => {
           apply({ op: 'theme.set', value: nextThemeRef });
         },
         { ...opts, recordHistory: opts?.recordHistory ?? false }

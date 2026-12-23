@@ -2,11 +2,7 @@
 import { useDemoTheme } from './_theme-helper';
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
 import type { TopoEngineInstance } from '@nova-cbb/topo-core';
-import {
-  InMemoryCollabHub,
-  YjsCollabAdapter,
-  attachCollabToEngine,
-} from '@nova-cbb/topo-collab-yjs';
+import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine } from '@nova-cbb/topo-collab-yjs';
 import { TopoView } from '@nova-cbb/topo-vue';
 import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
 
@@ -105,7 +101,7 @@ onBeforeUnmount(() => {
         <div class="pane-title">客户端 A · Alice (Editor)</div>
         <div class="pane-canvas">
           <TopoView
-        :theme="topoTheme"
+            :theme="topoTheme"
             ref="leftTopoRef"
             :document="docA"
             :engine-options="{ domainPacks: [itNetPack] }"
@@ -117,7 +113,7 @@ onBeforeUnmount(() => {
         <div class="pane-title">客户端 B · Bob (Editor)</div>
         <div class="pane-canvas">
           <TopoView
-        :theme="topoTheme"
+            :theme="topoTheme"
             :document="docB"
             :engine-options="{ domainPacks: [itNetPack] }"
             @ready="onRightReady"
@@ -129,12 +125,60 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.collab-export-demo { display: flex; flex-direction: column; height: 480px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.tip { font-size: 12px; color: var(--tk-demo-muted); }
-.split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; background: var(--tk-demo-bar-bg); flex: 1; min-height: 0; }
-.pane { display: flex; flex-direction: column; border: 1px solid var(--tk-demo-border); border-radius: 6px; overflow: hidden; }
-.pane-title { padding: 5px 10px; font-size: 12px; font-weight: 600; background: var(--tk-demo-bar-bg); color: var(--tk-demo-text); }
-.pane-canvas { flex: 1; min-height: 0; }
+.collab-export-demo {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.demo-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.tip {
+  font-size: 12px;
+  color: var(--tk-demo-muted);
+}
+.split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px;
+  background: var(--tk-demo-bar-bg);
+  flex: 1;
+  min-height: 0;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.pane-title {
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--tk-demo-bar-bg);
+  color: var(--tk-demo-text);
+}
+.pane-canvas {
+  flex: 1;
+  min-height: 0;
+}
 </style>

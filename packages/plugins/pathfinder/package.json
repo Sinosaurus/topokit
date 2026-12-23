@@ -2,18 +2,20 @@
   "name": "@nova-cbb/topo-plugin-pathfinder",
   "version": "3.0.0",
   "description": "Graph pathfinding and search plugin for TopoKit: N-hop neighborhood extraction, Yen K-shortest paths, and multi-field node search.",
+  "keywords": [
+    "pathfinder",
+    "plugin",
+    "shortest-path",
+    "topokit",
+    "topology"
+  ],
   "license": "MIT",
   "author": "Nova CBB Team",
-  "keywords": [
-    "topokit",
-    "topology",
-    "plugin",
-    "pathfinder",
-    "shortest-path"
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
-  "engines": {
-    "node": ">=20.0.0"
-  },
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -25,15 +27,13 @@
       "import": "./dist/index.js"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
   "publishConfig": {
     "access": "public"
   },
   "dependencies": {
     "@nova-cbb/topo-core": "workspace:*"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   }
 }

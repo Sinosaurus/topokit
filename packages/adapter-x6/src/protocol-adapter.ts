@@ -1,5 +1,12 @@
 import type { TopoDocument, TopoEngineInstance } from '@nova-cbb/topo-core';
-import { fromX6JSON, toX6JSON, type X6CellMetadata, type X6EdgeMetadata, type X6GraphData, type X6NodeMetadata } from './x6-protocol';
+import {
+  fromX6JSON,
+  toX6JSON,
+  type X6CellMetadata,
+  type X6EdgeMetadata,
+  type X6GraphData,
+  type X6NodeMetadata,
+} from './x6-protocol';
 import { createX6GraphMethods, type TopoX6GraphMethods } from './x6-graph-methods';
 
 /**
@@ -37,7 +44,7 @@ export const x6ProtocolAdapter: TopoProtocolAdapter<X6GraphData, X6SerializedOut
   id: 'antv-x6',
   name: 'AntV X6 Protocol Adapter',
   fromProtocol: (data, options) => fromX6JSON(data, options),
-  toProtocol: doc => toX6JSON(doc),
+  toProtocol: (doc) => toX6JSON(doc),
   canHandle(data): data is X6GraphData {
     if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
     const obj = data as Record<string, unknown>;

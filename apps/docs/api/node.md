@@ -6,34 +6,34 @@
 
 节点记录存放在 `doc.graph.nodes` 数组中，几何坐标存放在对应视图的 `doc.views[viewKey].positions[nodeId]`：
 
-| 字段 | 类型 | 必选 | 说明 |
-| :--- | :--- | :---: | :--- |
-| `id` | `ElementId` | ✓ | 节点唯一 ID（节点/边/分组共享 ID 空间，格式 `^[A-Za-z0-9][A-Za-z0-9._:\-]{0,127}$`） |
-| `type` | `string` | ✓ | 节点模板类型名（如 `'device-card'`）；未注册时自动回退到内置 `fallback` 模板并上报 `integrity` 事件 |
-| `label` | `string` | - | 节点主标题文本 |
-| `attrs` | `Attrs` | ✓ | JSON 兼容业务与外观扩展属性字典（如 `status`、`size`、`style`、`badges` 等） |
-| `groupId` | `ElementId \| null` | ✓ | 所属父分组 ID；`null` 表示位于顶层根画布 |
-| `ports` | `PortRecord[]` | - | 节点挂载的连接桩列表，供连线精确绑定 `sourcePort` / `targetPort` |
-| `zIndex` | `number` | - | 显式叠放层级（数值越大越靠前，可通过 `element.setZOrder` 命令维护） |
+| 字段      | 类型                | 必选 | 说明                                                                                                |
+| :-------- | :------------------ | :--: | :-------------------------------------------------------------------------------------------------- |
+| `id`      | `ElementId`         |  ✓   | 节点唯一 ID（节点/边/分组共享 ID 空间，格式 `^[A-Za-z0-9][A-Za-z0-9._:\-]{0,127}$`）                |
+| `type`    | `string`            |  ✓   | 节点模板类型名（如 `'device-card'`）；未注册时自动回退到内置 `fallback` 模板并上报 `integrity` 事件 |
+| `label`   | `string`            |  -   | 节点主标题文本                                                                                      |
+| `attrs`   | `Attrs`             |  ✓   | JSON 兼容业务与外观扩展属性字典（如 `status`、`size`、`style`、`badges` 等）                        |
+| `groupId` | `ElementId \| null` |  ✓   | 所属父分组 ID；`null` 表示位于顶层根画布                                                            |
+| `ports`   | `PortRecord[]`      |  -   | 节点挂载的连接桩列表，供连线精确绑定 `sourcePort` / `targetPort`                                    |
+| `zIndex`  | `number`            |  -   | 显式叠放层级（数值越大越靠前，可通过 `element.setZOrder` 命令维护）                                 |
 
 ## 节点尺寸、圆角与文字排版自定义
 
 在不编写新模板的前提下，可通过 `node.attrs` 与 `styles.overrides` 直接覆盖单个节点的几何尺寸与文字排版（参见 [节点样式自定义示例](/examples/node-style-custom)）：
 
-| 配置位置 | 类型 | 说明 |
-| :--- | :--- | :--- |
-| `node.attrs.size` | `{ width: number; height: number }` | 覆盖该节点的卡片宽高（世界单位 `wu`）；拖拽节点 8 方向缩放手柄时也会自动写回此字段 |
-| `styles.overrides[id].fill` | `StyleValue` | 节点卡片填充背景色 |
-| `styles.overrides[id].stroke` | `StyleValue` | 节点边框描边色 |
-| `styles.overrides[id].strokeWidth` | `StyleValue` | 节点边框宽度 |
-| `styles.overrides[id].textColor` | `StyleValue` | 节点文字主色调 |
-| `styles.overrides[id]['primitive.<id>.radius']` | `StyleValue` | 指定矩形图元圆角半径（如 `primitive.bg.radius`） |
-| `styles.overrides[id]['primitive.<id>.fontSize']` | `StyleValue` | 指定文本图元字号（px） |
-| `styles.overrides[id]['primitive.<id>.fontWeight']` | `StyleValue` | 指定文本图元字重（如 `400` / `600` / `700`） |
-| `styles.overrides[id]['primitive.<id>.textAlign']` | `StyleValue` | 指定文本图元水平对齐（`'left' \| 'center' \| 'right'`） |
+| 配置位置                                            | 类型                                | 说明                                                                               |
+| :-------------------------------------------------- | :---------------------------------- | :--------------------------------------------------------------------------------- |
+| `node.attrs.size`                                   | `{ width: number; height: number }` | 覆盖该节点的卡片宽高（世界单位 `wu`）；拖拽节点 8 方向缩放手柄时也会自动写回此字段 |
+| `styles.overrides[id].fill`                         | `StyleValue`                        | 节点卡片填充背景色                                                                 |
+| `styles.overrides[id].stroke`                       | `StyleValue`                        | 节点边框描边色                                                                     |
+| `styles.overrides[id].strokeWidth`                  | `StyleValue`                        | 节点边框宽度                                                                       |
+| `styles.overrides[id].textColor`                    | `StyleValue`                        | 节点文字主色调                                                                     |
+| `styles.overrides[id]['primitive.<id>.radius']`     | `StyleValue`                        | 指定矩形图元圆角半径（如 `primitive.bg.radius`）                                   |
+| `styles.overrides[id]['primitive.<id>.fontSize']`   | `StyleValue`                        | 指定文本图元字号（px）                                                             |
+| `styles.overrides[id]['primitive.<id>.fontWeight']` | `StyleValue`                        | 指定文本图元字重（如 `400` / `600` / `700`）                                       |
+| `styles.overrides[id]['primitive.<id>.textAlign']`  | `StyleValue`                        | 指定文本图元水平对齐（`'left' \| 'center' \| 'right'`）                            |
 
 ```ts
-engine.transaction('customize-node-card', apply => {
+engine.transaction('customize-node-card', (apply) => {
   apply({
     op: 'node.update',
     id: 'srv-01',
@@ -58,19 +58,19 @@ engine.transaction('customize-node-card', apply => {
 
 模板中声明 `kind: 'badge'` 图元即可为节点四角挂载圆点、计数、聚合徽章或 SVG/图片角标（参见 [节点角标与徽章示例](/examples/node-badges)）：
 
-| 字段 | 类型 | 必选 | 说明 |
-| :--- | :--- | :---: | :--- |
-| `id` | `string` | ✓ | 角标图元唯一 ID，点击角标时会作为 `badgeId` 透传 |
-| `anchor` | `'top-left' \| 'top-right' \| 'bottom-left' \| 'bottom-right'` | ✓ | 锚定在节点的四个角 |
-| `size` | `Binding<'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| number>` | - | 预设尺寸档（对应半径 `6 / 8 / 10 / 13 / 16 wu`）或直接传入数值半径 |
-| `text` | `Binding<string>` | - | 角标文字（如 `'3'`、`'×6'`、`'NEW'`），在 `pill` / `rounded` / `square` 形态下支持与 `image` 并排展示 |
-| `image` | `Binding<string>` | - | 图片角标资源（支持 PNG/JPG/WebP URL、Data URI、内联 `<svg>` 源码或 `.svg` 路径） |
-| `imageFit` | `Binding<'cover' \| 'contain'>` | - | 图片填充方式：`'cover'`（默认裁切填满）或 `'contain'`（完整居中） |
-| `imageTint` | `Binding<string>` | - | SVG 图片动态着色颜色（对内联 SVG 与 SVG Data URI 自动重着色） |
-| `fill` | `Binding<string>` | ✓ | 角标背景填充色 |
-| `textColor` | `Binding<string>` | - | 角标文字颜色 |
-| `visible` | `Binding<boolean>` | - | 条件显隐绑定 |
-| `offset` | `{ x: number; y: number }` | - | 相对角点锚点的微调偏移量 |
+| 字段        | 类型                                                           | 必选 | 说明                                                                                                  |
+| :---------- | :------------------------------------------------------------- | :--: | :---------------------------------------------------------------------------------------------------- |
+| `id`        | `string`                                                       |  ✓   | 角标图元唯一 ID，点击角标时会作为 `badgeId` 透传                                                      |
+| `anchor`    | `'top-left' \| 'top-right' \| 'bottom-left' \| 'bottom-right'` |  ✓   | 锚定在节点的四个角                                                                                    |
+| `size`      | `Binding<'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| number>`      |  -   | 预设尺寸档（对应半径 `6 / 8 / 10 / 13 / 16 wu`）或直接传入数值半径                                    |
+| `text`      | `Binding<string>`                                              |  -   | 角标文字（如 `'3'`、`'×6'`、`'NEW'`），在 `pill` / `rounded` / `square` 形态下支持与 `image` 并排展示 |
+| `image`     | `Binding<string>`                                              |  -   | 图片角标资源（支持 PNG/JPG/WebP URL、Data URI、内联 `<svg>` 源码或 `.svg` 路径）                      |
+| `imageFit`  | `Binding<'cover' \| 'contain'>`                                |  -   | 图片填充方式：`'cover'`（默认裁切填满）或 `'contain'`（完整居中）                                     |
+| `imageTint` | `Binding<string>`                                              |  -   | SVG 图片动态着色颜色（对内联 SVG 与 SVG Data URI 自动重着色）                                         |
+| `fill`      | `Binding<string>`                                              |  ✓   | 角标背景填充色                                                                                        |
+| `textColor` | `Binding<string>`                                              |  -   | 角标文字颜色                                                                                          |
+| `visible`   | `Binding<boolean>`                                             |  -   | 条件显隐绑定                                                                                          |
+| `offset`    | `{ x: number; y: number }`                                     |  -   | 相对角点锚点的微调偏移量                                                                              |
 
 ### 聚合徽章支持图片（节点与折叠分组）
 
@@ -90,8 +90,8 @@ node.attrs = {
     image: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#fff"/></svg>',
     imageFit: 'contain',
     imageTint: '#38bdf8',
-    text: '×12',        // 传入 '' 时仅展示纯图片圆形/圆角徽章
-    shape: 'pill',      // 'circle' | 'rounded' | 'pill' | 'square'
+    text: '×12', // 传入 '' 时仅展示纯图片圆形/圆角徽章
+    shape: 'pill', // 'circle' | 'rounded' | 'pill' | 'square'
     fill: '#0f172a',
     size: 20,
   },
@@ -105,10 +105,12 @@ node.attrs = {
 ```vue
 <TopoView
   :document="doc"
-  @node-click="({ nodeId, part, badgeId }) => {
-    if (part === 'badge') console.log('点击了角标:', nodeId, badgeId);
-    else console.log('点击了节点本体:', nodeId);
-  }"
+  @node-click="
+    ({ nodeId, part, badgeId }) => {
+      if (part === 'badge') console.log('点击了角标:', nodeId, badgeId);
+      else console.log('点击了节点本体:', nodeId);
+    }
+  "
   @badge-click="({ nodeId, badgeId }) => openAlertDrawer(nodeId, badgeId)"
 />
 ```
@@ -117,26 +119,26 @@ node.attrs = {
 
 在 `node.ports` 中定义端口，连线通过 `sourcePort` / `targetPort` 精确连接到指定端口（参见 [端口锚点示例](/examples/ports-and-reconnect)）：
 
-| 字段 | 类型 | 必选 | 说明 |
-| :--- | :--- | :---: | :--- |
-| `id` | `string` | ✓ | 节点内唯一端口标识（如 `'eth0'`、`'in-1'`） |
-| `side` | `'top' \| 'right' \| 'bottom' \| 'left' \| 'auto'` | ✓ | 端口所在的节点边框方向 |
-| `offset` | `number` | - | 沿该边的位置比例 `[0, 1]`，缺省按同侧端口数均匀分布 |
-| `label` | `string` | - | 端口显示标签 |
-| `attrs` | `Attrs` | - | 端口扩展业务属性（如速率、VLAN） |
+| 字段     | 类型                                               | 必选 | 说明                                                |
+| :------- | :------------------------------------------------- | :--: | :-------------------------------------------------- |
+| `id`     | `string`                                           |  ✓   | 节点内唯一端口标识（如 `'eth0'`、`'in-1'`）         |
+| `side`   | `'top' \| 'right' \| 'bottom' \| 'left' \| 'auto'` |  ✓   | 端口所在的节点边框方向                              |
+| `offset` | `number`                                           |  -   | 沿该边的位置比例 `[0, 1]`，缺省按同侧端口数均匀分布 |
+| `label`  | `string`                                           |  -   | 端口显示标签                                        |
+| `attrs`  | `Attrs`                                            |  -   | 端口扩展业务属性（如速率、VLAN）                    |
 
 ## 节点模板定义（`NodeTemplateDefinition`）
 
 通过 `DomainPackDefinition` 或插件 `ctx.registerNodeTemplate(tpl)` 注册自定义节点模板：
 
-| 字段 | 类型 | 必选 | 说明 |
-| :--- | :--- | :---: | :--- |
-| `type` | `string` | ✓ | 模板类型名，对应 `NodeRecord.type` |
-| `size` | `{ width: MetricRef \| number; height: MetricRef \| number }` | ✓ | 默认卡片尺寸 |
-| `shape` | `'rect' \| 'round-rect' \| 'circle' \| 'diamond' \| 'hexagon'` | ✓ | 用于精确拾取和贴边锚点裁剪的几何轮廓 |
-| `primitives` | `PrimitiveSpec[]` | ✓ | 图元列表（`rect` / `icon` / `text` / `badge` / `bar` / `custom`，预算上限 12 个） |
-| `autoSize` | `{ textPrimitive: string; minWidth: number; maxWidth: number }` | - | 根据文本图元确定性估算自适应宽度 |
-| `states` | `Record<'hover' \| 'selected' \| 'highlighted' \| 'dimmed', StateModifier[]>` | - | 交互状态叠加修饰器 |
+| 字段         | 类型                                                                          | 必选 | 说明                                                                              |
+| :----------- | :---------------------------------------------------------------------------- | :--: | :-------------------------------------------------------------------------------- |
+| `type`       | `string`                                                                      |  ✓   | 模板类型名，对应 `NodeRecord.type`                                                |
+| `size`       | `{ width: MetricRef \| number; height: MetricRef \| number }`                 |  ✓   | 默认卡片尺寸                                                                      |
+| `shape`      | `'rect' \| 'round-rect' \| 'circle' \| 'diamond' \| 'hexagon'`                |  ✓   | 用于精确拾取和贴边锚点裁剪的几何轮廓                                              |
+| `primitives` | `PrimitiveSpec[]`                                                             |  ✓   | 图元列表（`rect` / `icon` / `text` / `badge` / `bar` / `custom`，预算上限 12 个） |
+| `autoSize`   | `{ textPrimitive: string; minWidth: number; maxWidth: number }`               |  -   | 根据文本图元确定性估算自适应宽度                                                  |
+| `states`     | `Record<'hover' \| 'selected' \| 'highlighted' \| 'dimmed', StateModifier[]>` |  -   | 交互状态叠加修饰器                                                                |
 
 ## 节点 SVG 图标与动态着色
 
@@ -166,7 +168,7 @@ const svgNode = {
 };
 
 // 2. 运行时通过事务动态切换节点 SVG 颜色（如故障告警变红）
-engine.transaction('tint-svg-icon', apply => {
+engine.transaction('tint-svg-icon', (apply) => {
   apply({
     op: 'node.update',
     id: 'gw-01',
@@ -178,11 +180,7 @@ engine.transaction('tint-svg-icon', apply => {
 `@nova-cbb/topo-vue` 同时导出 3 个纯工具函数，便于在自定义渲染或业务预览中复用：
 
 ```ts
-import {
-  isSvgIconSource,
-  recolorSvgMarkup,
-  buildTintedSvgDataUri,
-} from '@nova-cbb/topo-vue';
+import { isSvgIconSource, recolorSvgMarkup, buildTintedSvgDataUri } from '@nova-cbb/topo-vue';
 
 isSvgIconSource('<svg viewBox="0 0 24 24"><path d="M2 2h20v20H2z"/></svg>'); // true
 const coloredSvg = recolorSvgMarkup('<svg viewBox="0 0 24 24"><path fill="#000" d="M2 2h20"/></svg>', '#10b981');
@@ -193,13 +191,13 @@ const dataUri = buildTintedSvgDataUri(coloredSvg, '#f59e0b');
 
 支持 5 种独立节点动效，既可通过 `<TopoView :node-animations="..." />` 运行时绑定，也可声明式写入 `node.attrs.animation`（参见 [动画使用示例](/examples/animation-basics)）：
 
-| 动效值 (`effect`) | 视觉表现 | 典型场景 |
-| :--- | :--- | :--- |
-| `'pulse'` | 节点外围脉冲光晕平滑闪烁 | 默认流转高亮、在线状态 |
-| `'ripple'` | 双层同心水波纹向外扩散淡出 | 告警扩散、雷达信号、热点设备 |
-| `'breathe'` | 节点本体柔和缩放呼吸 + 边光 | 负载波动、待机/运行中节点 |
-| `'shake'` | 轻微高频水平抖动 + 告警描边 | 异常故障、阻断错误提醒 |
-| `'rotate-ring'` | 环绕节点外框的旋转流光扫描环 | AI 推理中、同步/加载任务 |
+| 动效值 (`effect`) | 视觉表现                     | 典型场景                     |
+| :---------------- | :--------------------------- | :--------------------------- |
+| `'pulse'`         | 节点外围脉冲光晕平滑闪烁     | 默认流转高亮、在线状态       |
+| `'ripple'`        | 双层同心水波纹向外扩散淡出   | 告警扩散、雷达信号、热点设备 |
+| `'breathe'`       | 节点本体柔和缩放呼吸 + 边光  | 负载波动、待机/运行中节点    |
+| `'shake'`         | 轻微高频水平抖动 + 告警描边  | 异常故障、阻断错误提醒       |
+| `'rotate-ring'`   | 环绕节点外框的旋转流光扫描环 | AI 推理中、同步/加载任务     |
 
 ```vue
 <TopoView
@@ -214,10 +212,10 @@ const dataUri = buildTintedSvgDataUri(coloredSvg, '#f59e0b');
 
 ## 节点相关命令速查
 
-| 命令 | Payload | 说明 |
-| :--- | :--- | :--- |
-| `'graph.applyPatch'` | `{ upsertNodes?, removeNodes?, attrsMerge, cascade }` | 批量增删改节点 |
-| `'node.move'` | `{ view?, ids, delta: { x, y }, snap? }` | 按相对位移批量平移节点 |
-| `'node.setPosition'` | `{ view?, positions: Array<{ id, value: [x, y] }> }` | 批量设置节点绝对世界坐标 |
-| `'node.pin'` | `{ view?, ids, pin: { kind: 'hard' \| 'soft', strength?, source } \| null }` | 硬钉/软钉锚定或解除锁定 |
-| `'element.setZOrder'` | `{ ids, action: 'front' \| 'back' \| 'forward' \| 'backward' }` | 置顶、置底、上移一层、下移一层 |
+| 命令                  | Payload                                                                      | 说明                           |
+| :-------------------- | :--------------------------------------------------------------------------- | :----------------------------- |
+| `'graph.applyPatch'`  | `{ upsertNodes?, removeNodes?, attrsMerge, cascade }`                        | 批量增删改节点                 |
+| `'node.move'`         | `{ view?, ids, delta: { x, y }, snap? }`                                     | 按相对位移批量平移节点         |
+| `'node.setPosition'`  | `{ view?, positions: Array<{ id, value: [x, y] }> }`                         | 批量设置节点绝对世界坐标       |
+| `'node.pin'`          | `{ view?, ids, pin: { kind: 'hard' \| 'soft', strength?, source } \| null }` | 硬钉/软钉锚定或解除锁定        |
+| `'element.setZOrder'` | `{ ids, action: 'front' \| 'back' \| 'forward' \| 'backward' }`              | 置顶、置底、上移一层、下移一层 |

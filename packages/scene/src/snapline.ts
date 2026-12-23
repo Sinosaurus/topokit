@@ -26,11 +26,7 @@ export interface SnapSolveResult {
  * 阶段 4 §1.3.1：6 线特征对齐 + 等距三元分布吸附 + 网格吸附 + Zone 边界钳位求解器
  * 优先级：Zone 边界钳位 (clampBounds) > 6 线特征对齐 > 等距间距吸附 > 网格整数倍吸附
  */
-export function solveSnap(
-  movingRect: Rect,
-  staticRects: readonly Rect[],
-  opts: SnapSolveOptions
-): SnapSolveResult {
+export function solveSnap(movingRect: Rect, staticRects: readonly Rect[], opts: SnapSolveOptions): SnapSolveResult {
   const tol = opts.tolerance;
   let nextX = movingRect.x;
   let nextY = movingRect.y;

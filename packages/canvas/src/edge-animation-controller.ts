@@ -31,7 +31,7 @@ export function removeEdgeAnimationsFromEngine(
 
   if (affected.length === 0) return [];
 
-  engine.transaction('edge.removeAnimations', apply => {
+  engine.transaction('edge.removeAnimations', (apply) => {
     for (const id of affected) {
       const edge = engine.state.getEdge(id);
       if (!edge) continue;
@@ -56,7 +56,7 @@ export function setEdgeAnimationsOnEngine(
   const entries = Object.entries(configs);
   if (entries.length === 0) return [];
 
-  engine.transaction('edge.setAnimations', apply => {
+  engine.transaction('edge.setAnimations', (apply) => {
     for (const [id, cfg] of entries) {
       const edge = engine.state.getEdge(id);
       if (!edge) continue;
@@ -157,9 +157,9 @@ export function createEdgeAnimationController(deps: EdgeAnimationControllerDeps)
     if (suppressedEdgeIds.size === 0) return raw;
     return {
       ...raw,
-      steps: raw.steps.map(st => ({
+      steps: raw.steps.map((st) => ({
         ...st,
-        edgeIds: st.edgeIds.filter(eid => !suppressedEdgeIds.has(eid)),
+        edgeIds: st.edgeIds.filter((eid) => !suppressedEdgeIds.has(eid)),
       })),
     };
   };
@@ -209,9 +209,9 @@ export function createEdgeAnimationController(deps: EdgeAnimationControllerDeps)
         }
       }
       if (flowChanged) {
-        const nextSteps = flowAnim.steps.map(st => ({
+        const nextSteps = flowAnim.steps.map((st) => ({
           ...st,
-          edgeIds: st.edgeIds.filter(eid => !suppressedEdgeIds.has(eid)),
+          edgeIds: st.edgeIds.filter((eid) => !suppressedEdgeIds.has(eid)),
         }));
         deps.emitUpdateFlowAnimation({ ...flowAnim, steps: nextSteps });
       }

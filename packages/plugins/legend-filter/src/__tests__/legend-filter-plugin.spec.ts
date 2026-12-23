@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTopoEngine, VIEW_KEY_NONE, type TopoDocument } from '@nova-cbb/topo-core';
-import {
-  compileNodeFilterClauses,
-  createLegendFilterPlugin,
-  evaluateTopologyFilter,
-} from '../index';
+import { compileNodeFilterClauses, createLegendFilterPlugin, evaluateTopologyFilter } from '../index';
 
 function makeFilterDoc(): TopoDocument {
   const doc = createTopoEngine().getDocument();

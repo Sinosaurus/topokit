@@ -1,10 +1,4 @@
-import type {
-  Disposable,
-  ElementId,
-  ThemeDefinition,
-  TopoDocument,
-  TopoEngineInstance,
-} from '@nova-cbb/topo-core';
+import type { Disposable, ElementId, ThemeDefinition, TopoDocument, TopoEngineInstance } from '@nova-cbb/topo-core';
 
 export interface AdapterPropsSnapshot {
   document?: TopoDocument;
@@ -139,7 +133,7 @@ export class GpuContextManager {
     while (this.activeCount > this.maxActiveContexts) {
       // 优先冻结不可见且最久未活跃的实例
       const candidates = Array.from(this.active.values())
-        .filter(i => i.id !== protectedId && !this.frozen.has(i.id))
+        .filter((i) => i.id !== protectedId && !this.frozen.has(i.id))
         .sort((a, b) => {
           if (a.isVisible() !== b.isVisible()) return a.isVisible() ? 1 : -1;
           return a.lastActiveAt() - b.lastActiveAt();

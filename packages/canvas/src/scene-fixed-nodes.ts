@@ -141,7 +141,8 @@ export function renderFixedAndSeparatedNodes(args: RenderFixedNodesArgs): Render
         const act = baseAct || Boolean(resolvedEdgeAnim?.enabled);
         const done = !act && flowCompletedEdges.has(eid);
         const lineColor = act
-          ? (resolvedEdgeAnim?.color ?? (re.attrs?.flowHighlight === true && !flowAnim ? flowPalette.persistentColor : flowColor))
+          ? (resolvedEdgeAnim?.color ??
+            (re.attrs?.flowHighlight === true && !flowAnim ? flowPalette.persistentColor : flowColor))
           : done
             ? flowPalette.completedColor
             : textSec;

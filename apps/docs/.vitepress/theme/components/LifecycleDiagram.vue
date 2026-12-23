@@ -78,12 +78,7 @@ const stages: LifecycleStage[] = [
     </div>
 
     <div class="lc-flow">
-      <div
-        v-for="(stage, idx) in stages"
-        :key="stage.step"
-        class="lc-row"
-        :class="`lc-row--${stage.tone}`"
-      >
+      <div v-for="(stage, idx) in stages" :key="stage.step" class="lc-row" :class="`lc-row--${stage.tone}`">
         <!-- 左侧：阶段 04 ↔ 05 循环回流指示轨 -->
         <div class="lc-loop-col">
           <div v-if="stage.step === '04'" class="lc-loop-top" title="扩展/协同变更回流至运行态">
@@ -253,7 +248,9 @@ const stages: LifecycleStage[] = [
   border: 1.5px solid var(--vp-c-brand-1);
   background: var(--vp-c-bg);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .lc-card:hover {

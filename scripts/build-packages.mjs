@@ -6,17 +6,12 @@ import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
 import { listPublishablePackages, ROOT_DIR } from './workspace-packages.mjs';
 
-const VITE_CONFIG_CANDIDATES = [
-  'vite.config.ts',
-  'vite.config.mts',
-  'vite.config.js',
-  'vite.config.mjs',
-];
+const VITE_CONFIG_CANDIDATES = ['vite.config.ts', 'vite.config.mts', 'vite.config.js', 'vite.config.mjs'];
 
 function findPnpmVite8Entry() {
   const pnpmDir = resolve(ROOT_DIR, 'node_modules/.pnpm');
   if (!existsSync(pnpmDir)) return null;
-  const entries = readdirSync(pnpmDir).filter(d => d.startsWith('vite@8.'));
+  const entries = readdirSync(pnpmDir).filter((d) => d.startsWith('vite@8.'));
   entries.sort().reverse();
   for (const dir of entries) {
     const pkgJson = resolve(pnpmDir, dir, 'node_modules/vite/package.json');
@@ -84,7 +79,7 @@ const TSC_BIN = resolve(ROOT_DIR, 'node_modules/.bin/tsc');
 export const PUBLISHABLE_PACKAGES = listPublishablePackages();
 
 const BUILT_DTS_PATHS = Object.fromEntries(
-  PUBLISHABLE_PACKAGES.map(pkg => [pkg.name, [resolve(ROOT_DIR, pkg.dir, 'dist/index.d.ts')]])
+  PUBLISHABLE_PACKAGES.map((pkg) => [pkg.name, [resolve(ROOT_DIR, pkg.dir, 'dist/index.d.ts')]])
 );
 
 function parseCliArgs(argv) {
@@ -140,7 +135,7 @@ function matchExternalRule(rule, id, parentId, isResolved) {
   if (typeof rule === 'string') return id === rule || id.startsWith(`${rule}/`);
   if (rule instanceof RegExp) return rule.test(id);
   if (Array.isArray(rule)) {
-    return rule.some(item => matchExternalRule(item, id, parentId, isResolved));
+    return rule.some((item) => matchExternalRule(item, id, parentId, isResolved));
   }
   return false;
 }
@@ -150,7 +145,7 @@ function composeExternals(baseFn, ...userExternals) {
   if (validRules.length === 0) return baseFn;
   return (id, parentId, isResolved) => {
     if (baseFn(id, parentId, isResolved)) return true;
-    return validRules.some(rule => matchExternalRule(rule, id, parentId, isResolved));
+    return validRules.some((rule) => matchExternalRule(rule, id, parentId, isResolved));
   };
 }
 
@@ -249,10 +244,7 @@ function emitDeclarations(pkg) {
     include: pkg.hasSpecImport
       ? [resolve(ROOT_DIR, 'spec/topo-protocol.ts'), resolve(pkgAbs, 'src/**/*.ts')]
       : [resolve(pkgAbs, 'src/**/*.ts')],
-    exclude: [
-      resolve(pkgAbs, 'src/**/*.spec.ts'),
-      resolve(pkgAbs, 'src/**/__tests__/**'),
-    ],
+    exclude: [resolve(pkgAbs, 'src/**/*.spec.ts'), resolve(pkgAbs, 'src/**/__tests__/**')],
   };
 
   writeFileSync(tmpTsconfig, JSON.stringify(tsconfig, null, 2));
@@ -324,7 +316,7 @@ async function buildJs(pkg, rootConfigFile, mode) {
         output: {
           preserveModules: true,
           preserveModulesRoot: pkg.hasSpecImport ? ROOT_DIR : resolve(pkgAbs, 'src'),
-          entryFileNames: chunkInfo => {
+          entryFileNames: (chunkInfo) => {
             const name = chunkInfo.name.replace(/\\/g, '/');
             if (pkg.hasSpecImport && name.endsWith('spec/topo-protocol')) {
               return 'topo-protocol.js';
@@ -388,9 +380,7 @@ async function main() {
   const rootConfigFile = findConfigFile(ROOT_DIR, configPath);
 
   const targets = filter
-    ? PUBLISHABLE_PACKAGES.filter(
-        pkg => pkg.name.includes(filter) || pkg.dir.includes(filter)
-      )
+    ? PUBLISHABLE_PACKAGES.filter((pkg) => pkg.name.includes(filter) || pkg.dir.includes(filter))
     : PUBLISHABLE_PACKAGES;
 
   if (targets.length === 0) {
@@ -401,9 +391,7 @@ async function main() {
   const engineLabel = isVite8 ? 'Rolldown + Oxc' : 'Rollup';
   console.log(`Using Vite v${viteVersion} (${engineLabel}) | config: ${cfgLabel} (mode: ${mode})`);
   console.log(`Building ${targets.length} publishable package(s)...\n`);
-  console.log(
-    `${'Package'.padEnd(32)} ${'ESM JS'.padStart(12)} ${'Gzip'.padStart(12)} ${'Entry .d.ts'.padStart(12)}`
-  );
+  console.log(`${'Package'.padEnd(32)} ${'ESM JS'.padStart(12)} ${'Gzip'.padStart(12)} ${'Entry .d.ts'.padStart(12)}`);
   console.log('-'.repeat(72));
 
   for (const pkg of targets) {
@@ -430,7 +418,7 @@ async function main() {
   console.log(`[PASS] Built ${targets.length} package(s) in ${((Date.now() - t0) / 1000).toFixed(2)}s.`);
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

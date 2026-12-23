@@ -34,12 +34,14 @@ for (const pkg of ['core', 'scene', 'layout', 'canvas']) {
     for (const m of importMatches) {
       const isTypeOnly = Boolean(m[1]);
       const target = m[2];
-      if (FORBIDDEN_PACKAGES.some(fp => target === fp || target.startsWith(`${fp}/`))) {
+      if (FORBIDDEN_PACKAGES.some((fp) => target === fp || target.startsWith(`${fp}/`))) {
         violations.push(`[FF-01] ${rel}: forbidden import "${target}"`);
       }
       // FF-02: @nova-cbb/topo-layout 对 @nova-cbb/topo-core 只允许 import type
       if (pkg === 'layout' && target === '@nova-cbb/topo-core' && !isTypeOnly) {
-        violations.push(`[FF-02] ${rel}: @nova-cbb/topo-layout must use "import type" when importing @nova-cbb/topo-core`);
+        violations.push(
+          `[FF-02] ${rel}: @nova-cbb/topo-layout must use "import type" when importing @nova-cbb/topo-core`
+        );
       }
     }
 

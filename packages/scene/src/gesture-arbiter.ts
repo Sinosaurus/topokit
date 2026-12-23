@@ -49,7 +49,7 @@ export class GestureArbiter {
     this.behaviors.push(behavior);
     this.behaviors.sort((a, b) => b.priority - a.priority);
     return () => {
-      this.behaviors = this.behaviors.filter(b => b !== behavior);
+      this.behaviors = this.behaviors.filter((b) => b !== behavior);
     };
   }
 
@@ -89,10 +89,7 @@ export class GestureArbiter {
     if (!this.downEvent || this.maybeCandidates.length === 0) return null;
 
     const threshold = e.pointerType === 'touch' ? 8 : 3;
-    const dist = Math.hypot(
-      e.screen.x - this.downEvent.screen.x,
-      e.screen.y - this.downEvent.screen.y
-    );
+    const dist = Math.hypot(e.screen.x - this.downEvent.screen.x, e.screen.y - this.downEvent.screen.y);
     if (dist < threshold) return null;
 
     // 超过拖拽阈值：maybe 池最高优先级胜出，其余收到 onCancel

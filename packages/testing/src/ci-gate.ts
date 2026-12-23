@@ -91,10 +91,7 @@ export interface CiGateEvaluation {
  * P0 / P4 CI 门禁断言求值器：
  * 统一校验无头浏览器功能回归、规模压测帧耗 P95、高清 PNG 导出与产物体积预算。
  */
-export function evaluateCiGateReport(
-  report: HeadlessE2EReport,
-  budgets: CiGateBudgets
-): CiGateEvaluation {
+export function evaluateCiGateReport(report: HeadlessE2EReport, budgets: CiGateBudgets): CiGateEvaluation {
   const violations: string[] = [];
   const hb = budgets.headlessBrowser;
 
@@ -131,25 +128,16 @@ export function evaluateCiGateReport(
     violations.push('P4 tiled PNG missing valid 8-byte PNG signature');
   }
   if (report.tiledPng.byteLength < hb.minTiledPngBytes) {
-    violations.push(
-      `P4 tiled PNG byteLength ${report.tiledPng.byteLength} < min ${hb.minTiledPngBytes}`
-    );
+    violations.push(`P4 tiled PNG byteLength ${report.tiledPng.byteLength} < min ${hb.minTiledPngBytes}`);
   }
   if (report.tiledPng.dpi !== hb.expectedTiledPngDpi) {
-    violations.push(
-      `P4 tiled PNG dpi ${report.tiledPng.dpi} !== expected ${hb.expectedTiledPngDpi}`
-    );
+    violations.push(`P4 tiled PNG dpi ${report.tiledPng.dpi} !== expected ${hb.expectedTiledPngDpi}`);
   }
   if (report.tiledPng.durationMs > hb.maxTiledPngExportMs) {
-    violations.push(
-      `P4 tiled PNG export ${report.tiledPng.durationMs}ms exceeded budget ${hb.maxTiledPngExportMs}ms`
-    );
+    violations.push(`P4 tiled PNG export ${report.tiledPng.durationMs}ms exceeded budget ${hb.maxTiledPngExportMs}ms`);
   }
 
-  if (
-    report.bundleGzipBytes !== undefined &&
-    report.bundleGzipBytes > budgets.bundle.maxPlaygroundGzipBytes
-  ) {
+  if (report.bundleGzipBytes !== undefined && report.bundleGzipBytes > budgets.bundle.maxPlaygroundGzipBytes) {
     violations.push(
       `P0 playground main bundle gzip ${report.bundleGzipBytes}B exceeded budget ${budgets.bundle.maxPlaygroundGzipBytes}B`
     );

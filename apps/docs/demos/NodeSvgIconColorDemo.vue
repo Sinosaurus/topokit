@@ -47,7 +47,14 @@ const doc = createDemoDoc({
       type: 'device-card',
       label: 'SVG Data URI',
       groupId: null,
-      attrs: { deviceType: 'cloud', ip: '10.30.1.1', status: 'up', cpu: 44, icon: SVG_CLOUD_DATA_URI, iconColor: '#a855f7' },
+      attrs: {
+        deviceType: 'cloud',
+        ip: '10.30.1.1',
+        status: 'up',
+        cpu: 44,
+        icon: SVG_CLOUD_DATA_URI,
+        iconColor: '#a855f7',
+      },
     },
     {
       id: 'n-server',
@@ -88,7 +95,7 @@ function applyColorToNodes(targetIds: readonly ElementId[], color: string) {
   const engine = engineRef.value;
   if (!engine || targetIds.length === 0) return;
   pickedColor.value = color;
-  engine.transaction('node:tint-svg', apply => {
+  engine.transaction('node:tint-svg', (apply) => {
     for (const id of targetIds) {
       const node = engine.state.getNode(id);
       if (!node) continue;
@@ -101,7 +108,7 @@ function applyColorToNodes(targetIds: readonly ElementId[], color: string) {
 }
 
 function applyToSelected(color: string) {
-  const targets = selectedIds.value.filter(id => engineRef.value?.state.getNode(id));
+  const targets = selectedIds.value.filter((id) => engineRef.value?.state.getNode(id));
   if (targets.length === 0) {
     log.value = '请先在画布中点击选中一个或多个节点，或点击「一键应用到全部节点」';
     return;
@@ -112,7 +119,7 @@ function applyToSelected(color: string) {
 function applyToAll(color: string) {
   const engine = engineRef.value;
   if (!engine) return;
-  const allIds = engine.getDocument().graph.nodes.map(n => n.id);
+  const allIds = engine.getDocument().graph.nodes.map((n) => n.id);
   applyColorToNodes(allIds, color);
 }
 
@@ -153,25 +160,107 @@ function onPickerInput(e: Event) {
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         v-model:selection="selectedIds"
-        @ready="e => (engineRef = e)"
+        @ready="(e) => (engineRef = e)"
       />
     </div>
   </div>
 </template>
 
 <style scoped>
-.demo-box { display: flex; flex-direction: column; height: 460px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); }
-.label { font-size: 12px; color: var(--tk-demo-muted); }
-.sep { width: 1px; height: 16px; background: var(--tk-demo-border); margin: 0 2px; }
-.swatch-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.swatch-btn:hover { border-color: #38bdf8; }
-.dot { width: 10px; height: 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.35); }
-.picker-wrap { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--tk-demo-text); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); cursor: pointer; }
-.picker-wrap input { width: 20px; height: 20px; border: none; background: transparent; cursor: pointer; padding: 0; }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn.danger { border-color: #ef4444; color: #ef4444; }
-.demo-btn.ok { border-color: #10b981; color: #10b981; }
-.tip-bar { padding: 6px 12px; background: var(--tk-demo-bar-bg); border-top: 1px solid var(--tk-demo-border); font-size: 12px; color: #38bdf8; font-family: ui-monospace, SFMono-Regular, monospace; }
-.stage { flex: 1; min-height: 0; }
+.demo-box {
+  display: flex;
+  flex-direction: column;
+  height: 460px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+}
+.label {
+  font-size: 12px;
+  color: var(--tk-demo-muted);
+}
+.sep {
+  width: 1px;
+  height: 16px;
+  background: var(--tk-demo-border);
+  margin: 0 2px;
+}
+.swatch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.swatch-btn:hover {
+  border-color: #38bdf8;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.picker-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--tk-demo-text);
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  cursor: pointer;
+}
+.picker-wrap input {
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.demo-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn.danger {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+.demo-btn.ok {
+  border-color: #10b981;
+  color: #10b981;
+}
+.tip-bar {
+  padding: 6px 12px;
+  background: var(--tk-demo-bar-bg);
+  border-top: 1px solid var(--tk-demo-border);
+  font-size: 12px;
+  color: #38bdf8;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
 </style>

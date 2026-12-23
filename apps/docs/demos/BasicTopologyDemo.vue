@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { ref, shallowRef } from 'vue';
-import {
-  TOPO_PROTOCOL_VERSION,
-  type ElementId,
-  type TopoDocument,
-  type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
+import { TOPO_PROTOCOL_VERSION, type ElementId, type TopoDocument, type TopoEngineInstance } from '@nova-cbb/topo-core';
 import { TopoView } from '@nova-cbb/topo-vue';
 
 const { topoTheme } = useDemoTheme();
@@ -30,13 +25,49 @@ const doc: TopoDocument = {
     nodes: [
       { id: 'cdn', type: 'default-node', label: '边缘 CDN', groupId: null, attrs: { status: 'up', qps: '42k/s' } },
       { id: 'waf', type: 'default-node', label: '云 WAF', groupId: null, attrs: { status: 'up', qps: '38k/s' } },
-      { id: 'pay-api', type: 'default-node', label: '支付网关', groupId: null, attrs: { status: 'degraded', qps: '12k/s' } },
-      { id: 'ledger-db', type: 'default-node', label: '账务主库', groupId: null, attrs: { status: 'up', qps: '4.5k/s' } },
+      {
+        id: 'pay-api',
+        type: 'default-node',
+        label: '支付网关',
+        groupId: null,
+        attrs: { status: 'degraded', qps: '12k/s' },
+      },
+      {
+        id: 'ledger-db',
+        type: 'default-node',
+        label: '账务主库',
+        groupId: null,
+        attrs: { status: 'up', qps: '4.5k/s' },
+      },
     ],
     edges: [
-      { id: 'e1', type: 'default-edge', source: 'cdn', target: 'waf', directed: true, label: 'HTTPS', attrs: { rtt: '4ms' } },
-      { id: 'e2', type: 'default-edge', source: 'waf', target: 'pay-api', directed: true, label: 'gRPC', attrs: { rtt: '9ms' } },
-      { id: 'e3', type: 'default-edge', source: 'pay-api', target: 'ledger-db', directed: true, label: 'TLS-SQL', attrs: { rtt: '21ms' } },
+      {
+        id: 'e1',
+        type: 'default-edge',
+        source: 'cdn',
+        target: 'waf',
+        directed: true,
+        label: 'HTTPS',
+        attrs: { rtt: '4ms' },
+      },
+      {
+        id: 'e2',
+        type: 'default-edge',
+        source: 'waf',
+        target: 'pay-api',
+        directed: true,
+        label: 'gRPC',
+        attrs: { rtt: '9ms' },
+      },
+      {
+        id: 'e3',
+        type: 'default-edge',
+        source: 'pay-api',
+        target: 'ledger-db',
+        directed: true,
+        label: 'TLS-SQL',
+        attrs: { rtt: '21ms' },
+      },
     ],
   },
   groups: [],
@@ -55,7 +86,13 @@ const doc: TopoDocument = {
       edgeRoutes: {},
       layoutSpec: {
         root: { algorithm: 'dagre' },
-        incremental: { neighborhoodHops: 1, maxDisplacement: 120, stability: 0.85, fullRelayoutRatio: 0.3, compactOnRemove: false },
+        incremental: {
+          neighborhoodHops: 1,
+          maxDisplacement: 120,
+          stability: 0.85,
+          fullRelayoutRatio: 0.3,
+          compactOnRemove: false,
+        },
       },
       layoutSeed: 42,
       settings: {
@@ -119,7 +156,7 @@ function getNodeInfo(id: string) {
         :readonly="true"
         :theme="topoTheme"
         v-model:selection="selectedIds"
-        @ready="engine => (engineRef = engine)"
+        @ready="(engine) => (engineRef = engine)"
       >
         <template #tooltip="{ target }">
           <div v-if="target.kind === 'node' && target.id" class="tip-card">
@@ -134,11 +171,50 @@ function getNodeInfo(id: string) {
 </template>
 
 <style scoped>
-.viewer-shell { display: flex; flex-direction: column; height: 420px; border: 1px solid var(--tk-demo-border); border-radius: 8px; overflow: hidden; }
-.viewer-bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--tk-demo-bar-bg); color: var(--tk-demo-text); font-size: 12px; }
-.demo-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--tk-demo-btn-border); background: var(--tk-demo-btn-bg); color: var(--tk-demo-text); cursor: pointer; font-size: 12px; }
-.demo-btn:hover { border-color: #38bdf8; }
-.demo-meta { margin-left: auto; color: var(--tk-demo-muted); }
-.viewer-canvas { flex: 1; min-height: 0; }
-.tip-card { padding: 8px 10px; border-radius: 6px; background: var(--tk-demo-popover-bg); border: 1px solid var(--tk-demo-btn-border); color: var(--tk-demo-text); font-size: 12px; line-height: 1.5; }
+.viewer-shell {
+  display: flex;
+  flex-direction: column;
+  height: 420px;
+  border: 1px solid var(--tk-demo-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.viewer-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--tk-demo-bar-bg);
+  color: var(--tk-demo-text);
+  font-size: 12px;
+}
+.demo-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--tk-demo-btn-border);
+  background: var(--tk-demo-btn-bg);
+  color: var(--tk-demo-text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.demo-btn:hover {
+  border-color: #38bdf8;
+}
+.demo-meta {
+  margin-left: auto;
+  color: var(--tk-demo-muted);
+}
+.viewer-canvas {
+  flex: 1;
+  min-height: 0;
+}
+.tip-card {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--tk-demo-popover-bg);
+  border: 1px solid var(--tk-demo-btn-border);
+  color: var(--tk-demo-text);
+  font-size: 12px;
+  line-height: 1.5;
+}
 </style>

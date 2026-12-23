@@ -3,7 +3,10 @@ import { computeAttackArrowControlPoint, evalQuadBezier, evalQuadBezierTangent }
 
 export { evalQuadBezier };
 
-export function computeAttackArrowOutline(p0: Point, p1: Point): {
+export function computeAttackArrowOutline(
+  p0: Point,
+  p1: Point
+): {
   pc: Point;
   neckPt: Point;
   polygon: Point[];

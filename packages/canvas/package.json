@@ -2,18 +2,20 @@
   "name": "@nova-cbb/topo-canvas",
   "version": "3.0.0",
   "description": "Framework-agnostic Canvas2D/WebGL2 rendering engine, icon/sprite caches, 2.5D projection, macro constellation, drag geometry, and raster export for TopoKit.",
-  "license": "MIT",
-  "author": "Nova CBB Team",
   "keywords": [
+    "canvas2d",
+    "renderer",
     "topokit",
     "topology",
-    "canvas2d",
-    "webgl2",
-    "renderer"
+    "webgl2"
   ],
-  "engines": {
-    "node": ">=20.0.0"
-  },
+  "license": "MIT",
+  "author": "Nova CBB Team",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -25,11 +27,6 @@
       "import": "./dist/index.js"
     }
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
   "publishConfig": {
     "access": "public"
   },
@@ -37,5 +34,8 @@
     "@nova-cbb/topo-core": "workspace:*",
     "@nova-cbb/topo-export-png": "workspace:*",
     "@nova-cbb/topo-scene": "workspace:*"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   }
 }

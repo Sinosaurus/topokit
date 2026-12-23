@@ -26,7 +26,7 @@ export interface ViewportState {
 const vp = engine.viewport.getState();
 
 // 监听视口变化（平移、缩放、fitView、LOD 切换均触发）
-const sub = engine.events.on('viewport:change', next => {
+const sub = engine.events.on('viewport:change', (next) => {
   console.log('zoom:', next.zoom, 'lod:', next.lodLevel);
 });
 ```
@@ -37,16 +37,16 @@ const sub = engine.events.on('viewport:change', next => {
 
 通过 `<TopoView>` 的交互属性控制鼠标拖拽与滚轮行为：
 
-| 属性 | 类型 | 默认值 | 说明 |
-| :--- | :--- | :--- | :--- |
-| `interactionMode` | `'select' \| 'pan'` | `'select'` | `'select'` 左键框选/拖拽元素；`'pan'` 左键拖动画布平移（任意模式下按住 `Space` 键或中键拖拽均可临时平移） |
-| `wheelMode` | `'auto' \| 'zoom' \| 'pan'` | `'auto'` | `'auto'` 自动区分触控板双指平移与滚轮/捏合缩放；`'zoom'` 滚轮始终缩放；`'pan'` 滚轮始终平移 |
-| `minZoom` | `number` | `0.08` | 画布允许的最小缩放层级（类似地图 `minZoom`），对滚轮缩放、捏合缩放与相机 API 全局生效 |
-| `maxZoom` | `number` | `3.5` | 画布允许的最大缩放层级（类似地图 `maxZoom`），动态修改时会即时钳位当前视口倍率 |
-| `initialZoomRange` | `[number, number] \| { min?: number; max?: number }` | `undefined` | 默认进入（首次自适应视野）时的最小/最大缩放范围，例如 `[0.5, 1.2]`，自动收敛在 `[minZoom, maxZoom]` 内 |
-| `defaultZoom` | `number` | `undefined` | 默认进入时的固定初始缩放层级（类似地图默认 zoom；设置后首次进入居中内容并应用该层级） |
-| `readonly` | `boolean` | `false` | 只读模式下禁止编辑拖拽，但始终保留画布平移与缩放 |
-| `autoGroupCollapseOnZoom` | `boolean` | `false` | 开启后随缩放倍率自动触发分组折叠/展开滞回状态机 |
+| 属性                      | 类型                                                 | 默认值      | 说明                                                                                                      |
+| :------------------------ | :--------------------------------------------------- | :---------- | :-------------------------------------------------------------------------------------------------------- |
+| `interactionMode`         | `'select' \| 'pan'`                                  | `'select'`  | `'select'` 左键框选/拖拽元素；`'pan'` 左键拖动画布平移（任意模式下按住 `Space` 键或中键拖拽均可临时平移） |
+| `wheelMode`               | `'auto' \| 'zoom' \| 'pan'`                          | `'auto'`    | `'auto'` 自动区分触控板双指平移与滚轮/捏合缩放；`'zoom'` 滚轮始终缩放；`'pan'` 滚轮始终平移               |
+| `minZoom`                 | `number`                                             | `0.08`      | 画布允许的最小缩放层级（类似地图 `minZoom`），对滚轮缩放、捏合缩放与相机 API 全局生效                     |
+| `maxZoom`                 | `number`                                             | `3.5`       | 画布允许的最大缩放层级（类似地图 `maxZoom`），动态修改时会即时钳位当前视口倍率                            |
+| `initialZoomRange`        | `[number, number] \| { min?: number; max?: number }` | `undefined` | 默认进入（首次自适应视野）时的最小/最大缩放范围，例如 `[0.5, 1.2]`，自动收敛在 `[minZoom, maxZoom]` 内    |
+| `defaultZoom`             | `number`                                             | `undefined` | 默认进入时的固定初始缩放层级（类似地图默认 zoom；设置后首次进入居中内容并应用该层级）                     |
+| `readonly`                | `boolean`                                            | `false`     | 只读模式下禁止编辑拖拽，但始终保留画布平移与缩放                                                          |
+| `autoGroupCollapseOnZoom` | `boolean`                                            | `false`     | 开启后随缩放倍率自动触发分组折叠/展开滞回状态机                                                           |
 
 ```vue
 <TopoView
@@ -57,7 +57,7 @@ const sub = engine.events.on('viewport:change', next => {
   :min-zoom="0.4"
   :max-zoom="2.2"
   :initial-zoom-range="[0.6, 1.1]"
-  @viewport-change="vp => (zoom = vp.zoom)"
+  @viewport-change="(vp) => (zoom = vp.zoom)"
 />
 ```
 
@@ -76,14 +76,14 @@ export interface ViewportTransitionOptions {
 }
 ```
 
-| 方法 | 签名 | 说明 |
-| :--- | :--- | :--- |
-| `fitView` | `(opts?: ViewportFitOptions) => void` | 计算所有可见节点与分组的联合包围盒，自动居中并缩放至完整铺满画布；支持通过 `{ minZoom, maxZoom, padding }` 覆盖本次自适应缩放范围（默认遵循 `initialZoomRange`） |
-| `focusNode` | `(nodeId: ElementId, targetZoom?: number, opts?: ViewportTransitionOptions) => void` | 将指定节点（若为分组 ID 则取其首个可见后代节点）居中到视口中心；未指定 `targetZoom` 时保持在 `[0.9, 1.35]` 区间 |
-| `zoomToCenter` | `(targetZoom: number, opts?: ViewportTransitionOptions) => void` | 以当前画布视口中心为不动点，缩放到绝对目标倍率 `targetZoom`（自动钳位到 `[minZoom, maxZoom]`） |
-| `getZoomBounds` | `() => { min: number; max: number }` | 获取当前生效的全局缩放上下限 |
-| `setCamera` | `(next: { tx?: number; ty?: number; zoom?: number }, opts?: ViewportTransitionOptions) => void` | 设置相机平移量 `(tx, ty)` 与绝对缩放倍率 `zoom`，同步触发重绘与 `viewport:change` |
-| `getSceneMetrics` | `() => { canvasWidth; canvasHeight; camera; positions; zones } \| null` | 获取当前画布宽高、相机参数 `{ tx, ty, zoom }`、节点有效世界坐标与分区外框 |
+| 方法              | 签名                                                                                            | 说明                                                                                                                                                             |
+| :---------------- | :---------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fitView`         | `(opts?: ViewportFitOptions) => void`                                                           | 计算所有可见节点与分组的联合包围盒，自动居中并缩放至完整铺满画布；支持通过 `{ minZoom, maxZoom, padding }` 覆盖本次自适应缩放范围（默认遵循 `initialZoomRange`） |
+| `focusNode`       | `(nodeId: ElementId, targetZoom?: number, opts?: ViewportTransitionOptions) => void`            | 将指定节点（若为分组 ID 则取其首个可见后代节点）居中到视口中心；未指定 `targetZoom` 时保持在 `[0.9, 1.35]` 区间                                                  |
+| `zoomToCenter`    | `(targetZoom: number, opts?: ViewportTransitionOptions) => void`                                | 以当前画布视口中心为不动点，缩放到绝对目标倍率 `targetZoom`（自动钳位到 `[minZoom, maxZoom]`）                                                                   |
+| `getZoomBounds`   | `() => { min: number; max: number }`                                                            | 获取当前生效的全局缩放上下限                                                                                                                                     |
+| `setCamera`       | `(next: { tx?: number; ty?: number; zoom?: number }, opts?: ViewportTransitionOptions) => void` | 设置相机平移量 `(tx, ty)` 与绝对缩放倍率 `zoom`，同步触发重绘与 `viewport:change`                                                                                |
+| `getSceneMetrics` | `() => { canvasWidth; canvasHeight; camera; positions; zones } \| null`                         | 获取当前画布宽高、相机参数 `{ tx, ty, zoom }`、节点有效世界坐标与分区外框                                                                                        |
 
 ```ts
 // 缩放到 120%（平滑过渡 240ms）
@@ -103,10 +103,10 @@ topoRef.value?.fitView({ animate: true, durationMs: 360 });
 
 TopoKit 区分三套坐标系：
 
-| 坐标系 | 原点与单位 | 典型用途 |
-| :--- | :--- | :--- |
-| **世界坐标系（World）** | 拓扑逻辑空间，单位 `wu`（`1 wu = zoom=1 时的 1 CSS px`） | `ViewState.positions`、节点尺寸、连线拐点、分区外框、布局输出 |
-| **屏幕坐标系（Screen）** | `<TopoView>` 画布左上角 `(0, 0)`，单位 CSS `px` | `#overlay` 悬浮工具条定位、`#tooltip` 锚点 |
+| 坐标系                     | 原点与单位                                                         | 典型用途                                                              |
+| :------------------------- | :----------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| **世界坐标系（World）**    | 拓扑逻辑空间，单位 `wu`（`1 wu = zoom=1 时的 1 CSS px`）           | `ViewState.positions`、节点尺寸、连线拐点、分区外框、布局输出         |
+| **屏幕坐标系（Screen）**   | `<TopoView>` 画布左上角 `(0, 0)`，单位 CSS `px`                    | `#overlay` 悬浮工具条定位、`#tooltip` 锚点                            |
 | **客户端坐标系（Client）** | 浏览器可视窗口左上角 `(0, 0)`，同 `PointerEvent.clientX / clientY` | `position: fixed` 右键菜单定位、`openContextMenuAt(clientX, clientY)` |
 
 ### 换算函数（内置注入 vs 手动公式）
@@ -152,13 +152,14 @@ function screenToWorld(screen: { x: number; y: number }, cam: { tx: number; ty: 
 
 网格吸附与对齐参数存储在文档视图配置 `doc.views[viewKey].settings` 中：
 
-| 字段 | 类型 | 默认值 | 说明 |
-| :--- | :--- | :--- | :--- |
-| `snapToGrid` | `boolean` | `false` | 拖拽节点结束时是否自动对齐到网格点 |
-| `gridSize` | `number` | `20` | 网格步长（世界单位 `wu`） |
+| 字段            | 类型      | 默认值  | 说明                                           |
+| :-------------- | :-------- | :------ | :--------------------------------------------- |
+| `snapToGrid`    | `boolean` | `false` | 拖拽节点结束时是否自动对齐到网格点             |
+| `gridSize`      | `number`  | `20`    | 网格步长（世界单位 `wu`）                      |
 | `autoPinOnDrag` | `boolean` | `false` | 用户手动拖拽节点后是否自动加上 `hard` 钉住锁定 |
 
 网格线颜色与画布背景色由当前主题的语义 Token 控制（详见 [样式与主题 API](/api/style-and-theme)）：
+
 - `color.canvas.bg`：画布底色
 - `color.grid.minor` / `color.grid.major`：次/主网格线颜色
 - `color.snapline`：拖拽对齐辅助参考线颜色

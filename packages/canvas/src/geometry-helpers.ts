@@ -36,7 +36,7 @@ export function buildResizeHandles(id: ElementId, r: Rect, includeMidpoints = tr
     { index: 6, pos: { x: r.x, y: y2 } },
     { index: 7, pos: { x: r.x, y: my } },
   ];
-  const filtered = includeMidpoints ? pts : pts.filter(p => p.index % 2 === 0);
+  const filtered = includeMidpoints ? pts : pts.filter((p) => p.index % 2 === 0);
   return filtered.map(({ index, pos }) => ({ kind: 'resize-handle', id, index, pos }));
 }
 
@@ -117,10 +117,7 @@ export function collectGroupDescendantGroups(engine: TopoEngineInstance, groupId
 export function pointInsideRect(pt: Point, r: Rect, margin = 0): boolean {
   if (margin === 0) return pointInRect(pt, r);
   return (
-    pt.x >= r.x - margin &&
-    pt.x <= r.x + r.width + margin &&
-    pt.y >= r.y - margin &&
-    pt.y <= r.y + r.height + margin
+    pt.x >= r.x - margin && pt.x <= r.x + r.width + margin && pt.y >= r.y - margin && pt.y <= r.y + r.height + margin
   );
 }
 
@@ -145,7 +142,7 @@ export function isEditableEventTarget(target: EventTarget | null): boolean {
 export function getActiveAttrZonePath(doc: TopoDocument): string | null {
   if (!doc.activeView.startsWith('zone:')) return null;
   const dimId = doc.activeView.slice(5);
-  const dim = doc.zoneDimensions.find(d => d.id === dimId);
+  const dim = doc.zoneDimensions.find((d) => d.id === dimId);
   if (!dim || dim.resolver.resolver !== 'attr-value') return null;
   const path = dim.resolver.params?.path;
   return typeof path === 'string' && path.trim().length > 0 ? path.trim() : null;
@@ -155,18 +152,14 @@ export function getActiveAttrZonePath(doc: TopoDocument): string | null {
 export function canDetachFromActiveZone(doc: TopoDocument): boolean {
   if (!doc.activeView.startsWith('zone:')) return false;
   const dimId = doc.activeView.slice(5);
-  const dim = doc.zoneDimensions.find(d => d.id === dimId);
+  const dim = doc.zoneDimensions.find((d) => d.id === dimId);
   return Boolean(dim && dim.resolver.resolver === 'attr-value' && dim.unmatched === 'outside');
 }
 
 import { clonePlain } from '@nova-cbb/topo-core';
 
 /** 属性路径写入（优先使用 structuredClone，自动兼容老版本与 Vue Proxy） */
-export function setAttrByPath(
-  attrs: Record<string, unknown>,
-  path: string,
-  value: unknown
-): Record<string, unknown> {
+export function setAttrByPath(attrs: Record<string, unknown>, path: string, value: unknown): Record<string, unknown> {
   const clone = clonePlain(attrs ?? {});
   const clean = path.startsWith('attrs.') ? path.slice(6) : path;
   const parts = clean.split('.').filter(Boolean);
@@ -218,4 +211,3 @@ export function resolveCollapsedGroupCenter(params: {
   }
   return { x: cx, y: cy };
 }
-

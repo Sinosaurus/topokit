@@ -9,7 +9,11 @@ import {
   type TopoDocument,
 } from '@nova-cbb/topo-core';
 import { createInputHandlers } from '../input-handlers';
-import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc, type SceneDragViewState } from '@nova-cbb/topo-canvas';
+import {
+  buildPickSnapshotForDoc,
+  computeEffectivePositionsForDoc,
+  type SceneDragViewState,
+} from '@nova-cbb/topo-canvas';
 import { createViewportController } from '../viewport-controller';
 import { createInteractionState, type InteractionMutableState } from '../types';
 
@@ -131,8 +135,8 @@ describe('@nova-cbb/topo-vue viewport-controller & input-handlers', () => {
       cam,
       getInteractionMode: () => 'select',
       getWheelMode: () => 'zoom',
-      getI18n: () => ({ t: (k: string) => k } as unknown as I18nProvider),
-      getStaticScene: eng => {
+      getI18n: () => ({ t: (k: string) => k }) as unknown as I18nProvider,
+      getStaticScene: (eng) => {
         const doc = eng.getDocument();
         const eff = computeEffectivePositionsForDoc(eng, doc, false, dragState);
         const snap = buildPickSnapshotForDoc(eng, doc, eff.positions, false, dragState);
@@ -141,7 +145,7 @@ describe('@nova-cbb/topo-vue viewport-controller & input-handlers', () => {
       runSpatialHitTest: () => ({ kind: 'canvas', id: null, world: { x: 0, y: 0 } }),
       toWorld: (x, y) => ({ x, y }),
       cancelActiveDrag: vi.fn(),
-      commitViewportZoom: z => {
+      commitViewportZoom: (z) => {
         cam.zoom = z;
         return z;
       },

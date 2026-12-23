@@ -34,9 +34,7 @@ function makeBaseDoc(attrsPolicy: 'collab' | 'external' = 'collab'): TopoDocumen
         { id: 'n1', type: 'service', label: 'Alpha', attrs: { tier: 1 }, groupId: null },
         { id: 'n2', type: 'service', label: 'Beta', attrs: { tier: 2 }, groupId: null },
       ],
-      edges: [
-        { id: 'e1', type: 'link', source: 'n1', target: 'n2', directed: true, attrs: { weight: 1 } },
-      ],
+      edges: [{ id: 'e1', type: 'link', source: 'n1', target: 'n2', directed: true, attrs: { weight: 1 } }],
     },
     zoneDimensions: [],
     activeView: VIEW_KEY_NONE,
@@ -144,13 +142,13 @@ describe('@nova-cbb/topo-collab-yjs', () => {
     // 1. 开启缓冲模式模拟网络乱序投递，两端同时修改同一节点的不同字段与坐标
     hub.setBufferedMode(true);
     now = 11_000;
-    engineA.transaction('a-edit', apply => {
+    engineA.transaction('a-edit', (apply) => {
       apply({ op: 'node.update', id: 'n1', patch: { label: 'Alpha-From-A' } });
       apply({ op: 'position.set', view: VIEW_KEY_NONE, id: 'n1', value: [111, 222] });
     });
 
     now = 11_005;
-    engineB.transaction('b-edit', apply => {
+    engineB.transaction('b-edit', (apply) => {
       apply({ op: 'node.update', id: 'n1', patch: { attrs: { status: 'active' } } });
       apply({ op: 'position.set', view: VIEW_KEY_NONE, id: 'n1', value: [888, 999] });
     });
@@ -163,7 +161,7 @@ describe('@nova-cbb/topo-collab-yjs', () => {
     const snapA1 = adapterA.getDocumentSnapshot();
     const snapB1 = adapterB.getDocumentSnapshot();
     expect(serializeDocumentCanonical(snapA1)).toBe(serializeDocumentCanonical(snapB1));
-    const n1 = snapA1.graph.nodes.find(n => n.id === 'n1')!;
+    const n1 = snapA1.graph.nodes.find((n) => n.id === 'n1')!;
     expect(n1.label).toBe('Alpha-From-A');
     expect(n1.attrs.status).toBe('active');
     expect(snapA1.views[VIEW_KEY_NONE]?.positions['n1']).toEqual([888, 999]);
@@ -189,7 +187,7 @@ describe('@nova-cbb/topo-collab-yjs', () => {
     const finalA = adapterA.getDocumentSnapshot();
     const finalB = adapterB.getDocumentSnapshot();
     expect(serializeDocumentCanonical(finalA)).toBe(serializeDocumentCanonical(finalB));
-    expect(finalA.graph.nodes.map(n => n.id)).toEqual(['n1', 'n2', 'n3']);
+    expect(finalA.graph.nodes.map((n) => n.id)).toEqual(['n1', 'n2', 'n3']);
     expect(finalA.views[VIEW_KEY_NONE]?.positions['n2']).toEqual([450, 260]);
     expect(engineA.state.getNode('n3')?.label).toBe('Gamma');
     expect(engineB.state.getView(VIEW_KEY_NONE)?.positions['n2']).toEqual([450, 260]);
@@ -223,7 +221,7 @@ describe('@nova-cbb/topo-collab-yjs', () => {
 
     const beforeCanonical = serializeDocumentCanonical(adapterB.getDocumentSnapshot());
     const presenceEventsOnB: string[][] = [];
-    adapterB.presence.onChange(ids => presenceEventsOnB.push(ids));
+    adapterB.presence.onChange((ids) => presenceEventsOnB.push(ids));
 
     // 在 40ms 窗口内高频推送 5 次 draggingPreview，应仅立即广播首帧
     adapterA.presence.setLocal({ dragging: ['n1'] });
@@ -323,14 +321,14 @@ describe('@nova-cbb/topo-collab-yjs', () => {
       user: { id: 'u1', name: 'Alice', color: '#38BDF8' },
       transport: hub.createTransport('client-a'),
       now: () => now,
-      onIntegrityIssue: issue => issuesA.push(issue),
+      onIntegrityIssue: (issue) => issuesA.push(issue),
     });
     const adapterB = new YjsCollabAdapter({
       clientId: 'client-b',
       user: { id: 'u2', name: 'Bob', color: '#34D399' },
       transport: hub.createTransport('client-b'),
       now: () => now,
-      onIntegrityIssue: issue => issuesB.push(issue),
+      onIntegrityIssue: (issue) => issuesB.push(issue),
     });
 
     const engineA = createTopoEngine({ id: 'eng-a', now: () => now });
@@ -355,9 +353,7 @@ describe('@nova-cbb/topo-collab-yjs', () => {
 
     now += 100;
     engineB.execute('graph.applyPatch', {
-      upsertEdges: [
-        { id: 'e-dangling', type: 'link', source: 'n1', target: 'n2', directed: true, attrs: {} },
-      ],
+      upsertEdges: [{ id: 'e-dangling', type: 'link', source: 'n1', target: 'n2', directed: true, attrs: {} }],
       attrsMerge: 'replace',
       cascade: 'remove-edges',
     });
@@ -371,13 +367,13 @@ describe('@nova-cbb/topo-collab-yjs', () => {
     const docB = adapterB.getDocumentSnapshot();
     expect(serializeDocumentCanonical(docA)).toBe(serializeDocumentCanonical(docB));
     // 悬空边已被清除
-    expect(docA.graph.edges.find(e => e.id === 'e-dangling')).toBeUndefined();
+    expect(docA.graph.edges.find((e) => e.id === 'e-dangling')).toBeUndefined();
     // 分组成环已按最大 ID 规则断开：g2.parentId === null, g1.parentId === 'g2'
-    expect(docA.groups.find(g => g.id === 'g2')?.parentId).toBeNull();
-    expect(docA.groups.find(g => g.id === 'g1')?.parentId).toBe('g2');
+    expect(docA.groups.find((g) => g.id === 'g2')?.parentId).toBeNull();
+    expect(docA.groups.find((g) => g.id === 'g1')?.parentId).toBe('g2');
     // 仅由最小在线客户端 client-a 触发自愈上报，client-b 不产生重复修复风暴
-    expect(issuesA.some(i => i.kind === 'dangling-edge')).toBe(true);
-    expect(issuesA.some(i => i.kind === 'group-cycle')).toBe(true);
+    expect(issuesA.some((i) => i.kind === 'dangling-edge')).toBe(true);
+    expect(issuesA.some((i) => i.kind === 'group-cycle')).toBe(true);
     expect(issuesB.length).toBe(0);
 
     bindA.dispose();
@@ -468,7 +464,7 @@ describe('@nova-cbb/topo-collab-yjs', () => {
 
     // editor 在 attrsPolicy=external 下本地修改 attrs -> E_COLLAB_DENIED
     expect(() => {
-      editorEngine.transaction('edit-attrs', apply => {
+      editorEngine.transaction('edit-attrs', (apply) => {
         apply({ op: 'node.update', id: 'n1', patch: { attrs: { tier: 99 } } });
       });
     }).toThrow(/E_COLLAB_DENIED/);
@@ -477,14 +473,14 @@ describe('@nova-cbb/topo-collab-yjs', () => {
     expect(() => {
       editorEngine.transaction(
         'sync-external-attrs',
-        apply => {
+        (apply) => {
           apply({ op: 'node.update', id: 'n1', patch: { attrs: { tier: 99 } } });
         },
         { origin: 'external' }
       );
     }).not.toThrow();
 
-    expect(viewerAdapter.getDocumentSnapshot().graph.nodes.find(n => n.id === 'n1')?.attrs.tier).toBe(99);
+    expect(viewerAdapter.getDocumentSnapshot().graph.nodes.find((n) => n.id === 'n1')?.attrs.tier).toBe(99);
 
     bindViewer.dispose();
     bindEditor.dispose();
@@ -495,20 +491,20 @@ describe('@nova-cbb/topo-collab-yjs', () => {
   it('YDocLike 结构适配器可双向绑定同步', () => {
     const backing = new Map<string, unknown>();
     const fakeYMap: YMapLike = {
-      get: k => backing.get(k),
+      get: (k) => backing.get(k),
       set: (k, v) => {
         backing.set(k, v);
       },
-      delete: k => {
+      delete: (k) => {
         backing.delete(k);
       },
-      forEach: fn => {
+      forEach: (fn) => {
         backing.forEach((v, k) => fn(v, k));
       },
     };
     const fakeYDoc: YDocLike = {
       getMap: () => fakeYMap as YMapLike<never>,
-      transact: fn => fn(),
+      transact: (fn) => fn(),
     };
 
     const clock = createHlcClock('ydoc-client', () => 60_000);
@@ -518,9 +514,7 @@ describe('@nova-cbb/topo-collab-yjs', () => {
 
     const crdtB = new CrdtTopoDoc();
     crdtB.bindToYDoc(fakeYDoc);
-    expect(serializeDocumentCanonical(crdtB.toTopoDocument())).toBe(
-      serializeDocumentCanonical(crdtA.toTopoDocument())
-    );
+    expect(serializeDocumentCanonical(crdtB.toTopoDocument())).toBe(serializeDocumentCanonical(crdtA.toTopoDocument()));
   });
 
   it('CRDT 完整同步 visible 显隐（含 false -> undefined 取消隐藏）、zIndex 与 attrs 键删除墓碑', async () => {
@@ -551,7 +545,7 @@ describe('@nova-cbb/topo-collab-yjs', () => {
     now += 100;
     engineA.visibility.hide(['n1', 'g1']);
     now += 100;
-    engineA.transaction('z-order', apply => {
+    engineA.transaction('z-order', (apply) => {
       apply({ op: 'node.update', id: 'n2', patch: { zIndex: 9 } });
       apply({ op: 'group.update', id: 'g2', patch: { zIndex: 4 } });
     });
@@ -565,7 +559,7 @@ describe('@nova-cbb/topo-collab-yjs', () => {
     now += 100;
     engineA.visibility.show(['n1']);
     now += 100;
-    engineA.transaction('clear-tier', apply => {
+    engineA.transaction('clear-tier', (apply) => {
       apply({ op: 'node.update', id: 'n1', patch: { attrs: {} } });
     });
 

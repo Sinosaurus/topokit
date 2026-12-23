@@ -1,11 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createI18nProvider, createTopoEngine, TOPO_PROTOCOL_VERSION, type TopoDocument } from '@nova-cbb/topo-core';
 import { DEFAULT_LOD_THRESHOLDS } from '@nova-cbb/topo-scene';
-import {
-  blendRgbaOverOpaque,
-  drawEvaluatedSceneNode,
-  type NodeRenderSharedContext,
-} from '@nova-cbb/topo-canvas';
+import { blendRgbaOverOpaque, drawEvaluatedSceneNode, type NodeRenderSharedContext } from '@nova-cbb/topo-canvas';
 import { resolveFlowPalette } from '@nova-cbb/topo-canvas';
 
 function makeDoc(): TopoDocument {
@@ -16,9 +12,7 @@ function makeDoc(): TopoDocument {
     meta: { title: 'Overlap Occlusion', createdAt: now, updatedAt: now, domainPacks: [], revision: 1 },
     graph: {
       attrsPolicy: 'collab',
-      nodes: [
-        { id: 'n1', type: 'device-card', label: 'Top Node', groupId: null, attrs: {} },
-      ],
+      nodes: [{ id: 'n1', type: 'device-card', label: 'Top Node', groupId: null, attrs: {} }],
       edges: [],
     },
     groups: [],
@@ -32,10 +26,23 @@ function makeDoc(): TopoDocument {
         edgeRoutes: {},
         layoutSpec: {
           root: { algorithm: 'dagre' },
-          incremental: { neighborhoodHops: 1, maxDisplacement: 120, stability: 0.85, fullRelayoutRatio: 0.3, compactOnRemove: false },
+          incremental: {
+            neighborhoodHops: 1,
+            maxDisplacement: 120,
+            stability: 0.85,
+            fullRelayoutRatio: 0.3,
+            compactOnRemove: false,
+          },
         },
         layoutSeed: 1,
-        settings: { crossZoneGroup: 'fragment', zoneDropPolicy: 'clamp', autoPinOnDrag: false, snapToGrid: false, gridSize: 10, maxParallelEdges: 6 },
+        settings: {
+          crossZoneGroup: 'fragment',
+          zoneDropPolicy: 'clamp',
+          autoPinOnDrag: false,
+          snapToGrid: false,
+          gridSize: 10,
+          maxParallelEdges: 6,
+        },
       },
     },
     styles: { classes: [], classAssignments: {}, encodings: [], overrides: {} },

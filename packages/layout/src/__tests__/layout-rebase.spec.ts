@@ -20,7 +20,13 @@ describe('Layout Determinism & Async Rebase (INV-LAYOUT-03 / T-LAYOUT-02)', () =
       mode: 'full',
       spec: {
         root: { algorithm: 'grid' },
-        incremental: { neighborhoodHops: 1, maxDisplacement: 100, stability: 0.8, fullRelayoutRatio: 0.3, compactOnRemove: false },
+        incremental: {
+          neighborhoodHops: 1,
+          maxDisplacement: 100,
+          stability: 0.8,
+          fullRelayoutRatio: 0.3,
+          compactOnRemove: false,
+        },
       },
       seed: 42,
       graph: {
@@ -84,12 +90,25 @@ describe('Layout Determinism & Async Rebase (INV-LAYOUT-03 / T-LAYOUT-02)', () =
         pinned: {},
         layoutSpec: req.spec,
         layoutSeed: 42,
-        settings: { crossZoneGroup: 'fragment', zoneDropPolicy: 'clamp', autoPinOnDrag: true, snapToGrid: false, gridSize: 10, maxParallelEdges: 8 },
+        settings: {
+          crossZoneGroup: 'fragment',
+          zoneDropPolicy: 'clamp',
+          autoPinOnDrag: true,
+          snapToGrid: false,
+          gridSize: 10,
+          maxParallelEdges: 8,
+        },
       }),
       edgesOf: () => [],
       childrenOf: () => ({ groups: [], nodes: [] }),
       ancestorsOf: () => [],
-      projection: () => ({ dimensionId: null, zones: new Map(), nodeZone: new Map(), hiddenNodes: new Set(), revision: 11 }),
+      projection: () => ({
+        dimensionId: null,
+        zones: new Map(),
+        nodeZone: new Map(),
+        hiddenNodes: new Set(),
+        revision: 11,
+      }),
     };
 
     const rebased = rebaseAndApplyLayout(req, res, intervening, state);
@@ -98,7 +117,6 @@ describe('Layout Determinism & Async Rebase (INV-LAYOUT-03 / T-LAYOUT-02)', () =
     expect(rebased.ops).toEqual([{ op: 'position.set', view: VIEW_KEY_NONE, id: 'n-2', value: [800, 800] }]);
   });
 });
-
 
 import { runIncrementalLayout } from '@nova-cbb/topo-layout';
 

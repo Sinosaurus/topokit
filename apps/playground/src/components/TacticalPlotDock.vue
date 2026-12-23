@@ -107,31 +107,95 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
           :title="tool.title"
           @click="emit('select-tool', tool.id)"
         >
-          <svg v-if="tool.id === null" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg
+            v-if="tool.id === null"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
             <path d="M5 3l14 9-6 1.5L9.5 20 5 3z" />
           </svg>
-          <svg v-else-if="tool.id === 'attack-arrow'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg
+            v-else-if="tool.id === 'attack-arrow'"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
             <path d="M4 19C7 10 13 8 19 6" />
             <path d="M14 4l6 2-3 5" />
           </svg>
-          <svg v-else-if="tool.id === 'arrow'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg
+            v-else-if="tool.id === 'arrow'"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
             <path d="M5 19L19 5M12 5h7v7" />
           </svg>
-          <svg v-else-if="tool.id === 'ellipse'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg
+            v-else-if="tool.id === 'ellipse'"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
             <ellipse cx="12" cy="12" rx="9" ry="6" stroke-dasharray="3 2" />
           </svg>
-          <svg v-else-if="tool.id === 'rect'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg
+            v-else-if="tool.id === 'rect'"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
             <rect x="4" y="6" width="16" height="12" rx="2" stroke-dasharray="3 2" />
           </svg>
-          <svg v-else-if="tool.id === 'flag'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg
+            v-else-if="tool.id === 'flag'"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
             <path d="M5 21V4m0 0h12l-2.5 4.5L17 13H5" />
           </svg>
-          <svg v-else-if="tool.id === 'marker'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg
+            v-else-if="tool.id === 'marker'"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
             <circle cx="12" cy="12" r="8" />
             <circle cx="12" cy="12" r="2.5" />
             <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
           </svg>
-          <svg v-else-if="tool.id === 'freehand'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg
+            v-else-if="tool.id === 'freehand'"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
             <path d="M3 17c3-8 6 4 9-4s5 2 9-6" />
           </svg>
           <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -216,7 +280,7 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
         class="label-input"
         :value="selectedPlot.label ?? ''"
         placeholder="输入战术标注文案..."
-        @input="emit('update-selected', prev => ({ ...prev, label: ($event.target as HTMLInputElement).value }))"
+        @input="emit('update-selected', (prev) => ({ ...prev, label: ($event.target as HTMLInputElement).value }))"
       />
       <div class="faction-group">
         <button
@@ -226,7 +290,7 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
           class="faction-dot-btn"
           :class="{ active: selectedPlot.faction === f.id }"
           :title="`切换为${f.label}`"
-          @click="emit('update-selected', prev => ({ ...prev, faction: f.id }))"
+          @click="emit('update-selected', (prev) => ({ ...prev, faction: f.id }))"
         >
           <span class="faction-dot" :style="{ background: f.color }"></span>
         </button>
@@ -236,7 +300,7 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
         class="mini-select"
         :value="selectedPlot.style?.markerIcon ?? 'target'"
         @change="
-          emit('update-selected', prev => ({
+          emit('update-selected', (prev) => ({
             ...prev,
             style: { ...prev.style, markerIcon: ($event.target as HTMLSelectElement).value as TacticalMarkerIcon },
           }))
@@ -254,7 +318,7 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
           class="mini-btn scale-step"
           title="缩小"
           @click="
-            emit('update-selected', prev => ({
+            emit('update-selected', (prev) => ({
               ...prev,
               style: {
                 ...prev.style,
@@ -273,7 +337,7 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
           step="0.1"
           :value="selectedPlot.style?.scale ?? 1"
           @input="
-            emit('update-selected', prev => ({
+            emit('update-selected', (prev) => ({
               ...prev,
               style: {
                 ...prev.style,
@@ -287,7 +351,7 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
           class="mini-btn scale-step"
           title="放大"
           @click="
-            emit('update-selected', prev => ({
+            emit('update-selected', (prev) => ({
               ...prev,
               style: {
                 ...prev.style,
@@ -302,7 +366,7 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
           type="button"
           class="mini-btn scale-readout"
           title="点击重置为 1.0x 默认大小"
-          @click="emit('update-selected', prev => ({ ...prev, style: { ...prev.style, scale: 1 } }))"
+          @click="emit('update-selected', (prev) => ({ ...prev, style: { ...prev.style, scale: 1 } }))"
         >
           {{ (selectedPlot.style?.scale ?? 1).toFixed(1) }}x
         </button>
@@ -311,7 +375,7 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
         type="button"
         class="mini-btn"
         :class="{ active: Boolean(selectedPlot.style?.dashed) }"
-        @click="emit('update-selected', prev => ({ ...prev, style: { ...prev.style, dashed: !prev.style?.dashed } }))"
+        @click="emit('update-selected', (prev) => ({ ...prev, style: { ...prev.style, dashed: !prev.style?.dashed } }))"
       >
         虚线
       </button>
@@ -319,7 +383,9 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
         type="button"
         class="mini-btn"
         :class="{ active: Boolean(selectedPlot.style?.animated) }"
-        @click="emit('update-selected', prev => ({ ...prev, style: { ...prev.style, animated: !prev.style?.animated } }))"
+        @click="
+          emit('update-selected', (prev) => ({ ...prev, style: { ...prev.style, animated: !prev.style?.animated } }))
+        "
       >
         动效
       </button>
@@ -328,7 +394,7 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
         class="mini-btn"
         :class="{ active: Boolean(selectedPlot.locked) }"
         :title="selectedPlot.locked ? '解锁标绘' : '锁定位置防止误拖'"
-        @click="emit('update-selected', prev => ({ ...prev, locked: !prev.locked }))"
+        @click="emit('update-selected', (prev) => ({ ...prev, locked: !prev.locked }))"
       >
         {{ selectedPlot.locked ? '已锁' : '锁定' }}
       </button>
@@ -423,7 +489,9 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
   color: inherit;
   font-size: 11.5px;
   cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease;
 }
 
 .faction-pill:hover,

@@ -26,7 +26,7 @@ const groupItems = computed(() => {
   const doc = eng.getDocument();
   const q = keyword.value.trim().toLowerCase();
   return doc.groups
-    .map(g => {
+    .map((g) => {
       const selfHidden = g.visible === false;
       const effectiveVisible = eng.visibility.isGroupVisible(g.id);
       return {
@@ -37,7 +37,7 @@ const groupItems = computed(() => {
         ancestorHidden: !selfHidden && !effectiveVisible,
       };
     })
-    .filter(item => {
+    .filter((item) => {
       if (onlyHidden.value && item.effectiveVisible) return false;
       if (!q) return true;
       return item.label.toLowerCase().includes(q) || item.id.toLowerCase().includes(q);
@@ -51,7 +51,7 @@ const nodeItems = computed(() => {
   const doc = eng.getDocument();
   const q = keyword.value.trim().toLowerCase();
   const list = doc.graph.nodes
-    .map(n => {
+    .map((n) => {
       const selfHidden = n.visible === false;
       const effectiveVisible = eng.visibility.isNodeVisible(n.id);
       return {
@@ -63,7 +63,7 @@ const nodeItems = computed(() => {
         ancestorHidden: !selfHidden && !effectiveVisible,
       };
     })
-    .filter(item => {
+    .filter((item) => {
       if (onlyHidden.value && item.effectiveVisible) return false;
       if (!q) return true;
       return item.label.toLowerCase().includes(q) || item.id.toLowerCase().includes(q);
@@ -135,12 +135,7 @@ function handleShowAll() {
     <div class="vis-list">
       <template v-if="activeTab === 'groups'">
         <div v-if="groupItems.length === 0" class="vis-empty">暂无匹配分组</div>
-        <div
-          v-for="item in groupItems"
-          :key="item.id"
-          class="vis-row"
-          :class="{ 'is-hidden': !item.effectiveVisible }"
-        >
+        <div v-for="item in groupItems" :key="item.id" class="vis-row" :class="{ 'is-hidden': !item.effectiveVisible }">
           <div class="vis-row-info">
             <span class="vis-row-label" :title="item.label">{{ item.label }}</span>
             <span v-if="item.ancestorHidden" class="vis-sub-tag">父分组隐藏</span>
@@ -159,12 +154,7 @@ function handleShowAll() {
 
       <template v-else>
         <div v-if="nodeItems.length === 0" class="vis-empty">暂无匹配节点</div>
-        <div
-          v-for="item in nodeItems"
-          :key="item.id"
-          class="vis-row"
-          :class="{ 'is-hidden': !item.effectiveVisible }"
-        >
+        <div v-for="item in nodeItems" :key="item.id" class="vis-row" :class="{ 'is-hidden': !item.effectiveVisible }">
           <div class="vis-row-info">
             <span class="vis-row-label" :title="`${item.label} (${item.id})`">{{ item.label }}</span>
             <span v-if="item.ancestorHidden" class="vis-sub-tag">随分组隐藏</span>

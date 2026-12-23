@@ -105,7 +105,8 @@ describe('badge & aggregated badge image support', () => {
     expect(resolveBadgeImageSource('/icons/alert.png')).toBe('/icons/alert.png');
     expect(resolveBadgeImageSource('data:image/png;base64,AAAA')).toBe('data:image/png;base64,AAAA');
 
-    const inlineSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#000" d="M2 2h20v20H2z"/></svg>';
+    const inlineSvg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#000" d="M2 2h20v20H2z"/></svg>';
     const uri = resolveBadgeImageSource(inlineSvg, '#22C55E');
     expect(uri.startsWith('data:image/svg+xml;charset=utf-8,')).toBe(true);
     expect(decodeURIComponent(uri)).toContain('#22C55E');
@@ -135,7 +136,7 @@ describe('badge & aggregated badge image support', () => {
 
     const placed = layoutNodeBadges(
       { x: 0, y: 0, width: 160, height: 64 },
-      attrBadges.map(ab => ({
+      attrBadges.map((ab) => ({
         id: ab.id,
         anchor: ab.anchor ?? 'top-right',
         shape: ab.shape,
@@ -150,8 +151,8 @@ describe('badge & aggregated badge image support', () => {
       }))
     );
 
-    const pill = placed.find(p => p.id === 'b-img-pill')!;
-    const circle = placed.find(p => p.id === 'b-img-circle')!;
+    const pill = placed.find((p) => p.id === 'b-img-pill')!;
+    const circle = placed.find((p) => p.id === 'b-img-circle')!;
     expect(pill.width).toBeGreaterThan(pill.height);
     expect(pill.imageFit).toBe('contain');
     expect(pill.imageTint).toBe('#38BDF8');
@@ -223,8 +224,8 @@ describe('badge & aggregated badge image support', () => {
       textColor: '#FFFFFF',
     });
 
-    expect(calls.some(c => c.fn === 'drawImage')).toBe(true);
-    expect(calls.some(c => c.fn === 'fillText' && c.args[0] === 'K8S')).toBe(true);
+    expect(calls.some((c) => c.fn === 'drawImage')).toBe(true);
+    expect(calls.some((c) => c.fn === 'fillText' && c.args[0] === 'K8S')).toBe(true);
 
     const aggMock = makeCanvasMock();
     drawAggregatedCountBadge(aggMock.ctx, {
@@ -240,8 +241,8 @@ describe('badge & aggregated badge image support', () => {
       },
     });
 
-    expect(aggMock.calls.some(c => c.fn === 'drawImage')).toBe(true);
-    expect(aggMock.calls.some(c => c.fn === 'fillText' && c.args[0] === '×6')).toBe(true);
+    expect(aggMock.calls.some((c) => c.fn === 'drawImage')).toBe(true);
+    expect(aggMock.calls.some((c) => c.fn === 'fillText' && c.args[0] === '×6')).toBe(true);
   });
 });
 
@@ -287,7 +288,7 @@ describe('map-like zoom bounds & initial viewport range', () => {
       getInitialZoomRange: () => initialZoomRange,
       getDefaultZoom: () => defaultZoom,
       getTelemetry: () => new TelemetryCollector(),
-      computeEffectivePositions: doc => ({
+      computeEffectivePositions: (doc) => ({
         baseResolved: doc.views.__none__!.positions,
         positions: doc.views.__none__!.positions,
         zones: [],
@@ -296,8 +297,20 @@ describe('map-like zoom bounds & initial viewport range', () => {
       buildPickSnapshot: () =>
         ({
           nodes: [
-            { id: 'n1', shape: 'round-rect', bounds: { x: -80, y: -32, width: 160, height: 64 }, zIndex: 0, pickable: true },
-            { id: 'n2', shape: 'round-rect', bounds: { x: 160, y: -32, width: 160, height: 64 }, zIndex: 0, pickable: true },
+            {
+              id: 'n1',
+              shape: 'round-rect',
+              bounds: { x: -80, y: -32, width: 160, height: 64 },
+              zIndex: 0,
+              pickable: true,
+            },
+            {
+              id: 'n2',
+              shape: 'round-rect',
+              bounds: { x: 160, y: -32, width: 160, height: 64 },
+              zIndex: 0,
+              pickable: true,
+            },
           ],
           edges: [],
           groups: [],

@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { listLibraryPackages, listPublishablePackages, ROOT_DIR } from './workspace-packages.mjs';
 
-const PUBLISHABLE_DIRS = listPublishablePackages().map(p => p.dir);
+const PUBLISHABLE_DIRS = listPublishablePackages().map((p) => p.dir);
 
 function collectFiles(dir, out = []) {
   if (!existsSync(dir)) return out;
@@ -24,7 +24,8 @@ if (!testingPkg.private) {
 }
 
 const rootTsPaths = JSON.parse(readFileSync(resolve(ROOT_DIR, 'tsconfig.json'), 'utf8')).compilerOptions?.paths ?? {};
-const playgroundTsPaths = JSON.parse(readFileSync(resolve(ROOT_DIR, 'apps/playground/tsconfig.json'), 'utf8')).compilerOptions?.paths ?? {};
+const playgroundTsPaths =
+  JSON.parse(readFileSync(resolve(ROOT_DIR, 'apps/playground/tsconfig.json'), 'utf8')).compilerOptions?.paths ?? {};
 for (const p of listLibraryPackages()) {
   if (!p.dom && !rootTsPaths[p.name]) {
     errors.push(`tsconfig.json compilerOptions.paths missing "${p.name}" -> ["${p.dir}/src/index.ts"]`);
@@ -47,7 +48,12 @@ for (const relDir of PUBLISHABLE_DIRS) {
   if (pkg.types !== './dist/index.d.ts') {
     errors.push(`${pkg.name}: "types" must be "./dist/index.d.ts" (got ${pkg.types})`);
   }
-  if (!Array.isArray(pkg.files) || !pkg.files.includes('dist') || !pkg.files.includes('README.md') || !pkg.files.includes('LICENSE')) {
+  if (
+    !Array.isArray(pkg.files) ||
+    !pkg.files.includes('dist') ||
+    !pkg.files.includes('README.md') ||
+    !pkg.files.includes('LICENSE')
+  ) {
     errors.push(`${pkg.name}: "files" must include "dist", "README.md", and "LICENSE"`);
   }
   if (!pkg.description || typeof pkg.description !== 'string') {

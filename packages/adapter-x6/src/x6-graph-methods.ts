@@ -127,14 +127,14 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
 
   const runOps = <T>(label: string, fn: (apply: (op: AtomicOp) => void) => T): T => {
     if (activeBatchApply) return fn(activeBatchApply);
-    return engine.transaction(label, apply => fn(apply));
+    return engine.transaction(label, (apply) => fn(apply));
   };
 
   const addNodes = (metadatas: readonly X6NodeMetadata[]): NodeRecord[] => {
     const added: NodeRecord[] = [];
     if (metadatas.length === 0) return added;
     const viewKey = engine.state.activeView;
-    runOps('x6:addNodes', apply => {
+    runOps('x6:addNodes', (apply) => {
       for (const meta of metadatas) {
         const { node, position, styleOverride } = normalizeX6Node(meta);
         apply({ op: 'node.add', node });
@@ -150,7 +150,7 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
     const added: EdgeRecord[] = [];
     if (metadatas.length === 0) return added;
     const viewKey = engine.state.activeView;
-    runOps('x6:addEdges', apply => {
+    runOps('x6:addEdges', (apply) => {
       for (const meta of metadatas) {
         const { edge, route, styleOverride } = normalizeX6Edge(meta);
         apply({ op: 'edge.add', edge });
@@ -171,7 +171,7 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
     }
     const added: TopoCellRecord[] = [];
     const viewKey = engine.state.activeView;
-    runOps('x6:addCells', apply => {
+    runOps('x6:addCells', (apply) => {
       for (const meta of nodes) {
         const { node, position, styleOverride } = normalizeX6Node(meta);
         apply({ op: 'node.add', node });
@@ -217,7 +217,7 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
     }
 
     if (nodesToRemove.length === 0 && edgesToRemove.size === 0) return removed;
-    runOps('x6:removeCells', apply => {
+    runOps('x6:removeCells', (apply) => {
       for (const eid of edgesToRemove) {
         const e = engine.state.getEdge(eid);
         if (e) {
@@ -236,8 +236,7 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
   const getConnectedEdges = (nodeId: ElementId, options?: ConnectedEdgesOptions): EdgeRecord[] => {
     const inc = options?.incoming;
     const out = options?.outgoing;
-    const dir =
-      inc && !out ? 'in' : out && !inc ? 'out' : 'both';
+    const dir = inc && !out ? 'in' : out && !inc ? 'out' : 'both';
     const eids = engine.state.edgesOf(nodeId, dir);
     const outEdges: EdgeRecord[] = [];
     for (const eid of eids) {
@@ -285,7 +284,7 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
   const getNodesInArea = (rect: Rect): NodeRecord[] => {
     const doc = engine.getDocument();
     const posMap = doc.views[doc.activeView]?.positions ?? {};
-    return doc.graph.nodes.filter(n => {
+    return doc.graph.nodes.filter((n) => {
       const p = posMap[n.id];
       if (!p) return false;
       return p[0] >= rect.x && p[0] <= rect.x + rect.width && p[1] >= rect.y && p[1] <= rect.y + rect.height;
@@ -297,7 +296,7 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
     const py = typeof x === 'number' ? (y ?? 0) : x.y;
     const doc = engine.getDocument();
     const posMap = doc.views[doc.activeView]?.positions ?? {};
-    return doc.graph.nodes.filter(n => {
+    return doc.graph.nodes.filter((n) => {
       const p = posMap[n.id];
       if (!p) return false;
       const sz = n.attrs.size as { width?: number; height?: number } | undefined;
@@ -308,31 +307,31 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
   };
 
   return {
-    addNode: meta => addNodes([meta])[0]!,
+    addNode: (meta) => addNodes([meta])[0]!,
     addNodes,
-    removeNode: id => {
+    removeNode: (id) => {
       const res = removeCells([id]);
       return res.length > 0 && 'groupId' in res[0]! ? (res[0] as NodeRecord) : null;
     },
-    addEdge: meta => addEdges([meta])[0]!,
+    addEdge: (meta) => addEdges([meta])[0]!,
     addEdges,
-    removeEdge: id => {
+    removeEdge: (id) => {
       const res = removeCells([id]);
       return res.length > 0 && 'source' in res[0]! ? (res[0] as EdgeRecord) : null;
     },
-    addCell: cell => addCells([cell])[0]!,
+    addCell: (cell) => addCells([cell])[0]!,
     addCells,
-    removeCell: id => removeCells([id])[0] ?? null,
+    removeCell: (id) => removeCells([id])[0] ?? null,
     removeCells,
     clearCells() {
       const doc = engine.getDocument();
-      const ids = [...doc.graph.edges.map(e => e.id), ...doc.graph.nodes.map(n => n.id)];
+      const ids = [...doc.graph.edges.map((e) => e.id), ...doc.graph.nodes.map((n) => n.id)];
       if (ids.length > 0) removeCells(ids);
     },
     resetCells(cells) {
       const doc = engine.getDocument();
       const viewKey = engine.state.activeView;
-      runOps('x6:resetCells', apply => {
+      runOps('x6:resetCells', (apply) => {
         for (const e of doc.graph.edges) apply({ op: 'edge.remove', id: e.id });
         for (const n of doc.graph.nodes) apply({ op: 'node.remove', id: n.id });
         const nodes: X6NodeMetadata[] = [];
@@ -356,7 +355,7 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
       });
     },
 
-    hasCell: id => Boolean(engine.state.getNode(id) || engine.state.getEdge(id)),
+    hasCell: (id) => Boolean(engine.state.getNode(id) || engine.state.getEdge(id)),
     getCellById,
     getCells: () => {
       const doc = engine.getDocument();
@@ -368,35 +367,33 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
     },
     getNodes: () => [...engine.getDocument().graph.nodes],
     getEdges: () => [...engine.getDocument().graph.edges],
-    isNode: cellOrId => {
+    isNode: (cellOrId) => {
       if (typeof cellOrId === 'string') return Boolean(engine.state.getNode(cellOrId));
       return Boolean(cellOrId && !('source' in cellOrId));
     },
-    isEdge: cellOrId => {
+    isEdge: (cellOrId) => {
       if (typeof cellOrId === 'string') return Boolean(engine.state.getEdge(cellOrId));
       return Boolean(cellOrId && 'source' in cellOrId);
     },
     getNodesInArea,
     getNodesFromPoint,
-    wrapCell: id => createX6CellProxy(engine, id),
-    wrapNode: id => createX6NodeProxy(engine, id),
-    wrapEdge: id => createX6EdgeProxy(engine, id),
+    wrapCell: (id) => createX6CellProxy(engine, id),
+    wrapNode: (id) => createX6NodeProxy(engine, id),
+    wrapEdge: (id) => createX6EdgeProxy(engine, id),
 
     getConnectedEdges,
-    getIncomingEdges: nodeId => getConnectedEdges(nodeId, { incoming: true }),
-    getOutgoingEdges: nodeId => getConnectedEdges(nodeId, { outgoing: true }),
+    getIncomingEdges: (nodeId) => getConnectedEdges(nodeId, { incoming: true }),
+    getOutgoingEdges: (nodeId) => getConnectedEdges(nodeId, { outgoing: true }),
     getNeighbors,
-    getPredecessors: nodeId => walkDirected(nodeId, 'in'),
-    getSuccessors: nodeId => walkDirected(nodeId, 'out'),
-    getRootNodes: () =>
-      engine.getDocument().graph.nodes.filter(n => engine.state.edgesOf(n.id, 'in').length === 0),
-    getLeafNodes: () =>
-      engine.getDocument().graph.nodes.filter(n => engine.state.edgesOf(n.id, 'out').length === 0),
-    isRootNode: nodeId => Boolean(engine.state.getNode(nodeId) && engine.state.edgesOf(nodeId, 'in').length === 0),
-    isLeafNode: nodeId => Boolean(engine.state.getNode(nodeId) && engine.state.edgesOf(nodeId, 'out').length === 0),
-    isNeighbor: (nodeA, nodeB, opts) => getNeighbors(nodeA, opts).some(n => n.id === nodeB),
-    isPredecessor: (nodeA, nodeB) => walkDirected(nodeA, 'in').some(n => n.id === nodeB),
-    isSuccessor: (nodeA, nodeB) => walkDirected(nodeA, 'out').some(n => n.id === nodeB),
+    getPredecessors: (nodeId) => walkDirected(nodeId, 'in'),
+    getSuccessors: (nodeId) => walkDirected(nodeId, 'out'),
+    getRootNodes: () => engine.getDocument().graph.nodes.filter((n) => engine.state.edgesOf(n.id, 'in').length === 0),
+    getLeafNodes: () => engine.getDocument().graph.nodes.filter((n) => engine.state.edgesOf(n.id, 'out').length === 0),
+    isRootNode: (nodeId) => Boolean(engine.state.getNode(nodeId) && engine.state.edgesOf(nodeId, 'in').length === 0),
+    isLeafNode: (nodeId) => Boolean(engine.state.getNode(nodeId) && engine.state.edgesOf(nodeId, 'out').length === 0),
+    isNeighbor: (nodeA, nodeB, opts) => getNeighbors(nodeA, opts).some((n) => n.id === nodeB),
+    isPredecessor: (nodeA, nodeB) => walkDirected(nodeA, 'in').some((n) => n.id === nodeB),
+    isSuccessor: (nodeA, nodeB) => walkDirected(nodeA, 'out').some((n) => n.id === nodeB),
     getShortestPath(sourceId, targetId, options) {
       if (!engine.state.getNode(sourceId) || !engine.state.getNode(targetId)) return [];
       if (sourceId === targetId) return [sourceId];
@@ -437,7 +434,7 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
     toJSON: () => toX6JSON(engine.getDocument()),
     batchUpdate(name, fn) {
       if (activeBatchApply) return fn();
-      return engine.transaction(`batch:${name}`, apply => {
+      return engine.transaction(`batch:${name}`, (apply) => {
         activeBatchApply = apply;
         try {
           return fn();
@@ -454,7 +451,7 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
     },
     unselect(ids) {
       const removeSet = new Set(toIdArray(ids));
-      engine.selection.set(engine.selection.getIds().filter(id => !removeSet.has(id)));
+      engine.selection.set(engine.selection.getIds().filter((id) => !removeSet.has(id)));
     },
     resetSelection(ids) {
       engine.selection.set(toIdArray(ids));
@@ -462,9 +459,12 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
     cleanSelection() {
       engine.selection.clear();
     },
-    isSelected: id => engine.selection.getIds().includes(id),
+    isSelected: (id) => engine.selection.getIds().includes(id),
     getSelectedCells: () =>
-      engine.selection.getIds().map(getCellById).filter((c): c is TopoCellRecord => c !== null),
+      engine.selection
+        .getIds()
+        .map(getCellById)
+        .filter((c): c is TopoCellRecord => c !== null),
     getSelectedCellCount: () => engine.selection.getIds().length,
 
     undo() {

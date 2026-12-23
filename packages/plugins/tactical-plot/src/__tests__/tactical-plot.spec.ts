@@ -153,12 +153,30 @@ describe('@nova-cbb/topo-plugin-tactical-plot geometry, hollow hit-test & render
     const ctx = createMockCtx();
     const allPlots: TacticalPlotItem[] = [
       attackArrow,
-      { id: 'p-arrow', kind: 'arrow', faction: 'blue', points: [{ x: 50, y: 40 }, { x: 200, y: 80 }], label: '直线箭头' },
+      {
+        id: 'p-arrow',
+        kind: 'arrow',
+        faction: 'blue',
+        points: [
+          { x: 50, y: 40 },
+          { x: 200, y: 80 },
+        ],
+        label: '直线箭头',
+      },
       ellipseZone,
       rectZone,
       flagItem,
       markerItem,
-      { id: 'p-freehand', kind: 'freehand', faction: 'neutral', points: [{ x: 10, y: 10 }, { x: 40, y: 25 }, { x: 70, y: 15 }] },
+      {
+        id: 'p-freehand',
+        kind: 'freehand',
+        faction: 'neutral',
+        points: [
+          { x: 10, y: 10 },
+          { x: 40, y: 25 },
+          { x: 70, y: 15 },
+        ],
+      },
       { id: 'p-text', kind: 'text', faction: 'red', points: [{ x: 320, y: 460 }], label: '重点关注 <XSS>' },
     ];
 
@@ -166,7 +184,15 @@ describe('@nova-cbb/topo-plugin-tactical-plot geometry, hollow hit-test & render
       renderTacticalPlots({
         ctx,
         plots: allPlots,
-        draft: { kind: 'attack-arrow', faction: 'red', points: [{ x: 0, y: 0 }, { x: 120, y: 80 }], label: '草稿' },
+        draft: {
+          kind: 'attack-arrow',
+          faction: 'red',
+          points: [
+            { x: 0, y: 0 },
+            { x: 120, y: 80 },
+          ],
+          label: '草稿',
+        },
         selectedPlotId: 'p-ellipse',
         hoverPlotId: 'p-flag',
         zoom: 1,
@@ -191,9 +217,10 @@ describe('@nova-cbb/topo-plugin-tactical-plot SPI, lock protection & chronologic
     const engine = createTopoEngine({
       plugins: [createTacticalPlotPlugin({ persistToDoc: false })],
     });
-    const api = engine.plugins.getApi<ReturnType<ReturnType<typeof createTacticalPlotPlugin>['setup']>>(
-      TACTICAL_PLOT_PLUGIN_NAME
-    )!;
+    const api =
+      engine.plugins.getApi<ReturnType<ReturnType<typeof createTacticalPlotPlugin>['setup']>>(
+        TACTICAL_PLOT_PLUGIN_NAME
+      )!;
     const tool = engine.plugins.getCanvasTool('tactical-plot')!;
     expect(api).toBeDefined();
     expect(tool).toBeDefined();
@@ -205,7 +232,7 @@ describe('@nova-cbb/topo-plugin-tactical-plot SPI, lock protection & chronologic
     const t1PlotSeq = tool.getTransientHistoryState?.()!.topUndoSeq ?? 0;
 
     // T2: perform topology node transaction on engine
-    engine.transaction('add-node', apply => {
+    engine.transaction('add-node', (apply) => {
       apply({ op: 'node.add', node: { id: 'n1', type: 'server', label: 'N1', groupId: null, attrs: {} } });
     });
     const t2EngineSeq = engine.history.topUndoSeq;
@@ -261,7 +288,7 @@ describe('@nova-cbb/topo-plugin-tactical-plot SPI, lock protection & chronologic
       getPlots: () => plots,
       isPersistEnabled: () => persist,
       getExtensionKey: () => DEFAULT_TACTICAL_PLOT_EXTENSION_KEY,
-      emitUpdatePlots: next => {
+      emitUpdatePlots: (next) => {
         plots = next;
       },
       invalidateC2dCache: vi.fn(),
@@ -342,9 +369,10 @@ describe('@nova-cbb/topo-plugin-tactical-plot SPI, lock protection & chronologic
     const engine = createTopoEngine({
       plugins: [createTacticalPlotPlugin({ persistToDoc: false })],
     });
-    const api = engine.plugins.getApi<ReturnType<ReturnType<typeof createTacticalPlotPlugin>['setup']>>(
-      TACTICAL_PLOT_PLUGIN_NAME
-    )!;
+    const api =
+      engine.plugins.getApi<ReturnType<ReturnType<typeof createTacticalPlotPlugin>['setup']>>(
+        TACTICAL_PLOT_PLUGIN_NAME
+      )!;
     const tool = engine.plugins.getCanvasTool('tactical-plot')!;
     const hostStub = {
       requestRender: vi.fn(),

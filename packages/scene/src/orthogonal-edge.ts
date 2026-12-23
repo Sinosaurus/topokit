@@ -70,22 +70,14 @@ export function routeOrthogonalEdge(
     const sdx = vx - sourceCenter.x;
     const sdy = vy - sourceCenter.y;
     const sHorizontal = Math.abs(sdx) >= Math.abs(sdy);
-    const sx = sHorizontal
-      ? sourceCenter.x + (sdx >= 0 ? sw : -sw)
-      : sourceCenter.x + clamp(k * 12, -sw + 10, sw - 10);
-    const sy = sHorizontal
-      ? sourceCenter.y + clamp(k * 10, -sh + 8, sh - 8)
-      : sourceCenter.y + (sdy >= 0 ? sh : -sh);
+    const sx = sHorizontal ? sourceCenter.x + (sdx >= 0 ? sw : -sw) : sourceCenter.x + clamp(k * 12, -sw + 10, sw - 10);
+    const sy = sHorizontal ? sourceCenter.y + clamp(k * 10, -sh + 8, sh - 8) : sourceCenter.y + (sdy >= 0 ? sh : -sh);
 
     const tdx = vx - targetCenter.x;
     const tdy = vy - targetCenter.y;
     const tHorizontal = Math.abs(tdx) >= Math.abs(tdy);
-    const tx = tHorizontal
-      ? targetCenter.x + (tdx >= 0 ? tw : -tw)
-      : targetCenter.x + clamp(k * 12, -tw + 10, tw - 10);
-    const ty = tHorizontal
-      ? targetCenter.y + clamp(k * 10, -th + 8, th - 8)
-      : targetCenter.y + (tdy >= 0 ? th : -th);
+    const tx = tHorizontal ? targetCenter.x + (tdx >= 0 ? tw : -tw) : targetCenter.x + clamp(k * 12, -tw + 10, tw - 10);
+    const ty = tHorizontal ? targetCenter.y + clamp(k * 10, -th + 8, th - 8) : targetCenter.y + (tdy >= 0 ? th : -th);
 
     // 生成从 (sx, sy) 经 (vx, vy) 到 (tx, ty) 的严格正交点列（去除零长冗余点）
     const rawPts: Point[] = [{ x: sx, y: sy }];
@@ -163,10 +155,7 @@ export function routeOrthogonalEdge(
   }
 
   // 2. 垂直主导（或强制 preferredAxis='y'）且垂直间距足够：竖 - 横 - 竖 (N 型，可上下平移)
-  if (
-    (preferred === 'y' && Math.abs(dy) > 4) ||
-    (preferred === 'auto' && Math.abs(dy) > sh + th + 16)
-  ) {
+  if ((preferred === 'y' && Math.abs(dy) > 4) || (preferred === 'auto' && Math.abs(dy) > sh + th + 16)) {
     const dir = dy >= 0 ? 1 : -1;
     const sy = sourceCenter.y + dir * sh;
     const ty = targetCenter.y - dir * th;

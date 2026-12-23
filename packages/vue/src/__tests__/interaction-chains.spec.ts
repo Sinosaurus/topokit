@@ -138,11 +138,7 @@ function createFullHarness(options?: {
 
   const getLod = () => ({ l0MaxZoom: 0.25, l1MaxZoom: 0.5, l2MaxZoom: 0.85, detailMinZoom: 1 });
 
-  const buildSnapshot = (
-    doc: TopoDocument,
-    positions: Record<string, [number, number]>,
-    previewDetachNodes = false
-  ) =>
+  const buildSnapshot = (doc: TopoDocument, positions: Record<string, [number, number]>, previewDetachNodes = false) =>
     buildPickSnapshotForDoc(engine, doc, positions, previewDetachNodes, {
       dragMode: ix.dragMode,
       dragDelta: ix.dragDelta,
@@ -261,7 +257,7 @@ describe('full interaction chains (hover -> getStaticScene -> hitTest -> pointer
 
     // Before hovering any node, no connect handles should exist
     const initialSnap = h.viewportCtrl.getStaticScene(h.engine).snap;
-    expect(initialSnap.handles.filter(pt => pt.kind === 'connect-handle')).toHaveLength(0);
+    expect(initialSnap.handles.filter((pt) => pt.kind === 'connect-handle')).toHaveLength(0);
 
     // Hover over unselected node n1 (center 150, 200)
     h.pointerCtrl.onPointerMove(makePointerEvent(150, 200));
@@ -270,11 +266,11 @@ describe('full interaction chains (hover -> getStaticScene -> hitTest -> pointer
 
     // Static scene MUST invalidate on hoverNodeId change and expose 4 connect handles
     const hoveredSnap = h.viewportCtrl.getStaticScene(h.engine).snap;
-    const n1Ports = hoveredSnap.handles.filter(pt => pt.kind === 'connect-handle' && pt.id === 'n1');
+    const n1Ports = hoveredSnap.handles.filter((pt) => pt.kind === 'connect-handle' && pt.id === 'n1');
     expect(n1Ports).toHaveLength(4);
 
     // Drag from n1's right port midpoint to n2 center (450, 200)
-    const rightPort = n1Ports.find(p => p.index === 1)!;
+    const rightPort = n1Ports.find((p) => p.index === 1)!;
     h.dragWorld(rightPort.pos, { x: 450, y: 200 });
 
     const edges = h.engine.getDocument().graph.edges;
@@ -294,15 +290,15 @@ describe('full interaction chains (hover -> getStaticScene -> hitTest -> pointer
     const h = createFullHarness({ connectable: true, interactionMode: 'select', selection: ['n1'] });
 
     const snap = h.viewportCtrl.getStaticScene(h.engine).snap;
-    const n1Connect = snap.handles.filter(pt => pt.kind === 'connect-handle' && pt.id === 'n1');
-    const n1Resize = snap.handles.filter(pt => pt.kind === 'resize-handle' && pt.id === 'n1');
+    const n1Connect = snap.handles.filter((pt) => pt.kind === 'connect-handle' && pt.id === 'n1');
+    const n1Resize = snap.handles.filter((pt) => pt.kind === 'resize-handle' && pt.id === 'n1');
 
     // 4 midpoint connect handles + 4 corner resize handles (0, 2, 4, 6) — zero overlap
     expect(n1Connect).toHaveLength(4);
-    expect(n1Resize.map(r => r.index).sort()).toEqual([0, 2, 4, 6]);
+    expect(n1Resize.map((r) => r.index).sort()).toEqual([0, 2, 4, 6]);
 
     // Hit-testing right midpoint MUST hit connect-handle, NOT resize-handle
-    const rightPort = n1Connect.find(p => p.index === 1)!;
+    const rightPort = n1Connect.find((p) => p.index === 1)!;
     const midHit = h.viewportCtrl.runSpatialHitTest(rightPort.pos, snap);
     expect(midHit.kind).toBe('connect-handle');
     expect(midHit.id).toBe('n1');
@@ -316,7 +312,7 @@ describe('full interaction chains (hover -> getStaticScene -> hitTest -> pointer
     // Re-select n1 and drag SE corner to verify corner resizing still works
     h.engine.selection.set(['n1']);
     const snap2 = h.viewportCtrl.getStaticScene(h.engine).snap;
-    const seCorner = snap2.handles.find(pt => pt.kind === 'resize-handle' && pt.id === 'n1' && pt.index === 4)!;
+    const seCorner = snap2.handles.find((pt) => pt.kind === 'resize-handle' && pt.id === 'n1' && pt.index === 4)!;
     h.dragWorld(seCorner.pos, { x: seCorner.pos.x + 40, y: seCorner.pos.y + 24 });
     expect(h.engine.getDocument().graph.edges).toHaveLength(1);
     const resizedSize = h.engine.state.getNode('n1')?.attrs?.size as { width: number; height: number };
@@ -329,8 +325,8 @@ describe('full interaction chains (hover -> getStaticScene -> hitTest -> pointer
 
     // In connect mode, node resize handles are suppressed
     const connectSnap = h.viewportCtrl.getStaticScene(h.engine).snap;
-    expect(connectSnap.handles.filter(pt => pt.kind === 'resize-handle' && pt.id === 'n1')).toHaveLength(0);
-    expect(connectSnap.handles.filter(pt => pt.kind === 'connect-handle' && pt.id === 'n1')).toHaveLength(4);
+    expect(connectSnap.handles.filter((pt) => pt.kind === 'resize-handle' && pt.id === 'n1')).toHaveLength(0);
+    expect(connectSnap.handles.filter((pt) => pt.kind === 'connect-handle' && pt.id === 'n1')).toHaveLength(4);
 
     // Drag from n1 center directly to n2 center
     h.dragWorld({ x: 150, y: 200 }, { x: 450, y: 200 });
@@ -341,8 +337,8 @@ describe('full interaction chains (hover -> getStaticScene -> hitTest -> pointer
     h.interactionMode.value = 'select';
     h.engine.selection.set(['n1']);
     const selectSnap = h.viewportCtrl.getStaticScene(h.engine).snap;
-    expect(selectSnap.handles.filter(pt => pt.kind === 'connect-handle')).toHaveLength(0);
-    expect(selectSnap.handles.filter(pt => pt.kind === 'resize-handle' && pt.id === 'n1')).toHaveLength(8);
+    expect(selectSnap.handles.filter((pt) => pt.kind === 'connect-handle')).toHaveLength(0);
+    expect(selectSnap.handles.filter((pt) => pt.kind === 'resize-handle' && pt.id === 'n1')).toHaveLength(8);
 
     // Dragging n1 body now moves it instead of creating a second edge (clear of snap tolerance)
     h.dragWorld({ x: 150, y: 200 }, { x: 200, y: 290 });
@@ -353,7 +349,7 @@ describe('full interaction chains (hover -> getStaticScene -> hitTest -> pointer
   it('reconnects an existing edge endpoint and keeps readonly mode safe', () => {
     const h = createFullHarness({ withEdge: true, selection: ['e1'] });
     const snap = h.viewportCtrl.getStaticScene(h.engine).snap;
-    const targetHandle = snap.handles.find(pt => pt.kind === 'edge-endpoint' && pt.id === 'e1' && pt.index === 1);
+    const targetHandle = snap.handles.find((pt) => pt.kind === 'edge-endpoint' && pt.id === 'e1' && pt.index === 1);
     expect(targetHandle).toBeDefined();
 
     // Drag target endpoint handle from n2 to n3 (450, 400)
@@ -412,6 +408,6 @@ describe('full interaction chains (hover -> getStaticScene -> hitTest -> pointer
     h.connectable.value = true;
     const s3 = h.viewportCtrl.getStaticScene(h.engine).snap;
     expect(s3).not.toBe(s1);
-    expect(s3.handles.filter(pt => pt.kind === 'connect-handle' && pt.id === 'n1')).toHaveLength(4);
+    expect(s3.handles.filter((pt) => pt.kind === 'connect-handle' && pt.id === 'n1')).toHaveLength(4);
   });
 });

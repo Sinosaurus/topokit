@@ -27,18 +27,20 @@ describe('evaluateFilterExpr & assertSafeRegex', () => {
     expect(evaluateFilterExpr({ op: 'range', path: 'attrs.cpu', min: 80, max: 90 }, target)).toBe(false);
     expect(evaluateFilterExpr({ op: 'exists', path: 'attrs.meta.region' }, target)).toBe(true);
     expect(evaluateFilterExpr({ op: 'exists', path: 'attrs.missing' }, target)).toBe(false);
-    expect(evaluateFilterExpr({ op: 'contains', path: 'label', value: 'router', caseInsensitive: true }, target)).toBe(true);
-    expect(evaluateFilterExpr({ op: 'startsWith', path: 'label', value: 'core', caseInsensitive: true }, target)).toBe(true);
+    expect(evaluateFilterExpr({ op: 'contains', path: 'label', value: 'router', caseInsensitive: true }, target)).toBe(
+      true
+    );
+    expect(evaluateFilterExpr({ op: 'startsWith', path: 'label', value: 'core', caseInsensitive: true }, target)).toBe(
+      true
+    );
     expect(evaluateFilterExpr({ op: 'regex', path: 'label', pattern: '^Core-\\w+-\\d+$' }, target)).toBe(true);
     expect(evaluateFilterExpr({ op: 'type', values: ['router', 'switch'] }, target)).toBe(true);
     expect(evaluateFilterExpr({ op: 'kind', value: 'node' }, target, { kind: 'node' })).toBe(true);
     expect(evaluateFilterExpr({ op: 'inZone', zoneKeys: ['prod'] }, target, { zoneKey: 'prod' })).toBe(true);
     expect(
-      evaluateFilterExpr(
-        { op: 'inGroup', groupIds: ['g-parent'], deep: true },
-        target,
-        { groupAncestors: new Set(['g-parent']) }
-      )
+      evaluateFilterExpr({ op: 'inGroup', groupIds: ['g-parent'], deep: true }, target, {
+        groupAncestors: new Set(['g-parent']),
+      })
     ).toBe(true);
     expect(
       evaluateFilterExpr(

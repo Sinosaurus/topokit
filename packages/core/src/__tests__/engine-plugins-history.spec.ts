@@ -28,9 +28,7 @@ function makeMinimalDoc(): TopoDocument {
         { id: 'n2', type: 'box', label: 'Node 2', groupId: null, attrs: { tier: 'beta', score: 20 } },
         { id: 'n3', type: 'box', label: 'Node 3', groupId: null, attrs: { tier: 'alpha', score: 30 } },
       ],
-      edges: [
-        { id: 'e1', type: 'link', source: 'n1', target: 'n2', directed: true, attrs: {} },
-      ],
+      edges: [{ id: 'e1', type: 'link', source: 'n1', target: 'n2', directed: true, attrs: {} }],
     },
     zoneDimensions: [
       {
@@ -113,10 +111,7 @@ function fakeChangeSet(id: string, label: string, origin: ChangeSet['origin'] = 
 describe('HistoryStack (watermarks, merge window, INV-COLLAB-03)', () => {
   it('ignores remote changesets and coalesces consecutive user ops within mergeWindowMs', () => {
     let clock = 1000;
-    const stack = new HistoryStack(
-      { maxEntries: 3, mergeWindowMs: 500, maxMemoryBytes: 1024 * 1024 },
-      () => clock
-    );
+    const stack = new HistoryStack({ maxEntries: 3, mergeWindowMs: 500, maxMemoryBytes: 1024 * 1024 }, () => clock);
 
     // INV-COLLAB-03: 远端协同变更不得进入本地撤销栈
     stack.push(fakeChangeSet('tx-remote', 'node.move', 'remote'), true);
@@ -274,7 +269,7 @@ describe('createTopoEngine end-to-end synchronous commands', () => {
     expect(engine.groups.getCollapsedIds().has(gid)).toBe(true);
     const collapsedVis = engine.getVisibleProjection();
     expect(collapsedVis.visibleNodes.has('n1')).toBe(false);
-    expect(collapsedVis.visibleEdges.some(e => e.source === gid && e.target === 'n2')).toBe(true);
+    expect(collapsedVis.visibleEdges.some((e) => e.source === gid && e.target === 'n2')).toBe(true);
 
     engine.execute('group.dissolve', { groupId: gid, keepChildren: true });
     expect(engine.state.getNode('n1')?.groupId).toBeNull();
@@ -300,9 +295,7 @@ describe('createTopoEngine end-to-end synchronous commands', () => {
 
     // 5. readonly 拦截写命令
     engine.setReadonly(true);
-    expect(() =>
-      engine.execute('node.move', { ids: ['n2'], delta: { x: 10, y: 10 } })
-    ).toThrow(/E_COMMAND_VETOED/);
+    expect(() => engine.execute('node.move', { ids: ['n2'], delta: { x: 10, y: 10 } })).toThrow(/E_COMMAND_VETOED/);
 
     // 6. serialize -> 新引擎 load 往返一致性
     const snapshot = engine.serialize();

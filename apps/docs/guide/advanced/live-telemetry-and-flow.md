@@ -67,6 +67,7 @@ const flowState = ref<FlowAnimationState | null>({
 ```
 
 开启后画布会自动绘制：
+
 - 沿路径方向移动的流动虚线光点；
 - 每个参与节点左上角的步骤序号徽章（区分进行中、已完成、待执行）；
 - 可配合 `highlightedIds` / `dimmedIds` 将无关背景节点柔和压暗。
@@ -87,9 +88,9 @@ console.log('变更摘要:', result.summary);
 
 // 将新增与修改的节点/连线/分组高亮显示在当前画布上
 const changedIds = new Set([
-  ...result.nodes.filter(item => item.status !== 'unchanged').map(item => item.id),
-  ...result.edges.filter(item => item.status !== 'unchanged').map(item => item.id),
-  ...result.groups.filter(item => item.status !== 'unchanged').map(item => item.id),
+  ...result.nodes.filter((item) => item.status !== 'unchanged').map((item) => item.id),
+  ...result.edges.filter((item) => item.status !== 'unchanged').map((item) => item.id),
+  ...result.groups.filter((item) => item.status !== 'unchanged').map((item) => item.id),
 ]);
 ```
 

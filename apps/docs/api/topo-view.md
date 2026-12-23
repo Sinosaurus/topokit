@@ -4,43 +4,43 @@
 
 ## `<TopoView>` Props
 
-| 属性名 | 类型 | 默认值 | 说明 |
-| :--- | :--- | :--- | :--- |
-| `document` | `TopoDocument` | `undefined` | 拓扑文档数据（支持响应式更新；传入新文档时自动触发 `engine.load(doc)`） |
-| `engineOptions` | `CreateEngineOptions` | `undefined` | 透传给 `createTopoEngine()` 的初始化选项，用于注入 `domainPacks`、`plugins`、`history` 等 |
-| `theme` | `string \| ThemeDefinition` | `'dark'` | 主题 ID（内置 `'dark'` / `'light'`）或自定义 `ThemeDefinition` 对象 |
-| `zoneDimension` | `string \| null` | `undefined` | 当前激活的业务分区维度 ID；传入 `null` 切回自由视图 `__none__` |
-| `readonly` | `boolean` | `false` | 只读展示模式：禁止拖拽编辑、改线与写事务，保留平移、缩放、选中与悬浮提示 |
-| `selection` | `readonly ElementId[]` | `[]` | 当前选中的元素 ID 列表，支持 `v-model:selection` 双向绑定 |
-| `lenses` | `readonly VisualLensSpec[]` | `undefined` | 受控呈现镜头列表（纯 JSON 声明式高亮/压暗/附加角标/边流光，自动同步至 `engine.lenses`） |
-| `highlightedIds` | `ReadonlySet<ElementId>` | `undefined` | 高亮强调的元素 ID 集合（常用于路径分析、N 跳邻域、Diff 差异结果） |
-| `dimmedIds` | `ReadonlySet<ElementId>` | `undefined` | 置灰压暗的元素 ID 集合（常用于动态图例过滤、搜索聚焦） |
-| `edgeAnchorMode` | `'edge' \| 'center'` | `'edge'` | 连线端点裁剪策略：`'edge'` 贴节点边框裁剪，`'center'` 连至节点中心 |
-| `edgeWidthScale` | `number` | `1` | 全局连线与箭头粗细比例缩放（推荐 `0.4 ~ 3.0`，不修改文档原始线宽） |
-| `focusMode` | `boolean` | `false` | 焦点隔离模式：悬停或选中元素时自动高亮 1 跳关联节点与连线并压暗其余元素 |
-| `macroConstellation` | `boolean \| MacroConstellationConfig` | `false` | 宏观星图大数据渲染模式：在 L0/L1 缩放态启用密度星云、聚簇气泡、跨簇边捆绑、视觉逃逸信标/防重叠标签与单击聚光灯/双击下钻 |
-| `drillDownGroupId` | `ElementId \| null` | `undefined` | 受控分组下钻目标 ID（支持 `v-model:drillDownGroupId`） |
-| `flowAnimation` | `FlowAnimationState \| null` | `null` | 多阶段链路流转动画状态配置（见下方类型说明） |
-| `nodeAnimations` | `Readonly<Record<ElementId, NodeAnimationConfig>> \| null` | `null` | 独立节点动画映射表（支持 `pulse` / `ripple` / `breathe` / `shake` / `rotate-ring`） |
-| `edgeAnimations` | `Readonly<Record<ElementId, EdgeAnimationConfig>> \| null` | `null` | 独立连线动画映射表（支持 `dash-dot` / `dash` / `dot` / `comet` / `pulse` 及双向对流） |
-| `interactionMode` | `'select' \| 'pan' \| 'connect'` | `'select'` | 左键默认交互模式：`'select'` 框选/拖拽，`'pan'` 拖动画布，`'connect'` 拖拽创建连线（按住空格键可临时切为平移） |
-| `connectable` | `boolean` | `false` | 开启后节点悬浮自动展示四向端口手柄，允许直接拖拽创建连线 |
-| `defaultEdgeType` | `string` | `'physical-link'` | 手动拖拽创建连线时的默认边模板类型 |
-| `defaultEdgeDirected` | `boolean` | `true` | 手动拖拽创建连线时默认是否有向边 |
-| `confirmDelete` | `boolean \| DeleteConfirmConfig \| ConfirmDeleteHandler` | `false` | 删除节点/连线前的二次确认配置：传 `true` 启用内置确认弹框，传对象自定义标题/文案/按钮，传函数（支持异步 `Promise<boolean>`）接入自定义 UI 弹框 |
-| `wheelMode` | `'auto' \| 'zoom' \| 'pan'` | `'auto'` | 滚轮行为：`'auto'` 自动识别触控板双指平移与滚轮缩放，`'zoom'` 始终缩放，`'pan'` 始终平移 |
-| `renderer` | `'auto' \| 'webgl2' \| 'canvas2d'` | `'auto'` | 渲染后端偏好：`'auto'` 优先 WebGL2 并在不支持或上下文丢失时平滑降级到 Canvas2D |
-| `locale` | `'zh-CN' \| 'en-US' \| string` | `'zh-CN'` | 内置国际化语言标识（当未传入自定义 `i18n` 时生效） |
-| `i18n` | `I18nProvider` | `undefined` | 自定义国际化实例（通过 `createI18nProvider()` 创建） |
-| `telemetry` | `TelemetryCollector` | `undefined` | 外部传入的性能遥测采集器实例 |
-| `lodConfig` | `Partial<LodThresholdConfig>` | `undefined` | 自定义语义 LOD 缩放层级阈值 |
-| `autoGroupCollapseOnZoom` | `boolean` | `false` | 是否启用缩放自动折叠分组（依据各分组 `expandPolicy` 的 `collapsePx` / `expandPx` 滞回阈值） |
-| `minZoom` | `number` | `0.08` | 画布允许的最小缩放层级（类似地图 `minZoom`，滚轮/捏合/API 均严格受限） |
-| `maxZoom` | `number` | `3.5` | 画布允许的最大缩放层级（类似地图 `maxZoom`，滚轮/捏合/API 均严格受限） |
-| `initialZoomRange` | `[number, number] \| { min?: number; max?: number }` | `undefined` | 默认进入（首次自适应视野）时的最小/最大缩放范围，自动收敛在 `[minZoom, maxZoom]` 内（默认 `[minZoom, Math.min(maxZoom, 1.5)]`） |
-| `defaultZoom` | `number` | `undefined` | 默认进入时的初始缩放层级（类似地图默认 zoom；设置后首次进入居中内容并应用该倍率，仍受 `[minZoom, maxZoom]` 约束） |
-| `viewMode` | `'2d' \| '2.5d'` | `'2d'` | 视图投影模式：`'2d'` 标准平面，`'2.5d'` 等轴测倾斜立体视角（支持 `v-model:viewMode`） |
-| `view3dConfig` | `Partial<View3DConfig> \| null` | `undefined` | 2.5D 视图参数（`pitch` 俯仰角、`yaw` 偏航角、`nodeElevation` 浮空高度、`groupExtrusion` 地台厚度、`arcLift` 飞线弧高、`billboardNodes` 立牌模式） |
+| 属性名                    | 类型                                                       | 默认值            | 说明                                                                                                                                              |
+| :------------------------ | :--------------------------------------------------------- | :---------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `document`                | `TopoDocument`                                             | `undefined`       | 拓扑文档数据（支持响应式更新；传入新文档时自动触发 `engine.load(doc)`）                                                                           |
+| `engineOptions`           | `CreateEngineOptions`                                      | `undefined`       | 透传给 `createTopoEngine()` 的初始化选项，用于注入 `domainPacks`、`plugins`、`history` 等                                                         |
+| `theme`                   | `string \| ThemeDefinition`                                | `'dark'`          | 主题 ID（内置 `'dark'` / `'light'`）或自定义 `ThemeDefinition` 对象                                                                               |
+| `zoneDimension`           | `string \| null`                                           | `undefined`       | 当前激活的业务分区维度 ID；传入 `null` 切回自由视图 `__none__`                                                                                    |
+| `readonly`                | `boolean`                                                  | `false`           | 只读展示模式：禁止拖拽编辑、改线与写事务，保留平移、缩放、选中与悬浮提示                                                                          |
+| `selection`               | `readonly ElementId[]`                                     | `[]`              | 当前选中的元素 ID 列表，支持 `v-model:selection` 双向绑定                                                                                         |
+| `lenses`                  | `readonly VisualLensSpec[]`                                | `undefined`       | 受控呈现镜头列表（纯 JSON 声明式高亮/压暗/附加角标/边流光，自动同步至 `engine.lenses`）                                                           |
+| `highlightedIds`          | `ReadonlySet<ElementId>`                                   | `undefined`       | 高亮强调的元素 ID 集合（常用于路径分析、N 跳邻域、Diff 差异结果）                                                                                 |
+| `dimmedIds`               | `ReadonlySet<ElementId>`                                   | `undefined`       | 置灰压暗的元素 ID 集合（常用于动态图例过滤、搜索聚焦）                                                                                            |
+| `edgeAnchorMode`          | `'edge' \| 'center'`                                       | `'edge'`          | 连线端点裁剪策略：`'edge'` 贴节点边框裁剪，`'center'` 连至节点中心                                                                                |
+| `edgeWidthScale`          | `number`                                                   | `1`               | 全局连线与箭头粗细比例缩放（推荐 `0.4 ~ 3.0`，不修改文档原始线宽）                                                                                |
+| `focusMode`               | `boolean`                                                  | `false`           | 焦点隔离模式：悬停或选中元素时自动高亮 1 跳关联节点与连线并压暗其余元素                                                                           |
+| `macroConstellation`      | `boolean \| MacroConstellationConfig`                      | `false`           | 宏观星图大数据渲染模式：在 L0/L1 缩放态启用密度星云、聚簇气泡、跨簇边捆绑、视觉逃逸信标/防重叠标签与单击聚光灯/双击下钻                           |
+| `drillDownGroupId`        | `ElementId \| null`                                        | `undefined`       | 受控分组下钻目标 ID（支持 `v-model:drillDownGroupId`）                                                                                            |
+| `flowAnimation`           | `FlowAnimationState \| null`                               | `null`            | 多阶段链路流转动画状态配置（见下方类型说明）                                                                                                      |
+| `nodeAnimations`          | `Readonly<Record<ElementId, NodeAnimationConfig>> \| null` | `null`            | 独立节点动画映射表（支持 `pulse` / `ripple` / `breathe` / `shake` / `rotate-ring`）                                                               |
+| `edgeAnimations`          | `Readonly<Record<ElementId, EdgeAnimationConfig>> \| null` | `null`            | 独立连线动画映射表（支持 `dash-dot` / `dash` / `dot` / `comet` / `pulse` 及双向对流）                                                             |
+| `interactionMode`         | `'select' \| 'pan' \| 'connect'`                           | `'select'`        | 左键默认交互模式：`'select'` 框选/拖拽，`'pan'` 拖动画布，`'connect'` 拖拽创建连线（按住空格键可临时切为平移）                                    |
+| `connectable`             | `boolean`                                                  | `false`           | 开启后节点悬浮自动展示四向端口手柄，允许直接拖拽创建连线                                                                                          |
+| `defaultEdgeType`         | `string`                                                   | `'physical-link'` | 手动拖拽创建连线时的默认边模板类型                                                                                                                |
+| `defaultEdgeDirected`     | `boolean`                                                  | `true`            | 手动拖拽创建连线时默认是否有向边                                                                                                                  |
+| `confirmDelete`           | `boolean \| DeleteConfirmConfig \| ConfirmDeleteHandler`   | `false`           | 删除节点/连线前的二次确认配置：传 `true` 启用内置确认弹框，传对象自定义标题/文案/按钮，传函数（支持异步 `Promise<boolean>`）接入自定义 UI 弹框    |
+| `wheelMode`               | `'auto' \| 'zoom' \| 'pan'`                                | `'auto'`          | 滚轮行为：`'auto'` 自动识别触控板双指平移与滚轮缩放，`'zoom'` 始终缩放，`'pan'` 始终平移                                                          |
+| `renderer`                | `'auto' \| 'webgl2' \| 'canvas2d'`                         | `'auto'`          | 渲染后端偏好：`'auto'` 优先 WebGL2 并在不支持或上下文丢失时平滑降级到 Canvas2D                                                                    |
+| `locale`                  | `'zh-CN' \| 'en-US' \| string`                             | `'zh-CN'`         | 内置国际化语言标识（当未传入自定义 `i18n` 时生效）                                                                                                |
+| `i18n`                    | `I18nProvider`                                             | `undefined`       | 自定义国际化实例（通过 `createI18nProvider()` 创建）                                                                                              |
+| `telemetry`               | `TelemetryCollector`                                       | `undefined`       | 外部传入的性能遥测采集器实例                                                                                                                      |
+| `lodConfig`               | `Partial<LodThresholdConfig>`                              | `undefined`       | 自定义语义 LOD 缩放层级阈值                                                                                                                       |
+| `autoGroupCollapseOnZoom` | `boolean`                                                  | `false`           | 是否启用缩放自动折叠分组（依据各分组 `expandPolicy` 的 `collapsePx` / `expandPx` 滞回阈值）                                                       |
+| `minZoom`                 | `number`                                                   | `0.08`            | 画布允许的最小缩放层级（类似地图 `minZoom`，滚轮/捏合/API 均严格受限）                                                                            |
+| `maxZoom`                 | `number`                                                   | `3.5`             | 画布允许的最大缩放层级（类似地图 `maxZoom`，滚轮/捏合/API 均严格受限）                                                                            |
+| `initialZoomRange`        | `[number, number] \| { min?: number; max?: number }`       | `undefined`       | 默认进入（首次自适应视野）时的最小/最大缩放范围，自动收敛在 `[minZoom, maxZoom]` 内（默认 `[minZoom, Math.min(maxZoom, 1.5)]`）                   |
+| `defaultZoom`             | `number`                                                   | `undefined`       | 默认进入时的初始缩放层级（类似地图默认 zoom；设置后首次进入居中内容并应用该倍率，仍受 `[minZoom, maxZoom]` 约束）                                 |
+| `viewMode`                | `'2d' \| '2.5d'`                                           | `'2d'`            | 视图投影模式：`'2d'` 标准平面，`'2.5d'` 等轴测倾斜立体视角（支持 `v-model:viewMode`）                                                             |
+| `view3dConfig`            | `Partial<View3DConfig> \| null`                            | `undefined`       | 2.5D 视图参数（`pitch` 俯仰角、`yaw` 偏航角、`nodeElevation` 浮空高度、`groupExtrusion` 地台厚度、`arcLift` 飞线弧高、`billboardNodes` 立牌模式） |
 
 > 提示：红蓝对抗战术标绘已拆分为独立零 DOM 插件包 `@nova-cbb/topo-plugin-tactical-plot`，通过 `engineOptions.plugins: [createTacticalPlotPlugin(...)]` 按需挂载至画布工具 SPI（支持矢量 SVG/PNG 导出、锁定点击穿透与按序撤销）。
 
@@ -78,6 +78,7 @@ export interface MacroConstellationConfig {
 ```
 
 > 交互与视觉演进说明（L0 → L3）：
+>
 > - 深 L0 阶段默认渲染**玻璃拟态星团气泡 + 健康度比例环 + 外置无截断分组名胶囊 + 聚合跨簇主干光弧**，矩形分组底框默认隐退，仅在 **hover / 选中** 或放大至 L1 时平滑浮现。
 > - 深 L0 阶段自动过滤普通高连接度 `hub` 蓝点噪音，仅保留 `critical` / `warn` 故障逃逸信标（双通道先点后字防遮挡），并剥离标签中重复的星团前缀。
 > - 支持悬停星团查看相邻星团与链路数、单击聚光/再次单击解除、双击星团平滑下钻、双击故障信标飞跃定位至设备详情。
@@ -105,13 +106,13 @@ export interface View3DConfig {
 }
 ```
 
-| 常量 / 函数（`@nova-cbb/topo-scene` 与 `@nova-cbb/topo-vue` 共享） | 说明 |
-| :--- | :--- |
-| `DEFAULT_VIEW_3D_CONFIG` | 默认 2.5D 配置（`pitch: 46`、`yaw: -22`、`nodeElevation: 14`、`groupExtrusion: 12`、`arcLift: 52`、`billboardNodes: true`） |
-| `resolveViewProjection(cam, width, height, cfg)` | 计算地面仿射投影矩阵、抬升偏移与状态 |
-| `projectWorldToScreen(proj, x, y, z?)` | 世界坐标（含浮空高度 `z`）投影至屏幕坐标 |
-| `unprojectScreenToWorld(proj, sx, sy)` | 屏幕坐标反解至地面世界坐标 |
-| `computeProjectedFitCamera(bounds, cw, ch, pad, cfg, zoomBounds)` | 闭式计算 2.5D 视角下完整居中适配的相机参数 |
+| 常量 / 函数（`@nova-cbb/topo-scene` 与 `@nova-cbb/topo-vue` 共享） | 说明                                                                                                                        |
+| :----------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| `DEFAULT_VIEW_3D_CONFIG`                                           | 默认 2.5D 配置（`pitch: 46`、`yaw: -22`、`nodeElevation: 14`、`groupExtrusion: 12`、`arcLift: 52`、`billboardNodes: true`） |
+| `resolveViewProjection(cam, width, height, cfg)`                   | 计算地面仿射投影矩阵、抬升偏移与状态                                                                                        |
+| `projectWorldToScreen(proj, x, y, z?)`                             | 世界坐标（含浮空高度 `z`）投影至屏幕坐标                                                                                    |
+| `unprojectScreenToWorld(proj, sx, sy)`                             | 屏幕坐标反解至地面世界坐标                                                                                                  |
+| `computeProjectedFitCamera(bounds, cw, ch, pad, cfg, zoomBounds)`  | 闭式计算 2.5D 视角下完整居中适配的相机参数                                                                                  |
 
 ### 动画类型定义（`FlowAnimationState` / `EdgeAnimationConfig` / `NodeAnimationConfig`）
 
@@ -145,10 +146,10 @@ export interface EdgeAnimationOrderLabelConfig {
 
 export interface EdgeAnimationConfig {
   enabled?: boolean;
-  effect?: EdgeAnimationEffect;       // 默认 'dash-dot'，'grow' 为逐步延伸流向目标节点
+  effect?: EdgeAnimationEffect; // 默认 'dash-dot'，'grow' 为逐步延伸流向目标节点
   direction?: EdgeAnimationDirection; // 默认 'forward'
-  speed?: number;                     // 默认 1（范围 0.1 ~ 6）
-  packetCount?: number;               // 默认 1（范围 1 ~ 6）
+  speed?: number; // 默认 1（范围 0.1 ~ 6）
+  packetCount?: number; // 默认 1（范围 1 ~ 6）
   color?: string;
   /** 动画线序号快捷写法（如 1 / '01'） */
   order?: number | string;
@@ -158,10 +159,10 @@ export interface EdgeAnimationConfig {
 
 export interface NodeAnimationConfig {
   enabled?: boolean;
-  effect?: NodeAnimationEffect;       // 默认 'pulse'
+  effect?: NodeAnimationEffect; // 默认 'pulse'
   color?: string;
-  speed?: number;                     // 默认 1（范围 0.1 ~ 6）
-  intensity?: number;                 // 默认 1（范围 0.3 ~ 2）
+  speed?: number; // 默认 1（范围 0.1 ~ 6）
+  intensity?: number; // 默认 1（范围 0.3 ~ 2）
 }
 
 export interface FlowAnimationStep {
@@ -204,27 +205,27 @@ export interface FlowAnimationState {
 
 ## `<TopoView>` Events
 
-| 事件名 | 回调签名 | 触发时机 |
-| :--- | :--- | :--- |
-| `ready` | `(engine: TopoEngineInstance) => void` | 引擎创建、文档加载、渲染器初始化及首次 `fitView()` 完成后触发（仅触发一次） |
-| `update:selection` | `(ids: readonly ElementId[]) => void` | 点击、框选或程序修改选区时触发（配合 `v-model:selection` 使用） |
-| `update:drillDownGroupId` | `(groupId: ElementId \| null) => void` | 进入、切换或退出分组下钻视图时触发（配合 `v-model:drillDownGroupId`） |
-| `drill-down-change` | `(groupId: ElementId \| null) => void` | 分组下钻状态变更时触发 |
-| `node-click` | `(payload: NodeClickPayload) => void` | 左键单击节点本体或节点角标时触发（`payload.part` 为 `'node'` 或 `'badge'`） |
-| `badge-click` | `(payload: BadgeClickPayload) => void` | 左键单击节点角标时触发（携带 `nodeId` 与 `badgeId`） |
-| `change` | `(changeSet: ChangeSet) => void` | 任意已提交的文档事务变更后触发 |
-| `viewport-change` | `(vp: ViewportState) => void` | 平移、缩放、居中或 LOD 层级切换时触发 |
-| `history-change` | `(state: { canUndo: boolean; canRedo: boolean; label?: string }) => void` | 撤销栈或重做栈状态发生变化时触发 |
-| `backend-change` | `(info: { kind: 'webgl2' \| 'canvas2d'; reason: string }) => void` | 渲染后端初始化、用户手动切换或 WebGL2 异常降级时触发 |
-| `contextmenu` | `(payload: { target: HitTarget; world: Point; screen: Point; client: Point }) => void` | 在画布或元素上右键点击（或调用 `openContextMenuAt`）时触发 |
-| `edge-create` | `(payload: EdgeCreatePayload) => void` | 在 `connectable` 或 `interactionMode='connect'` 下手动拖拽完成新连线创建时触发 |
-| `update:edgeAnimations` | `(next: Readonly<Record<ElementId, EdgeAnimationConfig>>) => void` | 调用 `removeAnimatedEdges` / `clearAnimatedEdges` 后同步更新受控 `:edge-animations`（支持 `v-model:edgeAnimations`） |
-| `update:flowAnimation` | `(next: FlowAnimationState \| null) => void` | 调用 `removeAnimatedEdges` / `clearAnimatedEdges` 后同步更新受控 `:flow-animation`（支持 `v-model:flowAnimation`） |
-| `animations-removed` | `(payload: { edgeIds: readonly ElementId[] }) => void` | 批量去除或清空动画连线后触发，携带实际移除动画的边 ID 列表 |
-| `before-delete` | `(payload: DeleteConfirmPayload) => void` | 触发键盘 `Delete`/`Backspace` 或 `requestDelete()` 删除前触发，包含待删 `ids`/`nodeIds`/`edgeIds`/`groupIds` |
-| `delete-cancel` | `(payload: DeleteConfirmPayload) => void` | 用户在二次确认弹框中点击取消（或自定义确认回调返回 `false`）时触发 |
-| `update:viewMode` | `(mode: ViewMode) => void` | 切换 `2d` / `2.5d` 视角时触发（配合 `v-model:viewMode`） |
-| `view-mode-change` | `(mode: ViewMode) => void` | 视图投影模式变更时触发 |
+| 事件名                    | 回调签名                                                                               | 触发时机                                                                                                             |
+| :------------------------ | :------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| `ready`                   | `(engine: TopoEngineInstance) => void`                                                 | 引擎创建、文档加载、渲染器初始化及首次 `fitView()` 完成后触发（仅触发一次）                                          |
+| `update:selection`        | `(ids: readonly ElementId[]) => void`                                                  | 点击、框选或程序修改选区时触发（配合 `v-model:selection` 使用）                                                      |
+| `update:drillDownGroupId` | `(groupId: ElementId \| null) => void`                                                 | 进入、切换或退出分组下钻视图时触发（配合 `v-model:drillDownGroupId`）                                                |
+| `drill-down-change`       | `(groupId: ElementId \| null) => void`                                                 | 分组下钻状态变更时触发                                                                                               |
+| `node-click`              | `(payload: NodeClickPayload) => void`                                                  | 左键单击节点本体或节点角标时触发（`payload.part` 为 `'node'` 或 `'badge'`）                                          |
+| `badge-click`             | `(payload: BadgeClickPayload) => void`                                                 | 左键单击节点角标时触发（携带 `nodeId` 与 `badgeId`）                                                                 |
+| `change`                  | `(changeSet: ChangeSet) => void`                                                       | 任意已提交的文档事务变更后触发                                                                                       |
+| `viewport-change`         | `(vp: ViewportState) => void`                                                          | 平移、缩放、居中或 LOD 层级切换时触发                                                                                |
+| `history-change`          | `(state: { canUndo: boolean; canRedo: boolean; label?: string }) => void`              | 撤销栈或重做栈状态发生变化时触发                                                                                     |
+| `backend-change`          | `(info: { kind: 'webgl2' \| 'canvas2d'; reason: string }) => void`                     | 渲染后端初始化、用户手动切换或 WebGL2 异常降级时触发                                                                 |
+| `contextmenu`             | `(payload: { target: HitTarget; world: Point; screen: Point; client: Point }) => void` | 在画布或元素上右键点击（或调用 `openContextMenuAt`）时触发                                                           |
+| `edge-create`             | `(payload: EdgeCreatePayload) => void`                                                 | 在 `connectable` 或 `interactionMode='connect'` 下手动拖拽完成新连线创建时触发                                       |
+| `update:edgeAnimations`   | `(next: Readonly<Record<ElementId, EdgeAnimationConfig>>) => void`                     | 调用 `removeAnimatedEdges` / `clearAnimatedEdges` 后同步更新受控 `:edge-animations`（支持 `v-model:edgeAnimations`） |
+| `update:flowAnimation`    | `(next: FlowAnimationState \| null) => void`                                           | 调用 `removeAnimatedEdges` / `clearAnimatedEdges` 后同步更新受控 `:flow-animation`（支持 `v-model:flowAnimation`）   |
+| `animations-removed`      | `(payload: { edgeIds: readonly ElementId[] }) => void`                                 | 批量去除或清空动画连线后触发，携带实际移除动画的边 ID 列表                                                           |
+| `before-delete`           | `(payload: DeleteConfirmPayload) => void`                                              | 触发键盘 `Delete`/`Backspace` 或 `requestDelete()` 删除前触发，包含待删 `ids`/`nodeIds`/`edgeIds`/`groupIds`         |
+| `delete-cancel`           | `(payload: DeleteConfirmPayload) => void`                                              | 用户在二次确认弹框中点击取消（或自定义确认回调返回 `false`）时触发                                                   |
+| `update:viewMode`         | `(mode: ViewMode) => void`                                                             | 切换 `2d` / `2.5d` 视角时触发（配合 `v-model:viewMode`）                                                             |
+| `view-mode-change`        | `(mode: ViewMode) => void`                                                             | 视图投影模式变更时触发                                                                                               |
 
 ### `NodeClickPayload` 与 `BadgeClickPayload` 类型定义
 
@@ -258,9 +259,9 @@ export interface BadgeClickPayload {
   ref="topoRef"
   :document="doc"
   v-model:selection="selectedIds"
-  @ready="engine => console.log('Engine ready:', engine.id)"
+  @ready="(engine) => console.log('Engine ready:', engine.id)"
   @contextmenu="({ target, client }) => openMyMenu(target, client)"
-  @viewport-change="vp => (currentZoom = vp.zoom)"
+  @viewport-change="(vp) => (currentZoom = vp.zoom)"
 />
 ```
 
@@ -268,16 +269,16 @@ export interface BadgeClickPayload {
 
 所有插槽严格位于画布外围交互层（画布内部保持 100% 零 DOM 渲染）：
 
-| 插槽名 | 定位区域 | 作用域参数 | 说明 |
-| :--- | :--- | :--- | :--- |
-| `tooltip` | 跟随鼠标 | `{ target: HitTarget; anchor: Point }` | 鼠标悬浮命中节点/边/分组时自动定位渲染的悬浮提示内容 |
-| `breadcrumb` | 左上角 | `{ chain: BreadcrumbChainItem[]; drillDownGroupId: ElementId \| null; select: (id: ElementId \| null) => void; exit: () => void }` | 自定义分组下钻面包屑导航（提供此插槽时覆盖内置默认面包屑） |
-| `toolbar` | 右上角 | `{ engine: TopoEngineInstance; selection: readonly ElementId[] }` | 画布顶部快捷操作工具栏 |
-| `legend` | 左下角 | `{ engine: TopoEngineInstance }` | 动态图例与过滤面板 |
-| `minimap` | 右下角 | `{ engine: TopoEngineInstance }` | 鹰眼缩略图导航容器 |
-| `inspector` | 右侧 | `{ engine: TopoEngineInstance; selection: readonly ElementId[] }` | 选中元素属性检查器面板 |
-| `popover` | 跟随选中/悬浮元素 | `{ engine: TopoEngineInstance; targetId: ElementId; world: Point; anchor: Point; worldToScreen: (pt: Point) => Point; screenToWorld: (pt: Point) => Point }` | 自动锚定在单选节点（或悬浮元素）屏幕坐标处的快捷气泡工具条 |
-| `overlay` | 全屏叠层 | `{ engine: TopoEngineInstance; worldToScreen: (pt: Point) => Point; screenToWorld: (pt: Point) => Point }` | 覆盖在画布之上的自由 HUD 容器（默认 `pointer-events: none`，子元素按需开启 `pointer-events: auto`） |
+| 插槽名       | 定位区域          | 作用域参数                                                                                                                                                   | 说明                                                                                                |
+| :----------- | :---------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| `tooltip`    | 跟随鼠标          | `{ target: HitTarget; anchor: Point }`                                                                                                                       | 鼠标悬浮命中节点/边/分组时自动定位渲染的悬浮提示内容                                                |
+| `breadcrumb` | 左上角            | `{ chain: BreadcrumbChainItem[]; drillDownGroupId: ElementId \| null; select: (id: ElementId \| null) => void; exit: () => void }`                           | 自定义分组下钻面包屑导航（提供此插槽时覆盖内置默认面包屑）                                          |
+| `toolbar`    | 右上角            | `{ engine: TopoEngineInstance; selection: readonly ElementId[] }`                                                                                            | 画布顶部快捷操作工具栏                                                                              |
+| `legend`     | 左下角            | `{ engine: TopoEngineInstance }`                                                                                                                             | 动态图例与过滤面板                                                                                  |
+| `minimap`    | 右下角            | `{ engine: TopoEngineInstance }`                                                                                                                             | 鹰眼缩略图导航容器                                                                                  |
+| `inspector`  | 右侧              | `{ engine: TopoEngineInstance; selection: readonly ElementId[] }`                                                                                            | 选中元素属性检查器面板                                                                              |
+| `popover`    | 跟随选中/悬浮元素 | `{ engine: TopoEngineInstance; targetId: ElementId; world: Point; anchor: Point; worldToScreen: (pt: Point) => Point; screenToWorld: (pt: Point) => Point }` | 自动锚定在单选节点（或悬浮元素）屏幕坐标处的快捷气泡工具条                                          |
+| `overlay`    | 全屏叠层          | `{ engine: TopoEngineInstance; worldToScreen: (pt: Point) => Point; screenToWorld: (pt: Point) => Point }`                                                   | 覆盖在画布之上的自由 HUD 容器（默认 `pointer-events: none`，子元素按需开启 `pointer-events: auto`） |
 
 ```vue
 <TopoView :document="doc">
@@ -303,12 +304,12 @@ export interface BadgeClickPayload {
 
 ### 只读属性
 
-| 属性名 | 类型 | 说明 |
-| :--- | :--- | :--- |
-| `engine` | `TopoEngineInstance \| null` | 底层引擎实例（同 `@ready` 参数） |
-| `telemetry` | `TelemetryCollector` | 当前生效的性能遥测采集器 |
-| `activeBackend` | `'webgl2' \| 'canvas2d'` | 当前实际运行中的渲染后端 |
-| `drillDownGroupId` | `ElementId \| null` | 当前下钻聚焦的分组 ID，`null` 表示全图视图 |
+| 属性名             | 类型                         | 说明                                       |
+| :----------------- | :--------------------------- | :----------------------------------------- |
+| `engine`           | `TopoEngineInstance \| null` | 底层引擎实例（同 `@ready` 参数）           |
+| `telemetry`        | `TelemetryCollector`         | 当前生效的性能遥测采集器                   |
+| `activeBackend`    | `'webgl2' \| 'canvas2d'`     | 当前实际运行中的渲染后端                   |
+| `drillDownGroupId` | `ElementId \| null`          | 当前下钻聚焦的分组 ID，`null` 表示全图视图 |
 
 ### `drillDownGroup(groupId)` / `exitDrillDown()`
 
@@ -423,8 +424,8 @@ async function onClickToolbarDelete() {
     ref="topoRef"
     :document="doc"
     :confirm-delete="confirmConfig"
-    @before-delete="p => console.log('准备删除', p)"
-    @delete-cancel="p => console.log('已取消删除', p)"
+    @before-delete="(p) => console.log('准备删除', p)"
+    @delete-cancel="(p) => console.log('已取消删除', p)"
   />
 </template>
 ```
@@ -470,15 +471,15 @@ getHiddenElementIds(): { nodes: ElementId[]; groups: ElementId[] }
 
 底层引擎同时提供完整显隐控制器 `engine.visibility`（默认从渲染、命中、Zone 分区投影、路径分析、图例统计与布局算法中排除隐藏元素，支持 `includeHidden?: boolean` 显式放开）：
 
-| 方法名 | 签名 | 说明 |
-| :--- | :--- | :--- |
-| `engine.visibility.setVisible` | `(ids: readonly ElementId[], visible: boolean) => void` | 批量设置节点/分组显隐，隐藏时自动剔除已选隐藏元素 |
-| `engine.visibility.hide` | `(ids: readonly ElementId[]) => void` | 快捷隐藏指定节点或分组（支持分组级联隐藏） |
-| `engine.visibility.show` | `(ids: readonly ElementId[]) => void` | 快捷恢复显示指定节点或分组 |
-| `engine.visibility.showAll` | `() => void` | 一键恢复全部被隐藏的节点与分组 |
-| `engine.visibility.isNodeVisible` | `(id: ElementId) => boolean` | 查询节点当前有效可见性（含祖先分组隐显判定） |
-| `engine.visibility.isGroupVisible` | `(id: ElementId) => boolean` | 查询分组当前有效可见性 |
-| `engine.visibility.getHiddenIds` | `() => { nodes: ElementId[]; groups: ElementId[] }` | 返回当前所有处于隐藏状态的节点与分组 ID 列表 |
+| 方法名                             | 签名                                                    | 说明                                              |
+| :--------------------------------- | :------------------------------------------------------ | :------------------------------------------------ |
+| `engine.visibility.setVisible`     | `(ids: readonly ElementId[], visible: boolean) => void` | 批量设置节点/分组显隐，隐藏时自动剔除已选隐藏元素 |
+| `engine.visibility.hide`           | `(ids: readonly ElementId[]) => void`                   | 快捷隐藏指定节点或分组（支持分组级联隐藏）        |
+| `engine.visibility.show`           | `(ids: readonly ElementId[]) => void`                   | 快捷恢复显示指定节点或分组                        |
+| `engine.visibility.showAll`        | `() => void`                                            | 一键恢复全部被隐藏的节点与分组                    |
+| `engine.visibility.isNodeVisible`  | `(id: ElementId) => boolean`                            | 查询节点当前有效可见性（含祖先分组隐显判定）      |
+| `engine.visibility.isGroupVisible` | `(id: ElementId) => boolean`                            | 查询分组当前有效可见性                            |
+| `engine.visibility.getHiddenIds`   | `() => { nodes: ElementId[]; groups: ElementId[] }`     | 返回当前所有处于隐藏状态的节点与分组 ID 列表      |
 
 ### `worldToScreen(pt)` / `screenToWorld(pt)`
 
@@ -529,14 +530,14 @@ captureRgbaSnapshot(): { width: number; height: number; rgba: Uint8Array } | nul
 exportFullGraphPng(opts?: ExportFullGraphPngOptions): Promise<TiledPngExportResult | null>
 ```
 
-| 参数字段 | 类型 | 默认值 | 说明 |
-| :--- | :--- | :--- | :--- |
-| `scale` | `number` | `2` | 导出缩放倍率（`1` = 1x，`2` = 2x Retina，`4` = 4x 印刷级） |
-| `padding` | `number` | `48` | 世界坐标四周留白 |
-| `watermark` | `string` | `undefined` | 右下角水印文字 |
-| `bandHeight` | `number` | `512` | 单次光栅化条带高度（像素） |
-| `maxTileWidth` | `number` | `4096` | 单瓦片最大宽度（像素） |
-| `maxTotalPixels` | `number` | `67108864` (64MP) | 总像素上限，超出时自动钳位 `effectiveScale` |
+| 参数字段         | 类型     | 默认值            | 说明                                                       |
+| :--------------- | :------- | :---------------- | :--------------------------------------------------------- |
+| `scale`          | `number` | `2`               | 导出缩放倍率（`1` = 1x，`2` = 2x Retina，`4` = 4x 印刷级） |
+| `padding`        | `number` | `48`              | 世界坐标四周留白                                           |
+| `watermark`      | `string` | `undefined`       | 右下角水印文字                                             |
+| `bandHeight`     | `number` | `512`             | 单次光栅化条带高度（像素）                                 |
+| `maxTileWidth`   | `number` | `4096`            | 单瓦片最大宽度（像素）                                     |
+| `maxTotalPixels` | `number` | `67108864` (64MP) | 总像素上限，超出时自动钳位 `effectiveScale`                |
 
 ```ts
 const res = await topoRef.value?.exportFullGraphPng({ scale: 2, watermark: 'TopoKit' });
@@ -570,13 +571,13 @@ function useTopoContext(): {
   worldToScreen: (world: Point) => Point;
   screenToWorld: (screen: Point) => Point;
   fitView: () => void;
-}
+};
 ```
 
 ### `useTopoEngine()`
 
 ```ts
-function useTopoEngine(): ShallowRef<TopoEngineInstance | null>
+function useTopoEngine(): ShallowRef<TopoEngineInstance | null>;
 ```
 
 ### `useTopoSelection()`
@@ -585,7 +586,7 @@ function useTopoEngine(): ShallowRef<TopoEngineInstance | null>
 function useTopoSelection(): {
   selectedIds: ShallowRef<readonly ElementId[]>;
   clear: () => void;
-}
+};
 ```
 
 ### `useTopoHistory()`
@@ -596,7 +597,7 @@ function useTopoHistory(): {
   canRedo: ShallowRef<boolean>;
   undo: () => ChangeSet | null | undefined;
   redo: () => ChangeSet | null | undefined;
-}
+};
 ```
 
 ### `useTopoViewport()`
@@ -608,7 +609,7 @@ function useTopoViewport(): {
   worldToScreen: (world: Point) => Point;
   screenToWorld: (screen: Point) => Point;
   fitView: () => void;
-}
+};
 ```
 
 ### `useTopoLenses()`
@@ -622,7 +623,7 @@ function useTopoLenses(): {
   clear: () => void;
   saveToView: (viewKey?: ViewKey) => void;
   restoreFromView: (viewKey?: ViewKey) => void;
-}
+};
 ```
 
 ### `useTopoTheme()`
@@ -631,13 +632,13 @@ function useTopoLenses(): {
 function useTopoTheme(): {
   current: ShallowRef<string>;
   apply: (theme: string | ThemeDefinition) => ResolvedTheme | undefined;
-}
+};
 ```
 
 ### `useTopoBackend()`
 
 ```ts
-function useTopoBackend(): ShallowRef<'webgl2' | 'canvas2d'>
+function useTopoBackend(): ShallowRef<'webgl2' | 'canvas2d'>;
 ```
 
 ```vue

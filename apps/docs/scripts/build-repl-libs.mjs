@@ -13,7 +13,7 @@ const OUT_DIR = resolve(DOCS_DIR, 'public/repl-libs');
  * 通过单次多入口 ESM 构建输出到 public/repl-libs/*.js，
  * 让 @vue/repl 在线调试沙盒共享同一份公共 chunk（避免 Symbol / 单例重复实例化）并保持零外网依赖。
  */
-export const REPL_PACKAGES = listPublishablePackages().map(p => ({
+export const REPL_PACKAGES = listPublishablePackages().map((p) => ({
   pkg: p.name,
   file: p.name.replace('@nova-cbb/', ''),
   entry: p.entry,
@@ -22,7 +22,7 @@ export const REPL_PACKAGES = listPublishablePackages().map(p => ({
 function findPnpmVite8Entry() {
   const pnpmDir = resolve(REPO_ROOT, 'node_modules/.pnpm');
   if (!existsSync(pnpmDir)) return null;
-  const entries = readdirSync(pnpmDir).filter(d => d.startsWith('vite@8.'));
+  const entries = readdirSync(pnpmDir).filter((d) => d.startsWith('vite@8.'));
   entries.sort().reverse();
   for (const dir of entries) {
     const pkgJson = resolve(pnpmDir, dir, 'node_modules/vite/package.json');
@@ -36,10 +36,7 @@ function findPnpmVite8Entry() {
 }
 
 async function loadViteBuild() {
-  const candidates = [
-    resolve(REPO_ROOT, 'package.json'),
-    resolve(DOCS_DIR, 'package.json'),
-  ];
+  const candidates = [resolve(REPO_ROOT, 'package.json'), resolve(DOCS_DIR, 'package.json')];
   const resolved = [];
   for (const pkgPath of candidates) {
     try {
@@ -78,8 +75,8 @@ async function main() {
 
   rmSync(OUT_DIR, { recursive: true, force: true });
 
-  const input = Object.fromEntries(REPL_PACKAGES.map(item => [item.file, item.entry]));
-  const alias = Object.fromEntries(REPL_PACKAGES.map(item => [item.pkg, item.entry]));
+  const input = Object.fromEntries(REPL_PACKAGES.map((item) => [item.file, item.entry]));
+  const alias = Object.fromEntries(REPL_PACKAGES.map((item) => [item.pkg, item.entry]));
 
   await viteBuild({
     root: DOCS_DIR,

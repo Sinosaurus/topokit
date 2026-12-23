@@ -307,10 +307,7 @@ export function computeProjectedFitCamera(
   if (!active) {
     const bw = Math.max(1, worldBounds.width);
     const bh = Math.max(1, worldBounds.height);
-    const zoom = Math.max(
-      zoomBounds.min,
-      Math.min(zoomBounds.max, Math.min(availW / bw, availH / bh))
-    );
+    const zoom = Math.max(zoomBounds.min, Math.min(zoomBounds.max, Math.min(availW / bw, availH / bh)));
     const cx = worldBounds.x + worldBounds.width * 0.5;
     const cy = worldBounds.y + worldBounds.height * 0.5;
     return {
@@ -352,10 +349,7 @@ export function computeProjectedFitCamera(
 
   const spanU = Math.max(1, maxU - minU);
   const spanV = Math.max(1, maxV - minV);
-  const zoom = Math.max(
-    zoomBounds.min,
-    Math.min(zoomBounds.max, Math.min(availW / spanU, availH / spanV))
-  );
+  const zoom = Math.max(zoomBounds.min, Math.min(zoomBounds.max, Math.min(availW / spanU, availH / spanV)));
 
   const midU = (minU + maxU) * 0.5;
   const midV = (minV + maxV) * 0.5;
