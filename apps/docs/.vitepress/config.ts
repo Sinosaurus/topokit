@@ -16,7 +16,7 @@ const normalizeBase = (raw: string): string => {
 
 const DOCS_BASE = normalizeBase(process.env.DOCS_BASE || '/');
 // 内网/子路径部署自动同源指向 ${DOCS_BASE}playground/；如演练场独立部署可通过 PLAYGROUND_URL 覆盖
-const PLAYGROUND_URL = (process.env.PLAYGROUND_URL || '').trim() || '/playground/';
+const PLAYGROUND_URL = (process.env.PLAYGROUND_URL || '').trim() || `${DOCS_BASE}playground/`;
 const novaVite = themeViteConfig();
 
 // 在 pnpm 严格隔离下，vitepress-demo-plugin / @vue/repl / es-module-shims 作为 vitepress-theme-nova 的间接依赖存在，
