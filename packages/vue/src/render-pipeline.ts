@@ -2,7 +2,7 @@ import type { Ref, ShallowRef } from 'vue';
 import type { ElementId, TelemetryCollector, TopoEngineInstance } from '@nova-cbb/topo-core';
 import { rgbaTupleToCss, type RgbaFloat } from '@nova-cbb/topo-scene';
 import { GpuContextManager, type ManagedGpuInstance } from '@nova-cbb/topo-adapter-kit';
-import type { TopoWebGL2Renderer, WebGL2EdgeInstance, WebGL2ShapeInstance } from '@nova-cbb/topo-canvas';
+import { TopoWebGL2Renderer, type WebGL2EdgeInstance, type WebGL2ShapeInstance } from '@nova-cbb/topo-canvas';
 import { C2D_AFFINE_CACHE_MIN_NODES, DRAG_STATIC_CACHE_MIN_NODES } from '@nova-cbb/topo-canvas';
 import { normalizeEdgeAnimationConfig, normalizeNodeAnimationConfig } from '@nova-cbb/topo-canvas';
 import type {
@@ -81,7 +81,6 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
     fgShapes: [] as WebGL2ShapeInstance[],
     clearColor: [0.04, 0.06, 0.1, 1] as RgbaFloat,
   };
-  let glLoadToken = 0;
   let rafId = 0;
   let dirty = false;
   let rendererPref: RendererPreference = deps.initialRendererPref;
@@ -224,44 +223,32 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
       return;
     }
 
-    const token = ++glLoadToken;
-    void import('@nova-cbb/topo-canvas')
-      .then(({ TopoWebGL2Renderer: WebGL2Ctor }) => {
-        if (token !== glLoadToken || rendererPref === 'canvas2d' || !glCanvasRef.value) return;
-        try {
-          glRenderer?.dispose();
-          glRenderer = new WebGL2Ctor(glCanvas, {
-            onContextLost: () => {
-              getTelemetry().recordContextLost();
-              getTelemetry().recordBackendFallback();
-              setActiveBackend('canvas2d', 'webglcontextlost');
-              requestRender();
-            },
-            onContextRestored: () => {
-              if (rendererPref !== 'canvas2d') {
-                setActiveBackend('webgl2', 'webglcontextrestored');
-                requestRender();
-              }
-            },
-          });
-          lastActiveTs = Date.now();
-          isGpuFrozen = false;
-          getSharedGpuContextManager().acquire(managedGpuInstance);
-          setActiveBackend('webgl2', reason);
-        } catch {
-          glRenderer = null;
+    try {
+      glRenderer?.dispose();
+      glRenderer = new TopoWebGL2Renderer(glCanvas, {
+        onContextLost: () => {
+          getTelemetry().recordContextLost();
           getTelemetry().recordBackendFallback();
-          setActiveBackend('canvas2d', 'webgl2-unavailable');
-        }
-        requestRender();
-      })
-      .catch(() => {
-        if (token !== glLoadToken) return;
-        glRenderer = null;
-        getTelemetry().recordBackendFallback();
-        setActiveBackend('canvas2d', 'webgl2-unavailable');
-        requestRender();
+          setActiveBackend('canvas2d', 'webglcontextlost');
+          requestRender();
+        },
+        onContextRestored: () => {
+          if (rendererPref !== 'canvas2d') {
+            setActiveBackend('webgl2', 'webglcontextrestored');
+            requestRender();
+          }
+        },
       });
+      lastActiveTs = Date.now();
+      isGpuFrozen = false;
+      getSharedGpuContextManager().acquire(managedGpuInstance);
+      setActiveBackend('webgl2', reason);
+    } catch {
+      glRenderer = null;
+      getTelemetry().recordBackendFallback();
+      setActiveBackend('canvas2d', 'webgl2-unavailable');
+    }
+    requestRender();
   };
 
   const setElementVisible = (visible: boolean) => {
