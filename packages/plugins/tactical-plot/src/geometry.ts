@@ -55,6 +55,7 @@ function estimateLabelPillRect(label: string | undefined, cx: number, cy: number
   return { x: cx - w * 0.5, y: cy - h * 0.5, width: w, height: h };
 }
 
+/** 刻意保留 4 行本地实现以维持插件仅依赖 @nova-cbb/topo-core（不引入 @nova-cbb/topo-scene 运行时依赖） */
 function pointInRect(pt: Point, r: Rect, pad = 0): boolean {
   return (
     pt.x >= r.x - pad &&
