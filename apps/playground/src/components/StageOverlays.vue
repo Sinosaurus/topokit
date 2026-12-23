@@ -347,7 +347,7 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
 .panel-section ul {
   padding-left: 15px;
 }
-.inspector-close {
+.inspector button.inspector-close {
   border: none;
   background: transparent;
   color: inherit;
@@ -355,7 +355,7 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
   cursor: pointer;
   padding: 0 4px;
 }
-.inspector-close:hover {
+.inspector button.inspector-close:hover {
   opacity: 1;
 }
 .kv-row {
@@ -461,7 +461,8 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
   border-color: rgba(148, 163, 184, 0.4);
   color: #0f172a;
 }
-.lod-pill {
+.lod-hud button.lod-pill {
+  border: none;
   padding: 2px 8px;
   border-radius: 999px;
   font-weight: 600;
@@ -470,11 +471,11 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
   color: #38bdf8;
   white-space: nowrap;
 }
-.lod-pill[data-tier='L0'] {
+.lod-hud button.lod-pill[data-tier='L0'] {
   background: rgba(245, 158, 11, 0.2);
   color: #f59e0b;
 }
-.lod-pill[data-tier='L3+'] {
+.lod-hud button.lod-pill[data-tier='L3+'] {
   background: rgba(16, 185, 129, 0.2);
   color: #10b981;
 }
@@ -484,9 +485,9 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
   background: rgba(148, 163, 184, 0.3);
   margin: 0 2px;
 }
-.lod-btn,
-.lod-zoom-readout,
-.lod-tier-btn {
+.lod-hud button.lod-btn,
+.lod-hud button.lod-zoom-readout,
+.lod-hud button.lod-tier-btn {
   border: none;
   background: transparent;
   color: inherit;
@@ -496,17 +497,17 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
   font-size: 11.5px;
   line-height: 1.4;
 }
-.lod-btn:hover,
-.lod-zoom-readout:hover,
-.lod-tier-btn:hover {
+.lod-hud button.lod-btn:hover,
+.lod-hud button.lod-zoom-readout:hover,
+.lod-hud button.lod-tier-btn:hover {
   background: rgba(148, 163, 184, 0.2);
 }
-.lod-zoom-readout {
+.lod-hud button.lod-zoom-readout {
   min-width: 44px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
-.lod-tier-btn.active {
+.lod-hud button.lod-tier-btn.active {
   background: #0284c7;
   color: #ffffff;
   font-weight: 600;
