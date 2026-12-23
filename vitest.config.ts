@@ -3,7 +3,7 @@ import { sourceAliases } from './scripts/workspace-packages.mjs';
 
 export default defineConfig({
   resolve: {
-    alias: sourceAliases({ includeDom: false }),
+    alias: sourceAliases(),
   },
   test: {
     // FF-01: Core / Scene / Layout 强制运行在纯 Node 环境（零 DOM / 无 jsdom）

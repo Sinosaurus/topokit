@@ -16,6 +16,14 @@ function readJson(file) {
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
+function isDomPackage(dir, pkgJson) {
+  if ('vue' in (pkgJson.peerDependencies ?? {})) return true;
+  const tsFile = resolve(ROOT_DIR, dir, 'tsconfig.json');
+  if (!existsSync(tsFile)) return false;
+  const lib = readJson(tsFile).compilerOptions?.lib;
+  return Array.isArray(lib) && lib.some((entry) => /^dom(\.|$)/i.test(entry));
+}
+
 /** 读取 pnpm-workspace.yaml 中位于 packages/ 下的 glob（仅支持 `dir` 与 `dir/*` 两种形式） */
 function libraryDirs() {
   const yaml = readFileSync(resolve(ROOT_DIR, 'pnpm-workspace.yaml'), 'utf8');
@@ -72,8 +80,8 @@ export function listLibraryPackages() {
       dir,
       entry,
       private: Boolean(json.private),
-      // 以 vue 为 peer 的包运行在浏览器（DOM）环境
-      dom: 'vue' in (json.peerDependencies ?? {}),
+      // 以 vue 为 peer，或在包级 tsconfig.json 中声明 DOM lib 的包运行在浏览器（DOM）环境
+      dom: isDomPackage(dir, json),
       // 入口直接 re-export 仓库根 spec/ 协议定义（目前仅 topo-core）
       hasSpecImport: /from\s+['"](\.\.\/)+spec\//.test(readFileSync(entry, 'utf8')),
       workspaceDeps: Object.keys(declared)
