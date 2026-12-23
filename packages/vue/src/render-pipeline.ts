@@ -79,6 +79,12 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
 
   const instanceId = `topo-view-${++nextTopoViewInstanceSeq}`;
   let glRenderer: TopoWebGL2Renderer | null = null;
+  const reusableGlCollectors = {
+    bgShapes: [] as WebGL2ShapeInstance[],
+    edges: [] as WebGL2EdgeInstance[],
+    fgShapes: [] as WebGL2ShapeInstance[],
+    clearColor: [0.04, 0.06, 0.1, 1] as RgbaFloat,
+  };
   let glLoadToken = 0;
   let rafId = 0;
   let dirty = false;
@@ -401,12 +407,11 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
     const useWebGL2 =
       !is25DActive && activeBackendMirror.value === 'webgl2' && glRenderer !== null && !glRenderer.isLost();
     if (useWebGL2) {
-      const collectors = {
-        bgShapes: [] as WebGL2ShapeInstance[],
-        edges: [] as WebGL2EdgeInstance[],
-        fgShapes: [] as WebGL2ShapeInstance[],
-        clearColor: [0.04, 0.06, 0.1, 1] as RgbaFloat,
-      };
+      reusableGlCollectors.bgShapes.length = 0;
+      reusableGlCollectors.edges.length = 0;
+      reusableGlCollectors.fgShapes.length = 0;
+      reusableGlCollectors.clearColor = [0.04, 0.06, 0.1, 1];
+      const collectors = reusableGlCollectors;
       drawSceneOnContext(
         ctx,
         {

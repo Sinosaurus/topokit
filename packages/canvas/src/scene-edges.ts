@@ -353,7 +353,10 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
                 ? Math.max(4, scaledArrowBase * 0.85)
                 : scaledArrowBase;
         const arrowSz = semLod === 1 ? baseArrowSz * 0.75 : baseArrowSz;
-        const showArrows = (semLod >= 1 && !isCrossClusterBundled) || isSel || isHi;
+        const showArrows =
+          ((semLod >= 2 || (semLod === 1 && visibleEdges.length < 300)) && !isCrossClusterBundled) ||
+          isSel ||
+          isHi;
         const trimK = isFlowStyled ? 0.85 : 0.72;
         const srcGroupId = is25dActive && ep ? engine.state.getNode(ep.source)?.groupId ?? null : null;
         const tgtGroupId = is25dActive && ep ? engine.state.getNode(ep.target)?.groupId ?? null : null;
