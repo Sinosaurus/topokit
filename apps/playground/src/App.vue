@@ -34,7 +34,9 @@ import TacticalPlotDock from './components/TacticalPlotDock.vue';
 import VisibilityPanel from './components/VisibilityPanel.vue';
 import View3DControls from './components/View3DControls.vue';
 import StageOverlays from './components/StageOverlays.vue';
-import { LAYOUT_OPTIONS, type ToolbarMenuId, type TopoViewExposed } from './types';
+import ToolbarExportSettings from './components/ToolbarExportSettings.vue';
+import ToolbarLayoutMenu from './components/ToolbarLayoutMenu.vue';
+import { type ToolbarMenuId, type TopoViewExposed } from './types';
 import { useFlowAndAnalysis } from './composables/useFlowAndAnalysis';
 import { useGraphOperations } from './composables/useGraphOperations';
 import { useContextMenuActions } from './composables/useContextMenuActions';
@@ -422,49 +424,23 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
 
         <span class="toolbar-divider"></span>
 
-        <div class="menu-wrap">
-          <button type="button" class="menu-trigger" :class="{ active: openMenu === 'layout' }" @click="toggleMenu('layout')">
-            <UiIcon name="layout" :size="13" /><span>{{ t('menu.layout') }}</span>
-            <span v-if="selectedNodeIds.length >= 2" class="menu-badge">{{ t('menu.selectedBadge', { n: selectedNodeIds.length }) }}</span>▾
-          </button>
-          <div v-if="openMenu === 'layout'" class="menu-panel menu-panel-wide">
-            <div class="menu-section">{{ t('menu.layoutAlgo') }}</div>
-            <div class="menu-row">
-              <select v-model="selectedLayout" :disabled="isReadonly" class="menu-select">
-                <option v-for="opt in LAYOUT_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-              </select>
-              <button type="button" class="accent" :disabled="isReadonly" @click="handleRunLayout(selectedLayout); closeMenus()">{{ t('menu.layoutRunAll') }}</button>
-            </div>
-            <div class="menu-section">{{ t('menu.layoutLocal') }}</div>
-            <button type="button" class="menu-item" :disabled="isReadonly || selectedNodeIds.length < 2" @click="handleRunSelectionLayout(selectedLayout); closeMenus()">
-              <span class="ic-label"><UiIcon name="square" /><span>{{ t('menu.layoutSubgraph') }}</span></span>
-              <span class="menu-hint">{{ selectedNodeIds.length >= 2 ? t('menu.layoutSubgraphHint', { n: selectedNodeIds.length }) : t('menu.layoutSubgraphNeed') }}</span>
-            </button>
-            <button type="button" class="menu-item" :disabled="isReadonly" @click="handleRunIncrementalLayout(); closeMenus()">
-              <span class="ic-label"><UiIcon name="sparkle" /><span>{{ t('menu.layoutIncremental') }}</span></span>
-              <span class="menu-hint">{{ selectedNodeIds.length ? t('menu.layoutIncrementalSel', { n: selectedNodeIds.length }) : t('menu.layoutIncrementalAuto') }}</span>
-            </button>
-            <button type="button" class="menu-item accent-item" :disabled="isReadonly" @click="handleDemoIncrementalAdd(); closeMenus()">
-              <span class="ic-label"><UiIcon name="plus" /><span>{{ t('menu.layoutDemoAdd') }}</span></span>
-              <span class="menu-hint">{{ t('menu.layoutDemoAddHint') }}</span>
-            </button>
-            <div class="menu-divider"></div>
-            <div class="menu-section">{{ t('menu.layoutAiSection') }}</div>
-            <button type="button" class="menu-item" :disabled="isReadonly" @click="handleSimulatePrivateAiLayout(); closeMenus()">
-              <span class="ic-label"><UiIcon name="cpu" /><span>{{ t('menu.layoutAiDemo') }}</span></span>
-              <span class="menu-hint">{{ t('menu.layoutAiHint') }}</span>
-            </button>
-            <div class="menu-row">
-              <span class="menu-label">{{ t('menu.zoneDim') }}</span>
-              <select class="menu-select" :value="zoneDim ?? ''" @change="zoneDim = ($event.target as HTMLSelectElement).value || null; closeMenus()">
-                <option value="">{{ t('zone.none') }}</option>
-                <option value="securityDomain">{{ t('zone.securityDomain') }}</option>
-                <option value="subnet">{{ t('zone.subnet') }}</option>
-                <option value="deviceType">{{ t('zone.deviceType') }}</option>
-              </select>
-            </div>
-          </div>
-        </div>
+        <ToolbarLayoutMenu
+          :open-menu="openMenu"
+          :is-readonly="isReadonly"
+          :selected-layout="selectedLayout"
+          :selected-node-ids="selectedNodeIds"
+          :zone-dim="zoneDim"
+          :t="t"
+          @toggle-menu="toggleMenu"
+          @close-menus="closeMenus"
+          @update:selected-layout="selectedLayout = $event"
+          @run-layout="handleRunLayout"
+          @run-selection-layout="handleRunSelectionLayout"
+          @run-incremental-layout="handleRunIncrementalLayout"
+          @demo-incremental-add="handleDemoIncrementalAdd"
+          @simulate-ai-layout="handleSimulatePrivateAiLayout"
+          @update:zone-dim="zoneDim = $event"
+        />
 
         <div class="menu-wrap">
           <button type="button" class="menu-trigger" :class="{ active: openMenu === 'edit' }" @click="toggleMenu('edit')">
@@ -576,83 +552,33 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           </div>
         </div>
 
-        <div class="menu-wrap">
-          <button type="button" class="menu-trigger" :class="{ active: openMenu === 'export' }" @click="toggleMenu('export')">
-            <UiIcon name="download" :size="13" /><span>{{ t('menu.export') }}</span>
-          </button>
-          <div v-if="openMenu === 'export'" class="menu-panel">
-            <div class="menu-section">{{ t('menu.exportSection') }}</div>
-            <button type="button" class="menu-item" @click="handleExportSvg(); closeMenus()">
-              <span class="ic-label"><UiIcon name="fit" /><span>{{ t('menu.exportSvg') }}</span></span>
-              <span class="menu-hint">{{ t('menu.exportSvgHint') }}</span>
-            </button>
-            <div class="menu-row">
-              <span class="menu-label">{{ t('menu.pngScale') }}</span>
-              <select v-model.number="exportScale" class="menu-select">
-                <option :value="1">{{ t('menu.png1x') }}</option>
-                <option :value="2">{{ t('menu.png2x') }}</option>
-                <option :value="4">{{ t('menu.png4x') }}</option>
-              </select>
-            </div>
-            <button type="button" class="menu-item accent-item" @click="handleExportPng(); closeMenus()">
-              <span class="ic-label"><UiIcon name="image" /><span>{{ t('menu.exportPng') }}</span></span>
-              <span class="menu-hint">{{ exportScale }}x</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="menu-wrap">
-          <button type="button" class="menu-trigger" :class="{ active: openMenu === 'settings' }" @click="toggleMenu('settings')">
-            <UiIcon name="settings" :size="13" /><span>{{ t('menu.settings') }}</span>
-          </button>
-          <div v-if="openMenu === 'settings'" class="menu-panel menu-panel-right menu-panel-wide">
-            <div class="menu-section">{{ t('menu.gestureRender') }}</div>
-            <div class="menu-row">
-              <span class="menu-label">{{ t('menu.wheelMode') }}</span>
-              <select v-model="wheelMode" class="menu-select">
-                <option value="auto">{{ t('wheel.auto') }}</option>
-                <option value="zoom">{{ t('wheel.zoom') }}</option>
-                <option value="pan">{{ t('wheel.pan') }}</option>
-              </select>
-            </div>
-            <div class="menu-row">
-              <span class="menu-label">{{ t('menu.renderer') }}</span>
-              <select v-model="rendererPref" class="menu-select">
-                <option value="auto">Auto ({{ activeBackend.toUpperCase() }})</option>
-                <option value="webgl2">WebGL2</option>
-                <option value="canvas2d">Canvas2D</option>
-              </select>
-            </div>
-            <div class="menu-divider"></div>
-            <div class="menu-section">{{ t('menu.uiMode') }}</div>
-            <div class="menu-pills">
-              <button type="button" @click="themeId = themeId === 'dark' ? 'light' : 'dark'">
-                {{ themeId === 'dark' ? t('menu.themeDark') : t('menu.themeLight') }}
-              </button>
-              <button type="button" @click="locale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'">{{ t('menu.langLabel') }}</button>
-            </div>
-            <label class="menu-check-row"><input v-model="isReadonly" type="checkbox" /><span>{{ t('menu.readonly') }}</span></label>
-            <div class="menu-divider"></div>
-            <div class="menu-section">{{ t('menu.lodSection') }}</div>
-            <label class="menu-check-row"><input v-model="autoGroupCollapseOnZoom" type="checkbox" /><span>{{ t('menu.autoGroupCollapse') }}</span></label>
-            <div class="lod-grid">
-              <label class="lod-field"><span>{{ t('lod.l0Max') }}</span><input v-model.number="lodConfig.l0MaxZoom" type="number" step="0.05" min="0.1" max="2.0" /></label>
-              <label class="lod-field"><span>{{ t('lod.l1Max') }}</span><input v-model.number="lodConfig.l1MaxZoom" type="number" step="0.05" min="0.15" max="2.5" /></label>
-              <label class="lod-field"><span>{{ t('lod.l2Max') }}</span><input v-model.number="lodConfig.l2MaxZoom" type="number" step="0.05" min="0.2" max="3.0" /></label>
-              <label class="lod-field"><span>{{ t('lod.detailMin') }}</span><input v-model.number="lodConfig.detailMinZoom" type="number" step="0.05" min="0.5" max="3.5" /></label>
-            </div>
-            <button type="button" class="menu-item" @click="resetLodThresholds">
-              <span class="ic-label"><UiIcon name="reset" /><span>{{ t('lod.reset') }}</span></span>
-            </button>
-            <div class="menu-divider"></div>
-            <button type="button" class="menu-item" @click="restoreDemoTopology(); closeMenus()">
-              <span class="ic-label"><UiIcon name="reset" /><span>{{ t('menu.restoreDemo') }}</span></span>
-            </button>
-            <button type="button" class="menu-item accent-item" @click="showHelpModal = true; closeMenus()">
-              <span class="ic-label"><UiIcon name="help" /><span>{{ t('menu.help') }}</span></span>
-            </button>
-          </div>
-        </div>
+        <ToolbarExportSettings
+          :open-menu="openMenu"
+          :export-scale="exportScale"
+          :wheel-mode="wheelMode"
+          :renderer-pref="rendererPref"
+          :active-backend="activeBackend"
+          :theme-id="themeId"
+          :locale="locale"
+          :is-readonly="isReadonly"
+          :auto-group-collapse-on-zoom="autoGroupCollapseOnZoom"
+          :lod-config="lodConfig"
+          :t="t"
+          @toggle-menu="toggleMenu"
+          @close-menus="closeMenus"
+          @export-svg="handleExportSvg"
+          @export-png="handleExportPng"
+          @update:export-scale="exportScale = $event"
+          @update:wheel-mode="wheelMode = $event"
+          @update:renderer-pref="rendererPref = $event"
+          @toggle-theme="themeId = themeId === 'dark' ? 'light' : 'dark'"
+          @toggle-locale="locale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'"
+          @update:is-readonly="isReadonly = $event"
+          @update:auto-group-collapse-on-zoom="autoGroupCollapseOnZoom = $event"
+          @reset-lod="resetLodThresholds"
+          @restore-demo="restoreDemoTopology"
+          @open-help="showHelpModal = true"
+        />
 
         <button type="button" class="cmd-trigger-btn" title="命令面板 (⌘K / Ctrl+K)" @click="showCommandPalette = true; closeMenus()">⌘K</button>
         <button type="button" class="cmd-trigger-btn" :class="{ active: showInspector }" :title="showInspector ? '收起详情面板' : '展开详情与运行状态'" @click="showInspector = !showInspector">
