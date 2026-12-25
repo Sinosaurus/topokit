@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { ref, shallowRef } from 'vue';
-import type { ElementId, TopoEngineInstance, Vec2 } from '@nova-cbb/topo-core';
-import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } from '@nova-cbb/topo-layout';
-import { TopoView } from '@nova-cbb/topo-vue';
-import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import type { ElementId, TopoEngineInstance, Vec2 } from '@kaiyang/core';
+import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } from '@kaiyang/layout';
+import { TopoView } from '@kaiyang/vue';
+import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
 const { topoTheme } = useDemoTheme();
 

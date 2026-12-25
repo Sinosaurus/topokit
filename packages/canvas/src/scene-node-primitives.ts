@@ -6,8 +6,9 @@ import {
   type I18nProvider,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
+  computeNodePortsLayout,
   evaluateSceneNodeVisual,
   parseCssColorToRgbaFloat,
   resolveThemeTokenColor,
@@ -15,7 +16,7 @@ import {
   type LodThresholdConfig,
   type PickableNode,
   type RgbaFloat,
-} from '@nova-cbb/topo-scene';
+} from '@kaiyang/scene';
 import {
   drawAggregatedCountBadge,
   drawBadgePrimitive,
@@ -197,7 +198,7 @@ export function drawEvaluatedSceneNode(
     !isSel &&
     !isHover &&
     shared.nodeEvalCache !== undefined &&
-    (!lensState || (lensState.nodeStyles.size === 0 && lensState.nodeBadges.size === 0));
+    (!lensState || (!lensState.nodeStyles.has(pn.id) && !lensState.nodeBadges.has(pn.id)));
   let evaluated: EvaluatedNodeVisual | undefined = canCacheNodeEval ? shared.nodeEvalCache!.get(pn.id) : undefined;
   if (!evaluated) {
     evaluated = evaluateSceneNodeVisual({
@@ -240,14 +241,17 @@ export function drawEvaluatedSceneNode(
       });
   const animTransform = computeNodeAnimationTransform(resolvedNodeAnim, flowPhase);
   const hasAnimTransform = animTransform.offsetX !== 0 || animTransform.offsetY !== 0 || animTransform.scale !== 1;
+  const nodeRotation = pn.rotation ?? nodeRec.rotation ?? 0;
+  const hasRotation = Math.abs(nodeRotation) > 1e-4;
   const hasUnderlay = Boolean(evaluated.lodMode !== 'dot' && effectiveNodeAttrs?.underlay);
   const hasCustomPrim = evaluated.primitives.some((p) => p.kind === 'custom');
   const effectiveCollectors =
-    hasAnimTransform || resolvedNodeAnim || hasUnderlay || hasCustomPrim ? undefined : collectors;
+    hasAnimTransform || hasRotation || resolvedNodeAnim || hasUnderlay || hasCustomPrim ? undefined : collectors;
 
-  if (isSpecialFixed || hasAnimTransform) {
+  if (isSpecialFixed || hasAnimTransform || hasRotation) {
     ctx.save();
     ctx.translate(cx + offsetX + animTransform.offsetX, cy + offsetY + animTransform.offsetY);
+    if (hasRotation) ctx.rotate((nodeRotation * Math.PI) / 180);
     const totalScale = (isSpecialFixed ? fixedScale : 1) * animTransform.scale;
     if (totalScale !== 1) ctx.scale(totalScale, totalScale);
     ctx.translate(-cx, -cy);
@@ -652,8 +656,53 @@ export function drawEvaluatedSceneNode(
     }
   }
 
+  // 渲染节点端口（ports），随节点旋转坐标系同步绘制
+  if (evaluated.lodMode !== 'dot' && nodeRec.ports && nodeRec.ports.length > 0) {
+    const localPorts = computeNodePortsLayout(
+      { x: cx, y: cy, width: b.width, height: b.height, rotation: 0 },
+      nodeRec.ports
+    );
+    ctx.save();
+    for (const pt of localPorts) {
+      const isPortHover =
+        opts.includeOverlays &&
+        ((hoverTarget?.kind === 'port' && hoverTarget.id === pn.id && hoverTarget.primitiveId === pt.id) ||
+          (connectingState?.hoverNodeId === pn.id && connectingState.hoverPortId === pt.id) ||
+          (draggingEndpoint?.hoverNodeId === pn.id && draggingEndpoint.hoverPortId === pt.id));
+      const r = isPortHover ? 5.2 : 3.8;
+      ctx.fillStyle = isPortHover ? '#10B981' : surfaceCss;
+      ctx.strokeStyle = isPortHover ? '#FFFFFF' : accentCss;
+      ctx.lineWidth = isPortHover ? 1.8 : 1.4;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (pt.label && opts.zoom >= 0.72) {
+        ctx.fillStyle = textSec;
+        ctx.font = '500 9px system-ui, sans-serif';
+        ctx.textBaseline = 'middle';
+        if (pt.side === 'left') {
+          ctx.textAlign = 'right';
+          ctx.fillText(pt.label, pt.x - r - 3, pt.y);
+        } else if (pt.side === 'right') {
+          ctx.textAlign = 'left';
+          ctx.fillText(pt.label, pt.x + r + 3, pt.y);
+        } else if (pt.side === 'top') {
+          ctx.textAlign = 'center';
+          ctx.fillText(pt.label, pt.x, pt.y - r - 5);
+        } else {
+          ctx.textAlign = 'center';
+          ctx.fillText(pt.label, pt.x, pt.y + r + 6);
+        }
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+      }
+    }
+    ctx.restore();
+  }
+
   if (needsCanvasSave) ctx.restore();
-  if (isSpecialFixed || hasAnimTransform) {
+  if (isSpecialFixed || hasAnimTransform || hasRotation) {
     ctx.restore();
   }
 }

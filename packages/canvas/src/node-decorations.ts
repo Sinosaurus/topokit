@@ -1,10 +1,10 @@
-import type { Rect, ResolvedTheme, TopoEngineInstance } from '@nova-cbb/topo-core';
+import type { Rect, ResolvedTheme, TopoEngineInstance } from '@kaiyang/core';
 import {
   normalizeNodeOverlayIcon,
   normalizeNodeUnderlay,
   resolveNodeOverlayIconGeometry,
   resolveNodeUnderlayGeometry,
-} from '@nova-cbb/topo-scene';
+} from '@kaiyang/scene';
 import { createLruCache, type LruCache } from './canvas-image-cache';
 import { drawRoundRectPath, getOrLoadCanvasImage } from './canvas-primitives';
 

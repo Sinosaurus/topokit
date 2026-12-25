@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { ref, shallowRef } from 'vue';
-import { DEFAULT_VIEW_3D_CONFIG, TopoView, type View3DConfig, type ViewMode } from '@nova-cbb/topo-vue';
-import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import { DEFAULT_VIEW_3D_CONFIG, TopoView, type View3DConfig, type ViewMode } from '@kaiyang/vue';
+import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
 const { topoTheme } = useDemoTheme();
 const doc = shallowRef(createItNetDemoDocument());

@@ -1,15 +1,24 @@
 {
-  "name": "@nova-cbb/topo-plugin-minimap",
+  "name": "@kaiyang/plugin-minimap",
   "version": "3.0.0",
-  "description": "Lightweight minimap viewport projection plugin for TopoKit.",
+  "description": "Lightweight minimap viewport projection plugin for Kaiyang.",
   "keywords": [
     "minimap",
     "plugin",
     "topokit",
     "topology"
   ],
+  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/plugins/minimap#readme",
+  "bugs": {
+    "url": "https://github.com/Sinosaurus/topokit/issues"
+  },
   "license": "MIT",
   "author": "Nova CBB Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "directory": "packages/plugins/minimap"
+  },
   "files": [
     "dist",
     "README.md",
@@ -30,7 +39,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@nova-cbb/topo-core": "workspace:*"
+    "@kaiyang/core": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

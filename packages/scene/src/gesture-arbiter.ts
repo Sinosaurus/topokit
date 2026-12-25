@@ -1,4 +1,4 @@
-import type { HitTarget, HitTargetKind, Point } from '@nova-cbb/topo-core';
+import type { HitTarget, HitTargetKind, Point } from '@kaiyang/core';
 
 export interface PointerInput {
   screen: Point;

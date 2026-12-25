@@ -131,3 +131,23 @@ export {
   type ViewMode,
   type ViewProjectionState,
 } from './view-projection';
+
+export { computeNodePortsLayout, resolveNodePortPoint, rotatePointAround, type ResolvedPortPoint } from './port-layout';
+
+export {
+  computeGroupTitleLayout,
+  parseGroupTitleStyle,
+  wrapGroupTitleText,
+  type GroupTitleLayoutResult,
+  type GroupTitlePosition,
+  type GroupTitleStyleConfig,
+  type GroupTitleWritingMode,
+} from './group-title-layout';
+
+export {
+  BUILTIN_STATUS_ICON_SET,
+  resolveStatusIconPreset,
+  synthesizeSemanticBadges,
+  toBadgeLayoutInputs,
+  type StatusIconPreset,
+} from './status-badges';

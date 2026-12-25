@@ -1,16 +1,8 @@
 {
   "name": "topokit-monorepo",
-  "private": true,
   "version": "3.0.0",
+  "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.21.0",
-  "engines": {
-    "node": ">=20.0.0",
-    "pnpm": ">=10.0.0"
-  },
-  "browserslist": [
-    "chrome >= 90"
-  ],
   "scripts": {
     "protocol:extract": "node scripts/extract-protocol.mjs",
     "protocol:check": "node scripts/extract-protocol.mjs --check",
@@ -41,11 +33,11 @@
     "test:e2e:browser:full": "node scripts/run-e2e-browser.mjs",
     "bench:gpu": "node scripts/run-e2e-browser.mjs --hardware-gl",
     "ci:gate": "pnpm run test:ff && pnpm run typecheck:dom && pnpm run test && pnpm run build:packages && pnpm run check:publish && pnpm run check:treeshaking && pnpm run playground:build && pnpm run docs:build && pnpm run test:e2e:browser",
-    "playground": "pnpm --filter @nova-cbb/topo-playground dev",
-    "playground:build": "pnpm --filter @nova-cbb/topo-playground build",
-    "docs:dev": "pnpm --filter @nova-cbb/topo-docs dev",
-    "docs:build": "pnpm --filter @nova-cbb/topo-docs build",
-    "docs:preview": "pnpm --filter @nova-cbb/topo-docs preview",
+    "playground": "pnpm --filter @kaiyang/playground dev",
+    "playground:build": "pnpm --filter @kaiyang/playground build",
+    "docs:dev": "pnpm --filter @kaiyang/docs dev",
+    "docs:build": "pnpm --filter @kaiyang/docs build",
+    "docs:preview": "pnpm --filter @kaiyang/docs preview",
     "site:build": "node scripts/build-site.mjs"
   },
   "devDependencies": {
@@ -61,5 +53,13 @@
     "vite": "^8.4.2",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.4.3"
-  }
+  },
+  "browserslist": [
+    "chrome >= 90"
+  ],
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "packageManager": "pnpm@10.21.0"
 }

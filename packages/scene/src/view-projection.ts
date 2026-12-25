@@ -1,4 +1,4 @@
-import type { Point, Rect } from '@nova-cbb/topo-core';
+import type { Point, Rect } from '@kaiyang/core';
 
 export type ViewMode = '2d' | '2.5d';
 

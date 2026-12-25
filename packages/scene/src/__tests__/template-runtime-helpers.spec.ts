@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine } from '@nova-cbb/topo-core';
+import { createTopoEngine } from '@kaiyang/core';
 import {
   DEFAULT_LOD_THRESHOLDS,
   extractNodeSizeOverride,

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import type { ElementId, HitTarget, Point, TopoEngineInstance, ViewportState } from '@nova-cbb/topo-core';
-import { computeMinimapProjection, minimapPointToCamera } from '@nova-cbb/topo-plugin-minimap';
-import { TopoView } from '@nova-cbb/topo-vue';
-import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import type { ElementId, HitTarget, Point, TopoEngineInstance, ViewportState } from '@kaiyang/core';
+import { computeMinimapProjection, minimapPointToCamera } from '@kaiyang/plugin-minimap';
+import { TopoView } from '@kaiyang/vue';
+import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
 const { isDark, topoTheme } = useDemoTheme();
 
@@ -246,7 +246,7 @@ function runAction(action: MenuAction) {
           <span class="hud-zoom">{{ Math.round(viewport.zoom * 100) }}%</span>
         </div>
 
-        <!-- 右下角 @nova-cbb/topo-plugin-minimap 实时缩略导航 -->
+        <!-- 右下角 @kaiyang/plugin-minimap 实时缩略导航 -->
         <div v-if="minimapProj" class="minimap-box" @click.stop="onMinimapClick" title="点击缩略图快速跳转视口">
           <svg :width="MINIMAP_W" :height="MINIMAP_H">
             <rect

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, VIEW_KEY_NONE, type TopoDocument } from '@nova-cbb/topo-core';
+import { createTopoEngine, VIEW_KEY_NONE, type TopoDocument } from '@kaiyang/core';
 import {
   buildResizeHandles,
   canDetachFromActiveZone,
@@ -11,9 +11,9 @@ import {
   pointInsideRect,
   setAttrByPath,
   withAlpha,
-} from '@nova-cbb/topo-canvas';
+} from '@kaiyang/canvas';
 
-describe('@nova-cbb/topo-vue geometry-helpers', () => {
+describe('@kaiyang/vue geometry-helpers', () => {
   it('buildResizeHandles generates 8 corner/edge handles and computeResizedRect clamps to minW/minH', () => {
     const rect = { x: 100, y: 100, width: 200, height: 100 };
     const handles = buildResizeHandles('n1', rect);

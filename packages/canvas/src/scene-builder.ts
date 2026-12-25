@@ -8,30 +8,41 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type ZoneInstance,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
+  computeGroupTitleLayout,
+  computeNodePortsLayout,
+  layoutNodeBadges,
+  normalizeAttrBadges,
+  normalizeLodThresholds,
   resolveNodeBadgeHitBoxes,
   resolveNodeTemplateSize,
+  resolveSemanticLodLevel,
+  rotatePointAround,
+  synthesizeSemanticBadges,
+  toBadgeLayoutInputs,
   type EdgeAnchorMode,
   type LodThresholdConfig,
   type PickableGroup,
   type PickableNode,
-} from '@nova-cbb/topo-scene';
+} from '@kaiyang/scene';
 import {
   buildResizeHandles,
   collectGroupDescendantGroups,
   collectGroupDescendantNodes,
-  EXTERNAL_STUB_PREFIX,
   resolveCollapsedGroupCenter,
 } from './geometry-helpers';
+import { buildDrillDownExternalStubs } from './drill-down-stubs';
 import { buildScenePickEdges } from './scene-pick-edges';
 import type {
   DragMode,
   DraggingBendState,
   DraggingEndpointState,
   DraggingOrthoState,
+  DrillDownOptions,
   InteractionMode,
   ResizingState,
+  RotatingState,
 } from './canvas-types';
 
 export interface SceneDragViewState {
@@ -43,12 +54,17 @@ export interface SceneDragViewState {
   draggingOrtho: DraggingOrthoState | null;
   draggingEndpoint: DraggingEndpointState | null;
   resizingState: ResizingState | null;
+  rotatingState?: RotatingState | null;
   preDragGroupFrames: readonly { groupId: ElementId; zoneKey: string | null; frame: Rect }[];
   selection: readonly ElementId[];
   zoom: number;
   edgeAnchorMode: EdgeAnchorMode;
+  parallelGap?: number;
+  resizable?: boolean;
+  rotatable?: boolean;
   lodThresholds?: Partial<LodThresholdConfig>;
   drillDownGroupId?: ElementId | null;
+  drillDownOptions?: DrillDownOptions | null;
   connectable?: boolean;
   interactionMode?: InteractionMode;
   hoverNodeId?: ElementId | null;
@@ -295,11 +311,16 @@ export function buildPickSnapshotForDoc(
       bindingMappers: (name) => engine.plugins.getBindingMapper(name),
       extraBadges: lensState.nodeBadges.get(n.id),
     });
+    const liveRotation =
+      dragMode === 'rotate' && state.rotatingState?.nodeId === n.id
+        ? state.rotatingState.previewRotation
+        : (n.rotation ?? 0);
     const pNode: PickableNode = {
       id: n.id,
       bounds,
       shape: tpl?.shape === 'circle' ? 'circle' : tpl?.shape === 'diamond' ? 'diamond' : 'round-rect',
       cornerRadius: 8,
+      rotation: liveRotation,
       zIndex: n.zIndex ?? 0,
       pickable: true,
       subPrimitives: badgeBoxes.length > 0 ? badgeBoxes : undefined,
@@ -330,6 +351,15 @@ export function buildPickSnapshotForDoc(
       dragOffset: isDraggingEmpty ? dragDelta : null,
     });
     const bounds: Rect = { x: center.x - 96, y: center.y - 38, width: 192, height: 76 };
+    const grpAttrs = grpRec.attrs as Record<string, unknown> | undefined;
+    const grpBadges = synthesizeSemanticBadges(grpAttrs, normalizeAttrBadges(grpAttrs?.badges));
+    const grpBadgeBoxes =
+      grpBadges.length > 0
+        ? layoutNodeBadges(bounds, toBadgeLayoutInputs(grpBadges)).map((b) => ({
+            id: b.id,
+            bounds: { x: b.cx - b.width * 0.5, y: b.cy - b.height * 0.5, width: b.width, height: b.height },
+          }))
+        : undefined;
     const cNode: PickableNode = {
       id: gid,
       bounds,
@@ -339,132 +369,26 @@ export function buildPickSnapshotForDoc(
       pickable: true,
       isCollapsedGroup: true,
       toggleRect: { x: bounds.x + bounds.width - 26, y: bounds.y + 6, width: 20, height: 20 },
+      subPrimitives: grpBadgeBoxes,
     };
     nodes.push(cNode);
     nodeById.set(gid, cNode);
   }
 
-  // 下钻视图：保留内部节点与外部节点之间的所有连线，并在外围生成轻量外部代理端点
+  // 下钻视图：少量外部连接保持 1:1 外部存根；高密/万级拓扑自动按外部分组聚合、每侧上限 4 张并默认收口为分组边框汇总主干边
   let activeVisibleEdges = vis.visibleEdges;
   if (drillAllowedNodes && activeDrillId) {
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    for (const n of nodes) {
-      minX = Math.min(minX, n.bounds.x);
-      minY = Math.min(minY, n.bounds.y);
-      maxX = Math.max(maxX, n.bounds.x + n.bounds.width);
-      maxY = Math.max(maxY, n.bounds.y + n.bounds.height);
-    }
-    if (!Number.isFinite(minX)) {
-      minX = 0;
-      minY = 0;
-      maxX = 320;
-      maxY = 200;
-    }
-    const drillCx = (minX + maxX) * 0.5;
-    const drillCy = (minY + maxY) * 0.5;
-    const halfW = Math.max(160, (maxX - minX) * 0.5);
-    const halfH = Math.max(110, (maxY - minY) * 0.5);
-
-    const internalVisibleIds = new Set<ElementId>(nodeById.keys());
-    const keptEdges: typeof vis.visibleEdges = [];
-    const externalNodesNeeded = new Map<ElementId, { extId: ElementId; realPos: [number, number] }>();
-
-    for (const ve of vis.visibleEdges) {
-      const sIn = internalVisibleIds.has(ve.source);
-      const tIn = internalVisibleIds.has(ve.target);
-      if (sIn && tIn) {
-        keptEdges.push(ve);
-      } else if (sIn !== tIn) {
-        const extRawId = sIn ? ve.target : ve.source;
-        const stubId = `${EXTERNAL_STUB_PREFIX}${extRawId}`;
-        if (!externalNodesNeeded.has(stubId)) {
-          const rp = positions[extRawId] ?? [drillCx + halfW + 180, drillCy];
-          externalNodesNeeded.set(stubId, { extId: extRawId, realPos: rp });
-        }
-        keptEdges.push({
-          ...ve,
-          source: sIn ? ve.source : stubId,
-          target: tIn ? ve.target : stubId,
-        });
-      }
-    }
-
-    const stubsBySide: Record<
-      'left' | 'right' | 'top' | 'bottom',
-      Array<{ stubId: ElementId; extId: ElementId; realPos: [number, number] }>
-    > = { left: [], right: [], top: [], bottom: [] };
-    for (const [stubId, info] of externalNodesNeeded) {
-      const dx = info.realPos[0] - drillCx;
-      const dy = info.realPos[1] - drillCy;
-      if (Math.abs(dx) / halfW >= Math.abs(dy) / halfH) {
-        (dx >= 0 ? stubsBySide.right : stubsBySide.left).push({ stubId, ...info });
-      } else {
-        (dy >= 0 ? stubsBySide.bottom : stubsBySide.top).push({ stubId, ...info });
-      }
-    }
-
-    const stubW = 148;
-    const stubH = 44;
-    const margin = 130;
-    const placeSideStubs = (side: 'left' | 'right' | 'top' | 'bottom') => {
-      const list = stubsBySide[side];
-      if (list.length === 0) return;
-      if (side === 'left' || side === 'right') {
-        list.sort((a, b) => a.realPos[1] - b.realPos[1]);
-        const spacing = 64;
-        const startY = drillCy - (list.length - 1) * spacing * 0.5;
-        const px = side === 'right' ? maxX + margin : minX - margin;
-        list.forEach((item, idx) => {
-          const py = startY + idx * spacing;
-          effectivePositions[item.stubId] = [px, py];
-          const rawRec = engine.state.getNode(item.extId) ?? engine.state.getGroup(item.extId);
-          const stubNode: PickableNode = {
-            id: item.stubId,
-            bounds: { x: px - stubW * 0.5, y: py - stubH * 0.5, width: stubW, height: stubH },
-            shape: 'round-rect',
-            cornerRadius: 22,
-            zIndex: 1,
-            pickable: true,
-            isExternalStub: true,
-            externalTargetId: item.extId,
-            externalLabel: rawRec?.label ?? item.extId,
-          };
-          nodes.push(stubNode);
-          nodeById.set(item.stubId, stubNode);
-        });
-      } else {
-        list.sort((a, b) => a.realPos[0] - b.realPos[0]);
-        const spacing = 172;
-        const startX = drillCx - (list.length - 1) * spacing * 0.5;
-        const py = side === 'bottom' ? maxY + margin * 0.85 : minY - margin * 0.85;
-        list.forEach((item, idx) => {
-          const px = startX + idx * spacing;
-          effectivePositions[item.stubId] = [px, py];
-          const rawRec = engine.state.getNode(item.extId) ?? engine.state.getGroup(item.extId);
-          const stubNode: PickableNode = {
-            id: item.stubId,
-            bounds: { x: px - stubW * 0.5, y: py - stubH * 0.5, width: stubW, height: stubH },
-            shape: 'round-rect',
-            cornerRadius: 22,
-            zIndex: 1,
-            pickable: true,
-            isExternalStub: true,
-            externalTargetId: item.extId,
-            externalLabel: rawRec?.label ?? item.extId,
-          };
-          nodes.push(stubNode);
-          nodeById.set(item.stubId, stubNode);
-        });
-      }
-    };
-    placeSideStubs('left');
-    placeSideStubs('right');
-    placeSideStubs('top');
-    placeSideStubs('bottom');
-    activeVisibleEdges = keptEdges;
+    activeVisibleEdges = buildDrillDownExternalStubs({
+      engine,
+      activeDrillId,
+      visibleEdges: vis.visibleEdges,
+      nodes,
+      nodeById,
+      positions,
+      effectivePositions,
+      selectedSet,
+      options: state.drillDownOptions,
+    });
   }
 
   // 按 zIndex 升序排列节点（拖拽中的节点临时置顶），并记录绘制顺序供命中测试一致排序
@@ -478,22 +402,6 @@ export function buildPickSnapshotForDoc(
     return a.zIndex - b.zIndex;
   });
   const nodeOrder = new Map<ElementId, number>(nodes.map((n, i) => [n.id, i]));
-
-  const { edges, edgeByIdPick, edgeMeta, edgeEndpoints, handles, routedMap, nodeDegreeMap } = buildScenePickEdges({
-    doc,
-    engine,
-    activeVisibleEdges,
-    nodeById,
-    effectivePositions,
-    overrides,
-    maxParallelEdges: view?.settings.maxParallelEdges ?? 8,
-    selectedSet,
-    edgeAnchorMode: props.edgeAnchorMode,
-    zoom: cam.zoom,
-    draggingBend,
-    draggingOrtho,
-    draggingEndpoint,
-  });
 
   // 拖拽空分组或手动定尺寸分组时实时预览其外框偏移（包含嵌套子分组）
   if (dragMode === 'group' && draggingGroupIds.length > 0) {
@@ -530,61 +438,178 @@ export function buildPickSnapshotForDoc(
   }
 
   // 按嵌套深度升序、同层按 zIndex 升序排列分组片段，使内层与置顶分组绘制在上层
+  const groupDepthMap = new Map<ElementId, number>();
+  for (const frag of vis.groupFragments) {
+    if (!groupDepthMap.has(frag.groupId)) {
+      groupDepthMap.set(frag.groupId, engine.state.ancestorsOf(frag.groupId).length);
+    }
+  }
   vis.groupFragments.sort((a, b) => {
-    const da = engine.state.ancestorsOf(a.groupId).length;
-    const db = engine.state.ancestorsOf(b.groupId).length;
+    const da = groupDepthMap.get(a.groupId) ?? 0;
+    const db = groupDepthMap.get(b.groupId) ?? 0;
     if (da !== db) return da - db;
     return (groupRecById.get(a.groupId)?.zIndex ?? 0) - (groupRecById.get(b.groupId)?.zIndex ?? 0);
   });
 
-  const groups: PickableGroup[] = vis.groupFragments.map((frag) => ({
-    id: frag.groupId,
-    frame: frag.frame,
-    headerRect: { x: frag.frame.x, y: frag.frame.y, width: frag.frame.width, height: 28 },
-    toggleRect: { x: frag.frame.x + frag.frame.width - 26, y: frag.frame.y + 4, width: 20, height: 20 },
-    depth: engine.state.ancestorsOf(frag.groupId).length + 1,
-    zIndex: groupRecById.get(frag.groupId)?.zIndex ?? 0,
-    pickable: true,
-  }));
+  const groups: PickableGroup[] = vis.groupFragments.map((frag) => {
+    const grpRec = groupRecById.get(frag.groupId);
+    const grpAttrs = grpRec?.attrs as Record<string, unknown> | undefined;
+    const rawTitle = grpRec?.label ?? frag.groupId;
+    const suffix = frag.total > 1 ? ` (${frag.index}/${frag.total})` : '';
+    const titleLayout = computeGroupTitleLayout(frag.frame, `⠿ ${rawTitle}${suffix}`, grpAttrs);
+    const grpBadges = synthesizeSemanticBadges(grpAttrs, normalizeAttrBadges(grpAttrs?.badges));
+    const badgeBoxes =
+      grpBadges.length > 0
+        ? layoutNodeBadges(frag.frame, toBadgeLayoutInputs(grpBadges)).map((b) => ({
+            id: b.id,
+            bounds: { x: b.cx - b.width * 0.5, y: b.cy - b.height * 0.5, width: b.width, height: b.height },
+          }))
+        : undefined;
+    return {
+      id: frag.groupId,
+      frame: frag.frame,
+      headerRect: titleLayout.headerRect,
+      toggleRect: titleLayout.toggleRect,
+      badges: badgeBoxes,
+      depth: (groupDepthMap.get(frag.groupId) ?? 0) + 1,
+      zIndex: groupRecById.get(frag.groupId)?.zIndex ?? 0,
+      pickable: true,
+    };
+  });
 
-  // 启用连线创建时，为悬停节点或单选节点发射四侧连接端口（connect-handle，0=上,1=右,2=下,3=左）
+  // 合并节点与已展开分组为连线端点几何映射（支持分组↔分组、分组↔节点、节点↔分组内节点连线与贴边裁剪）
+  const edgeEndpointMap = new Map<ElementId, PickableNode>(nodeById);
+  for (const g of groups) {
+    if (!edgeEndpointMap.has(g.id)) {
+      edgeEndpointMap.set(g.id, {
+        id: g.id,
+        bounds: g.frame,
+        shape: 'round-rect',
+        cornerRadius: 6,
+        zIndex: g.zIndex ?? 0,
+        pickable: false,
+      });
+      effectivePositions[g.id] = [g.frame.x + g.frame.width * 0.5, g.frame.y + g.frame.height * 0.5];
+    }
+  }
+
+  const { edges, edgeByIdPick, edgeMeta, edgeEndpoints, handles, routedMap, nodeDegreeMap } = buildScenePickEdges({
+    doc,
+    engine,
+    activeVisibleEdges,
+    nodeById: edgeEndpointMap,
+    effectivePositions,
+    overrides,
+    maxParallelEdges: view?.settings.maxParallelEdges ?? 8,
+    parallelGap: state.parallelGap,
+    selectedSet,
+    edgeAnchorMode: props.edgeAnchorMode,
+    zoom: cam.zoom,
+    draggingBend,
+    draggingOrtho,
+    draggingEndpoint,
+  });
+
+  // 为带有 ports 的可见节点发射端口命中手柄（L0 圆点 LOD 下与绘制一致，不发射不可见端口手柄）
+  if (resolveSemanticLodLevel(cam.zoom, normalizeLodThresholds(state.lodThresholds)) > 0) {
+    for (const pn of nodes) {
+      if (pn.isCollapsedGroup || pn.isExternalStub) continue;
+      const rawNode = engine.state.getNode(pn.id);
+      if (!rawNode?.ports || rawNode.ports.length === 0) continue;
+      const portPts = computeNodePortsLayout(
+        {
+          x: pn.bounds.x + pn.bounds.width * 0.5,
+          y: pn.bounds.y + pn.bounds.height * 0.5,
+          width: pn.bounds.width,
+          height: pn.bounds.height,
+          rotation: pn.rotation ?? 0,
+        },
+        rawNode.ports
+      );
+      for (let i = 0; i < portPts.length; i++) {
+        const pt = portPts[i]!;
+        handles.push({
+          kind: 'port',
+          id: pn.id,
+          index: i,
+          pos: { x: pt.x, y: pt.y },
+          primitiveId: pt.id,
+        });
+      }
+    }
+  }
+
+  // 启用连线创建时，为悬停或单选的节点/分组（含展开分组与折叠分组）发射四侧连接端口（connect-handle，0=上,1=右,2=下,3=左）
   const connectedHandleNodeIds = new Set<ElementId>();
   if (!engine.isReadonly() && (state.connectable || state.interactionMode === 'connect')) {
-    const portNodeIds = new Set<ElementId>();
-    if (state.hoverNodeId) portNodeIds.add(state.hoverNodeId);
-    if (selectionMirror.value.length === 1) portNodeIds.add(selectionMirror.value[0]!);
-    for (const pid of portNodeIds) {
-      const pn = nodes.find((n) => n.id === pid && !n.isCollapsedGroup && !n.isExternalStub);
-      if (!pn) continue;
-      if (pn.bounds.width * cam.zoom < 32 || pn.bounds.height * cam.zoom < 24) continue;
-      const cx = pn.bounds.x + pn.bounds.width * 0.5;
-      const cy = pn.bounds.y + pn.bounds.height * 0.5;
-      connectedHandleNodeIds.add(pn.id);
+    const portTargetIds = new Set<ElementId>();
+    if (state.hoverNodeId) portTargetIds.add(state.hoverNodeId);
+    if (selectionMirror.value.length === 1) portTargetIds.add(selectionMirror.value[0]!);
+    for (const pid of portTargetIds) {
+      const cand = nodeById.get(pid);
+      const pn = cand && !cand.isExternalStub ? cand : undefined;
+      const grp = !pn ? groups.find((g) => g.id === pid) : undefined;
+      const box = pn ? pn.bounds : grp?.frame;
+      if (!box) continue;
+      if (box.width * cam.zoom < 32 || box.height * cam.zoom < 24) continue;
+      const cx = box.x + box.width * 0.5;
+      const cy = box.y + box.height * 0.5;
+      const rot = pn?.rotation ?? 0;
+      const center = { x: cx, y: cy };
+      connectedHandleNodeIds.add(pid);
       handles.push(
-        { kind: 'connect-handle', id: pn.id, index: 0, pos: { x: cx, y: pn.bounds.y } },
-        { kind: 'connect-handle', id: pn.id, index: 1, pos: { x: pn.bounds.x + pn.bounds.width, y: cy } },
-        { kind: 'connect-handle', id: pn.id, index: 2, pos: { x: cx, y: pn.bounds.y + pn.bounds.height } },
-        { kind: 'connect-handle', id: pn.id, index: 3, pos: { x: pn.bounds.x, y: cy } }
+        { kind: 'connect-handle', id: pid, index: 0, pos: rotatePointAround({ x: cx, y: box.y }, center, rot) },
+        {
+          kind: 'connect-handle',
+          id: pid,
+          index: 1,
+          pos: rotatePointAround({ x: box.x + box.width, y: cy }, center, rot),
+        },
+        {
+          kind: 'connect-handle',
+          id: pid,
+          index: 2,
+          pos: rotatePointAround({ x: cx, y: box.y + box.height }, center, rot),
+        },
+        { kind: 'connect-handle', id: pid, index: 3, pos: rotatePointAround({ x: box.x, y: cy }, center, rot) }
       );
     }
   }
 
-  // 单选节点或单选已展开分组时发射缩放手柄（connect 模式下隐藏节点缩放手柄；与连接端口共存时仅发射四角手柄防重叠冲突）
+  // 单选节点或单选已展开分组时发射缩放/旋转手柄（connect 模式下隐藏节点缩放手柄；与连接端口共存时仅发射四角手柄防重叠冲突）
   if (!engine.isReadonly() && selectionMirror.value.length === 1) {
     const selId = selectionMirror.value[0]!;
-    const selNode = nodes.find((n) => n.id === selId && !n.isCollapsedGroup && !n.isExternalStub);
+    const selCand = nodeById.get(selId);
+    const selNode = selCand && !selCand.isCollapsedGroup && !selCand.isExternalStub ? selCand : undefined;
     if (selNode) {
       if (
         state.interactionMode !== 'connect' &&
-        selNode.bounds.width * cam.zoom >= 44 &&
-        selNode.bounds.height * cam.zoom >= 28
+        selNode.bounds.width * cam.zoom >= 32 &&
+        selNode.bounds.height * cam.zoom >= 24
       ) {
-        handles.push(...buildResizeHandles(selId, selNode.bounds, !connectedHandleNodeIds.has(selId)));
+        const cx = selNode.bounds.x + selNode.bounds.width * 0.5;
+        const cy = selNode.bounds.y + selNode.bounds.height * 0.5;
+        const center = { x: cx, y: cy };
+        const rot = selNode.rotation ?? 0;
+        if (state.resizable !== false) {
+          const rHandles = buildResizeHandles(selId, selNode.bounds, !connectedHandleNodeIds.has(selId));
+          handles.push(
+            ...(rot && Math.abs(rot % 360) > 1e-6
+              ? rHandles.map((h) => ({ ...h, pos: rotatePointAround(h.pos, center, rot) }))
+              : rHandles)
+          );
+        }
+        if (state.rotatable !== false) {
+          const stemWorld = 24 / Math.min(Math.max(cam.zoom, 0.15), 2);
+          const rawRotHandle = { x: cx, y: selNode.bounds.y - stemWorld };
+          const rotPos = rotatePointAround(rawRotHandle, center, rot);
+          handles.push({ kind: 'rotate-handle', id: selId, index: 0, pos: rotPos });
+        }
       }
-    } else if (!state.suppressGroupHandles) {
+    } else if (!state.suppressGroupHandles && state.resizable !== false) {
       const selFrag = vis.groupFragments.find((f) => f.groupId === selId && f.total === 1);
       if (selFrag && selFrag.frame.width * cam.zoom >= 64 && selFrag.frame.height * cam.zoom >= 44) {
-        handles.push(...buildResizeHandles(selId, selFrag.frame));
+        handles.push(...buildResizeHandles(selId, selFrag.frame, !connectedHandleNodeIds.has(selId)));
       }
     }
   }

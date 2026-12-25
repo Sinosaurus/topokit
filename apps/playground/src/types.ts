@@ -1,6 +1,6 @@
-import type { ElementId, LayoutAlgorithmName, TelemetrySnapshot, ZoneInstance } from '@nova-cbb/topo-core';
-import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
-import type { ActiveRenderBackend, RendererPreference } from '@nova-cbb/topo-vue';
+import type { ElementId, LayoutAlgorithmName, TelemetrySnapshot, ZoneInstance } from '@kaiyang/core';
+import type { TiledPngExportResult } from '@kaiyang/export-png';
+import type { ActiveRenderBackend, RendererPreference } from '@kaiyang/vue';
 import type { UiIconName } from './UiIcon.vue';
 
 export type UiEdgeStyle = 'auto-curve' | 'straight' | 'orthogonal' | 'sharp-polyline';
@@ -79,6 +79,24 @@ export interface TopoViewExposed {
   worldToScreen?: (worldPt: { x: number; y: number }) => { x: number; y: number };
   getTelemetrySnapshot?: () => TelemetrySnapshot;
   captureRgbaSnapshot?: () => { width: number; height: number; rgba: Uint8Array } | null;
+  copy?: (ids?: readonly ElementId[]) => boolean;
+  cut?: (ids?: readonly ElementId[]) => boolean;
+  paste?: (offset?: { x: number; y: number }) => boolean;
+  alignNodes?: (
+    type: 'left' | 'right' | 'top' | 'bottom' | 'center-x' | 'center-y',
+    ids?: readonly ElementId[]
+  ) => void;
+  distributeNodes?: (axis: 'horizontal' | 'vertical', ids?: readonly ElementId[], gap?: number) => void;
+  rotateNodes?: (rotation: number, ids?: readonly ElementId[], relative?: boolean) => void;
+  setNodePorts?: (
+    nodeId: ElementId,
+    ports: Array<{ id: string; side: 'top' | 'right' | 'bottom' | 'left' | 'auto'; offset?: number; label?: string }>
+  ) => void;
+  bindGroupByBounds?: (
+    groupId: ElementId,
+    mode?: 'bind' | 'sync' | 'unbind'
+  ) => { added: ElementId[]; removed: ElementId[] } | null;
+  unbindAllGroupMembers?: (groupId: ElementId) => void;
   exportFullGraphPng?: (opts?: {
     scale?: number;
     padding?: number;

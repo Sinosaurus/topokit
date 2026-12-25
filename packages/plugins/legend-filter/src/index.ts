@@ -6,7 +6,7 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type TopoPluginDefinition,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 
 export interface DynamicLegendItem {
   readonly key: string;
@@ -44,26 +44,70 @@ export function assertSafeRegex(pattern: string, flags = ''): RegExp {
   if (pattern.length > 256) {
     throw new Error('E_SEMANTIC: regex exceeds 256 chars');
   }
-  const groupHasInnerQuantifier: boolean[] = [];
+  const groupStack: Array<{ hasInnerQuantifier: boolean; branches: string[]; curStart: number; hasAlt: boolean }> = [];
+  let inCharClass = false;
+  let charClassStart = false;
   for (let i = 0; i < pattern.length; i++) {
     const ch = pattern[i];
     if (ch === '\\') {
       i++;
+      charClassStart = false;
+      continue;
+    }
+    if (inCharClass) {
+      if (ch === ']' && !charClassStart) {
+        inCharClass = false;
+      }
+      charClassStart = false;
+      continue;
+    }
+    if (ch === '[') {
+      inCharClass = true;
+      charClassStart = true;
       continue;
     }
     if (ch === '(') {
-      groupHasInnerQuantifier.push(false);
+      groupStack.push({ hasInnerQuantifier: false, branches: [], curStart: i + 1, hasAlt: false });
+    } else if (ch === '|' && groupStack.length > 0) {
+      const top = groupStack[groupStack.length - 1]!;
+      top.hasAlt = true;
+      top.branches.push(pattern.slice(top.curStart, i));
+      top.curStart = i + 1;
     } else if (ch === ')') {
-      const innerQuant = groupHasInnerQuantifier.pop() ?? false;
+      const frame = groupStack.pop();
       const next = pattern[i + 1];
-      if (innerQuant && (next === '+' || next === '*' || next === '{')) {
-        throw new Error('E_SEMANTIC: nested quantifier rejected (ReDoS guard)');
+      const isQuantified = next === '+' || next === '*' || next === '{';
+      if (frame && isQuantified) {
+        if (frame.hasInnerQuantifier) {
+          throw new Error('E_SEMANTIC: nested quantifier rejected (ReDoS guard)');
+        }
+        if (frame.hasAlt) {
+          frame.branches.push(pattern.slice(frame.curStart, i));
+          let ambiguousAlt = false;
+          for (let a = 0; a < frame.branches.length && !ambiguousAlt; a++) {
+            const ba = frame.branches[a]!;
+            if (ba.length === 0) {
+              ambiguousAlt = true;
+              break;
+            }
+            for (let b = a + 1; b < frame.branches.length; b++) {
+              const bb = frame.branches[b]!;
+              if (ba === bb || ba.startsWith(bb) || bb.startsWith(ba)) {
+                ambiguousAlt = true;
+                break;
+              }
+            }
+          }
+          if (ambiguousAlt) {
+            throw new Error('E_SEMANTIC: overlapping alternating quantifier rejected (ReDoS guard)');
+          }
+        }
       }
-      if (innerQuant && groupHasInnerQuantifier.length > 0) {
-        groupHasInnerQuantifier[groupHasInnerQuantifier.length - 1] = true;
+      if (frame?.hasInnerQuantifier && groupStack.length > 0) {
+        groupStack[groupStack.length - 1]!.hasInnerQuantifier = true;
       }
-    } else if ((ch === '+' || ch === '*' || ch === '{') && groupHasInnerQuantifier.length > 0) {
-      groupHasInnerQuantifier[groupHasInnerQuantifier.length - 1] = true;
+    } else if ((ch === '+' || ch === '*' || ch === '{') && groupStack.length > 0) {
+      groupStack[groupStack.length - 1]!.hasInnerQuantifier = true;
     }
   }
   return new RegExp(pattern, flags);
@@ -275,30 +319,44 @@ export function buildDynamicLegend(doc: TopoDocument, options?: BuildDynamicLege
   const items: DynamicLegendItem[] = [];
   const hiddenNodes = options?.includeHidden ? null : computeEffectiveHiddenSets(doc).hiddenNodes;
 
+  const channelEntries: Array<{
+    path: string;
+    mapping: Record<string, { token: string } | { literal: string | number | boolean }>;
+    counts: Map<string, number>;
+  }> = [];
   for (const enc of doc.styles.encodings) {
     if (enc.appliesTo !== 'node') continue;
     for (const ch of Object.values(enc.channels)) {
       if (!ch || ch.kind !== 'categorical') continue;
-      const counts = new Map<string, number>();
-      for (const n of doc.graph.nodes) {
-        if (hiddenNodes?.has(n.id)) continue;
-        const val = readAttrString(n.attrs, ch.path);
-        if (val !== null) counts.set(val, (counts.get(val) ?? 0) + 1);
+      channelEntries.push({ path: ch.path, mapping: ch.mapping, counts: new Map<string, number>() });
+    }
+  }
+
+  if (channelEntries.length > 0) {
+    for (const n of doc.graph.nodes) {
+      if (hiddenNodes?.has(n.id)) continue;
+      for (let i = 0; i < channelEntries.length; i++) {
+        const entry = channelEntries[i]!;
+        const val = readAttrString(n.attrs, entry.path);
+        if (val !== null) entry.counts.set(val, (entry.counts.get(val) ?? 0) + 1);
       }
-      for (const [val, styleVal] of Object.entries(ch.mapping)) {
-        const tokenOrColor = 'token' in styleVal ? styleVal.token : String(styleVal.literal);
-        const key = `node:${ch.path}:${val}`;
-        const label = resolveLegendItemLabel({ key, group: 'node-encoding', attrPath: ch.path, value: val }, options);
-        items.push({
-          key,
-          group: 'node-encoding',
-          attrPath: ch.path,
-          value: val,
-          label,
-          tokenOrColor,
-          count: counts.get(val) ?? 0,
-        });
-      }
+    }
+  }
+
+  for (const entry of channelEntries) {
+    for (const [val, styleVal] of Object.entries(entry.mapping)) {
+      const tokenOrColor = 'token' in styleVal ? styleVal.token : String(styleVal.literal);
+      const key = `node:${entry.path}:${val}`;
+      const label = resolveLegendItemLabel({ key, group: 'node-encoding', attrPath: entry.path, value: val }, options);
+      items.push({
+        key,
+        group: 'node-encoding',
+        attrPath: entry.path,
+        value: val,
+        label,
+        tokenOrColor,
+        count: entry.counts.get(val) ?? 0,
+      });
     }
   }
 
@@ -361,14 +419,36 @@ export function evaluateTopologyFilter(doc: TopoDocument, criteria: TopologyFilt
   const edgePolicy = criteria.edgePolicy ?? 'hide-if-any-end-hidden';
   const compiled = criteria.clauses?.length ? compileNodeFilterClauses(criteria.clauses) : null;
 
+  const knownNodePaths: string[] = [];
+  for (const enc of doc.styles.encodings) {
+    if (enc.appliesTo !== 'node') continue;
+    for (const ch of Object.values(enc.channels)) {
+      if (ch && ch.kind === 'categorical' && !knownNodePaths.includes(ch.path)) {
+        knownNodePaths.push(ch.path);
+      }
+    }
+  }
+  knownNodePaths.sort((a, b) => b.length - a.length);
+
   const disabledNodeRules: Array<{ path: string; val: string }> = [];
   const disabledEdgeTypes = new Set<string>();
   for (const key of disabled) {
     if (key.startsWith('node:')) {
       const rest = key.slice(5);
-      const sep = rest.lastIndexOf(':');
-      if (sep > 0) {
-        disabledNodeRules.push({ path: rest.slice(0, sep), val: rest.slice(sep + 1) });
+      let matched = false;
+      for (const kp of knownNodePaths) {
+        const prefix = `${kp}:`;
+        if (rest.startsWith(prefix)) {
+          disabledNodeRules.push({ path: kp, val: rest.slice(prefix.length) });
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        const sep = rest.indexOf(':');
+        if (sep > 0) {
+          disabledNodeRules.push({ path: rest.slice(0, sep), val: rest.slice(sep + 1) });
+        }
       }
     } else if (key.startsWith('edge:type:')) {
       disabledEdgeTypes.add(key.slice(10));
@@ -496,7 +576,7 @@ export interface LegendFilterPluginApi {
 /** 标准微内核插件封装：向 PluginHost 注册动态图例与筛选命令 */
 export function createLegendFilterPlugin(): TopoPluginDefinition<void, LegendFilterPluginApi> {
   return {
-    name: '@nova-cbb/topo-plugin-legend-filter',
+    name: '@kaiyang/plugin-legend-filter',
     version: '1.0.0',
     setup(ctx) {
       ctx.commands.register<BuildDynamicLegendOptions | undefined, DynamicLegendItem[]>({

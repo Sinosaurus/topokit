@@ -1,5 +1,5 @@
-import type { ElementId } from '@nova-cbb/topo-core';
-import { resolveSemanticLodLevel, type LodThresholdConfig, type SemanticLodLevel } from '@nova-cbb/topo-scene';
+import type { ElementId } from '@kaiyang/core';
+import { resolveSemanticLodLevel, type LodThresholdConfig, type SemanticLodLevel } from '@kaiyang/scene';
 import type { MacroConstellationConfig } from './canvas-types';
 
 export interface NormalizedMacroConstellationConfig {

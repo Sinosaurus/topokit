@@ -123,6 +123,22 @@ export {
   serializeDocumentCanonical,
   supportsGzipStream,
 } from './io';
+export {
+  computeAlignedPositions,
+  computeDistributedPositions,
+  DEFAULT_ALIGN_NODE_SIZE,
+  type AlignableItem,
+} from './align';
+export {
+  defaultTopoClipboard,
+  TOPO_CLIPBOARD_STORAGE_KEY,
+  TopoClipboard,
+  type TopoClipboardEngineLike,
+  type TopoClipboardPasteOptions,
+  type TopoClipboardPasteResult,
+  type TopoClipboardPayload,
+  type TopoClipboardStorage,
+} from './clipboard';
 export class NotImplementedError extends Error {
   constructor(symbol: string) {
     super(`[TDD-RED] ${symbol} is not implemented yet`);

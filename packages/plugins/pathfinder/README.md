@@ -1,17 +1,17 @@
-# @nova-cbb/topo-plugin-pathfinder
+# @kaiyang/plugin-pathfinder
 
 > 拓扑路径分析与搜索插件，支持 N 跳邻域提取、Yen K 最短路计算、多字段检索与折叠分组自动展开规划。
 
 ## 安装
 
 ```bash
-pnpm add @nova-cbb/topo-plugin-pathfinder
+pnpm add @kaiyang/plugin-pathfinder
 ```
 
 ## 基本用法
 
 ```ts
-import { computeNHopNeighborhood, findKShortestPaths } from '@nova-cbb/topo-plugin-pathfinder';
+import { computeNHopNeighborhood, findKShortestPaths } from '@kaiyang/plugin-pathfinder';
 ```
 
 ## 环境要求

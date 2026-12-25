@@ -1,4 +1,4 @@
-import { nextHistoryActionSeq, type AttrValue, type TopoDocument, type TopoEngineInstance } from '@nova-cbb/topo-core';
+import { nextHistoryActionSeq, type AttrValue, type TopoDocument, type TopoEngineInstance } from '@kaiyang/core';
 import {
   DEFAULT_TACTICAL_PLOT_EXTENSION_KEY,
   type TacticalFaction,
@@ -146,6 +146,7 @@ export function createTacticalPlotController(deps: TacticalPlotControllerDeps) {
   let localRedoStack: SequencedLocalSnapshot[] = [];
   let internalWritingDoc = false;
   let lastSyncedFp = '';
+  let lastPreviewRef: readonly TacticalPlotItem[] | null = null;
 
   const pushLocalUndo = (snapshot: readonly TacticalPlotItem[]): void => {
     localUndoStack.push({
@@ -189,6 +190,8 @@ export function createTacticalPlotController(deps: TacticalPlotControllerDeps) {
     label: string,
     opts?: { prevSnapshot?: readonly TacticalPlotItem[]; recordHistory?: boolean; allowMerge?: boolean }
   ): void => {
+    if (deps.isPersistEnabled() && deps.getEngine()?.isReadonly()) return;
+    lastPreviewRef = null;
     const prev = opts?.prevSnapshot ?? deps.getPlots();
     const nextCloned = cloneTacticalPlots(nextPlots);
     const prevFp = plotsFingerprint(prev);
@@ -212,9 +215,9 @@ export function createTacticalPlotController(deps: TacticalPlotControllerDeps) {
     }
   };
 
-  /** 拖拽移动/拉手柄过程中的实时预览更新（不入历史栈、不写文档） */
+  /** 拖拽移动/拉手柄过程中的实时预览更新（不入历史栈、不写文档，避免高频 JSON.stringify） */
   const previewPlots = (nextPlots: readonly TacticalPlotItem[]): void => {
-    lastSyncedFp = plotsFingerprint(nextPlots);
+    lastPreviewRef = nextPlots;
     deps.emitUpdatePlots(nextPlots);
     deps.invalidateC2dCache();
     deps.requestRender();
@@ -225,6 +228,7 @@ export function createTacticalPlotController(deps: TacticalPlotControllerDeps) {
     nextPlots: readonly TacticalPlotItem[],
     prevPlots?: readonly TacticalPlotItem[]
   ): void => {
+    if (nextPlots === lastPreviewRef) return;
     const nextFp = plotsFingerprint(nextPlots);
     if (nextFp === lastSyncedFp) return;
     lastSyncedFp = nextFp;
@@ -252,6 +256,7 @@ export function createTacticalPlotController(deps: TacticalPlotControllerDeps) {
     const docFp = plotsFingerprint(docPlots);
     const curFp = plotsFingerprint(deps.getPlots());
     if (docFp !== curFp) {
+      lastPreviewRef = null;
       lastSyncedFp = docFp;
       deps.emitUpdatePlots(docPlots);
       deps.invalidateC2dCache();
@@ -302,6 +307,7 @@ export function createTacticalPlotController(deps: TacticalPlotControllerDeps) {
       plots: cloneTacticalPlots(deps.getPlots()),
       seq: nextHistoryActionSeq(),
     });
+    lastPreviewRef = null;
     lastSyncedFp = plotsFingerprint(entry.plots);
     deps.emitUpdatePlots(entry.plots);
     deps.invalidateC2dCache();
@@ -317,6 +323,7 @@ export function createTacticalPlotController(deps: TacticalPlotControllerDeps) {
       plots: cloneTacticalPlots(deps.getPlots()),
       seq: nextHistoryActionSeq(),
     });
+    lastPreviewRef = null;
     lastSyncedFp = plotsFingerprint(entry.plots);
     deps.emitUpdatePlots(entry.plots);
     deps.invalidateC2dCache();

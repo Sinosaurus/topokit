@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, VIEW_KEY_NONE, type TopoDocument } from '@nova-cbb/topo-core';
+import { createTopoEngine, VIEW_KEY_NONE, type TopoDocument } from '@kaiyang/core';
 import {
   buildPickSnapshotForDoc,
   computeEffectivePositionsForDoc,
   computeGroupWorldWidthsForEngine,
   getNodeBoxSize,
   type SceneDragViewState,
-} from '@nova-cbb/topo-canvas';
+} from '@kaiyang/canvas';
 
 function makeSceneDoc(): TopoDocument {
   const doc = createTopoEngine().getDocument();
@@ -57,7 +57,7 @@ function makeDragState(overrides?: Partial<SceneDragViewState>): SceneDragViewSt
   };
 }
 
-describe('@nova-cbb/topo-vue scene-builder', () => {
+describe('@kaiyang/vue scene-builder', () => {
   it('getNodeBoxSize respects attrs.size override and falls back to template defaults', () => {
     const engine = createTopoEngine();
     expect(getNodeBoxSize(engine, 'router')).toEqual({ width: 164, height: 64 });

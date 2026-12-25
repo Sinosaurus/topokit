@@ -6,7 +6,7 @@ import {
   type StyleSheetData,
   type TopoDocument,
   type ViewState,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 
 export function createDemoDoc(opts: {
   id: string;

@@ -1,10 +1,10 @@
-import type { ElementId, TopoDocument, TopoEngineInstance, ZoneInstance } from '@nova-cbb/topo-core';
+import type { ElementId, TopoDocument, TopoEngineInstance, ZoneInstance } from '@kaiyang/core';
 import {
   projectWorldToScreen,
   type LodThresholdConfig,
   type PickableNode,
   type ViewProjectionState,
-} from '@nova-cbb/topo-scene';
+} from '@kaiyang/scene';
 import { hitTestRenderedMacroOrb } from './macro-constellation-hits';
 import {
   classifyNodeEscapePriority,
@@ -89,10 +89,11 @@ function hashString(str: string): number {
 function buildTopologyCacheKey(
   config: NormalizedMacroConstellationConfig,
   isLightTheme: boolean,
-  zoneList: readonly ZoneInstance[]
+  zoneList: readonly ZoneInstance[],
+  liveVer: number
 ): string {
   const firstZone = zoneList.length > 0 ? zoneList[0]!.key : '';
-  return `${isLightTheme ? 'L' : 'D'}|${config.enableVisualEscape ? 1 : 0}|${config.hubMinDegree}|${config.alertAttrKeys.join(',')}|${zoneList.length}:${firstZone}`;
+  return `${isLightTheme ? 'L' : 'D'}|${config.enableVisualEscape ? 1 : 0}|${config.hubMinDegree}|${config.alertAttrKeys.join(',')}|${zoneList.length}:${firstZone}|live:${liveVer}`;
 }
 
 function computeClusterTopology(params: {
@@ -364,9 +365,10 @@ export function prepareMacroConstellationFrame(params: {
   if (doc.graph.nodes.length < config.minNodeCount) return null;
 
   const lodState = computeMacroLodState(params.zoom, params.lodCfg, config);
-  const cacheKey = buildTopologyCacheKey(config, isLightTheme, zoneList);
+  const liveVer = hasLiveMetrics ? engine.liveMetrics.getVersion() : 0;
+  const cacheKey = buildTopologyCacheKey(config, isLightTheme, zoneList, liveVer);
 
-  let cached = !hasLiveMetrics ? topologyCache.get(snapshot) : undefined;
+  let cached = topologyCache.get(snapshot);
   if (!cached || cached.cacheKey !== cacheKey) {
     cached = computeClusterTopology({
       config,
@@ -379,9 +381,7 @@ export function prepareMacroConstellationFrame(params: {
       hasLiveMetrics,
       cacheKey,
     });
-    if (!hasLiveMetrics) {
-      topologyCache.set(snapshot, cached);
-    }
+    topologyCache.set(snapshot, cached);
   }
 
   const densityAlphaMul = computeAdaptiveEdgeAlpha(snapshot.edges.length, lodState.semLod, config.adaptiveEdgeAlpha);

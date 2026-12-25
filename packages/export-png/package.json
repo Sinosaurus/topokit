@@ -1,7 +1,7 @@
 {
-  "name": "@nova-cbb/topo-export-png",
+  "name": "@kaiyang/export-png",
   "version": "3.0.0",
-  "description": "Streaming tiled PNG exporter for large-scale TopoKit graphs with pHYs DPI metadata and bounded memory footprint.",
+  "description": "Streaming tiled PNG exporter for large-scale Kaiyang graphs with pHYs DPI metadata and bounded memory footprint.",
   "keywords": [
     "export",
     "png",
@@ -9,8 +9,17 @@
     "topokit",
     "topology"
   ],
+  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/export-png#readme",
+  "bugs": {
+    "url": "https://github.com/Sinosaurus/topokit/issues"
+  },
   "license": "MIT",
   "author": "Nova CBB Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "directory": "packages/export-png"
+  },
   "files": [
     "dist",
     "README.md",
@@ -31,7 +40,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@nova-cbb/topo-core": "workspace:*"
+    "@kaiyang/core": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

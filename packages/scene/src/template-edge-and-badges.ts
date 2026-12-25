@@ -7,7 +7,7 @@ import type {
   ResolvedElementStyle,
   ResolvedLensBadge,
   ResolvedTheme,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
   DEFAULT_METRIC_VALUES,
   FALLBACK_NODE_TEMPLATE,
@@ -24,6 +24,7 @@ import {
   type LodThresholdConfig,
 } from './template-primitives';
 import { layoutNodeBadges, normalizeAttrBadges, type BadgeLayoutInput } from './badge-layout';
+import { synthesizeSemanticBadges } from './status-badges';
 
 function parseDashArray(raw: string | undefined): number[] {
   if (!raw) return [];
@@ -111,7 +112,7 @@ export function resolveNodeBadgeHitBoxes(params: {
 }): Array<{ id: string; bounds: Rect }> {
   const tpl = params.template ?? FALLBACK_NODE_TEMPLATE;
   const rawAttrs = params.node.attrs as Record<string, unknown> | undefined;
-  const attrBadges = normalizeAttrBadges(rawAttrs?.badges);
+  const attrBadges = synthesizeSemanticBadges(params.node.attrs, normalizeAttrBadges(rawAttrs?.badges));
   const hasBadges =
     tpl.primitives.some((p) => p.kind === 'badge') || attrBadges.length > 0 || Boolean(params.extraBadges?.length);
   if (!hasBadges) return [];
@@ -191,13 +192,18 @@ export function resolveNodeBadgeHitBoxes(params: {
       placement: ab.placement,
       direction: ab.direction,
       gap: ab.gap,
+      margin: ab.margin,
       shape: ab.shape,
       radius: r,
       text: ab.text ?? '',
       image: ab.image,
+      icon: ab.icon,
       fill: ab.fill ?? '#EF4444',
       fillRgba: [0.937, 0.267, 0.267, 1],
       textColor: ab.textColor ?? '#FFFFFF',
+      fontSize: ab.fontSize,
+      paddingX: ab.paddingX,
+      paddingY: ab.paddingY,
       offset: ab.offset,
     });
   }
@@ -214,6 +220,7 @@ export function resolveNodeBadgeHitBoxes(params: {
         shape: lb.shape,
         radius: r,
         text: lb.text ?? '',
+        image: lb.image,
         fill: lb.fill,
         fillRgba: [0.937, 0.267, 0.267, 1],
         textColor: lb.textColor,

@@ -1,7 +1,7 @@
 {
-  "name": "@nova-cbb/topo-preset-itnet",
+  "name": "@kaiyang/preset-itnet",
   "version": "3.0.0",
-  "description": "Official IT network & operations domain pack for TopoKit with device card templates, vector icons, security domain zones, and i18n.",
+  "description": "Official IT network & operations domain pack for Kaiyang with device card templates, vector icons, security domain zones, and i18n.",
   "keywords": [
     "itnet",
     "network",
@@ -10,8 +10,17 @@
     "topokit",
     "topology"
   ],
+  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/presets/itnet#readme",
+  "bugs": {
+    "url": "https://github.com/Sinosaurus/topokit/issues"
+  },
   "license": "MIT",
   "author": "Nova CBB Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "directory": "packages/presets/itnet"
+  },
   "files": [
     "dist",
     "README.md",
@@ -32,7 +41,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@nova-cbb/topo-core": "workspace:*"
+    "@kaiyang/core": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

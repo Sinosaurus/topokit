@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, VIEW_KEY_NONE, type ChangeSet, type LayoutRequest } from '@nova-cbb/topo-core';
-import { createMinimalDocument } from '@nova-cbb/topo-testing';
+import { createTopoEngine, VIEW_KEY_NONE, type ChangeSet, type LayoutRequest } from '@kaiyang/core';
+import { createMinimalDocument } from '@kaiyang/testing';
 import { AsyncLayoutScheduler } from '../scheduler';
 import { runIncrementalLayout } from '../index';
 
@@ -99,5 +99,64 @@ describe('AsyncLayoutScheduler 异步调度、任务抢占取消与 Rebase 合�
     expect(appliedCalls).toEqual(['job-2']);
     // n1 保持用户手动拖动后的坐标，未被异步布局覆盖
     expect(engine.state.getView(VIEW_KEY_NONE)?.positions.n1).toEqual([999, 888]);
+  });
+
+  it('transport 拒绝时清理 activeJobId，允许后续任务正常追踪 interveningChanges', async () => {
+    const doc = createMinimalDocument({
+      graph: {
+        attrsPolicy: 'collab',
+        nodes: [{ id: 'n1', type: 'card', label: 'A', groupId: null, attrs: {} }],
+        edges: [],
+      },
+    });
+    doc.views[VIEW_KEY_NONE]!.positions = { n1: [100, 100] };
+
+    const engine = createTopoEngine();
+    engine.load(doc);
+
+    let failNext = true;
+    const scheduler = new AsyncLayoutScheduler({
+      runIncremental: async (req) => {
+        if (failNext) {
+          failNext = false;
+          throw new Error('worker crashed');
+        }
+        return runIncrementalLayout(req);
+      },
+      runBatch: async () => {
+        throw new Error('batch crashed');
+      },
+    });
+
+    const req: LayoutRequest = {
+      jobId: 'job-fail',
+      baseRevision: 1,
+      viewKey: VIEW_KEY_NONE,
+      mode: 'incremental',
+      seed: 42,
+      spec: doc.views[VIEW_KEY_NONE]!.layoutSpec,
+      graph: {
+        nodeIds: ['n1'],
+        positions: new Float64Array([100, 100]),
+        sizes: new Float32Array([164, 64]),
+        pinKind: new Uint8Array([0]),
+        pinStrength: new Float32Array([0]),
+        edgeSource: new Uint32Array([]),
+        edgeTarget: new Uint32Array([]),
+        containerOf: new Int32Array([-1]),
+        containers: [],
+        dirty: new Uint8Array([1]),
+      },
+      constraints: [],
+      timeoutMs: 3000,
+    };
+
+    await expect(scheduler.scheduleIncremental(req, engine.state, () => {})).rejects.toThrow('worker crashed');
+    await expect(scheduler.scheduleBatch(doc)).rejects.toThrow('batch crashed');
+
+    // 确认调度器已恢复干净状态，后续任务可正常完成
+    const okOutcome = await scheduler.scheduleIncremental({ ...req, jobId: 'job-ok' }, engine.state, () => {});
+    expect(okOutcome.status).toBe('applied');
+    expect(okOutcome.jobId).toBe('job-ok');
   });
 });

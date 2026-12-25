@@ -11,8 +11,8 @@ import {
   type Point,
   type StyleValue,
   type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
-import { runSubgraphLayout } from '@nova-cbb/topo-layout';
+} from '@kaiyang/core';
+import { runSubgraphLayout } from '@kaiyang/layout';
 import type { ContextMenuActionPayload, ContextMenuState, TopoViewExposed, UiEdgeStyle } from '../types';
 
 export interface ContextMenuActionsDeps {
@@ -483,6 +483,19 @@ export function useContextMenuActions(deps: ContextMenuActionsDeps) {
     } else if (action === 'group.dissolve' && st.targetId) {
       eng.execute('group.dissolve', { groupId: st.targetId, keepChildren: true });
       selectedIds.value = [];
+    } else if (action === 'group.bindByBounds' && (value === 'bind' || value === 'sync') && st.targetId) {
+      const res = topoViewRef.value?.bindGroupByBounds?.(st.targetId, value);
+      if (res) {
+        const parts: string[] = [];
+        if (res.added.length > 0) parts.push(`绑定 ${res.added.length} 项`);
+        if (res.removed.length > 0) parts.push(`解绑 ${res.removed.length} 项`);
+        flashToast(parts.length > 0 ? `已按包围盒${parts.join('、')}` : '当前包围盒内成员无变化');
+      }
+    } else if (action === 'group.unbindAll' && st.targetId) {
+      const ch = eng.state.childrenOf(st.targetId);
+      const count = ch.nodes.length + ch.groups.length;
+      topoViewRef.value?.unbindAllGroupMembers?.(st.targetId);
+      flashToast(count > 0 ? `已解绑该分组全部 ${count} 个成员` : '当前分组暂无成员');
     } else if (action === 'group.drillDown' && st.targetId) {
       topoViewRef.value?.drillDownGroup?.(st.targetId);
     } else if (action === 'element.zOrder' && typeof value === 'string') {

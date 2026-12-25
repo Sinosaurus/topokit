@@ -9,18 +9,18 @@ import type {
   TopoDocument,
   TopoEngineInstance,
   ZoneInstance,
-} from '@nova-cbb/topo-core';
-import type { EdgeAnchorMode, HybridSpatialIndex, LodThresholdConfig } from '@nova-cbb/topo-scene';
-import { collectGroupDescendantNodes, EXTERNAL_STUB_PREFIX, isOnGroupBorder } from '@nova-cbb/topo-canvas';
+} from '@kaiyang/core';
+import type { EdgeAnchorMode, HybridSpatialIndex, LodThresholdConfig } from '@kaiyang/scene';
+import { collectGroupDescendantNodes, EXTERNAL_STUB_PREFIX, isOnGroupBorder } from '@kaiyang/canvas';
 import {
   hitTestMacroClusterBubble,
   hitTestMacroClusterLink,
   hitTestMacroEscapeNode,
   isMacroConstellationL0Active,
-} from '@nova-cbb/topo-canvas';
-import { commitActiveDragOnPointerUp } from '@nova-cbb/topo-canvas';
-import { updateActiveDragOnPointerMove } from '@nova-cbb/topo-canvas';
-import type { PickSnapshotResult } from '@nova-cbb/topo-canvas';
+} from '@kaiyang/canvas';
+import { commitActiveDragOnPointerUp } from '@kaiyang/canvas';
+import { updateActiveDragOnPointerMove } from '@kaiyang/canvas';
+import type { PickSnapshotResult } from '@kaiyang/canvas';
 import type {
   BadgeClickPayload,
   EdgeCreatePayload,
@@ -29,7 +29,7 @@ import type {
   MacroConstellationConfig,
   NodeClickPayload,
 } from './types';
-import { screenDeltaToCameraDelta, type ViewProjectionState } from '@nova-cbb/topo-canvas';
+import { screenDeltaToCameraDelta, unprojectScreenToWorld, type ViewProjectionState } from '@kaiyang/canvas';
 
 export interface PointerControllerDeps {
   ix: InteractionMutableState;
@@ -89,6 +89,7 @@ export interface PointerControllerDeps {
   getEffectiveLodConfig?: () => LodThresholdConfig;
   getViewProjection?: () => ViewProjectionState;
   getCanvasToolHost?: () => PluginCanvasToolHost;
+  hasTooltipSlot?: () => boolean;
 }
 
 export function createPointerController(deps: PointerControllerDeps) {
@@ -177,6 +178,7 @@ export function createPointerController(deps: PointerControllerDeps) {
     ix.draggingEndpoint = null;
     ix.connectingState = null;
     ix.resizingState = null;
+    ix.rotatingState = null;
     ix.dragStaticValid = false;
     ix.dragDynamicNodeSet = null;
     ix.dragIncidentEdgeIds = null;
@@ -329,6 +331,42 @@ export function createPointerController(deps: PointerControllerDeps) {
       return;
     }
 
+    if (hit.kind === 'rotate-handle' && hit.id && !engine.isReadonly()) {
+      const targetNode = snap.nodes.find((n) => n.id === hit.id && !n.isCollapsedGroup);
+      if (targetNode) {
+        const cx = targetNode.bounds.x + targetNode.bounds.width * 0.5;
+        const cy = targetNode.bounds.y + targetNode.bounds.height * 0.5;
+        const startAngle = (Math.atan2(ix.downWorld.y - cy, ix.downWorld.x - cx) * 180) / Math.PI;
+        const startRotation = targetNode.rotation ?? 0;
+        ix.dragMode = 'rotate';
+        ix.rotatingState = {
+          nodeId: hit.id,
+          center: { x: cx, y: cy },
+          startAngle,
+          startRotation,
+          previewRotation: startRotation,
+        };
+        return;
+      }
+    }
+
+    if (hit.kind === 'port' && hit.id && hit.primitiveId && !engine.isReadonly()) {
+      const portHandle = snap.handles.find(
+        (h) => h.kind === 'port' && h.id === hit.id && h.primitiveId === hit.primitiveId
+      );
+      ix.dragMode = 'connect';
+      ix.connectingState = {
+        sourceNodeId: hit.id,
+        sourceHandleIndex: null,
+        sourcePortId: hit.primitiveId,
+        sourceWorld: portHandle ? { x: portHandle.pos.x, y: portHandle.pos.y } : ix.downWorld,
+        previewWorld: ix.downWorld,
+        hoverNodeId: null,
+        hoverPortId: null,
+      };
+      return;
+    }
+
     if (hit.kind === 'resize-handle' && hit.id && !engine.isReadonly()) {
       const handleIdx = hit.index ?? 4;
       const targetNode = snap.nodes.find((n) => n.id === hit.id && !n.isCollapsedGroup);
@@ -383,18 +421,10 @@ export function createPointerController(deps: PointerControllerDeps) {
     }
 
     if (hit.kind === 'connect-handle' && hit.id && !engine.isReadonly()) {
-      const srcNode = snap.nodeById.get(hit.id);
-      const hPos = srcNode
-        ? (() => {
-            const cx = srcNode.bounds.x + srcNode.bounds.width * 0.5;
-            const cy = srcNode.bounds.y + srcNode.bounds.height * 0.5;
-            const idx = hit.index ?? 1;
-            if (idx === 0) return { x: cx, y: srcNode.bounds.y };
-            if (idx === 1) return { x: srcNode.bounds.x + srcNode.bounds.width, y: cy };
-            if (idx === 2) return { x: cx, y: srcNode.bounds.y + srcNode.bounds.height };
-            return { x: srcNode.bounds.x, y: cy };
-          })()
-        : ix.downWorld;
+      const connHandle = snap.handles.find(
+        (h) => h.kind === 'connect-handle' && h.id === hit.id && h.index === (hit.index ?? 1)
+      );
+      const hPos = connHandle ? { x: connHandle.pos.x, y: connHandle.pos.y } : ix.downWorld;
       ix.dragMode = 'connect';
       ix.connectingState = {
         sourceNodeId: hit.id,
@@ -425,7 +455,7 @@ export function createPointerController(deps: PointerControllerDeps) {
       }
       if (props.interactionMode === 'connect' && !engine.isReadonly()) {
         const srcNode = snap.nodeById.get(hit.id);
-        if (srcNode && !srcNode.isCollapsedGroup) {
+        if (srcNode) {
           const cx = srcNode.bounds.x + srcNode.bounds.width * 0.5;
           const cy = srcNode.bounds.y + srcNode.bounds.height * 0.5;
           ix.dragMode = 'connect';
@@ -472,6 +502,10 @@ export function createPointerController(deps: PointerControllerDeps) {
 
     if ((hit.kind === 'group' || hit.kind === 'group-header') && hit.id) {
       const isCollapsed = engine.groups.getCollapsedIds().has(hit.id);
+      if (hit.kind === 'group' && hit.primitiveId) {
+        engine.selection.set([hit.id]);
+        return;
+      }
       if (hit.kind === 'group' && !isCollapsed) {
         const grp = snap.groups.find((g) => g.id === hit.id);
         const borderBand = 10 / Math.max(cam.zoom, 1e-4);
@@ -487,6 +521,17 @@ export function createPointerController(deps: PointerControllerDeps) {
           }
           return;
         }
+      }
+      if (props.interactionMode === 'connect' && !engine.isReadonly()) {
+        ix.dragMode = 'connect';
+        ix.connectingState = {
+          sourceNodeId: hit.id,
+          sourceHandleIndex: null,
+          sourceWorld: ix.downWorld,
+          previewWorld: ix.downWorld,
+          hoverNodeId: null,
+        };
+        return;
       }
       const curSel = selectionMirror.value;
       if (e.shiftKey && curSel.includes(hit.id)) {
@@ -544,7 +589,10 @@ export function createPointerController(deps: PointerControllerDeps) {
 
     const rect = canvas.getBoundingClientRect();
     const curScreen = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-    const curWorld = toWorld(e.clientX, e.clientY);
+    const moveProj = deps.getViewProjection?.();
+    const curWorld = moveProj?.active
+      ? unprojectScreenToWorld(moveProj, curScreen.x, curScreen.y)
+      : { x: (curScreen.x - cam.tx) / cam.zoom, y: (curScreen.y - cam.ty) / cam.zoom };
     ix.curDragWorld = curWorld;
 
     // 只读模式下按住元素拖动 ≥4px 自动转为平移画布，点击保持选中
@@ -607,13 +655,20 @@ export function createPointerController(deps: PointerControllerDeps) {
     }
 
     if (
-      updateActiveDragOnPointerMove(engine, ix, curWorld, e.altKey, {
-        cam,
-        nodeSpatialIndex,
-        getNodeSize,
-        getStaticScene,
-        requestRender,
-      })
+      updateActiveDragOnPointerMove(
+        engine,
+        ix,
+        curWorld,
+        e.altKey,
+        {
+          cam,
+          nodeSpatialIndex,
+          getNodeSize,
+          getStaticScene,
+          requestRender,
+        },
+        e.shiftKey
+      )
     ) {
       return;
     }
@@ -695,7 +750,7 @@ export function createPointerController(deps: PointerControllerDeps) {
       hoverTarget.value = nextHover;
       hoverScreen.value = curScreen;
       requestRender();
-    } else if (nextHover) {
+    } else if (nextHover && (deps.hasTooltipSlot?.() ?? false)) {
       hoverScreen.value = curScreen;
     }
   };
@@ -766,6 +821,16 @@ export function createPointerController(deps: PointerControllerDeps) {
               nativeEvent: e,
             });
           }
+        } else if (clickHit.kind === 'group' && clickHit.id && clickHit.primitiveId) {
+          deps.emitBadgeClick?.({
+            nodeId: clickHit.id,
+            badgeId: clickHit.primitiveId,
+            target: clickHit,
+            world: clickHit.world,
+            screen,
+            modifiers,
+            nativeEvent: e,
+          });
         }
       }
       return;
@@ -776,6 +841,7 @@ export function createPointerController(deps: PointerControllerDeps) {
       getDefaultEdgeType: deps.getDefaultEdgeType,
       getDefaultEdgeDirected: deps.getDefaultEdgeDirected,
       emitEdgeCreate: deps.emitEdgeCreate,
+      getStaticScene,
       computeEffectivePositions,
     });
 

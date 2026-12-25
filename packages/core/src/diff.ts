@@ -100,6 +100,7 @@ const NODE_DIFF_FIELDS = {
   attrs: 'attrs',
   groupId: 'scalar',
   ports: 'deep',
+  rotation: 'scalar',
   zIndex: 'scalar',
   visible: 'visible',
 } as const satisfies Record<keyof Omit<NodeRecord, 'id'>, 'scalar' | 'deep' | 'attrs' | 'visible'>;
@@ -369,7 +370,7 @@ export function createTopologyDiffPlugin(options?: {
   const defaultH = options?.defaultNodeHeight ?? 68;
 
   return {
-    name: '@nova-cbb/topo-plugin-diff',
+    name: '@kaiyang/plugin-diff',
     version: '1.0.0',
     setup(ctx) {
       let activeDiff: TopologyDiffResult | null = null;

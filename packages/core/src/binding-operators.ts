@@ -125,6 +125,17 @@ export function formatNumberDeclarative(raw: number, spec: Extract<BindingTransf
   return spec.suffix ? `${formatted}${spec.suffix}` : formatted;
 }
 
+function toStrictFiniteNumber(raw: AttrValue | undefined): number | null {
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed.length === 0) return null;
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
 /**
  * 纯 JSON 内置转换算子求值器（主线程 / Web Worker / Node 导出器三端零依赖一致）：
  * - dict-map：离散枚举字典映射
@@ -146,8 +157,8 @@ export function applyBindingTransform(
       return transform.default;
     }
     case 'range-map': {
-      const num = typeof raw === 'number' ? raw : Number(raw);
-      if (!Number.isFinite(num) || transform.values.length === 0) return undefined;
+      const num = toStrictFiniteNumber(raw);
+      if (num === null || transform.values.length === 0) return undefined;
       let bucket = transform.breaks.length;
       for (let i = 0; i < transform.breaks.length; i++) {
         if (num < transform.breaks[i]!) {
@@ -159,8 +170,8 @@ export function applyBindingTransform(
       return transform.values[clamped];
     }
     case 'number-format': {
-      const num = typeof raw === 'number' ? raw : Number(raw);
-      if (!Number.isFinite(num)) return undefined;
+      const num = toStrictFiniteNumber(raw);
+      if (num === null) return undefined;
       return formatNumberDeclarative(num, transform);
     }
     case 'template':

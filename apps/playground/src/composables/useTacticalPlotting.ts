@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, ref, watch, type Ref, type ShallowRef } from 'vue';
-import type { Disposable, TopoEngineInstance } from '@nova-cbb/topo-core';
+import type { Disposable, TopoEngineInstance } from '@kaiyang/core';
 import {
   createTacticalPlotId,
   createTacticalPlotPlugin,
@@ -11,7 +11,7 @@ import {
   type TacticalPlotPluginApi,
   type TacticalPlotStyle,
   type TacticalPlotTool,
-} from '@nova-cbb/topo-plugin-tactical-plot';
+} from '@kaiyang/plugin-tactical-plot';
 
 export interface UseTacticalPlottingArgs {
   engineInstance: ShallowRef<TopoEngineInstance | null>;

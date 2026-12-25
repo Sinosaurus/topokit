@@ -1,10 +1,4 @@
-import type {
-  Disposable,
-  Point,
-  PluginCanvasToolHost,
-  TopoEngineInstance,
-  TopoPluginDefinition,
-} from '@nova-cbb/topo-core';
+import type { Disposable, Point, PluginCanvasToolHost, TopoEngineInstance, TopoPluginDefinition } from '@kaiyang/core';
 import { cloneTacticalPlots, createTacticalPlotController } from './controller';
 import {
   getTacticalPlotsWorldBounds,
@@ -177,7 +171,14 @@ export function createTacticalPlotPlugin(
         emitState();
       };
 
-      const cancelGesture = () => {
+      const cancelGesture = (restore = true) => {
+        if (restore && (dragMode === 'move' || dragMode === 'handle') && draggingOrig) {
+          const orig = draggingOrig;
+          plots = plots.map((p) => (p.id === orig.id ? orig : p));
+          options?.onPlotsChange?.(plots);
+          activeHost?.invalidateCache();
+          emitState();
+        }
         draft = null;
         dragMode = 'none';
         dragThresholdPassed = false;
@@ -188,11 +189,16 @@ export function createTacticalPlotPlugin(
 
       const engine = getEngine();
       if (engine) {
+        let lastExtRef: unknown = engine.getDocument().extensions?.[extensionKey];
         const unsubChange = engine.events.on('change', () => {
+          const nextExtRef = engine.getDocument().extensions?.[extensionKey];
+          if (nextExtRef === lastExtRef) return;
+          lastExtRef = nextExtRef;
           ctrl.syncFromEngineDoc();
           emitState();
         });
         const unsubHist = engine.events.on('history:change', () => {
+          lastExtRef = engine.getDocument().extensions?.[extensionKey];
           ctrl.syncFromEngineDoc();
           emitState();
         });
@@ -388,7 +394,7 @@ export function createTacticalPlotPlugin(
                 clearActiveTool();
               }
             }
-            cancelGesture();
+            cancelGesture(false);
             return true;
           }
 
@@ -403,7 +409,7 @@ export function createTacticalPlotPlugin(
               ctrl.commitPlots(nextPlots, 'tacticalPlot.update', { prevSnapshot });
               options?.onPlotUpdate?.(finalItem);
             }
-            cancelGesture();
+            cancelGesture(false);
             return true;
           }
 

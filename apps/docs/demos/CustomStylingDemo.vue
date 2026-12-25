@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, shallowRef, watch } from 'vue';
-import type { ElementId, ThemeDefinition, TopoEngineInstance } from '@nova-cbb/topo-core';
-import { TopoView } from '@nova-cbb/topo-vue';
-import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import type { ElementId, ThemeDefinition, TopoEngineInstance } from '@kaiyang/core';
+import { TopoView } from '@kaiyang/vue';
+import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 import { useDemoTheme } from './_theme-helper';
 
 const doc = createItNetDemoDocument();

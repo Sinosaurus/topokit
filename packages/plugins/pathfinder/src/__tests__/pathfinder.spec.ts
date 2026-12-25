@@ -4,10 +4,10 @@ import {
   findKShortestPaths,
   planAutoPeekExpand,
   searchTopologyElements,
-} from '@nova-cbb/topo-plugin-pathfinder';
-import { createItNetDemoDocument } from '@nova-cbb/topo-preset-itnet';
+} from '@kaiyang/plugin-pathfinder';
+import { createItNetDemoDocument } from '@kaiyang/preset-itnet';
 
-describe('@nova-cbb/topo-plugin-pathfinder (N-Hop, Yen K-Shortest Paths, Auto-Peek Search)', () => {
+describe('@kaiyang/plugin-pathfinder (N-Hop, Yen K-Shortest Paths, Auto-Peek Search)', () => {
   it('extracts N-hop neighborhoods and finds distinct Yen K-shortest loopless paths', () => {
     const doc = createItNetDemoDocument();
 
@@ -34,5 +34,28 @@ describe('@nova-cbb/topo-plugin-pathfinder (N-Hop, Yen K-Shortest Paths, Auto-Pe
     const collapsed = new Set<string>(['grp-app-pool']);
     const toExpand = planAutoPeekExpand(doc, 'srv-k8s-02', collapsed);
     expect(toExpand).toEqual(['grp-app-pool']);
+  });
+
+  it('returns exact weighted K-shortest paths using binary min-heap Dijkstra', () => {
+    const doc = createItNetDemoDocument();
+    doc.graph.nodes = [
+      { id: 'A', type: 'router', label: 'A', groupId: null, attrs: {} },
+      { id: 'B', type: 'router', label: 'B', groupId: null, attrs: {} },
+      { id: 'C', type: 'router', label: 'C', groupId: null, attrs: {} },
+      { id: 'D', type: 'router', label: 'D', groupId: null, attrs: {} },
+    ];
+    doc.graph.edges = [
+      { id: 'eAB', type: 'link', source: 'A', target: 'B', directed: true, attrs: { cost: 2 } },
+      { id: 'eBD', type: 'link', source: 'B', target: 'D', directed: true, attrs: { cost: 2 } },
+      { id: 'eAC', type: 'link', source: 'A', target: 'C', directed: true, attrs: { cost: 3 } },
+      { id: 'eCD', type: 'link', source: 'C', target: 'D', directed: true, attrs: { cost: 3 } },
+      { id: 'eAD', type: 'link', source: 'A', target: 'D', directed: true, attrs: { cost: 10 } },
+    ];
+    const paths = findKShortestPaths(doc, 'A', 'D', { k: 3, respectDirected: true, weightAttr: 'cost' });
+    expect(paths.map((p) => ({ nodes: p.nodeIds, edges: p.edgeIds, cost: p.totalCost }))).toEqual([
+      { nodes: ['A', 'B', 'D'], edges: ['eAB', 'eBD'], cost: 4 },
+      { nodes: ['A', 'C', 'D'], edges: ['eAC', 'eCD'], cost: 6 },
+      { nodes: ['A', 'D'], edges: ['eAD'], cost: 10 },
+    ]);
   });
 });

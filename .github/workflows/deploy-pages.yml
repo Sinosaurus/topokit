@@ -36,11 +36,12 @@ jobs:
       - name: Build Docs & Playground for GitHub Pages
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
         run: |
           DOCS_BASE="${BASE_PATH%/}/"
           PLAYGROUND_BASE="${BASE_PATH%/}/playground/"
-          echo "Building docs with base=${DOCS_BASE} and playground with base=${PLAYGROUND_BASE}"
-          DOCS_BASE="${DOCS_BASE}" pnpm run docs:build
+          echo "Building docs with base=${DOCS_BASE}, origin=${SITE_ORIGIN} and playground with base=${PLAYGROUND_BASE}"
+          DOCS_BASE="${DOCS_BASE}" SITE_ORIGIN="${SITE_ORIGIN}" pnpm run docs:build
           PLAYGROUND_BASE="${PLAYGROUND_BASE}" pnpm run playground:build
 
       - name: Assemble GitHub Pages Artifact

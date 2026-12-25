@@ -6,7 +6,7 @@ import type {
   Point,
   Rect,
   ResolvedTheme,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import { resolveThemeTokenColor } from './template-primitives';
 
 const UNDERLAY_SHAPES = new Set<NodeUnderlayShape>([
@@ -23,6 +23,22 @@ const UNDERLAY_SHAPES = new Set<NodeUnderlayShape>([
   'trapezoid',
   'parallelogram',
 ]);
+
+function computePointsBounds(points: ReadonlyArray<[number, number]>, fallback: Rect): Rect {
+  if (points.length === 0) return fallback;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < points.length; i++) {
+    const pt = points[i]!;
+    if (pt[0] < minX) minX = pt[0];
+    if (pt[1] < minY) minY = pt[1];
+    if (pt[0] > maxX) maxX = pt[0];
+    if (pt[1] > maxY) maxY = pt[1];
+  }
+  return { x: minX, y: minY, width: Math.max(0, maxX - minX), height: Math.max(0, maxY - minY) };
+}
 
 /** 内置矢量底托路径（24×24 viewBox） */
 export const BUILTIN_UNDERLAY_SVG_PATHS: Readonly<Record<string, string>> = {
@@ -419,7 +435,7 @@ export function resolveNodeUnderlayGeometry(
     });
     return {
       kind: 'polygon',
-      outerRect,
+      outerRect: computePointsBounds(points, outerRect),
       cx,
       cy,
       points,
@@ -475,7 +491,12 @@ export function resolveNodeUnderlayGeometry(
     const points = buildStarPoints(cx, cy, halfW * 1.32, halfH * 1.42, 5, 0.54, -Math.PI / 2 + rotationRad);
     return {
       kind: 'polygon',
-      outerRect: { x: cx - halfW * 1.32, y: cy - halfH * 1.42, width: halfW * 2.64, height: halfH * 2.84 },
+      outerRect: computePointsBounds(points, {
+        x: cx - halfW * 1.32,
+        y: cy - halfH * 1.42,
+        width: halfW * 2.64,
+        height: halfH * 2.84,
+      }),
       cx,
       cy,
       points,
@@ -518,7 +539,7 @@ export function resolveNodeUnderlayGeometry(
     ]);
     return {
       kind: 'polygon',
-      outerRect,
+      outerRect: computePointsBounds(points, outerRect),
       cx,
       cy,
       points,
@@ -564,12 +585,12 @@ export function resolveNodeUnderlayGeometry(
   const points = buildPolygonPoints(cx, cy, halfW * scaleX, halfH * scaleY, sides, baseRot + rotationRad);
   return {
     kind: 'polygon',
-    outerRect: {
+    outerRect: computePointsBounds(points, {
       x: cx - halfW * scaleX,
       y: cy - halfH * scaleY,
       width: halfW * scaleX * 2,
       height: halfH * scaleY * 2,
-    },
+    }),
     cx,
     cy,
     points,

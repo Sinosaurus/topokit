@@ -1,6 +1,6 @@
 # 视口变换、平移缩放与坐标系
 
-对标 AntV X6 的 **画布平移（Panning）· 画布缩放（MouseWheel）· 视口变换（Transform）· 坐标系（Coordinate）· 网格（Grid）** API，集中说明 TopoKit 的相机模型、交互手势配置、编程式视口控制与坐标换算方法。
+对标 AntV X6 的 **画布平移（Panning）· 画布缩放（MouseWheel）· 视口变换（Transform）· 坐标系（Coordinate）· 网格（Grid）** API，集中说明 Kaiyang 的相机模型、交互手势配置、编程式视口控制与坐标换算方法。
 
 ## 相机与视口状态（`ViewportState`）
 
@@ -101,7 +101,7 @@ topoRef.value?.fitView({ animate: true, durationMs: 360 });
 
 ## 坐标系与坐标换算
 
-TopoKit 区分三套坐标系：
+Kaiyang 区分三套坐标系：
 
 | 坐标系                     | 原点与单位                                                         | 典型用途                                                              |
 | :------------------------- | :----------------------------------------------------------------- | :-------------------------------------------------------------------- |
@@ -115,7 +115,7 @@ TopoKit 区分三套坐标系：
 
 ```ts
 // 方式 1：在子组件或插槽内通过 Composable 直接获取
-import { useTopoViewport } from '@nova-cbb/topo-vue';
+import { useTopoViewport } from '@kaiyang/vue';
 const { zoom, camera, worldToScreen, screenToWorld, fitView } = useTopoViewport();
 
 const screenPt = worldToScreen({ x: 320, y: 180 });
@@ -169,7 +169,7 @@ function screenToWorld(screen: { x: number; y: number }, cam: { tx: number; ty: 
 通过 `<TopoView :lod-config="..." />` 可定制 4 档语义细节层级切换阈值：
 
 ```ts
-import { DEFAULT_LOD_THRESHOLDS, resolveSemanticLodLevel } from '@nova-cbb/topo-scene';
+import { DEFAULT_LOD_THRESHOLDS, resolveSemanticLodLevel } from '@kaiyang/scene';
 ```
 
 - **Level 0（点态）**：极低缩放倍率，仅绘制节点色点与主干边，保障万级节点流畅帧率。

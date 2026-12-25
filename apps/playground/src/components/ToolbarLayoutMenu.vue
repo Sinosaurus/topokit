@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ElementId, LayoutAlgorithmName } from '@nova-cbb/topo-core';
+import type { ElementId, LayoutAlgorithmName } from '@kaiyang/core';
 import UiIcon from '../UiIcon.vue';
 import { LAYOUT_OPTIONS, type ToolbarMenuId } from '../types';
 

@@ -43,7 +43,8 @@ watch(
       activeIndex.value = 0;
       void nextTick(() => inputRef.value?.focus());
     }
-  }
+  },
+  { immediate: true }
 );
 
 watch(filtered, (list) => {

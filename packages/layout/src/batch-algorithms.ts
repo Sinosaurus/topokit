@@ -1,5 +1,5 @@
-// FF-02: @nova-cbb/topo-layout 对 @nova-cbb/topo-core 只允许 import type
-import type { ElementId, LayoutAlgorithmName, Point, Vec2 } from '@nova-cbb/topo-core';
+// FF-02: @kaiyang/layout 对 @kaiyang/core 只允许 import type
+import type { ElementId, LayoutAlgorithmName, Point, Vec2 } from '@kaiyang/core';
 import { createMulberry32 } from './incremental-core';
 
 export interface SimpleLayoutEdge {
@@ -134,7 +134,7 @@ export function runLayeredLayout(
       peeled = false;
       for (const id of Array.from(remaining)) {
         if ((remOut.get(id)?.size ?? 0) === 0) {
-          rightSeq.unshift(id);
+          rightSeq.push(id);
           peelNode(id);
           peeled = true;
         }
@@ -164,6 +164,7 @@ export function runLayeredLayout(
     }
   }
 
+  rightSeq.reverse();
   const orderRank = new Map<ElementId, number>();
   [...leftSeq, ...rightSeq].forEach((id, idx) => orderRank.set(id, idx));
 
@@ -187,8 +188,9 @@ export function runLayeredLayout(
     rank.set(n.id, 0);
     if (d === 0) queue.push(n.id);
   }
-  while (queue.length > 0) {
-    const u = queue.shift()!;
+  let qHead = 0;
+  while (qHead < queue.length) {
+    const u = queue[qHead++]!;
     const ru = rank.get(u) ?? 0;
     for (const v of outAdj.get(u)!) {
       if (ru + 1 > (rank.get(v) ?? 0)) rank.set(v, ru + 1);
@@ -332,8 +334,9 @@ export function runRadialLayout(
   dist.set(rootId, 0);
   const q: ElementId[] = [rootId];
   let maxDist = 0;
-  while (q.length > 0) {
-    const u = q.shift()!;
+  let head = 0;
+  while (head < q.length) {
+    const u = q[head++]!;
     const du = dist.get(u)!;
     const nbrs = [...(adj.get(u) ?? [])].sort();
     for (const v of nbrs) {
@@ -447,8 +450,10 @@ export function runConcentricLayout(
   const deg = new Map<ElementId, number>();
   for (const n of nodes) deg.set(n.id, 0);
   for (const e of edges) {
-    if (deg.has(e.source)) deg.set(e.source, (deg.get(e.source) ?? 0) + 1);
-    if (deg.has(e.target)) deg.set(e.target, (deg.get(e.target) ?? 0) + 1);
+    if (deg.has(e.source) && deg.has(e.target)) {
+      deg.set(e.source, (deg.get(e.source) ?? 0) + 1);
+      deg.set(e.target, (deg.get(e.target) ?? 0) + 1);
+    }
   }
 
   const sorted = [...nodes].sort((a, b) => {

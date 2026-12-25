@@ -1,4 +1,4 @@
-import type { RgbaFloat } from '@nova-cbb/topo-scene';
+import type { RgbaFloat } from '@kaiyang/scene';
 
 export interface WebGL2Camera {
   tx: number;
@@ -77,8 +77,9 @@ out float vCoverage;
 void main() {
   vec2 minW = min(aP0, min(aP1, aP2));
   vec2 maxW = max(aP0, max(aP1, aP2));
-  vec2 minS = minW * uCamera.z + uCamera.xy - 4.0;
-  vec2 maxS = maxW * uCamera.z + uCamera.xy + 4.0;
+  float edgePadPx = max(0.5, aStyle.x * uCamera.z * 0.5) + 2.0;
+  vec2 minS = minW * uCamera.z + uCamera.xy - edgePadPx;
+  vec2 maxS = maxW * uCamera.z + uCamera.xy + edgePadPx;
   if (maxS.x < 0.0 || minS.x > uResolution.x || maxS.y < 0.0 || minS.y > uResolution.y) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
@@ -163,7 +164,8 @@ out vec4 vStroke;
 
 void main() {
   vec2 centerScreen = aBox.xy * uCamera.z + uCamera.xy;
-  vec2 halfScreen = aBox.zw * 0.5 * uCamera.z + 6.0;
+  float shapePadPx = aParams.y * uCamera.z + 2.0;
+  vec2 halfScreen = aBox.zw * 0.5 * uCamera.z + shapePadPx;
   if (
     centerScreen.x + halfScreen.x < 0.0 ||
     centerScreen.x - halfScreen.x > uResolution.x ||
@@ -419,7 +421,7 @@ export class TopoWebGL2Renderer {
     this.edgeLocRes = gl.getUniformLocation(this.edgeProg, 'uResolution');
     this.edgeLocCam = gl.getUniformLocation(this.edgeProg, 'uCamera');
 
-    const SEGMENTS = 8;
+    const SEGMENTS = 24;
     const stripVerts = new Float32Array((SEGMENTS + 1) * 4);
     let ptr = 0;
     for (let i = 0; i <= SEGMENTS; i++) {
@@ -431,7 +433,7 @@ export class TopoWebGL2Renderer {
     }
     this.edgeVertCount = (SEGMENTS + 1) * 2;
 
-    const LOW_SEGMENTS = 4;
+    const LOW_SEGMENTS = 12;
     const stripLowVerts = new Float32Array((LOW_SEGMENTS + 1) * 4);
     let lptr = 0;
     for (let i = 0; i <= LOW_SEGMENTS; i++) {
@@ -547,7 +549,7 @@ export class TopoWebGL2Renderer {
     gl.useProgram(this.edgeProg);
     gl.uniform2f(this.edgeLocRes, cssW, cssH);
     gl.uniform3f(this.edgeLocCam, cam.tx, cam.ty, cam.zoom);
-    const useLowLod = cam.zoom < 0.55 && this.edgeLowVao !== null;
+    const useLowLod = cam.zoom < 0.45 && edges.length > 2000 && this.edgeLowVao !== null;
     gl.bindVertexArray(useLowLod ? this.edgeLowVao : this.edgeVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.edgeInstBuf);
     if (neededFloats > this.edgeBufCap) {

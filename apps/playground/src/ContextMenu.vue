@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
-import type { BuiltinLocaleId } from '@nova-cbb/topo-core';
+import type { BuiltinLocaleId } from '@kaiyang/core';
 import { createPlaygroundI18n } from './i18n';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
 import type { ContextMenuState } from './types';
@@ -94,7 +94,9 @@ const menuStyle = computed(() => {
       ? 520
       : props.state.kind === 'edge'
         ? 470
-        : 320;
+        : props.state.kind === 'group'
+          ? 410
+          : 320;
   const rawH = baseH + pluginExtra;
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
@@ -489,6 +491,35 @@ onBeforeUnmount(() => {
             </button>
             <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'back')">置底</button>
           </div>
+          <template v-if="!state.isGroupCollapsed">
+            <div class="ctx-section-label">包围盒成员绑定</div>
+            <div class="pill-row wrap">
+              <button
+                type="button"
+                class="mini-pill flex-1"
+                title="将当前包围盒内的节点绑定到该分组"
+                @click="trigger('group.bindByBounds', 'bind')"
+              >
+                按包围盒绑定
+              </button>
+              <button
+                type="button"
+                class="mini-pill flex-1"
+                title="按包围盒同步成员（盒内绑定、盒外解绑）"
+                @click="trigger('group.bindByBounds', 'sync')"
+              >
+                同步包围盒
+              </button>
+              <button
+                type="button"
+                class="mini-pill flex-1"
+                title="解绑该分组内的全部成员"
+                @click="trigger('group.unbindAll')"
+              >
+                解绑全部
+              </button>
+            </div>
+          </template>
           <div class="ctx-section-label">组内自动排版</div>
           <div class="pill-row">
             <button type="button" class="mini-pill flex-1" @click="trigger('group.layout', 'dagre')">分层</button>
@@ -722,6 +753,7 @@ onBeforeUnmount(() => {
 .swatch-dot {
   width: 18px;
   height: 18px;
+  flex-shrink: 0;
   padding: 0;
   border-radius: 50%;
   border: 1.5px solid rgba(255, 255, 255, 0.35);
@@ -735,6 +767,9 @@ onBeforeUnmount(() => {
   transform: scale(1.18);
 }
 .mini-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 22px;
   padding: 0 7px;
   border-radius: 5px;
@@ -742,6 +777,7 @@ onBeforeUnmount(() => {
   background: rgba(30, 41, 59, 0.75);
   color: inherit;
   font-size: 11px;
+  white-space: nowrap;
   cursor: pointer;
 }
 .is-light .mini-pill {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createI18nProvider, TelemetryCollector, type PerfWarningPayload } from '@nova-cbb/topo-core';
+import { createI18nProvider, TelemetryCollector, type PerfWarningPayload } from '@kaiyang/core';
 
-describe('i18n Provider & Observability Telemetry (@nova-cbb/topo-core)', () => {
+describe('i18n Provider & Observability Telemetry (@kaiyang/core)', () => {
   it('switches locales, interpolates parameters, and notifies subscribers', () => {
     const i18n = createI18nProvider('zh-CN');
     const seen: string[] = [];

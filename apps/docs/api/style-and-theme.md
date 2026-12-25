@@ -1,10 +1,10 @@
 # 样式、主题与数据编码 API
 
-对标 AntV X6 的 **Attr · Highlighting · Theme** 配置体系，说明 TopoKit 的分层样式优先级（L1 主题 → L2 模板 → L3 数据编码 → L4 样式类 → L5 单元素覆盖 → L6 交互状态与呈现镜头）。
+对标 AntV X6 的 **Attr · Highlighting · Theme** 配置体系，说明 Kaiyang 的分层样式优先级（L1 主题 → L2 模板 → L3 数据编码 → L4 样式类 → L5 单元素覆盖 → L6 交互状态与呈现镜头）。
 
 ## 样式值（`StyleValue`）与属性表（`StyleProps`）
 
-TopoKit 样式值支持 **语义 Token 引用**（换肤自动适配）或 **字面量（可带明暗变体）**：
+Kaiyang 样式值支持 **语义 Token 引用**（换肤自动适配）或 **字面量（可带明暗变体）**：
 
 ```ts
 export type StyleValue =

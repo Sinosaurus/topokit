@@ -10,8 +10,8 @@ import {
   type ElementId,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
-import { runDocumentLayout } from '@nova-cbb/topo-layout';
+} from '@kaiyang/core';
+import { runDocumentLayout } from '@kaiyang/layout';
 
 export interface PrivateLlmSecurityPolicy {
   /** 默认必须为 false：严禁将内网拓扑数据发往公网商业大模型 API */
@@ -20,6 +20,21 @@ export interface PrivateLlmSecurityPolicy {
   allowedHosts?: readonly string[];
   /** 是否允许明文 http（仅限纯内网隔离网段，默认 true 仅对内网主机生效） */
   allowInsecureHttpOnIntranet?: boolean;
+}
+
+function isPrivateOrLoopbackIpv4(ip: string): boolean {
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
+  if (!ipv4) return false;
+  const a = Number(ipv4[1]);
+  const b = Number(ipv4[2]);
+  const c = Number(ipv4[3]);
+  const d = Number(ipv4[4]);
+  if ([a, b, c, d].some((n) => n < 0 || n > 255)) return false;
+  if (a === 10) return true;
+  if (a === 127) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  return false;
 }
 
 function isPrivateOrLoopbackHost(host: string): boolean {
@@ -35,21 +50,12 @@ function isPrivateOrLoopbackHost(host: string): boolean {
     return true;
   }
   // IPv4 RFC 1918 & Loopback
-  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
-  if (ipv4) {
-    const a = Number(ipv4[1]);
-    const b = Number(ipv4[2]);
-    const c = Number(ipv4[3]);
-    const d = Number(ipv4[4]);
-    if ([a, b, c, d].some((n) => n < 0 || n > 255)) return false;
-    if (a === 10) return true;
-    if (a === 127) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    return false;
-  }
-  // IPv6 Unique Local (fc00::/7)
-  if (h.startsWith('fc') || h.startsWith('fd')) return true;
+  if (isPrivateOrLoopbackIpv4(h)) return true;
+  // IPv4-mapped IPv6 (e.g. ::ffff:10.0.0.1)
+  const v4Mapped = /^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/i.exec(h);
+  if (v4Mapped) return isPrivateOrLoopbackIpv4(v4Mapped[1]!);
+  // IPv6 Unique Local (fc00::/7) - only match actual IPv6 literals containing ':'
+  if (h.includes(':') && /^f[cd][0-9a-f]{0,2}:/i.test(h)) return true;
   return false;
 }
 
@@ -61,7 +67,7 @@ export function validatePrivateLlmEndpoint(
   policy?: PrivateLlmSecurityPolicy
 ): { ok: true; host: string; protocol: string } {
   const trimmed = endpointUrl.trim();
-  const match = /^(https?):\/\/([^/:?#]+)(?::\d+)?(?:[/?#]|$)/i.exec(trimmed);
+  const match = /^(https?):\/\/(\[[^\]]+\]|[^/:?#]+)(?::\d+)?(?:[/?#]|$)/i.exec(trimmed);
   if (!match) {
     throw new Error(`E_SECURITY_INVALID_ENDPOINT: Invalid HTTP(S) endpoint URL "${endpointUrl}"`);
   }
@@ -396,78 +402,91 @@ export function executeAiLayoutPlan(
   engine.transaction(
     `ai-layout:${plan.intent.summary ?? plan.intent.utterance.slice(0, 32)}`,
     (apply) => {
-      let snap = engine.serialize();
-      const viewKey = snap.activeView;
+      const baseDoc = engine.getDocument();
+      const viewKey = baseDoc.activeView;
+      const baseView = baseDoc.views[viewKey];
+      const workingPositions: Record<ElementId, [number, number]> = { ...baseView?.positions };
+      const workingPinned: Record<ElementId, NonNullable<typeof baseView>['pinned'][ElementId]> = {
+        ...baseView?.pinned,
+      };
+      const getWorkingDoc = (): TopoDocument =>
+        baseView
+          ? {
+              ...baseDoc,
+              views: {
+                ...baseDoc.views,
+                [viewKey]: {
+                  ...baseView,
+                  positions: workingPositions,
+                  pinned: workingPinned,
+                },
+              },
+            }
+          : baseDoc;
 
       for (const act of plan.actions) {
         if (act.op === 'unpin') {
-          for (const id of resolveSelectorNodes(snap, act.selector)) {
+          for (const id of resolveSelectorNodes(getWorkingDoc(), act.selector)) {
+            delete workingPinned[id];
             apply({ op: 'pin.set', view: viewKey, id, value: null });
           }
         } else if (act.op === 'pin') {
-          for (const id of resolveSelectorNodes(snap, act.selector)) {
-            apply({
-              op: 'pin.set',
-              view: viewKey,
-              id,
-              value: { kind: 'hard', source: 'ai', at: { wall: Date.now(), logical: 0, clientId: 'ai' } },
-            });
+          for (const id of resolveSelectorNodes(getWorkingDoc(), act.selector)) {
+            const pinVal = {
+              kind: 'hard' as const,
+              source: 'ai' as const,
+              at: { wall: Date.now(), logical: 0, clientId: 'ai' },
+            };
+            workingPinned[id] = pinVal;
+            apply({ op: 'pin.set', view: viewKey, id, value: pinVal });
           }
         } else if (act.op === 'setLayout') {
-          snap = engine.serialize();
-          const newPositions = runDocumentLayout(snap, {
+          const newPositions = runDocumentLayout(getWorkingDoc(), {
             algorithm: act.layout.algorithm,
             respectHardPins: true,
             nodeZones: engine.zones.getProjection().nodeZone,
           });
           for (const [nid, pos] of Object.entries(newPositions)) {
+            workingPositions[nid] = pos;
             apply({ op: 'position.set', view: viewKey, id: nid, value: pos });
           }
         } else if (act.op === 'align') {
-          snap = engine.serialize();
-          const ids = resolveSelectorNodes(snap, act.selector);
-          const curPos = snap.views[viewKey]?.positions ?? {};
+          const ids = resolveSelectorNodes(getWorkingDoc(), act.selector);
           if (ids.length >= 2) {
-            const coords = ids.map((id) => curPos[id] ?? [0, 0]);
+            const coords = ids.map((id) => workingPositions[id] ?? [0, 0]);
             const avgX = coords.reduce((s, p) => s + (p[0] ?? 0), 0) / coords.length;
             const avgY = coords.reduce((s, p) => s + (p[1] ?? 0), 0) / coords.length;
             for (const id of ids) {
-              const p = curPos[id];
-              apply({
-                op: 'position.set',
-                view: viewKey,
-                id,
-                value: act.axis === 'x' ? [p?.[0] ?? 0, Math.round(avgY)] : [Math.round(avgX), p?.[1] ?? 0],
-              });
+              const p = workingPositions[id];
+              const nextPos: [number, number] =
+                act.axis === 'x' ? [p?.[0] ?? 0, Math.round(avgY)] : [Math.round(avgX), p?.[1] ?? 0];
+              workingPositions[id] = nextPos;
+              apply({ op: 'position.set', view: viewKey, id, value: nextPos });
             }
           }
         } else if (act.op === 'distribute') {
-          snap = engine.serialize();
-          const ids = resolveSelectorNodes(snap, act.selector);
-          const curPos = snap.views[viewKey]?.positions ?? {};
+          const ids = resolveSelectorNodes(getWorkingDoc(), act.selector);
           const gap = act.gap ?? 210;
           if (ids.length >= 2) {
             const sorted = [...ids].sort((a, b) => {
-              const pa = curPos[a] ?? [0, 0];
-              const pb = curPos[b] ?? [0, 0];
+              const pa = workingPositions[a] ?? [0, 0];
+              const pb = workingPositions[b] ?? [0, 0];
               return act.axis === 'x' ? pa[0] - pb[0] : pa[1] - pb[1];
             });
-            const first = curPos[sorted[0]!] ?? [0, 0];
+            const first = workingPositions[sorted[0]!] ?? [0, 0];
             sorted.forEach((id, i) => {
-              const p = curPos[id] ?? [0, 0];
-              apply({
-                op: 'position.set',
-                view: viewKey,
-                id,
-                value: act.axis === 'x' ? [first[0] + i * gap, p[1]] : [p[0], first[1] + i * gap],
-              });
+              const p = workingPositions[id] ?? [0, 0];
+              const nextPos: [number, number] =
+                act.axis === 'x' ? [first[0] + i * gap, p[1]] : [p[0], first[1] + i * gap];
+              workingPositions[id] = nextPos;
+              apply({ op: 'position.set', view: viewKey, id, value: nextPos });
             });
           }
         }
       }
 
       if (plan.anchors) {
-        snap = engine.serialize();
+        const snap = getWorkingDoc();
         const cellW = 240;
         const cellH = 160;
         for (const pl of plan.anchors.placements) {
@@ -475,13 +494,10 @@ export function executeAiLayoutPlan(
           const baseX = 140 + pl.cell[0] * cellW;
           const baseY = 120 + pl.cell[1] * cellH;
           ids.forEach((id, idx) => {
-            if (snap.views[viewKey]?.pinned[id]?.kind === 'hard') return;
-            apply({
-              op: 'position.set',
-              view: viewKey,
-              id,
-              value: [baseX + (idx % 2) * 185, baseY + Math.floor(idx / 2) * 95],
-            });
+            if (workingPinned[id]?.kind === 'hard') return;
+            const nextPos: [number, number] = [baseX + (idx % 2) * 185, baseY + Math.floor(idx / 2) * 95];
+            workingPositions[id] = nextPos;
+            apply({ op: 'position.set', view: viewKey, id, value: nextPos });
           });
         }
       }

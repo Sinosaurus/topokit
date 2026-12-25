@@ -1,5 +1,5 @@
-import type { ElementId, TopoDocument, TopoEngineInstance } from '@nova-cbb/topo-core';
-import type { EvaluatedNodeVisual, SemanticLodLevel } from '@nova-cbb/topo-scene';
+import type { ElementId, TopoDocument, TopoEngineInstance } from '@kaiyang/core';
+import type { EvaluatedNodeVisual, SemanticLodLevel } from '@kaiyang/scene';
 import type { PickSnapshotResult } from './scene-builder';
 
 export const EMPTY_ID_SET: ReadonlySet<ElementId> = new Set<ElementId>();
@@ -33,6 +33,19 @@ export function detectAnyNodeOverlap(nodes: PickSnapshotResult['nodes']): boolea
   return false;
 }
 
+function detectAnyUnderlay(snapshot: PickSnapshotResult, engine: TopoEngineInstance, liveVer: number): boolean {
+  const checkLive = liveVer > 0 || engine.liveMetrics.hasData();
+  for (let i = 0; i < snapshot.nodes.length; i++) {
+    const pn = snapshot.nodes[i]!;
+    if (pn.isExternalStub || pn.isCollapsedGroup) continue;
+    const rec = engine.state.getNode(pn.id);
+    if (!rec) continue;
+    const attrs = checkLive ? engine.liveMetrics.resolveNodeAttrs(rec) : rec.attrs;
+    if (attrs?.underlay) return true;
+  }
+  return false;
+}
+
 export function getOrCreateSnapshotNodeCache(
   snapshot: PickSnapshotResult,
   engine: TopoEngineInstance,
@@ -42,25 +55,19 @@ export function getOrCreateSnapshotNodeCache(
 ): SnapshotNodeRenderCache {
   let nodeCache = SNAPSHOT_NODE_CACHE.get(snapshot);
   if (!nodeCache) {
-    let hasAnyUnderlay = false;
-    for (let i = 0; i < snapshot.nodes.length; i++) {
-      const pn = snapshot.nodes[i]!;
-      if (pn.isExternalStub || pn.isCollapsedGroup) continue;
-      if (engine.state.getNode(pn.id)?.attrs?.underlay) {
-        hasAnyUnderlay = true;
-        break;
-      }
-    }
     nodeCache = {
       theme,
       semLod,
       liveVer,
-      hasAnyUnderlay,
+      hasAnyUnderlay: detectAnyUnderlay(snapshot, engine, liveVer),
       hasOverlappingNodes: detectAnyNodeOverlap(snapshot.nodes),
       evals: new Map(),
     };
     SNAPSHOT_NODE_CACHE.set(snapshot, nodeCache);
   } else if (nodeCache.theme !== theme || nodeCache.semLod !== semLod || nodeCache.liveVer !== liveVer) {
+    if (nodeCache.liveVer !== liveVer) {
+      nodeCache.hasAnyUnderlay = detectAnyUnderlay(snapshot, engine, liveVer);
+    }
     nodeCache.theme = theme;
     nodeCache.semLod = semLod;
     nodeCache.liveVer = liveVer;

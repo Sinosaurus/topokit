@@ -1,17 +1,17 @@
-# @nova-cbb/topo-plugin-ai-layout
+# @kaiyang/plugin-ai-layout
 
 > 内网安全 AI 辅助布局插件，内置双向脱敏、外网硬熔断与确定性 AiLayoutPlan 坐标转译。
 
 ## 安装
 
 ```bash
-pnpm add @nova-cbb/topo-plugin-ai-layout
+pnpm add @kaiyang/plugin-ai-layout
 ```
 
 ## 基本用法
 
 ```ts
-import { createAiLayoutPlugin } from '@nova-cbb/topo-plugin-ai-layout';
+import { createAiLayoutPlugin } from '@kaiyang/plugin-ai-layout';
 ```
 
 ## 环境要求

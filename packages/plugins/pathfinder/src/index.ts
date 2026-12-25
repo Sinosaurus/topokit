@@ -6,7 +6,7 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type TopoPluginDefinition,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 
 export interface NHopOptions {
   maxHops?: number;
@@ -62,8 +62,9 @@ export function computeNHopNeighborhood(
     }
   }
 
-  while (queue.length > 0) {
-    const u = queue.shift()!;
+  let head = 0;
+  while (head < queue.length) {
+    const u = queue[head++]!;
     const hu = hopByNode.get(u)!;
     if (hu >= maxHops) continue;
     for (const { neighbor } of adj.get(u) ?? []) {
@@ -111,6 +112,48 @@ function readEdgeWeight(attrs: Attrs, weightAttr?: string): number {
   return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 1;
 }
 
+interface HeapItem {
+  id: ElementId;
+  dist: number;
+}
+
+function heapPush(heap: HeapItem[], item: HeapItem): void {
+  heap.push(item);
+  let i = heap.length - 1;
+  while (i > 0) {
+    const p = (i - 1) >> 1;
+    if (heap[p]!.dist <= heap[i]!.dist) break;
+    const tmp = heap[p]!;
+    heap[p] = heap[i]!;
+    heap[i] = tmp;
+    i = p;
+  }
+}
+
+function heapPop(heap: HeapItem[]): HeapItem | undefined {
+  if (heap.length === 0) return undefined;
+  const top = heap[0]!;
+  const last = heap.pop()!;
+  if (heap.length > 0) {
+    heap[0] = last;
+    let i = 0;
+    const len = heap.length;
+    while (true) {
+      const l = i * 2 + 1;
+      const r = l + 1;
+      let smallest = i;
+      if (l < len && heap[l]!.dist < heap[smallest]!.dist) smallest = l;
+      if (r < len && heap[r]!.dist < heap[smallest]!.dist) smallest = r;
+      if (smallest === i) break;
+      const tmp = heap[i]!;
+      heap[i] = heap[smallest]!;
+      heap[smallest] = tmp;
+      i = smallest;
+    }
+  }
+  return top;
+}
+
 function dijkstraPath(
   adj: ReadonlyMap<ElementId, ReadonlyArray<{ to: ElementId; edgeId: ElementId; cost: number }>>,
   source: ElementId,
@@ -124,27 +167,24 @@ function dijkstraPath(
   const dist = new Map<ElementId, number>([[source, 0]]);
   const prev = new Map<ElementId, { from: ElementId; edgeId: ElementId }>();
   const visited = new Set<ElementId>();
+  const heap: HeapItem[] = [{ id: source, dist: 0 }];
 
-  while (true) {
-    let u: ElementId | null = null;
-    let best = Infinity;
-    for (const [nid, d] of dist.entries()) {
-      if (!visited.has(nid) && d < best) {
-        best = d;
-        u = nid;
-      }
-    }
-    if (u === null) break;
+  while (heap.length > 0) {
+    const cur = heapPop(heap)!;
+    const u = cur.id;
+    if (visited.has(u)) continue;
+    const best = cur.dist;
     if (u === target) break;
     visited.add(u);
 
     for (const step of adj.get(u) ?? []) {
       if (bannedNodes.has(step.to) || bannedEdges.has(step.edgeId) || visited.has(step.to)) continue;
       const nd = best + step.cost;
-      const cur = dist.get(step.to) ?? Infinity;
-      if (nd < cur - 1e-9) {
+      const prevDist = dist.get(step.to) ?? Infinity;
+      if (nd < prevDist - 1e-9) {
         dist.set(step.to, nd);
         prev.set(step.to, { from: u, edgeId: step.edgeId });
+        heapPush(heap, { id: step.to, dist: nd });
       }
     }
   }
@@ -204,15 +244,19 @@ export function findKShortestPaths(
   if (sourceId === targetId) return [first];
 
   const A: ShortestPathEntry[] = [first];
+  const acceptedSigs = new Set<string>([first.edgeIds.join('->')]);
   const B = new Map<string, ShortestPathEntry>();
 
   for (let k = 1; k < K; k++) {
     const prevBest = A[k - 1]!;
+    let rootCost = 0;
     for (let i = 0; i < prevBest.nodeIds.length - 1; i++) {
+      if (i > 0) {
+        rootCost += edgeCostMap.get(prevBest.edgeIds[i - 1]!) ?? 1;
+      }
       const spurNode = prevBest.nodeIds[i]!;
       const rootNodes = prevBest.nodeIds.slice(0, i + 1);
       const rootEdges = prevBest.edgeIds.slice(0, i);
-      const rootCost = rootEdges.reduce((acc, eid) => acc + (edgeCostMap.get(eid) ?? 1), 0);
 
       const bannedEdges = new Set<ElementId>();
       for (const p of A) {
@@ -228,7 +272,7 @@ export function findKShortestPaths(
         const fullNodes = [...rootNodes.slice(0, -1), ...spurPath.nodeIds];
         const fullEdges = [...rootEdges, ...spurPath.edgeIds];
         const sig = fullEdges.join('->');
-        if (!B.has(sig) && !A.some((a) => a.edgeIds.join('->') === sig)) {
+        if (!B.has(sig) && !acceptedSigs.has(sig)) {
           B.set(sig, {
             nodeIds: fullNodes,
             edgeIds: fullEdges,
@@ -245,6 +289,7 @@ export function findKShortestPaths(
     });
     const [bestSig, bestPath] = candidates[0]!;
     B.delete(bestSig);
+    acceptedSigs.add(bestSig);
     A.push(bestPath);
   }
 
@@ -347,7 +392,7 @@ export interface PathfinderPluginApi {
 /** 标准微内核插件封装：向 PluginHost 注册路径检索命令与对外 API */
 export function createPathfinderPlugin(): TopoPluginDefinition<void, PathfinderPluginApi> {
   return {
-    name: '@nova-cbb/topo-plugin-pathfinder',
+    name: '@kaiyang/plugin-pathfinder',
     version: '1.0.0',
     setup(ctx) {
       ctx.commands.register<{ seedNodeIds: ElementId[]; opts?: NHopOptions }, NHopResult | null>({

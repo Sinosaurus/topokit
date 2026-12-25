@@ -1,6 +1,6 @@
 # 边（Edge）、路由、箭头与流转动画 API
 
-对标 AntV X6 的 **Edge · Connector · Router · Anchor · Arrow** API，集中说明 TopoKit 连线数据模型、线型与全局线宽、双向箭头、4 种路由模式、平行边扇形展开与流转动画配置。
+对标 AntV X6 的 **Edge · Connector · Router · Anchor · Arrow** API，集中说明 Kaiyang 连线数据模型、线型与全局线宽、双向箭头、4 种路由模式、平行边扇形展开与流转动画配置。
 
 ## 边数据模型（`EdgeRecord`）
 
@@ -41,6 +41,7 @@
 | `edgeWidthScale` | `number`             | `1`      | 按比例统一缩放全图连线与箭头粗细（推荐 `0.4 ~ 3.0`），不污染文档原始数据           |
 | `focusMode`      | `boolean`            | `false`  | 开启后悬停或选中任意节点时，自动高亮 1 跳关联连线与邻居节点并压暗其余连线          |
 | `edgeAnchorMode` | `'edge' \| 'center'` | `'edge'` | 全局端点裁剪策略：`'edge'` 贴节点轮廓裁剪（箭头完整可见），`'center'` 指向节点中心 |
+| `parallelGap`    | `number`             | `24`     | 多条平行边的展开间距（世界单位 `wu`）                                              |
 
 ## 双向箭头配置
 
@@ -78,19 +79,43 @@ engine.execute('style.setOverride', {
 | `bends`                         | `BendPoint[]`                                                                    | `undefined`             | `manual-bends` 模式的拐点数组（采用端点相对坐标 `{ t, n, smooth }`，拖动节点时自动随端点做相似变换） |
 | `labelPosition`                 | `{ t: number; offset: number }`                                                  | `{ t: 0.5, offset: 0 }` | 标签沿连线比例 `t` 与法向偏移                                                                        |
 
-::: tip 平行边自动扇形展开
-当两个节点间存在多条 `auto-curve` 边时，引擎会自动按对称曲率将平行边呈扇形展开防止重叠；超出 `ViewSettings.maxParallelEdges` 后自动折叠为带计数的边束（参见 [边连线与平行边示例](/examples/edge-connectors)）。
+::: tip 平行边自动扇形展开与间距可配
+当两个节点间存在多条 `auto-curve` 边时，引擎会自动按对称曲率将平行边呈扇形展开防止重叠，间距可通过 `<TopoView :parallel-gap="32" />` 或 `ViewSettings.parallelGap` 调整；超出 `ViewSettings.maxParallelEdges` 后自动折叠为带计数的边束（参见 [边连线与平行边示例](/examples/edge-connectors)）。
 :::
+
+## 同边双标签与多标签配置
+
+除默认中点 `edge.label` 外，边记录的 `attrs` 支持在起止端及中点同时声明多组标签（会自动避让节点边界与箭头）：
+
+- **同边双端标签快捷写法**：`attrs.sourceLabel`（别名 `startLabel`）与 `attrs.targetLabel`（别名 `endLabel`）分别定位在连线近起点（`t ≈ 0.18`）与近终点（`t ≈ 0.82`）处，适合标注接口名（如 `GE0/0/1` ↔ `GE0/0/2`）或双向流量。
+- **主副双标签**：`edge.label` 搭配 `attrs.secondaryLabel`（别名 `subLabel`）在中点上下错位显示双行信息。
+- **完整多标签数组**：`attrs.labels: EdgeLabelConfig[]`，每项可独立指定 `text`、`position`（`0..1` 或 `'start' | 'center' | 'end'`）、`offset`、`autoRotate` 与颜色/胶囊样式。
+
+```ts
+const edge = {
+  id: 'e-trunk-01',
+  type: 'physical-link',
+  source: 'sw-1',
+  target: 'sw-2',
+  directed: true,
+  label: '100G 主干',
+  attrs: {
+    sourceLabel: 'Eth1/1',
+    targetLabel: 'Eth2/1',
+    secondaryLabel: '延迟 1.2ms',
+  },
+};
+```
 
 ## 连线动画与流转动画（`EdgeAnimationConfig` / `FlowAnimationState`）
 
-TopoKit 支持三层连线动画配置（优先级从高到低）：
+Kaiyang 支持三层连线动画配置（优先级从高到低）：
 
 1. **独立连线映射**：`<TopoView :edge-animations="{ e1: { effect: 'comet', direction: 'bidirectional', packetCount: 2 } }" />`
 2. **文档声明式属性**：`edge.attrs.animation`（支持对象 `EdgeAnimationConfig`、特效名简写如 `'comet'` 或 `true`）
 3. **全局流转 / 呈现镜头**：`<TopoView :flow-animation="state" />` 或 `VisualLensEdgeRule.flowAnimation`
 
-内置 6 种连线动效：`'grow'`（一步步延伸流向目标节点）、`'dash-dot'`（虚线+光点）、`'dash'`（蚂蚁虚线）、`'dot'`（多粒子）、`'comet'`（彗星拖尾）、`'pulse'`（链路呼吸脉冲），均支持 `'forward' | 'reverse' | 'bidirectional'` 方向与 `speed` / `packetCount` 调节（参见 [动画使用示例](/examples/animation-basics)）：
+内置 7 种连线动效：`'arrow-flow'`（方向箭头流，天然支持往返回流）、`'grow'`（逐步延伸流向目标节点）、`'dash-dot'`（虚线+光点）、`'dash'`（蚂蚁虚线）、`'dot'`（多粒子）、`'comet'`（彗星拖尾）、`'pulse'`（链路呼吸脉冲），均支持 `'forward' | 'reverse' | 'bidirectional' | 'ping-pong' | 'round-trip'` 方向（`ping-pong` / `round-trip` 或 `reflow: true` 会在抵达终点后自动反转箭头朝向并回流）、多条连线并发流转（`edgeAnimations` / `flowAnimation.mode: 'parallel'` / `activeSteps`）以及 `speed` / `packetCount` 调节（参见 [动画使用示例](/examples/animation-basics) 与 [v3 编辑与并发回流示例](/examples/v3-editing-and-animation)）：
 
 ```ts
 export interface EdgeAnimationOrderLabelConfig {
@@ -118,8 +143,10 @@ export interface EdgeAnimationOrderLabelConfig {
 
 export interface EdgeAnimationConfig {
   enabled?: boolean;
-  effect?: 'dash-dot' | 'dash' | 'dot' | 'comet' | 'pulse' | 'grow';
-  direction?: 'forward' | 'reverse' | 'bidirectional';
+  effect?: 'dash-dot' | 'dash' | 'dot' | 'comet' | 'pulse' | 'grow' | 'arrow-flow';
+  direction?: 'forward' | 'reverse' | 'bidirectional' | 'ping-pong' | 'round-trip';
+  /** 快捷开启箭头往返回流（等价于 direction: 'ping-pong'） */
+  reflow?: boolean;
   speed?: number; // 默认 1（0.1 ~ 6）
   packetCount?: number; // 默认 1（1 ~ 6）
   color?: string;
@@ -139,6 +166,10 @@ export interface FlowAnimationState {
     readonly edgeOrderLabels?: Readonly<Record<ElementId, number | string | EdgeAnimationOrderLabelConfig>>;
   }[];
   readonly currentStep: number; // -1 表示全链路同时流转
+  /** 并发模式：'sequential'（单步，默认）| 'parallel'（多条线并发流转） */
+  readonly mode?: 'sequential' | 'parallel';
+  /** 指定同时激活的多个步骤下标 */
+  readonly activeSteps?: readonly number[];
   readonly color?: string;
   readonly animated?: boolean;
   /** 是否在流转步骤连线上自动显示序号标签（默认 false） */
@@ -147,6 +178,7 @@ export interface FlowAnimationState {
   readonly expandAllStepNodes?: boolean; // 默认 true：开启动画时立即放大所有参与步骤的节点
   readonly effect?: EdgeAnimationConfig['effect'];
   readonly direction?: EdgeAnimationConfig['direction'];
+  readonly reflow?: boolean;
   readonly speed?: number;
   readonly packetCount?: number;
   readonly nodeEffect?: 'pulse' | 'ripple' | 'breathe' | 'shake' | 'rotate-ring';
@@ -187,10 +219,10 @@ export interface FlowAnimationState {
 
 ### 批量去除与管理动画线
 
-通过 `<TopoView>` 实例方法或 `@nova-cbb/topo-vue` 导出的无头辅助函数，可一键批量去除指定动画线或清空全图动画线（单事务提交、支持撤销）：
+通过 `<TopoView>` 实例方法或 `@kaiyang/vue` 导出的无头辅助函数，可一键批量去除指定动画线或清空全图动画线（单事务提交、支持撤销）：
 
 ```ts
-import { removeEdgeAnimationsFromEngine, setEdgeAnimationsOnEngine } from '@nova-cbb/topo-vue';
+import { removeEdgeAnimationsFromEngine, setEdgeAnimationsOnEngine } from '@kaiyang/vue';
 
 // 组件实例方法（同时清理文档 attrs、prop edgeAnimations 与 flowAnimation）
 const currentAnimated = topoRef.value?.getAnimatedEdgeIds(); // ['e1', 'e2', 'e3']

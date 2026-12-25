@@ -9,5 +9,5 @@
 ## 核心知识点
 
 - **Yjs CRDT 双屏协同**：通过 `InMemoryCollabHub` + `attachCollabToEngine` 演示双端同步；生产环境仅需替换 `transport` 为 WebSocket 实现，远端变更自动标记 `origin: 'remote'` 不污染本地撤销栈。
-- **矢量 SVG 导出**：按需懒加载 `@nova-cbb/topo-export-svg`，输出带 `<defs>` 复用与四层语义分组的防 XSS SVG。
+- **矢量 SVG 导出**：按需懒加载 `@kaiyang/export-svg`，输出带 `<defs>` 复用与四层语义分组的防 XSS SVG。
 - **分块流式 PNG 导出**：调用 `topoRef.exportFullGraphPng({ scale: 2 })`，水平条带流式编码并写入 `pHYs` DPI 元数据，防止大图 OOM。

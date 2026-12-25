@@ -8,7 +8,13 @@ interface LifecycleStage {
   tone: 'start' | 'init' | 'mount' | 'active' | 'ext' | 'dispose';
 }
 
-const stages: LifecycleStage[] = [
+import { computed } from 'vue';
+import { useData } from 'vitepress';
+
+const { lang } = useData();
+const isEn = computed(() => lang.value.toLowerCase().startsWith('en'));
+
+const zhStages: LifecycleStage[] = [
   {
     step: '01',
     title: '创建与插件激活',
@@ -45,7 +51,7 @@ const stages: LifecycleStage[] = [
     step: '05',
     title: '扩展布局、分析与协同导出',
     subtitle: '按需驱动批量/增量布局、路径分析、CRDT 远端合并与流式导出',
-    entries: ['@nova-cbb/topo-layout / pathfinder', '@nova-cbb/topo-collab-yjs / export-*'],
+    entries: ['@kaiyang/layout / pathfinder', '@kaiyang/collab-yjs / export-*'],
     hooks: ['layout:progress', 'layout:done', 'collab:status', 'presence:change'],
     tone: 'ext',
   },
@@ -58,22 +64,79 @@ const stages: LifecycleStage[] = [
     tone: 'dispose',
   },
 ];
+
+const enStages: LifecycleStage[] = [
+  {
+    step: '01',
+    title: 'Creation & Plugin Activation',
+    subtitle: 'Instantiate the engine kernel and load domain packs & plugins by enforce order',
+    entries: ['createTopoEngine(options)', '<TopoView /> onMounted'],
+    hooks: ['plugin.setup(ctx)'],
+    tone: 'start',
+  },
+  {
+    step: '02',
+    title: 'Document Load & Validation',
+    subtitle: 'Deep-clone document, merge DomainPack encodings, and run acyclic validation',
+    entries: ['engine.load(doc)', ':document="doc"'],
+    hooks: ['history:change'],
+    tone: 'init',
+  },
+  {
+    step: '03',
+    title: 'Canvas Mount & Renderer Ready',
+    subtitle: 'Initialize WebGL2 / Canvas2D pipeline, observe container resize, and run initial fitView()',
+    entries: ['WebGL2 / Canvas2D Init', 'ResizeObserver / fitView()'],
+    hooks: ['@ready(engine)', '@backend-change'],
+    tone: 'mount',
+  },
+  {
+    step: '04',
+    title: 'Runtime Interaction & Live Telemetry',
+    subtitle: 'Atomic commands push to undo stack and redraw incrementally; liveMetrics bypasses history',
+    entries: ['engine.execute() / transaction()', 'engine.liveMetrics.patch()'],
+    hooks: ['change', 'selection:change', 'viewport:change', 'theme:change'],
+    tone: 'active',
+  },
+  {
+    step: '05',
+    title: 'Layouts, Analysis, Collab & Export',
+    subtitle: 'Run batch/incremental layouts, pathfinding, CRDT remote merges, and tiled export on demand',
+    entries: ['@kaiyang/layout / pathfinder', '@kaiyang/collab-yjs / export-*'],
+    hooks: ['layout:progress', 'layout:done', 'collab:status', 'presence:change'],
+    tone: 'ext',
+  },
+  {
+    step: '06',
+    title: 'Disposal & Resource Cleanup',
+    subtitle: 'Unbind listeners, release WebGL2 context & offscreen caches, dispose plugins in reverse order',
+    entries: ['onBeforeUnmount', 'engine.dispose()'],
+    hooks: ['plugin.dispose()'],
+    tone: 'dispose',
+  },
+];
+
+const stages = computed(() => (isEn.value ? enStages : zhStages));
 </script>
 
 <template>
-  <div class="topo-lifecycle" role="region" aria-label="TopoKit 6 阶段生命周期图">
+  <div
+    class="topo-lifecycle"
+    role="region"
+    :aria-label="isEn ? 'Kaiyang 6-Stage Lifecycle' : 'Kaiyang 6 阶段生命周期图'"
+  >
     <div class="lc-legend">
       <span class="lc-legend-item">
         <span class="lc-swatch lc-swatch--stage" />
-        内部生命周期阶段
+        {{ isEn ? 'Internal Lifecycle Stage' : '内部生命周期阶段' }}
       </span>
       <span class="lc-legend-item">
         <span class="lc-swatch lc-swatch--hook" />
-        对外钩子 / 事件回调
+        {{ isEn ? 'Public Hooks / Events' : '对外钩子 / 事件回调' }}
       </span>
       <span class="lc-legend-item">
         <span class="lc-swatch lc-swatch--loop" />
-        运行态循环（阶段 04 ↔ 05）
+        {{ isEn ? 'Runtime Loop (Stage 04 ↔ 05)' : '运行态循环（阶段 04 ↔ 05）' }}
       </span>
     </div>
 
@@ -81,8 +144,12 @@ const stages: LifecycleStage[] = [
       <div v-for="(stage, idx) in stages" :key="stage.step" class="lc-row" :class="`lc-row--${stage.tone}`">
         <!-- 左侧：阶段 04 ↔ 05 循环回流指示轨 -->
         <div class="lc-loop-col">
-          <div v-if="stage.step === '04'" class="lc-loop-top" title="扩展/协同变更回流至运行态">
-            <span class="lc-loop-label">运行态循环</span>
+          <div
+            v-if="stage.step === '04'"
+            class="lc-loop-top"
+            :title="isEn ? 'Extension & collab updates flow back into runtime' : '扩展/协同变更回流至运行态'"
+          >
+            <span class="lc-loop-label">{{ isEn ? 'Runtime' : '运行态循环' }}</span>
           </div>
           <div v-if="stage.step === '05'" class="lc-loop-bottom" />
         </div>
@@ -91,7 +158,7 @@ const stages: LifecycleStage[] = [
         <div class="lc-main-col">
           <div class="lc-card" :class="`lc-card--${stage.tone}`">
             <div class="lc-card-head">
-              <span class="lc-step">阶段 {{ stage.step }}</span>
+              <span class="lc-step">{{ isEn ? `Stage ${stage.step}` : `阶段 ${stage.step}` }}</span>
               <span class="lc-title">{{ stage.title }}</span>
             </div>
             <div class="lc-subtitle">{{ stage.subtitle }}</div>

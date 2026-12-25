@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { computed, ref, shallowRef } from 'vue';
-import type { ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
-import { TopoView } from '@nova-cbb/topo-vue';
-import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
+import { TopoView } from '@kaiyang/vue';
+import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
 const { topoTheme } = useDemoTheme();
 
@@ -393,7 +393,7 @@ const serializedPreview = computed(() => {
   border-radius: 6px;
   background: var(--tk-demo-popover-bg);
   border: 1px solid var(--tk-demo-btn-border);
-  color: #7dd3fc;
+  color: var(--tk-demo-text);
   font-size: 11px;
   z-index: 20;
 }
@@ -428,7 +428,7 @@ const serializedPreview = computed(() => {
   color: var(--tk-demo-muted);
 }
 .empty {
-  color: #64748b;
+  color: var(--tk-demo-muted);
   line-height: 1.5;
 }
 .field {
@@ -445,7 +445,7 @@ const serializedPreview = computed(() => {
   padding: 5px 7px;
   border-radius: 5px;
   border: 1px solid var(--tk-demo-btn-border);
-  background: #172134;
+  background: var(--tk-demo-input-bg);
   color: var(--tk-demo-text);
   font-size: 12px;
 }

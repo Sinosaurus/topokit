@@ -1,4 +1,4 @@
-import { clonePlain, type ElementId, type TopoEngineInstance } from '@nova-cbb/topo-core';
+import { clonePlain, type ElementId, type TopoEngineInstance } from '@kaiyang/core';
 import type { EdgeAnimationConfig, FlowAnimationState } from './canvas-types';
 import { normalizeEdgeAnimationConfig } from './animation-helpers';
 
@@ -176,13 +176,14 @@ export function createEdgeAnimationController(deps: EdgeAnimationControllerDeps)
       }
     }
 
+    const toSuppress = new Set<ElementId>();
     const propAnims = deps.getPropEdgeAnimations();
     if (propAnims) {
       let propChanged = false;
       const nextPropAnims: Record<ElementId, EdgeAnimationConfig> = {};
       for (const [eid, cfg] of Object.entries(propAnims)) {
         if (targetSet.has(eid)) {
-          suppressedEdgeIds.add(eid);
+          toSuppress.add(eid);
           if (normalizeEdgeAnimationConfig(cfg)?.enabled) {
             removedSet.add(eid);
             propChanged = true;
@@ -202,12 +203,13 @@ export function createEdgeAnimationController(deps: EdgeAnimationControllerDeps)
       for (const st of flowAnim.steps) {
         for (const eid of st.edgeIds) {
           if (targetSet.has(eid) && !suppressedEdgeIds.has(eid)) {
-            suppressedEdgeIds.add(eid);
+            toSuppress.add(eid);
             removedSet.add(eid);
             flowChanged = true;
           }
         }
       }
+      for (const id of toSuppress) suppressedEdgeIds.add(id);
       if (flowChanged) {
         const nextSteps = flowAnim.steps.map((st) => ({
           ...st,
@@ -215,6 +217,8 @@ export function createEdgeAnimationController(deps: EdgeAnimationControllerDeps)
         }));
         deps.emitUpdateFlowAnimation({ ...flowAnim, steps: nextSteps });
       }
+    } else {
+      for (const id of toSuppress) suppressedEdgeIds.add(id);
     }
 
     const removed = Array.from(removedSet);
@@ -269,7 +273,11 @@ export function createEdgeAnimationController(deps: EdgeAnimationControllerDeps)
   const setAnimatedEdges = (configs: Readonly<Record<ElementId, EdgeAnimationConfig | boolean>>): ElementId[] => {
     const engine = deps.getEngine();
     if (!engine) return [];
-    for (const eid of Object.keys(configs)) suppressedEdgeIds.delete(eid);
+    for (const [eid, cfg] of Object.entries(configs)) {
+      if (cfg === true || (typeof cfg === 'object' && cfg !== null && cfg.enabled !== false)) {
+        suppressedEdgeIds.delete(eid);
+      }
+    }
     const updated = setEdgeAnimationsOnEngine(engine, configs);
     if (updated.length > 0) {
       deps.invalidateFlowCache();

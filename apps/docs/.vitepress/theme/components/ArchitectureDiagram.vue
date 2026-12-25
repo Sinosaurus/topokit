@@ -13,14 +13,20 @@ interface ArchLayer {
   tone: 'app' | 'eco' | 'geo' | 'core';
 }
 
-const layers: ArchLayer[] = [
+import { computed } from 'vue';
+import { useData } from 'vitepress';
+
+const { lang } = useData();
+const isEn = computed(() => lang.value.toLowerCase().startsWith('en'));
+
+const zhLayers: ArchLayer[] = [
   {
     level: '01',
     title: '应用与框架层',
     subtitle: '面向业务应用的响应式组件封装与画布生命周期桥接',
     packages: [
-      { name: '@nova-cbb/topo-vue', desc: '<TopoView> 组件 + 7 个 useTopo* Composables' },
-      { name: '@nova-cbb/topo-adapter-kit', desc: 'Props 浅比较桥接 / 受控选区 / GL 配额管理' },
+      { name: '@kaiyang/vue', desc: '<TopoView> 组件 + 7 个 useTopo* Composables' },
+      { name: '@kaiyang/adapter-kit', desc: 'Props 浅比较桥接 / 受控选区 / GL 配额管理' },
     ],
     traits: ['Vue 3 渲染层', '浏览器 DOM'],
     tone: 'app',
@@ -30,9 +36,9 @@ const layers: ArchLayer[] = [
     title: '生态与领域层',
     subtitle: '垂直领域开箱预设、图分析插件、多人协同与高清导出能力',
     packages: [
-      { name: '@nova-cbb/topo-preset-itnet', desc: 'IT 网络设备卡片、矢量图标与安全域分区预设' },
-      { name: '@nova-cbb/topo-plugin-*', desc: 'pathfinder / legend-filter / minimap / ai-layout' },
-      { name: '@nova-cbb/topo-collab-yjs & export-*', desc: 'Yjs CRDT 实时协同 / SVG & 分块 PNG 导出' },
+      { name: '@kaiyang/preset-itnet', desc: 'IT 网络设备卡片、矢量图标与安全域分区预设' },
+      { name: '@kaiyang/plugin-*', desc: 'pathfinder / legend-filter / minimap / ai-layout' },
+      { name: '@kaiyang/collab-yjs & export-*', desc: 'Yjs CRDT 实时协同 / SVG & 分块 PNG 导出' },
     ],
     traits: ['按需引入', '零冗余拆包'],
     tone: 'eco',
@@ -42,8 +48,8 @@ const layers: ArchLayer[] = [
     title: '几何与布局层',
     subtitle: '纯 TypeScript 空间计算、混合 BVH 索引、多线型路由与确定性布局',
     packages: [
-      { name: '@nova-cbb/topo-scene', desc: 'BVH 空间拾取 / 4 线型路由 / 语义 LOD / 对齐吸附' },
-      { name: '@nova-cbb/topo-layout', desc: '7 种批量布局 / 框选子图重排 / 增量锚定与 Rebase' },
+      { name: '@kaiyang/scene', desc: 'BVH 空间拾取 / 4 线型路由 / 语义 LOD / 对齐吸附' },
+      { name: '@kaiyang/layout', desc: '7 种批量布局 / 框选子图重排 / 增量锚定与 Rebase' },
     ],
     traits: ['零 DOM 依赖', '支持 Web Worker'],
     tone: 'geo',
@@ -52,29 +58,79 @@ const layers: ArchLayer[] = [
     level: '04',
     title: '微内核与协议层',
     subtitle: '业务无关的文档协议、原子事务引擎、高频遥测旁路与插件宿主',
-    packages: [
-      { name: '@nova-cbb/topo-core', desc: '27 种原子事务 / 撤销栈 / 样式编码 / 主题 / LiveMetrics / PluginHost' },
-    ],
+    packages: [{ name: '@kaiyang/core', desc: '27 种原子事务 / 撤销栈 / 样式编码 / 主题 / LiveMetrics / PluginHost' }],
     traits: ['零 DOM 依赖', 'Node / Worker 通用'],
     tone: 'core',
   },
 ];
+
+const enLayers: ArchLayer[] = [
+  {
+    level: '01',
+    title: 'Application & Framework Layer',
+    subtitle: 'Reactive Vue 3 component wrapper and canvas lifecycle bridge',
+    packages: [
+      { name: '@kaiyang/vue', desc: '<TopoView> component + 7 useTopo* composables' },
+      { name: '@kaiyang/adapter-kit', desc: 'Shallow-diff props bridge / controlled selection / GL quota' },
+    ],
+    traits: ['Vue 3 Renderer', 'Browser DOM'],
+    tone: 'app',
+  },
+  {
+    level: '02',
+    title: 'Ecosystem & Domain Layer',
+    subtitle: 'Out-of-the-box domain presets, graph analysis plugins, collab & export',
+    packages: [
+      { name: '@kaiyang/preset-itnet', desc: 'IT network device cards, vector icons & security-zone presets' },
+      { name: '@kaiyang/plugin-*', desc: 'pathfinder / legend-filter / minimap / ai-layout' },
+      { name: '@kaiyang/collab-yjs & export-*', desc: 'Yjs CRDT real-time collab / SVG & tiled PNG export' },
+    ],
+    traits: ['On-Demand Import', 'Tree-Shakable'],
+    tone: 'eco',
+  },
+  {
+    level: '03',
+    title: 'Geometry & Layout Layer',
+    subtitle: 'Pure TypeScript spatial indexing, hybrid BVH, multi-routing & deterministic layouts',
+    packages: [
+      { name: '@kaiyang/scene', desc: 'BVH picking / 4 edge routers / semantic LOD / snap alignment' },
+      { name: '@kaiyang/layout', desc: '7 batch layouts / subgraph relayout / incremental anchor & rebase' },
+    ],
+    traits: ['Zero-DOM', 'Web Worker Ready'],
+    tone: 'geo',
+  },
+  {
+    level: '04',
+    title: 'Microkernel & Protocol Layer',
+    subtitle: 'Domain-agnostic document protocol, atomic transactions, live metrics & plugin host',
+    packages: [
+      {
+        name: '@kaiyang/core',
+        desc: '27 atomic commands / undo stack / style encodings / themes / LiveMetrics / PluginHost',
+      },
+    ],
+    traits: ['Zero-DOM', 'Node / Worker Ready'],
+    tone: 'core',
+  },
+];
+
+const layers = computed(() => (isEn.value ? enLayers : zhLayers));
 </script>
 
 <template>
-  <div class="topo-arch" role="region" aria-label="TopoKit 四层分层架构图">
+  <div class="topo-arch" role="region" :aria-label="isEn ? 'Kaiyang 4-Layer Architecture' : 'Kaiyang 四层分层架构图'">
     <div class="arch-legend">
       <span class="arch-legend-item">
         <span class="arch-swatch arch-swatch--layer" />
-        架构分层与包含子包
+        {{ isEn ? 'Architecture Layers & Packages' : '架构分层与包含子包' }}
       </span>
       <span class="arch-legend-item">
         <span class="arch-swatch arch-swatch--trait" />
-        运行边界 / 工程特性
+        {{ isEn ? 'Runtime Boundary / Traits' : '运行边界 / 工程特性' }}
       </span>
       <span class="arch-legend-item">
         <span class="arch-swatch arch-swatch--dep" />
-        单向依赖方向（上层依赖下层）
+        {{ isEn ? 'Unidirectional Dependencies (Top → Down)' : '单向依赖方向（上层依赖下层）' }}
       </span>
     </div>
 

@@ -1,17 +1,17 @@
-# @nova-cbb/topo-plugin-legend-filter
+# @kaiyang/plugin-legend-filter
 
 > 动态图例计数与安全正则过滤插件，基于文档样式编码自动生成图例项，并执行 O(|V|+|E|) 实时过滤。
 
 ## 安装
 
 ```bash
-pnpm add @nova-cbb/topo-plugin-legend-filter
+pnpm add @kaiyang/plugin-legend-filter
 ```
 
 ## 基本用法
 
 ```ts
-import { buildDynamicLegend, evaluateTopologyFilter } from '@nova-cbb/topo-plugin-legend-filter';
+import { buildDynamicLegend, evaluateTopologyFilter } from '@kaiyang/plugin-legend-filter';
 ```
 
 ## 环境要求

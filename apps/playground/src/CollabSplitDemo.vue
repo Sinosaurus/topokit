@@ -9,10 +9,10 @@ import {
   type ElementId,
   type PresenceState,
   type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
-import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine, type CollabRole } from '@nova-cbb/topo-collab-yjs';
-import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
-import { TopoView, type RendererPreference } from '@nova-cbb/topo-vue';
+} from '@kaiyang/core';
+import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine, type CollabRole } from '@kaiyang/collab-yjs';
+import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
+import { TopoView, type RendererPreference } from '@kaiyang/vue';
 
 interface TopoViewExposed {
   fitView?: () => void;
@@ -62,6 +62,7 @@ const alicePresenceMap = shallowRef<ReadonlyMap<string, PresenceState>>(new Map(
 const bobPresenceMap = shallowRef<ReadonlyMap<string, PresenceState>>(new Map());
 
 const syncTick = ref(0);
+const docSyncTick = ref(0);
 const leaseNow = ref(Date.now());
 const eventLogs = ref<Array<{ id: number; time: string; level: 'info' | 'warn' | 'error'; text: string }>>([]);
 
@@ -70,6 +71,30 @@ let nodeSeq = 1;
 let leaseTimer = 0;
 let dragPreviewTimer = 0;
 const disposables: Disposable[] = [];
+const bobDisposables: Disposable[] = [];
+
+function hasActiveLease(): boolean {
+  for (const map of [alicePresenceMap.value, bobPresenceMap.value]) {
+    for (const st of map.values()) {
+      if ((st.leases?.length ?? 0) > 0) return true;
+    }
+  }
+  return false;
+}
+
+function syncLeaseTimer() {
+  if (hasActiveLease()) {
+    if (!leaseTimer) {
+      leaseNow.value = Date.now();
+      leaseTimer = window.setInterval(() => {
+        leaseNow.value = Date.now();
+      }, 200);
+    }
+  } else if (leaseTimer) {
+    window.clearInterval(leaseTimer);
+    leaseTimer = 0;
+  }
+}
 
 function pushLog(level: 'info' | 'warn' | 'error', text: string) {
   const now = new Date();
@@ -84,12 +109,14 @@ function createSafeEngineBinding(who: string, engine: TopoEngineInstance, adapte
     try {
       origPush(cs);
       syncTick.value += 1;
+      docSyncTick.value += 1;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       pushLog('error', `[${who}] 操作被拒绝：${msg}`);
       // 将本地引擎回滚到 CRDT 权威快照，避免视觉漂移
       engine.load(adapter.getDocumentSnapshot());
       syncTick.value += 1;
+      docSyncTick.value += 1;
     }
   };
   return attachCollabToEngine(engine, adapter);
@@ -122,7 +149,8 @@ async function initPeer(side: 'alice' | 'bob', engine: TopoEngineInstance) {
     bobAdapter.value = adapter;
   }
 
-  disposables.push(
+  const targetDisposables = isAlice ? disposables : bobDisposables;
+  targetDisposables.push(
     adapter.onStatus((s) => {
       if (isAlice) aliceStatus.value = s;
       else bobStatus.value = s;
@@ -130,10 +158,12 @@ async function initPeer(side: 'alice' | 'bob', engine: TopoEngineInstance) {
     adapter.presence.onChange(() => {
       if (isAlice) alicePresenceMap.value = adapter.presence.getAll();
       else bobPresenceMap.value = adapter.presence.getAll();
+      syncLeaseTimer();
       syncTick.value += 1;
     }),
     adapter.onRemote(() => {
       syncTick.value += 1;
+      docSyncTick.value += 1;
     })
   );
 
@@ -141,12 +171,14 @@ async function initPeer(side: 'alice' | 'bob', engine: TopoEngineInstance) {
   const merged = await adapter.connect(isAlice ? seedDoc : null);
   engine.load(merged);
   const bind = createSafeEngineBinding(user.name, engine, adapter);
-  disposables.push(bind, adapter);
+  targetDisposables.push(bind, adapter);
 
   if (isAlice) alicePresenceMap.value = adapter.presence.getAll();
   else bobPresenceMap.value = adapter.presence.getAll();
+  syncLeaseTimer();
 
   syncTick.value += 1;
+  docSyncTick.value += 1;
   window.setTimeout(() => {
     if (isAlice) aliceViewRef.value?.fitView?.();
     else bobViewRef.value?.fitView?.();
@@ -181,9 +213,9 @@ async function handleToggleBobRole() {
   const nextRole: CollabRole = bobRole.value === 'editor' ? 'viewer' : 'editor';
   bobRole.value = nextRole;
   const eng = bobEngine.value;
-  const oldAdapter = bobAdapter.value;
-  if (!eng || !oldAdapter) return;
-  oldAdapter.dispose();
+  if (!eng || !bobAdapter.value) return;
+  for (const d of bobDisposables) d.dispose();
+  bobDisposables.length = 0;
   await initPeer('bob', eng);
   pushLog('warn', `Bob 权限已切换为 ${nextRole.toUpperCase()}`);
 }
@@ -472,7 +504,7 @@ const aliceRemoteOverlay = computed(() => buildRemoteOverlay('alice'));
 const bobRemoteOverlay = computed(() => buildRemoteOverlay('bob'));
 
 const isConverged = computed(() => {
-  void syncTick.value;
+  void docSyncTick.value;
   if (!aliceAdapter.value || !bobAdapter.value) return false;
   const a = serializeDocumentCanonical(aliceAdapter.value.getDocumentSnapshot());
   const b = serializeDocumentCanonical(bobAdapter.value.getDocumentSnapshot());
@@ -480,14 +512,17 @@ const isConverged = computed(() => {
 });
 
 onMounted(() => {
-  leaseTimer = window.setInterval(() => {
-    leaseNow.value = Date.now();
-  }, 200);
+  syncLeaseTimer();
 });
 
 onBeforeUnmount(() => {
-  window.clearInterval(leaseTimer);
+  if (leaseTimer) {
+    window.clearInterval(leaseTimer);
+    leaseTimer = 0;
+  }
   window.clearInterval(dragPreviewTimer);
+  for (const d of bobDisposables) d.dispose();
+  bobDisposables.length = 0;
   for (const d of disposables) d.dispose();
   disposables.length = 0;
 });
@@ -498,7 +533,7 @@ onBeforeUnmount(() => {
     <header class="collab-bar">
       <div class="collab-title">
         <span class="pulse-dot"></span>
-        <strong>@nova-cbb/topo-collab-yjs 双画布多人协同演示</strong>
+        <strong>@kaiyang/collab-yjs 双画布多人协同演示</strong>
         <span class="converge-pill" :class="isConverged ? 'ok' : 'diff'">
           {{ isConverged ? 'CRDT 状态逐位一致 ✓' : '离线分叉中（重连后自动收敛）' }}
         </span>

@@ -1,5 +1,5 @@
-import { clonePlain } from '@nova-cbb/topo-core';
-import type { ClientId, Disposable, ElementId, PresenceChannel, PresenceState, ViewKey } from '@nova-cbb/topo-core';
+import { clonePlain } from '@kaiyang/core';
+import type { ClientId, Disposable, ElementId, PresenceChannel, PresenceState, ViewKey } from '@kaiyang/core';
 
 export const DEFAULT_PRESENCE_THROTTLE_MS = 50;
 export const DEFAULT_LEASE_TTL_MS = 5000;
@@ -33,6 +33,8 @@ export interface CollabPresenceChannel extends PresenceChannel {
   getSoftLockHolders(elementId: ElementId, excludeClientId?: ClientId): ClientId[];
   /** 获取本地广播计数（用于验证节流与 INV-COLLAB-02） */
   readonly broadcastCount: number;
+  /** 释放节流定时器与监听器 */
+  dispose?(): void;
 }
 
 /**
@@ -54,7 +56,20 @@ export function createPresenceChannel(options: PresenceChannelOptions): CollabPr
   const listeners = new Set<(changed: ClientId[]) => void>();
   let lastBroadcastAt = -Infinity;
   let pendingBroadcast = false;
+  type TimerHost = {
+    setTimeout?: (cb: () => void, ms: number) => unknown;
+    clearTimeout?: (handle: unknown) => void;
+  };
+  const timers = globalThis as TimerHost;
+  let trailingTimer: unknown = null;
   let totalBroadcasts = 0;
+
+  const clearTrailingTimer = () => {
+    if (trailingTimer !== null) {
+      timers.clearTimeout?.(trailingTimer);
+      trailingTimer = null;
+    }
+  };
 
   const initialLocal: PresenceState = {
     clientId,
@@ -74,6 +89,7 @@ export function createPresenceChannel(options: PresenceChannelOptions): CollabPr
   };
 
   const broadcastNow = () => {
+    clearTrailingTimer();
     const local = states.get(clientId);
     if (!local) return;
     lastBroadcastAt = now();
@@ -119,6 +135,17 @@ export function createPresenceChannel(options: PresenceChannelOptions): CollabPr
         broadcastNow();
       } else {
         pendingBroadcast = true;
+        if (trailingTimer === null && typeof timers.setTimeout === 'function') {
+          trailingTimer = timers.setTimeout(
+            () => {
+              trailingTimer = null;
+              if (pendingBroadcast) {
+                broadcastNow();
+              }
+            },
+            Math.max(0, throttleMs - elapsed)
+          );
+        }
       }
     },
 
@@ -126,6 +153,12 @@ export function createPresenceChannel(options: PresenceChannelOptions): CollabPr
       if (pendingBroadcast) {
         broadcastNow();
       }
+    },
+
+    dispose() {
+      clearTrailingTimer();
+      pendingBroadcast = false;
+      listeners.clear();
     },
 
     getAll(): ReadonlyMap<ClientId, PresenceState> {

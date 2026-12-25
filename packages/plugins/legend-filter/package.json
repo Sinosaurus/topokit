@@ -1,7 +1,7 @@
 {
-  "name": "@nova-cbb/topo-plugin-legend-filter",
+  "name": "@kaiyang/plugin-legend-filter",
   "version": "3.0.0",
-  "description": "Dynamic legend generator and ReDoS-safe topology filter plugin for TopoKit.",
+  "description": "Dynamic legend generator and ReDoS-safe topology filter plugin for Kaiyang.",
   "keywords": [
     "filter",
     "legend",
@@ -9,8 +9,17 @@
     "topokit",
     "topology"
   ],
+  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/plugins/legend-filter#readme",
+  "bugs": {
+    "url": "https://github.com/Sinosaurus/topokit/issues"
+  },
   "license": "MIT",
   "author": "Nova CBB Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "directory": "packages/plugins/legend-filter"
+  },
   "files": [
     "dist",
     "README.md",
@@ -31,7 +40,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@nova-cbb/topo-core": "workspace:*"
+    "@kaiyang/core": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

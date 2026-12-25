@@ -1,10 +1,11 @@
-import type { Point, Size } from '@nova-cbb/topo-core';
+import type { Point, Size } from '@kaiyang/core';
+import { rotatePointAround } from './port-layout';
 
 export type AnchorShape = 'rect' | 'round-rect' | 'circle' | 'diamond' | 'hexagon';
 export type EdgeAnchorMode = 'edge' | 'center';
 
 /**
- * 计算从节点中心 center 朝向目标点 towards 的射线与节点外轮廓的交点（可选外扩 margin）。
+ * 计算从节点中心 center 朝向目标点 towards 的射线与节点外轮廓的交点（可选外扩 margin，支持节点旋转）。
  * 保证连线起止点与箭头清晰落在节点边界上，不被节点卡片遮挡。
  */
 export function clipPointToNodeBoundary(
@@ -12,8 +13,14 @@ export function clipPointToNodeBoundary(
   size: Size,
   shape: AnchorShape,
   towards: Point,
-  margin = 1
+  margin = 1,
+  rotation = 0
 ): Point {
+  if (rotation && Math.abs(rotation % 360) > 1e-6) {
+    const localTowards = rotatePointAround(towards, center, -rotation);
+    const localHit = clipPointToNodeBoundary(center, size, shape, localTowards, margin, 0);
+    return rotatePointAround(localHit, center, rotation);
+  }
   const dx = towards.x - center.x;
   const dy = towards.y - center.y;
   const len = Math.hypot(dx, dy);
@@ -36,7 +43,16 @@ export function clipPointToNodeBoundary(
     return { x: center.x + dx * t, y: center.y + dy * t };
   }
 
-  // rect / round-rect / hexagon 均以矩形外框精确裁切
+  if (shape === 'hexagon') {
+    const ty = Math.abs(dy) > 1e-6 ? hy / Math.abs(dy) : Infinity;
+    const slantDenom = Math.abs(dx) / hx + 0.5 * (Math.abs(dy) / hy);
+    const ts = slantDenom > 1e-6 ? 1 / slantDenom : Infinity;
+    const t = Math.min(ty, ts);
+    if (!Number.isFinite(t)) return { x: center.x, y: center.y };
+    return { x: center.x + dx * t, y: center.y + dy * t };
+  }
+
+  // rect / round-rect 均以矩形外框精确裁切
   const tx = Math.abs(dx) > 1e-6 ? hx / Math.abs(dx) : Infinity;
   const ty = Math.abs(dy) > 1e-6 ? hy / Math.abs(dy) : Infinity;
   const t = Math.min(tx, ty);
@@ -60,33 +76,37 @@ export function resolveEdgeAnchorPoint(
   customAnchor: Point | undefined,
   towards: Point,
   anchorMode: EdgeAnchorMode = 'edge',
-  margin = 1
+  margin = 1,
+  rotation = 0
 ): Point {
   if (!size) return { x: center.x, y: center.y };
 
   if (customAnchor) {
-    const wx = center.x + customAnchor.x * size.width;
-    const wy = center.y + customAnchor.y * size.height;
+    const rawPt = {
+      x: center.x + customAnchor.x * size.width,
+      y: center.y + customAnchor.y * size.height,
+    };
+    const rotated = rotation ? rotatePointAround(rawPt, center, rotation) : rawPt;
     if (anchorMode === 'edge') {
       // 保持自定义锚点精确吸附在轮廓外沿（带微弱 margin 使箭头不压线）
-      const dx = wx - center.x;
-      const dy = wy - center.y;
+      const dx = rotated.x - center.x;
+      const dy = rotated.y - center.y;
       const len = Math.hypot(dx, dy);
       if (len > 1e-4) {
         return {
-          x: wx + (dx / len) * margin,
-          y: wy + (dy / len) * margin,
+          x: rotated.x + (dx / len) * margin,
+          y: rotated.y + (dy / len) * margin,
         };
       }
     }
-    return { x: wx, y: wy };
+    return rotated;
   }
 
   if (anchorMode === 'center') {
     return { x: center.x, y: center.y };
   }
 
-  return clipPointToNodeBoundary(center, size, shape, towards, margin);
+  return clipPointToNodeBoundary(center, size, shape, towards, margin, rotation);
 }
 
 /**

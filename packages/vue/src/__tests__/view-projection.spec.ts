@@ -9,7 +9,7 @@ import {
   resolveViewProjection,
   screenDeltaToCameraDelta,
   unprojectScreenToWorld,
-} from '@nova-cbb/topo-canvas';
+} from '@kaiyang/canvas';
 
 describe('view-projection (2D / 2.5D 投影与逆映射)', () => {
   it('2D 模式下严格退化为恒等仿射变换', () => {

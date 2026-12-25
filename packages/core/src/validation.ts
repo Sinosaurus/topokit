@@ -82,6 +82,7 @@ function readTargetPath(
 export interface FilterEvalContext {
   readonly kind?: 'node' | 'edge' | 'group';
   readonly zoneKey?: string | null;
+  readonly groupId?: ElementId | null;
   readonly groupAncestors?: ReadonlySet<ElementId>;
   readonly filterFns?: FilterPredicateLookup;
 }
@@ -186,7 +187,10 @@ export function evaluateFilterExpr(
     case 'inZone':
       return ctx?.zoneKey !== undefined && ctx.zoneKey !== null && expr.zoneKeys.includes(ctx.zoneKey);
     case 'inGroup':
-      return Boolean(ctx?.groupAncestors && expr.groupIds.some((gid) => ctx.groupAncestors!.has(gid)));
+      if (expr.deep) {
+        return Boolean(ctx?.groupAncestors && expr.groupIds.some((gid) => ctx.groupAncestors!.has(gid)));
+      }
+      return Boolean(ctx?.groupId !== undefined && ctx.groupId !== null && expr.groupIds.includes(ctx.groupId));
     case 'fn': {
       const fn = resolveFilterFn(ctx?.filterFns, expr.name);
       return fn ? Boolean(fn(target, expr.args, ctx)) : false;
@@ -270,9 +274,11 @@ export function validateDocumentSemantic(doc: TopoDocument): SemanticValidationR
     }
   }
 
-  // V-03: 悬空边检测
+  // V-03: 悬空边检测（支持节点与分组互连：节点↔节点、分组↔分组、分组↔节点）
+  const endpointIds = new Set<ElementId>(nodeIds);
+  for (const g of doc.groups) endpointIds.add(g.id);
   for (const e of doc.graph.edges) {
-    if (!nodeIds.has(e.source) || !nodeIds.has(e.target)) {
+    if (!endpointIds.has(e.source) || !endpointIds.has(e.target)) {
       errors.push({
         rule: 'V-03',
         message: `Dangling edge ${e.id} references missing endpoint (${e.source} -> ${e.target})`,

@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
-import type { TopoEngineInstance } from '@nova-cbb/topo-core';
-import { TopoView } from '@nova-cbb/topo-vue';
-import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import type { TopoEngineInstance } from '@kaiyang/core';
+import { TopoView } from '@kaiyang/vue';
+import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 import {
   createTacticalPlotPlugin,
   TACTICAL_PLOT_PLUGIN_NAME,
   type TacticalFaction,
   type TacticalPlotPluginApi,
   type TacticalPlotTool,
-} from '@nova-cbb/topo-plugin-tactical-plot';
+} from '@kaiyang/plugin-tactical-plot';
 
 const { topoTheme } = useDemoTheme();
 const doc = shallowRef(createItNetDemoDocument());

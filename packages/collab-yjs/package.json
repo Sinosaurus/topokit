@@ -1,7 +1,7 @@
 {
-  "name": "@nova-cbb/topo-collab-yjs",
+  "name": "@kaiyang/collab-yjs",
   "version": "3.0.0",
-  "description": "Real-time CRDT collaboration adapter for TopoKit built on Yjs with HLC conflict resolution, presence, and soft locks.",
+  "description": "Real-time CRDT collaboration adapter for Kaiyang built on Yjs with HLC conflict resolution, presence, and soft locks.",
   "keywords": [
     "collab",
     "crdt",
@@ -9,8 +9,17 @@
     "topology",
     "yjs"
   ],
+  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/collab-yjs#readme",
+  "bugs": {
+    "url": "https://github.com/Sinosaurus/topokit/issues"
+  },
   "license": "MIT",
   "author": "Nova CBB Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "directory": "packages/collab-yjs"
+  },
   "files": [
     "dist",
     "README.md",
@@ -31,7 +40,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@nova-cbb/topo-core": "workspace:*"
+    "@kaiyang/core": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

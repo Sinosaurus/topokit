@@ -11,7 +11,7 @@ import type {
   TopoDocument,
   TopoEngineInstance,
   VisualLensSpec,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
   buildRoundedPolygonSvgPath,
   buildSceneFrameIR,
@@ -20,7 +20,7 @@ import {
   type ResolvedNodeOverlayIconGeometry,
   type ResolvedNodeUnderlayGeometry,
   type ResolvedPrimitive,
-} from '@nova-cbb/topo-scene';
+} from '@kaiyang/scene';
 
 /**
  * 阶段 3 §6.3 / 阶段 4 §2.2.2：严格 XML 实体转义与控制字符剥离（防存储型 SVG XSS）
@@ -85,9 +85,25 @@ function lookupCustomPrimitive(
   return opts?.engine?.plugins.getCustomPrimitive(name);
 }
 
+function isSafeImageUrl(raw: string): boolean {
+  const cleaned = raw.replace(/[\x00-\x1F\x7F]/g, '').trim();
+  if (!cleaned) return false;
+  if (/^data:/i.test(cleaned)) {
+    return /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]*$/i.test(cleaned);
+  }
+  const schemeMatch = /^([a-z][a-z0-9+.-]*):/i.exec(cleaned);
+  if (!schemeMatch) {
+    // Allow relative paths (and reject protocol-relative // if ambiguous? Check first two chars)
+    return true;
+  }
+  const scheme = schemeMatch[1]!.toLowerCase();
+  return scheme === 'http' || scheme === 'https';
+}
+
 function renderUnderlayToSvg(u: ResolvedNodeUnderlayGeometry): string {
   const opAttr = u.opacity < 1 ? ` opacity="${u.opacity.toFixed(2)}"` : '';
   if (u.kind === 'image') {
+    if (!isSafeImageUrl(u.imageUrl)) return '';
     const rotAttr =
       Math.abs(u.rotationDeg) > 0.01
         ? ` transform="rotate(${u.rotationDeg.toFixed(1)} ${u.cx.toFixed(1)} ${u.cy.toFixed(1)})"`

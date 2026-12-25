@@ -143,6 +143,21 @@ export class LiveMetricsChannel {
     return this.version;
   }
 
+  pruneRemoved(nodeIds: readonly ElementId[], edgeIds: readonly ElementId[]): number {
+    const removedNodes: ElementId[] = [];
+    const removedEdges: ElementId[] = [];
+    for (const id of nodeIds) {
+      if (this.nodeMetrics.delete(id)) removedNodes.push(id);
+    }
+    for (const id of edgeIds) {
+      if (this.edgeMetrics.delete(id)) removedEdges.push(id);
+    }
+    if (removedNodes.length === 0 && removedEdges.length === 0) return this.version;
+    this.version += 1;
+    this.emit({ version: this.version, nodeIds: removedNodes, edgeIds: removedEdges, cleared: true });
+    return this.version;
+  }
+
   clearAll(): number {
     if (!this.hasData()) return this.version;
     const nodeIds = Array.from(this.nodeMetrics.keys());

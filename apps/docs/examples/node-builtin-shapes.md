@@ -1,6 +1,6 @@
 # 内置节点形态画廊
 
-对标 AntV X6 **节点 · 内置节点**，集中展示 TopoKit 开箱即用的多种内置几何与卡片形态：标准矩形（Rectangle）、圆角矩形（RoundRect）、胶囊标签（Pill）、圆形端点（Circle）、纯文本注释（Text）以及图文卡片（Image Card）。
+对标 AntV X6 **节点 · 内置节点**，集中展示 Kaiyang 开箱即用的多种内置几何与卡片形态：标准矩形（Rectangle）、圆角矩形（RoundRect）、胶囊标签（Pill）、圆形端点（Circle）、纯文本注释（Text）以及图文卡片（Image Card）。
 
 <demo
   vue="NodeBuiltinShapesDemo.vue"

@@ -1,6 +1,6 @@
 # 样式、数据编码与主题
 
-TopoKit 采用 **声明式 8 层样式合并引擎**，将“主题色板”、“数据驱动编码（Encoding）”和“单元素手工覆盖（Override）”清晰分离。你不需要在业务代码里写大量 `if/else` 去改颜色，只需要声明数据字段到样式 Token 的映射，切换深浅主题时颜色会自动适配。
+Kaiyang 采用 **声明式 8 层样式合并引擎**，将“主题色板”、“数据驱动编码（Encoding）”和“单元素手工覆盖（Override）”清晰分离。你不需要在业务代码里写大量 `if/else` 去改颜色，只需要声明数据字段到样式 Token 的映射，切换深浅主题时颜色会自动适配。
 
 ## 内置主题与切换
 
@@ -41,7 +41,7 @@ engine.theme.apply('brand-ocean');
 类似于可视化语法中的视觉通道映射，你可以把节点的 `attrs.status`、`attrs.cpu` 等字段直接映射为边框色、填充色或线宽：
 
 ```ts
-import type { EncodingRule } from '@nova-cbb/topo-core';
+import type { EncodingRule } from '@kaiyang/core';
 
 const statusStrokeEncoding: EncodingRule = {
   id: 'node-status-stroke',
@@ -66,7 +66,7 @@ const statusStrokeEncoding: EncodingRule = {
 
 - **条件守卫 `when`**：仅当某个属性满足条件时生效。
 - **连续色阶 `sequential`**：把数值区间（如延迟 `0 ~ 200ms`、负载 `0 ~ 100%`）映射到渐变色带。
-- **自动联动动态图例**：使用 `@nova-cbb/topo-plugin-legend-filter` 时，系统会自动读取 `doc.styles.encodings` 生成带实时计数的图例项，无需手写两份配置。
+- **自动联动动态图例**：使用 `@kaiyang/plugin-legend-filter` 时，系统会自动读取 `doc.styles.encodings` 生成带实时计数的图例项，无需手写两份配置。
 
 ## 单元素样式覆盖与自动对比度保护
 
@@ -133,7 +133,7 @@ engine.execute('style.setOverride', {
 
 - **尺寸档位（`BadgeSize`）**：支持 `'xs' | 'sm' | 'md' | 'lg' | 'xl'`（对应半径 `6 / 7.5 / 9 / 12 / 15` 世界单位，默认 `'md'`）或自定义数值半径（自动约束在 `4 ~ 32`）。
 - **图片渲染（`image`）**：支持静态资源路径、图片地址、SVG Data URI 或位图，自动圆形裁剪并按 `cover` 比例绘制，内置 LRU 图片缓存（上限 256 项）；图片加载中或失败时自动回退显示 `text`。
-- **内置 `device-card` 快捷属性**：使用 `@nova-cbb/topo-preset-itnet` 时，可直接在节点 `attrs` 上配置：
+- **内置 `device-card` 快捷属性**：使用 `@kaiyang/preset-itnet` 时，可直接在节点 `attrs` 上配置：
   - 右上角告警角标：`alarmCount`、`alarmBadgeSize`、`alarmBadgeImage`
   - 左上角标签角标：`badgeImage`、`badgeText`、`badgeSize`、`badgeFill`
 

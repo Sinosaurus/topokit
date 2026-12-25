@@ -1,17 +1,17 @@
-# 02. `@nova-cbb/topo-core` 无头引擎内核全量 API（TopoKit 3.0.0）
+# 02. `@kaiyang/core` 无头引擎内核全量 API（Kaiyang 3.0.0）
 
 零 DOM 依赖微内核，可在浏览器主线程、Web Worker 与 Node.js 服务端一致运行。
 
 ## 创建引擎：`createTopoEngine(options?)`
 
 ```ts
-import { createTopoEngine } from '@nova-cbb/topo-core';
-import { itNetPack, createItNetDemoDocument } from '@nova-cbb/topo-preset-itnet';
+import { createTopoEngine } from '@kaiyang/core';
+import { itNetPack, createItNetDemoDocument } from '@kaiyang/preset-itnet';
 
 const engine = createTopoEngine({
-  id: 'topo-engine-1',                                // 默认 'topo-engine-1'
-  theme: 'light',                                     // 'dark' | 'light' | ThemeDefinition（默认 'dark'）
-  readonly: false,                                    // 默认 false
+  id: 'topo-engine-1', // 默认 'topo-engine-1'
+  theme: 'light', // 'dark' | 'light' | ThemeDefinition（默认 'dark'）
+  readonly: false, // 默认 false
   history: { maxEntries: 200, mergeWindowMs: 300 },
   domainPacks: [itNetPack],
   plugins: [],
@@ -34,34 +34,34 @@ engine.load(createItNetDemoDocument());
 可选参数 `opts?: { origin?: 'local' | 'remote' | 'history' | 'layout' | 'ai' | 'system' | 'external'; recordHistory?: boolean; preview?: boolean; allowMerge?: boolean }`
 （`origin: 'remote'` 不进本地撤销栈；`preview: true` 不广播 `change` 且不入历史栈。）
 
-| 命令名 | 精确 Payload 结构 | 返回值 |
-| :--- | :--- | :--- |
-| `'graph.applyPatch'` | `{ upsertNodes?: NodeRecord[]; removeNodes?: ElementId[]; upsertEdges?: EdgeRecord[]; removeEdges?: ElementId[]; attrsMerge: 'replace' \| 'shallow-merge' \| 'deep-merge'; cascade: 'remove-edges' \| 'reject' }` | `ChangeSet \| null` |
-| `'node.move'` | `{ view?: string; ids: ElementId[]; delta: { x: number; y: number }; snap?: boolean }` | `void` |
-| `'node.setPosition'` | `{ view?: string; positions: Array<{ id: ElementId; value: [number, number] }> }` | `void` |
-| `'node.pin'` | `{ view?: string; ids: ElementId[]; pin: { kind: 'soft' \| 'hard'; reason?: string; strength?: number; source?: string } \| null }` | `void` |
-| `'group.create'` | `{ label?: string; type?: string; members: ElementId[]; parentId?: ElementId \| null }` | `ElementId` |
-| `'group.addMembers'` | `{ groupId: ElementId; members: ElementId[] }` | `void` |
-| `'group.removeMembers'` | `{ groupId: ElementId; members: ElementId[] }` | `void` |
-| `'group.reparent'` | `{ groupId: ElementId; parentId: ElementId \| null }` | `void` |
-| `'group.dissolve'` | `{ groupId: ElementId; keepChildren: boolean }` | `void` |
-| `'group.toggle'` | `{ groupId: ElementId; state: 'expanded' \| 'collapsed' \| 'auto' }` | `void` |
-| `'edge.setRoute'` | `{ view?: string; edgeId: ElementId; route: EdgeRouteOverride \| null }` | `void` |
-| `'edge.reconnect'` | `{ edgeId: ElementId; end: 'source' \| 'target'; nodeId: ElementId; port?: string }` | `void` |
-| `'style.setOverride'` | `{ ids: ElementId[]; props: StyleProps; merge: boolean }` | `void` |
-| `'style.assignClass'` | `{ ids: ElementId[]; classId: string; mode: 'add' \| 'remove' \| 'replace' }` | `void` |
-| `'theme.set'` | `Partial<ThemeReference>`（`{ themeId?, densityId?, overridePolicy? }`） | `void` |
-| `'element.setZOrder'` | `{ ids: ElementId[]; action: 'front' \| 'back' \| 'forward' \| 'backward' }` | `void` |
-| `'zone.switchDimension'` | `{ dimensionId: string \| null }` | `void` |
-| `'zone.setFrame'` | `{ zoneKey: string; frame: Rect; locked?: boolean }` | `void` |
-| `'filter.set'` | `FilterState \| null` | `void` |
+| 命令名                   | 精确 Payload 结构                                                                                                                                                                                                 | 返回值              |
+| :----------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------ |
+| `'graph.applyPatch'`     | `{ upsertNodes?: NodeRecord[]; removeNodes?: ElementId[]; upsertEdges?: EdgeRecord[]; removeEdges?: ElementId[]; attrsMerge: 'replace' \| 'shallow-merge' \| 'deep-merge'; cascade: 'remove-edges' \| 'reject' }` | `ChangeSet \| null` |
+| `'node.move'`            | `{ view?: string; ids: ElementId[]; delta: { x: number; y: number }; snap?: boolean }`                                                                                                                            | `void`              |
+| `'node.setPosition'`     | `{ view?: string; positions: Array<{ id: ElementId; value: [number, number] }> }`                                                                                                                                 | `void`              |
+| `'node.pin'`             | `{ view?: string; ids: ElementId[]; pin: { kind: 'soft' \| 'hard'; reason?: string; strength?: number; source?: string } \| null }`                                                                               | `void`              |
+| `'group.create'`         | `{ label?: string; type?: string; members: ElementId[]; parentId?: ElementId \| null }`                                                                                                                           | `ElementId`         |
+| `'group.addMembers'`     | `{ groupId: ElementId; members: ElementId[] }`                                                                                                                                                                    | `void`              |
+| `'group.removeMembers'`  | `{ groupId: ElementId; members: ElementId[] }`                                                                                                                                                                    | `void`              |
+| `'group.reparent'`       | `{ groupId: ElementId; parentId: ElementId \| null }`                                                                                                                                                             | `void`              |
+| `'group.dissolve'`       | `{ groupId: ElementId; keepChildren: boolean }`                                                                                                                                                                   | `void`              |
+| `'group.toggle'`         | `{ groupId: ElementId; state: 'expanded' \| 'collapsed' \| 'auto' }`                                                                                                                                              | `void`              |
+| `'edge.setRoute'`        | `{ view?: string; edgeId: ElementId; route: EdgeRouteOverride \| null }`                                                                                                                                          | `void`              |
+| `'edge.reconnect'`       | `{ edgeId: ElementId; end: 'source' \| 'target'; nodeId: ElementId; port?: string }`                                                                                                                              | `void`              |
+| `'style.setOverride'`    | `{ ids: ElementId[]; props: StyleProps; merge: boolean }`                                                                                                                                                         | `void`              |
+| `'style.assignClass'`    | `{ ids: ElementId[]; classId: string; mode: 'add' \| 'remove' \| 'replace' }`                                                                                                                                     | `void`              |
+| `'theme.set'`            | `Partial<ThemeReference>`（`{ themeId?, densityId?, overridePolicy? }`）                                                                                                                                          | `void`              |
+| `'element.setZOrder'`    | `{ ids: ElementId[]; action: 'front' \| 'back' \| 'forward' \| 'backward' }`                                                                                                                                      | `void`              |
+| `'zone.switchDimension'` | `{ dimensionId: string \| null }`                                                                                                                                                                                 | `void`              |
+| `'zone.setFrame'`        | `{ zoneKey: string; frame: Rect; locked?: boolean }`                                                                                                                                                              | `void`              |
+| `'filter.set'`           | `FilterState \| null`                                                                                                                                                                                             | `void`              |
 
 ## 原子事务：`engine.transaction(label, fn, opts?)`
 
 将多条 `AtomicOp` 合并为单次可撤销步骤（按一次 `Ctrl/Cmd + Z` 整体回滚）：
 
 ```ts
-engine.transaction('add-service', apply => {
+engine.transaction('add-service', (apply) => {
   apply({
     op: 'node.add',
     node: { id: 'svc-pay', type: 'device-card', label: '支付服务', groupId: null, attrs: { status: 'up' } },
@@ -118,7 +118,7 @@ engine.transaction('add-service', apply => {
 ## 拓扑文档版本对比：`diffDocuments()`
 
 ```ts
-import { diffDocuments } from '@nova-cbb/topo-core';
+import { diffDocuments } from '@kaiyang/core';
 
 const diff = diffDocuments(baseDoc, targetDoc, {
   includeGeometry: false,

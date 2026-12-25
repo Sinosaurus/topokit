@@ -5,18 +5,20 @@ import type {
   projectVisibleGraph,
   TopoDocument,
   TopoEngineInstance,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
   projectWorldToNodeAnchor,
   resolveBendWorldPoint,
   resolveEdgeAnchorPoint,
+  resolveNodePortPoint,
+  rotatePointAround,
   routeOrthogonalEdge,
   routeParallelEdges,
   type EdgeAnchorMode,
   type HitHandle,
   type PickableEdge,
   type PickableNode,
-} from '@nova-cbb/topo-scene';
+} from '@kaiyang/scene';
 import type { DraggingBendState, DraggingEndpointState, DraggingOrthoState, RenderedEdgeMeta } from './canvas-types';
 
 export interface BuildScenePickEdgesParams {
@@ -27,6 +29,7 @@ export interface BuildScenePickEdgesParams {
   effectivePositions: Record<ElementId, [number, number]>;
   overrides: Readonly<Record<ElementId, EdgeRouteOverride>>;
   maxParallelEdges: number;
+  parallelGap?: number;
   selectedSet: ReadonlySet<ElementId>;
   edgeAnchorMode: EdgeAnchorMode;
   zoom: number;
@@ -44,6 +47,7 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
     effectivePositions,
     overrides,
     maxParallelEdges,
+    parallelGap: propParallelGap,
     selectedSet,
     edgeAnchorMode: defaultAnchorMode,
     zoom,
@@ -51,9 +55,15 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
     draggingOrtho,
     draggingEndpoint,
   } = params;
+  const resolvedParallelGap =
+    typeof propParallelGap === 'number' && Number.isFinite(propParallelGap) && propParallelGap > 0
+      ? propParallelGap
+      : (doc.views[doc.activeView]?.settings.parallelGap ?? 24);
 
   // 统计每个可见节点的连接度，并对同一侧连接多条边的节点自动计算均匀扇出锚点，防止高扇出节点连线堆叠
   const nodeDegreeMap = new Map<ElementId, number>();
+  const rawEdgeMap = new Map<ElementId, ReturnType<typeof engine.state.getEdge>>();
+  const visibleRawEdges: NonNullable<ReturnType<typeof engine.state.getEdge>>[] = [];
   type FanSide = 'top' | 'right' | 'bottom' | 'left';
   const sideBuckets = new Map<string, Array<{ edgeId: ElementId; end: 'source' | 'target'; sortVal: number }>>();
   for (const ve of activeVisibleEdges) {
@@ -75,21 +85,29 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
       end: 'source' | 'target',
       vx: number,
       vy: number,
-      otherX: number,
-      otherY: number,
       hasCustom: boolean
     ) => {
       if (hasCustom) return;
+      const rot = nodePick.rotation ?? 0;
+      let lvx = vx;
+      let lvy = vy;
+      if (rot && Math.abs(rot % 360) > 1e-6) {
+        const rad = (-rot * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        lvx = vx * cos - vy * sin;
+        lvy = vx * sin + vy * cos;
+      }
       const hw = Math.max(1, nodePick.bounds.width * 0.5);
       const hh = Math.max(1, nodePick.bounds.height * 0.5);
       let side: FanSide;
       let sortVal: number;
-      if (Math.abs(vx) / hw >= Math.abs(vy) / hh) {
-        side = vx >= 0 ? 'right' : 'left';
-        sortVal = otherY;
+      if (Math.abs(lvx) / hw >= Math.abs(lvy) / hh) {
+        side = lvx >= 0 ? 'right' : 'left';
+        sortVal = lvy;
       } else {
-        side = vy >= 0 ? 'bottom' : 'top';
-        sortVal = otherX;
+        side = lvy >= 0 ? 'bottom' : 'top';
+        sortVal = lvx;
       }
       const key = `${nid}|${side}`;
       let bucket = sideBuckets.get(key);
@@ -99,8 +117,13 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
       }
       bucket.push({ edgeId: ve.id, end, sortVal });
     };
-    addEnd(ve.source, sNode, 'source', dx, dy, tcx, tcy, Boolean(ov?.sourceAnchor));
-    addEnd(ve.target, tNode, 'target', -dx, -dy, scx, scy, Boolean(ov?.targetAnchor));
+    const rawEdge = engine.state.getEdge(ve.id);
+    if (rawEdge && !rawEdgeMap.has(ve.id)) {
+      rawEdgeMap.set(ve.id, rawEdge);
+      visibleRawEdges.push(rawEdge);
+    }
+    addEnd(ve.source, sNode, 'source', dx, dy, Boolean(ov?.sourceAnchor || rawEdge?.sourcePort));
+    addEnd(ve.target, tNode, 'target', -dx, -dy, Boolean(ov?.targetAnchor || rawEdge?.targetPort));
   }
 
   const autoFanAnchors = new Map<string, Point>();
@@ -124,10 +147,15 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
     }
   }
 
-  const parallelRouted = routeParallelEdges(doc.graph.edges, effectivePositions, overrides, {
-    parallelGap: 24,
-    maxParallelEdges,
-  });
+  const parallelRouted = routeParallelEdges(
+    visibleRawEdges as unknown as typeof doc.graph.edges,
+    effectivePositions,
+    overrides,
+    {
+      parallelGap: resolvedParallelGap,
+      maxParallelEdges,
+    }
+  );
   const routedMap = new Map(parallelRouted.map((r) => [r.edgeId, r]));
 
   const edges: PickableEdge[] = [];
@@ -144,7 +172,8 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
     nodePick: PickableNode | undefined,
     customAnchor: Point | undefined,
     towards: Point,
-    anchorMode: EdgeAnchorMode
+    anchorMode: EdgeAnchorMode,
+    portId?: string
   ): Point => {
     if (draggingEndpoint && draggingEndpoint.edgeId === edgeId && draggingEndpoint.end === end) {
       if (draggingEndpoint.hoverNodeId) {
@@ -155,17 +184,45 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
             y: hoverNode.bounds.y + hoverNode.bounds.height * 0.5,
           };
           const hsz = { width: hoverNode.bounds.width, height: hoverNode.bounds.height };
-          const proj = projectWorldToNodeAnchor(
-            hc,
-            hsz,
-            hoverNode.shape,
-            draggingEndpoint.previewWorld,
-            anchorMode === 'edge'
-          );
-          return resolveEdgeAnchorPoint(hc, hsz, hoverNode.shape, proj, towards, anchorMode, 1.5);
+          if (draggingEndpoint.hoverPortId) {
+            const hoverRec = engine.state.getNode(hoverNode.id);
+            const portPt = resolveNodePortPoint(
+              {
+                x: hc.x,
+                y: hc.y,
+                width: hsz.width,
+                height: hsz.height,
+                rotation: hoverNode.rotation ?? 0,
+              },
+              hoverRec?.ports,
+              draggingEndpoint.hoverPortId
+            );
+            if (portPt) return portPt;
+          }
+          const hoverRot = hoverNode.rotation ?? 0;
+          const localPreview = hoverRot
+            ? rotatePointAround(draggingEndpoint.previewWorld, hc, -hoverRot)
+            : draggingEndpoint.previewWorld;
+          const proj = projectWorldToNodeAnchor(hc, hsz, hoverNode.shape, localPreview, anchorMode === 'edge');
+          return resolveEdgeAnchorPoint(hc, hsz, hoverNode.shape, proj, towards, anchorMode, 1.5, hoverRot);
         }
       }
       return { ...draggingEndpoint.previewWorld };
+    }
+    if (portId && nodePick) {
+      const rawNode = engine.state.getNode(nodePick.id);
+      const portPt = resolveNodePortPoint(
+        {
+          x: center[0],
+          y: center[1],
+          width: nodePick.bounds.width,
+          height: nodePick.bounds.height,
+          rotation: nodePick.rotation ?? 0,
+        },
+        rawNode?.ports,
+        portId
+      );
+      if (portPt) return portPt;
     }
     const effectiveAnchor =
       customAnchor ?? (anchorMode === 'edge' ? autoFanAnchors.get(`${edgeId}|${end}`) : undefined);
@@ -177,7 +234,8 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
       effectiveAnchor,
       towards,
       anchorMode,
-      1.5
+      1.5,
+      nodePick?.rotation ?? 0
     );
   };
 
@@ -192,7 +250,7 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
       (tNode ? [tNode.bounds.x + tNode.bounds.width * 0.5, tNode.bounds.y + tNode.bounds.height * 0.5] : undefined);
     if (!sp || !tp) continue;
 
-    const rawEdgeRec = engine.state.getEdge(ve.id);
+    const rawEdgeRec = rawEdgeMap.has(ve.id) ? rawEdgeMap.get(ve.id) : engine.state.getEdge(ve.id);
     const edgeZ = rawEdgeRec?.zIndex ?? 0;
     const ov = overrides[ve.id];
     const mode = ov?.mode ?? 'auto-curve';
@@ -201,11 +259,13 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
     let finalEnd: Point = { x: tp[0], y: tp[1] };
     edgeEndpoints.set(ve.id, { source: ve.source, target: ve.target });
 
+    const srcPortId = rawEdgeRec?.sourcePort;
+    const tgtPortId = rawEdgeRec?.targetPort;
     if (mode === 'straight') {
       if (draggingBend && draggingBend.edgeId === ve.id && draggingBend.index === -1) {
         const c = draggingBend.previewWorld;
-        finalStart = resolveEndPt(ve.id, 'source', sp, sNode, ov?.sourceAnchor, c, anchorMode);
-        finalEnd = resolveEndPt(ve.id, 'target', tp, tNode, ov?.targetAnchor, c, anchorMode);
+        finalStart = resolveEndPt(ve.id, 'source', sp, sNode, ov?.sourceAnchor, c, anchorMode, srcPortId);
+        finalEnd = resolveEndPt(ve.id, 'target', tp, tNode, ov?.targetAnchor, c, anchorMode, tgtPortId);
         const flat = new Float32Array([finalStart.x, finalStart.y, c.x, c.y, finalEnd.x, finalEnd.y]);
         edges.push({ id: ve.id, curveKind: 0, points: flat, width: 2, zIndex: edgeZ, pickable: true });
         edgeMeta.set(ve.id, {
@@ -219,9 +279,18 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
         });
         handles.push({ kind: 'edge-bend', id: ve.id, index: -1, pos: c });
       } else {
-        const preEnd = resolveEndPt(ve.id, 'target', tp, tNode, ov?.targetAnchor, { x: sp[0], y: sp[1] }, anchorMode);
-        finalStart = resolveEndPt(ve.id, 'source', sp, sNode, ov?.sourceAnchor, preEnd, anchorMode);
-        finalEnd = resolveEndPt(ve.id, 'target', tp, tNode, ov?.targetAnchor, finalStart, anchorMode);
+        const preEnd = resolveEndPt(
+          ve.id,
+          'target',
+          tp,
+          tNode,
+          ov?.targetAnchor,
+          { x: sp[0], y: sp[1] },
+          anchorMode,
+          tgtPortId
+        );
+        finalStart = resolveEndPt(ve.id, 'source', sp, sNode, ov?.sourceAnchor, preEnd, anchorMode, srcPortId);
+        finalEnd = resolveEndPt(ve.id, 'target', tp, tNode, ov?.targetAnchor, finalStart, anchorMode, tgtPortId);
         const pts = new Float32Array([finalStart.x, finalStart.y, finalEnd.x, finalEnd.y]);
         const mid = { x: (finalStart.x + finalEnd.x) * 0.5, y: (finalStart.y + finalEnd.y) * 0.5 };
         edges.push({ id: ve.id, curveKind: 0, points: pts, width: 2, zIndex: edgeZ, pickable: true });
@@ -263,16 +332,16 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
       const savedVia = ov?.bends?.[0]?.absolute;
       const liveVia = draggingOrtho && draggingOrtho.edgeId === ve.id ? draggingOrtho.previewVia : savedVia;
       const hasCustomSource = Boolean(
-        ov?.sourceAnchor || (draggingEndpoint?.edgeId === ve.id && draggingEndpoint.end === 'source')
+        ov?.sourceAnchor || srcPortId || (draggingEndpoint?.edgeId === ve.id && draggingEndpoint.end === 'source')
       );
       const hasCustomTarget = Boolean(
-        ov?.targetAnchor || (draggingEndpoint?.edgeId === ve.id && draggingEndpoint.end === 'target')
+        ov?.targetAnchor || tgtPortId || (draggingEndpoint?.edgeId === ve.id && draggingEndpoint.end === 'target')
       );
       const rawS = hasCustomSource
-        ? resolveEndPt(ve.id, 'source', sp, sNode, ov?.sourceAnchor, { x: tp[0], y: tp[1] }, anchorMode)
+        ? resolveEndPt(ve.id, 'source', sp, sNode, ov?.sourceAnchor, { x: tp[0], y: tp[1] }, anchorMode, srcPortId)
         : { x: sp[0], y: sp[1] };
       const rawT = hasCustomTarget
-        ? resolveEndPt(ve.id, 'target', tp, tNode, ov?.targetAnchor, { x: sp[0], y: sp[1] }, anchorMode)
+        ? resolveEndPt(ve.id, 'target', tp, tNode, ov?.targetAnchor, { x: sp[0], y: sp[1] }, anchorMode, tgtPortId)
         : { x: tp[0], y: tp[1] };
       const ortho = routeOrthogonalEdge(rawS, rawT, {
         sourceSize: hasCustomSource
@@ -293,12 +362,12 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
       const pts = new Float32Array(ortho.points);
       const nPts = pts.length / 2;
       if (nPts >= 2 && anchorMode === 'edge') {
-        if (!ov?.sourceAnchor && !(draggingEndpoint?.edgeId === ve.id && draggingEndpoint.end === 'source')) {
+        if (!hasCustomSource) {
           const clippedS = resolveEndPt(ve.id, 'source', sp, sNode, undefined, { x: pts[2]!, y: pts[3]! }, anchorMode);
           pts[0] = clippedS.x;
           pts[1] = clippedS.y;
         }
-        if (!ov?.targetAnchor && !(draggingEndpoint?.edgeId === ve.id && draggingEndpoint.end === 'target')) {
+        if (!hasCustomTarget) {
           const clippedT = resolveEndPt(
             ve.id,
             'target',
@@ -338,8 +407,8 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
       const isSmooth = ov.bends[0]?.smooth ?? true;
       const firstBend = resolvedPts[0]!;
       const lastBend = resolvedPts[resolvedPts.length - 1]!;
-      finalStart = resolveEndPt(ve.id, 'source', sp, sNode, ov?.sourceAnchor, firstBend, anchorMode);
-      finalEnd = resolveEndPt(ve.id, 'target', tp, tNode, ov?.targetAnchor, lastBend, anchorMode);
+      finalStart = resolveEndPt(ve.id, 'source', sp, sNode, ov?.sourceAnchor, firstBend, anchorMode, srcPortId);
+      finalEnd = resolveEndPt(ve.id, 'target', tp, tNode, ov?.targetAnchor, lastBend, anchorMode, tgtPortId);
 
       if (resolvedPts.length === 1 && isSmooth) {
         const c = resolvedPts[0]!;
@@ -398,8 +467,8 @@ export function buildScenePickEdges(params: BuildScenePickEdgesParams) {
       const cp = liveBendCp ?? r?.controlPoint ?? { x: (sp[0] + tp[0]) * 0.5, y: (sp[1] + tp[1]) * 0.5 };
       const towardsFromS = Math.hypot(cp.x - sp[0], cp.y - sp[1]) > 1 ? cp : { x: tp[0], y: tp[1] };
       const towardsFromT = Math.hypot(cp.x - tp[0], cp.y - tp[1]) > 1 ? cp : { x: sp[0], y: sp[1] };
-      finalStart = resolveEndPt(ve.id, 'source', sp, sNode, ov?.sourceAnchor, towardsFromS, anchorMode);
-      finalEnd = resolveEndPt(ve.id, 'target', tp, tNode, ov?.targetAnchor, towardsFromT, anchorMode);
+      finalStart = resolveEndPt(ve.id, 'source', sp, sNode, ov?.sourceAnchor, towardsFromS, anchorMode, srcPortId);
+      finalEnd = resolveEndPt(ve.id, 'target', tp, tNode, ov?.targetAnchor, towardsFromT, anchorMode, tgtPortId);
       const lt = r?.labelT ?? 0.5;
       const mt = 1 - lt;
       const labelPos = {

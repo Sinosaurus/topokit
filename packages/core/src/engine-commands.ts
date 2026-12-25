@@ -21,6 +21,7 @@ import { planDropIntoGroup } from './group';
 import { resolveTheme } from './theme';
 import { clonePlain, type TransactionEngine, type TransactionRunContext } from './transaction';
 import { deepMergeAttrs } from './engine-defaults';
+import { computeAlignedPositions, computeDistributedPositions, DEFAULT_ALIGN_NODE_SIZE } from './align';
 
 export interface EngineCommandContext {
   getTxEngine: () => TransactionEngine;
@@ -93,6 +94,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
                   ...(incoming.label !== undefined ? { label: incoming.label } : {}),
                   ...(incoming.groupId !== undefined ? { groupId: incoming.groupId } : {}),
                   ...(incoming.ports !== undefined ? { ports: incoming.ports } : {}),
+                  ...(incoming.rotation !== undefined ? { rotation: incoming.rotation } : {}),
                   ...(incoming.visible !== undefined ? { visible: incoming.visible } : {}),
                   attrs: nextAttrs,
                 },
@@ -118,6 +120,8 @@ export function executeEngineCommand<K extends keyof CommandMap>(
                   type: incoming.type,
                   source: incoming.source,
                   target: incoming.target,
+                  ...(incoming.sourcePort !== undefined ? { sourcePort: incoming.sourcePort } : {}),
+                  ...(incoming.targetPort !== undefined ? { targetPort: incoming.targetPort } : {}),
                   directed: incoming.directed,
                   label: incoming.label,
                   attrs: nextAttrs,
@@ -203,6 +207,117 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       return undefined as CommandMap[K]['result'];
     }
 
+    case 'node.setPorts': {
+      const p = payload as CommandMap['node.setPorts']['payload'];
+      const node = txEngine.state.getNode(p.nodeId);
+      if (!node) throw new Error(`E_SEMANTIC: Node "${p.nodeId}" does not exist`);
+      const validPortIds = new Set<string>();
+      for (const pt of p.ports) {
+        if (validPortIds.has(pt.id)) {
+          throw new Error(`E_SEMANTIC: Duplicate port id "${pt.id}" on node "${p.nodeId}"`);
+        }
+        validPortIds.add(pt.id);
+      }
+      runCommittedTx(
+        label,
+        (apply) => {
+          apply({ op: 'node.update', id: p.nodeId, patch: { ports: clonePlain(p.ports) } });
+          for (const eid of txEngine.state.edgesOf(p.nodeId, 'both')) {
+            const edge = txEngine.state.getEdge(eid);
+            if (!edge) continue;
+            const patch: { sourcePort?: string; targetPort?: string } = {};
+            let dirty = false;
+            if (edge.source === p.nodeId && edge.sourcePort && !validPortIds.has(edge.sourcePort)) {
+              patch.sourcePort = undefined;
+              dirty = true;
+            }
+            if (edge.target === p.nodeId && edge.targetPort && !validPortIds.has(edge.targetPort)) {
+              patch.targetPort = undefined;
+              dirty = true;
+            }
+            if (dirty) apply({ op: 'edge.update', id: eid, patch });
+          }
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'node.rotate': {
+      const p = payload as CommandMap['node.rotate']['payload'];
+      if (!Number.isFinite(p.rotation) || p.ids.length === 0) return undefined as CommandMap[K]['result'];
+      runCommittedTx(
+        label,
+        (apply) => {
+          for (const id of p.ids) {
+            const node = txEngine.state.getNode(id);
+            if (!node) continue;
+            const base = p.relative ? (node.rotation ?? 0) : 0;
+            const raw = base + p.rotation;
+            const normalized = ((raw % 360) + 360) % 360;
+            const nextRot = Math.abs(normalized) < 1e-6 || Math.abs(normalized - 360) < 1e-6 ? 0 : normalized;
+            apply({ op: 'node.update', id, patch: { rotation: nextRot } });
+          }
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'node.align': {
+      const p = payload as CommandMap['node.align']['payload'];
+      const viewKey = p.view ?? txEngine.state.activeView;
+      const view = txEngine.state.getView(viewKey);
+      if (!view || p.ids.length < 2) return undefined as CommandMap[K]['result'];
+      const items = p.ids
+        .map((id) => {
+          const pos = view.positions[id];
+          if (!pos || !txEngine.state.getNode(id)) return null;
+          const sz = p.sizes?.[id] ?? DEFAULT_ALIGN_NODE_SIZE;
+          return { id, x: pos[0] ?? 0, y: pos[1] ?? 0, width: sz.width, height: sz.height };
+        })
+        .filter((it): it is NonNullable<typeof it> => it !== null);
+      const updates = computeAlignedPositions(items, p.type);
+      if (updates.length === 0) return undefined as CommandMap[K]['result'];
+      runCommittedTx(
+        label,
+        (apply) => {
+          for (const u of updates) {
+            apply({ op: 'position.set', view: viewKey, id: u.id, value: u.value });
+          }
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
+    case 'node.distribute': {
+      const p = payload as CommandMap['node.distribute']['payload'];
+      const viewKey = p.view ?? txEngine.state.activeView;
+      const view = txEngine.state.getView(viewKey);
+      if (!view || p.ids.length < 2) return undefined as CommandMap[K]['result'];
+      const items = p.ids
+        .map((id) => {
+          const pos = view.positions[id];
+          if (!pos || !txEngine.state.getNode(id)) return null;
+          const sz = p.sizes?.[id] ?? DEFAULT_ALIGN_NODE_SIZE;
+          return { id, x: pos[0] ?? 0, y: pos[1] ?? 0, width: sz.width, height: sz.height };
+        })
+        .filter((it): it is NonNullable<typeof it> => it !== null);
+      const updates = computeDistributedPositions(items, p.axis, p.gap);
+      if (updates.length === 0) return undefined as CommandMap[K]['result'];
+      runCommittedTx(
+        label,
+        (apply) => {
+          for (const u of updates) {
+            apply({ op: 'position.set', view: viewKey, id: u.id, value: u.value });
+          }
+        },
+        opts
+      );
+      return undefined as CommandMap[K]['result'];
+    }
+
     case 'group.create': {
       const p = payload as CommandMap['group.create']['payload'];
       const groupId = `grp-${ctx.nextGroupCounter()}-${nowFn().toString(36)}`;
@@ -227,7 +342,6 @@ export function executeEngineCommand<K extends keyof CommandMap>(
               emptyPolicy: 'keep',
             },
           });
-          groupRuntime.set(groupId, { phase: 'expanded', control: 'auto' });
           const dropOps = planDropIntoGroup(p.members, groupId, { x: 0, y: 0 }, txEngine.state);
           for (const op of dropOps ?? []) {
             if (op.op !== 'position.set') apply(op);
@@ -235,6 +349,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
         },
         opts
       );
+      groupRuntime.set(groupId, { phase: 'expanded', control: 'auto' });
       return groupId as CommandMap[K]['result'];
     }
 
@@ -297,6 +412,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
 
     case 'group.dissolve': {
       const p = payload as CommandMap['group.dissolve']['payload'];
+      const removedGroupIds: ElementId[] = [];
       runCommittedTx(
         label,
         (apply) => {
@@ -311,19 +427,56 @@ export function executeEngineCommand<K extends keyof CommandMap>(
             for (const gid of children.groups) {
               apply({ op: 'group.update', id: gid, patch: { parentId: parent } });
             }
+            for (const eid of txEngine.state.edgesOf(p.groupId, 'both')) {
+              apply({ op: 'edge.remove', id: eid });
+            }
+            apply({ op: 'group.remove', id: p.groupId });
+            removedGroupIds.push(p.groupId);
           } else {
-            for (const nid of children.nodes) {
-              for (const eid of txEngine.state.edgesOf(nid, 'both')) {
-                apply({ op: 'edge.remove', id: eid });
+            // 递归收集全部子孙分组与节点（带防环 seen 保护），自底向上安全移除
+            const groupsPostOrder: ElementId[] = [];
+            const seenGroups = new Set<ElementId>();
+            const collectGroup = (gid: ElementId) => {
+              if (seenGroups.has(gid)) return;
+              seenGroups.add(gid);
+              const ch = txEngine.state.childrenOf(gid);
+              for (const childGid of ch.groups) collectGroup(childGid);
+              groupsPostOrder.push(gid);
+            };
+            collectGroup(p.groupId);
+
+            const nodesToRemove: ElementId[] = [];
+            const seenNodes = new Set<ElementId>();
+            for (const gid of groupsPostOrder) {
+              for (const nid of txEngine.state.childrenOf(gid).nodes) {
+                if (!seenNodes.has(nid)) {
+                  seenNodes.add(nid);
+                  nodesToRemove.push(nid);
+                }
               }
-              apply({ op: 'node.remove', id: nid });
+            }
+
+            const edgesToRemove = new Set<ElementId>();
+            for (const nid of nodesToRemove) {
+              for (const eid of txEngine.state.edgesOf(nid, 'both')) edgesToRemove.add(eid);
+            }
+            for (const gid of groupsPostOrder) {
+              for (const eid of txEngine.state.edgesOf(gid, 'both')) edgesToRemove.add(eid);
+            }
+
+            for (const eid of edgesToRemove) apply({ op: 'edge.remove', id: eid });
+            for (const nid of nodesToRemove) apply({ op: 'node.remove', id: nid });
+            for (const gid of groupsPostOrder) {
+              apply({ op: 'group.remove', id: gid });
+              removedGroupIds.push(gid);
             }
           }
-          apply({ op: 'group.remove', id: p.groupId });
-          groupRuntime.delete(p.groupId);
         },
         opts
       );
+      for (const gid of removedGroupIds) {
+        groupRuntime.delete(gid);
+      }
       return undefined as CommandMap[K]['result'];
     }
 
@@ -337,7 +490,6 @@ export function executeEngineCommand<K extends keyof CommandMap>(
           : p.state === 'collapsed'
             ? { phase: 'collapsed', control: 'manual-collapsed' }
             : { phase: groupRuntime.get(p.groupId)?.phase ?? 'expanded', control: 'auto' };
-      groupRuntime.set(p.groupId, next);
 
       if (grp.expandPolicy.manualStickiness === 'persistent') {
         runCommittedTx(
@@ -353,8 +505,59 @@ export function executeEngineCommand<K extends keyof CommandMap>(
           opts
         );
       }
+      groupRuntime.set(p.groupId, next);
       events.emit('group:phase', { groupId: p.groupId, phase: next.phase, control: next.control });
       return undefined as CommandMap[K]['result'];
+    }
+
+    case 'group.bindByBounds': {
+      const p = payload as CommandMap['group.bindByBounds']['payload'];
+      const grp = txEngine.state.getGroup(p.groupId);
+      if (!grp) throw new Error(`E_SEMANTIC: Group "${p.groupId}" does not exist`);
+      const view = txEngine.state.getView(txEngine.state.activeView);
+      const mode = p.mode ?? 'sync';
+      const added: ElementId[] = [];
+      const removed: ElementId[] = [];
+      const snap = txEngine.readonlyDoc();
+      const b = p.bounds;
+      const inBounds = (id: ElementId): boolean => {
+        const pos = view?.positions[id];
+        if (!pos) return false;
+        const px = pos[0] ?? 0;
+        const py = pos[1] ?? 0;
+        const sz = p.sizes?.[id];
+        if (sz) {
+          const hw = sz.width / 2;
+          const hh = sz.height / 2;
+          return px + hw >= b.x && px - hw <= b.x + b.width && py + hh >= b.y && py - hh <= b.y + b.height;
+        }
+        return px >= b.x && px <= b.x + b.width && py >= b.y && py <= b.y + b.height;
+      };
+      for (const n of snap.graph.nodes) {
+        if (n.visible === false) continue;
+        const inside = inBounds(n.id);
+        const isEligibleToBind = n.groupId === null || n.groupId === (grp.parentId ?? null);
+        if ((mode === 'bind' || mode === 'sync') && inside && n.groupId !== p.groupId && isEligibleToBind) {
+          added.push(n.id);
+        } else if ((mode === 'unbind' || mode === 'sync') && !inside && n.groupId === p.groupId) {
+          removed.push(n.id);
+        }
+      }
+      if (added.length > 0 || removed.length > 0) {
+        runCommittedTx(
+          label,
+          (apply) => {
+            for (const nid of added) {
+              apply({ op: 'node.update', id: nid, patch: { groupId: p.groupId } });
+            }
+            for (const nid of removed) {
+              apply({ op: 'node.update', id: nid, patch: { groupId: grp.parentId ?? null } });
+            }
+          },
+          opts
+        );
+      }
+      return { added, removed } as CommandMap[K]['result'];
     }
 
     case 'edge.setRoute': {
@@ -372,8 +575,8 @@ export function executeEngineCommand<K extends keyof CommandMap>(
 
     case 'edge.reconnect': {
       const p = payload as CommandMap['edge.reconnect']['payload'];
-      if (!txEngine.state.getNode(p.nodeId)) {
-        throw new Error(`E_SEMANTIC: Target node "${p.nodeId}" does not exist`);
+      if (!txEngine.state.getNode(p.nodeId) && !txEngine.state.getGroup(p.nodeId)) {
+        throw new Error(`E_SEMANTIC: Target node or group "${p.nodeId}" does not exist`);
       }
       runCommittedTx(
         label,
@@ -524,7 +727,7 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       ): Array<{ id: ElementId; nextZ: number }> => {
         if (items.length <= 1) return [];
         const ordered = items
-          .map((item, idx) => ({ id: item.id, z: item.zIndex ?? 0, idx }))
+          .map((item, idx) => ({ id: item.id, z: item.zIndex ?? 0, origZ: item.zIndex ?? 0, idx }))
           .sort((a, b) => a.z - b.z || a.idx - b.idx);
         if (!ordered.some((it) => selected.has(it.id))) return [];
 
@@ -558,9 +761,8 @@ export function executeEngineCommand<K extends keyof CommandMap>(
         const updates: Array<{ id: ElementId; nextZ: number }> = [];
         for (let i = 0; i < nextOrder.length; i++) {
           const entry = nextOrder[i]!;
-          const orig = items.find((it) => it.id === entry.id);
           const nextZ = i + 1;
-          if ((orig?.zIndex ?? 0) !== nextZ) {
+          if (entry.origZ !== nextZ) {
             updates.push({ id: entry.id, nextZ });
           }
         }
@@ -662,10 +864,11 @@ export function executeEngineCommand<K extends keyof CommandMap>(
       const p = payload as CommandMap['theme.set']['payload'];
       const snap = txEngine.readonlyDoc();
       const nextThemeRef = { ...snap.theme, ...p };
+      let nextResolved: ResolvedTheme | undefined;
       if (p.themeId) {
         const def = themeRegistry.get(p.themeId);
         if (!def) throw new Error(`E_THEME_INVALID: Unknown themeId "${p.themeId}"`);
-        ctx.setCurrentTheme(resolveTheme(def, themeRegistry));
+        nextResolved = resolveTheme(def, themeRegistry);
       }
       runCommittedTx(
         label,
@@ -674,6 +877,9 @@ export function executeEngineCommand<K extends keyof CommandMap>(
         },
         { ...opts, recordHistory: opts?.recordHistory ?? false }
       );
+      if (nextResolved) {
+        ctx.setCurrentTheme(nextResolved);
+      }
       const cur = ctx.getCurrentTheme();
       events.emit('theme:change', { themeId: cur.id, version: cur.version });
       return undefined as CommandMap[K]['result'];

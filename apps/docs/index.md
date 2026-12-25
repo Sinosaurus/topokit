@@ -2,12 +2,12 @@
 layout: home
 
 hero:
-  name: TopoKit
-  text: 面向万级节点的 Vue 3 拓扑引擎
-  tagline: 零 DOM 业务无关内核、WebGL2 / Canvas2D 双引擎渲染、按需拆包与声明式领域扩展，从轻量只读展示到企业级运维编排工作台一站覆盖。
+  name: Kaiyang（开阳）
+  text: 面向万级节点的框架无关拓扑引擎
+  tagline: 零 DOM 业务无关内核、WebGL2 / Canvas2D 双引擎渲染、宏观星图 LOD 与 2.5D 立体视角，提供官方 Vue 3 适配，从轻量只读大屏到企业级协同工作台一站覆盖。
   image:
     src: /logo-hero.svg
-    alt: TopoKit Logo
+    alt: Kaiyang Logo
   actions:
     - theme: brand
       text: 快速上手
@@ -26,7 +26,7 @@ hero:
 
 features:
   - title: 渐进式按需加载
-    details: 16 个独立 ESM 包严格分层。纯展示场景只需 @nova-cbb/topo-core + @nova-cbb/topo-scene + @nova-cbb/topo-canvas + @nova-cbb/topo-vue（核心按需组合），布局、导出、协同与插件全部按需引入。
+    details: 16 个独立 ESM 包严格分层。纯展示场景只需 @kaiyang/core + @kaiyang/scene + @kaiyang/canvas + @kaiyang/vue（核心按需组合），布局、导出、协同与插件全部按需引入。
   - title: WebGL2 + Canvas2D 双后端
     details: 内置混合 BVH 空间索引与 4 级语义 LOD，大规模拓扑自动切换 WebGL2 实例化渲染，环境受限时无感回退 Canvas2D。
   - title: 业务分区与嵌套分组正交
@@ -43,33 +43,33 @@ features:
 import { withBase } from 'vitepress';
 </script>
 
-## 90 秒了解 TopoKit v3.0
+## 90 秒了解 Kaiyang（开阳）v3.0
 
-快速浏览 TopoKit 的零 DOM 微内核架构、万级节点 WebGL2 / Canvas2D 双引擎性能、业务分区与分组正交交互，以及多人协同与内网私有 AI 布局能力：
+快速浏览 Kaiyang 的零 DOM 微内核架构、万级节点 WebGL2 / Canvas2D 双引擎性能、业务分区与分组正交交互，以及多人协同与内网私有 AI 布局能力：
 
 <div style="margin: 20px 0 36px; border-radius: 16px; overflow: hidden; border: 1px solid rgba(56, 189, 248, 0.28); box-shadow: 0 18px 48px rgba(2, 6, 23, 0.35); background: #050a14;">
   <video
     controls
     playsinline
     preload="metadata"
-    :poster="withBase('/videos/TopoKit_v3_Intro_poster.jpg')"
+    :poster="withBase('/videos/Kaiyang_v3_Intro_poster.jpg')"
     style="display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;"
   >
-    <source :src="withBase('/videos/TopoKit_v3_Intro.mp4')" type="video/mp4" />
-    您的浏览器暂不支持 HTML5 视频播放，可<a :href="withBase('/videos/TopoKit_v3_Intro.mp4')" download>点击下载介绍视频</a>。
+    <source :src="withBase('/videos/Kaiyang_v3_Intro.mp4')" type="video/mp4" />
+    您的浏览器暂不支持 HTML5 视频播放，可<a :href="withBase('/videos/Kaiyang_v3_Intro.mp4')" download>点击下载介绍视频</a>。
   </video>
 </div>
 
-## 5 分钟感受 TopoKit
+## 5 分钟感受 Kaiyang
 
 只需准备一份声明式 `TopoDocument` 并挂载 `<TopoView>`，即可获得缩放、平移、选中、主题切换与语义 LOD 能力：
 
 ```vue
 <script setup lang="ts">
 import { shallowRef } from 'vue';
-import type { ElementId } from '@nova-cbb/topo-core';
-import { TopoView } from '@nova-cbb/topo-vue';
-import { itNetPack, createItNetDemoDocument } from '@nova-cbb/topo-preset-itnet';
+import type { ElementId } from '@kaiyang/core';
+import { TopoView } from '@kaiyang/vue';
+import { itNetPack, createItNetDemoDocument } from '@kaiyang/preset-itnet';
 
 const doc = createItNetDemoDocument();
 const selection = shallowRef<readonly ElementId[]>([]);
@@ -88,7 +88,7 @@ const selection = shallowRef<readonly ElementId[]>([]);
 ```
 
 ::: tip 学习路径建议
-- **刚接触 TopoKit**：按顺序阅读 [简介](/guide/introduction) → [快速上手](/guide/quick-start) → [核心基础](/guide/essentials/data-model)。
+- **刚接触 Kaiyang**：按顺序阅读 [简介](/guide/introduction) → [快速上手](/guide/quick-start) → [核心基础](/guide/essentials/data-model)。
 - **直接找业务写法**：直接打开 [拓扑场景示例库](/examples/)，每个示例都提供完整的 Vue 3 SFC 代码与关键配置拆解。
 - **只做只读大屏展示**：重点查看 [纯展示轻量接入示例](/examples/basic-topology)。
 :::

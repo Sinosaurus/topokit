@@ -1,6 +1,6 @@
-# `@nova-cbb/topo-core` 引擎、事务命令与事件
+# `@kaiyang/core` 引擎、事务命令与事件
 
-`@nova-cbb/topo-core` 是 TopoKit 的无头图引擎微内核，零 DOM 依赖。你可以直接通过 `<TopoView @ready="engine => ..." />` 获取实例，也可以在 Web Worker 或 Node.js 环境中调用 `createTopoEngine()` 独立运行。
+`@kaiyang/core` 是 Kaiyang 的无头图引擎微内核，零 DOM 依赖。你可以直接通过 `<TopoView @ready="engine => ..." />` 获取实例，也可以在 Web Worker 或 Node.js 环境中调用 `createTopoEngine()` 独立运行。
 
 ## 创建引擎：`createTopoEngine(options?)`
 
@@ -19,8 +19,8 @@ function createTopoEngine(options?: CreateEngineOptions): TopoEngineInstance;
 | `now`         | `() => number`                    | `Date.now`                                | 自定义时钟函数（常用于确定性单测）                            |
 
 ```ts
-import { createTopoEngine } from '@nova-cbb/topo-core';
-import { itNetPack, createItNetDemoDocument } from '@nova-cbb/topo-preset-itnet';
+import { createTopoEngine } from '@kaiyang/core';
+import { itNetPack, createItNetDemoDocument } from '@kaiyang/preset-itnet';
 
 const engine = createTopoEngine({
   theme: 'dark',
@@ -101,7 +101,7 @@ execute<K extends keyof CommandMap>(
 | `preview`       | `boolean`                                                                        | `false`   | 预览事务不广播 `change` 且不入历史栈     |
 | `allowMerge`    | `boolean`                                                                        | `false`   | 允许在合并时间窗内与上一条同标签历史合并 |
 
-以下为引擎支持的**全部 19 个同步命令**：
+以下为引擎支持的**全部 24 个同步命令**：
 
 ### 图数据增量补丁
 
@@ -145,7 +145,7 @@ engine.execute('node.move', { ids: ['sw-core-01', 'sw-core-02'], delta: { x: 40,
 
 #### `'node.setPosition'`
 
-批量设置节点的绝对世界坐标（常用于应用 `@nova-cbb/topo-layout` 布局结果）。
+批量设置节点的绝对世界坐标（常用于应用 `@kaiyang/layout` 布局结果）。
 
 ```ts
 // Payload: { view?: string; positions: readonly { id: ElementId; value: [number, number] }[] }
@@ -166,6 +166,42 @@ engine.execute('node.setPosition', {
 // Payload: { view?: string; ids: readonly ElementId[]; pin: { kind: 'soft' | 'hard'; reason?: string } | null }
 // Return: void
 engine.execute('node.pin', { ids: ['rt-wan-01'], pin: { kind: 'hard', reason: '核心锚点' } });
+```
+
+#### `'node.align'` / `'node.distribute'`
+
+批量对齐或等距分布节点（自动过滤硬钉节点，单事务可撤销）。
+
+```ts
+// Payload: { view?: string; ids: readonly ElementId[]; alignment: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom' }
+engine.execute('node.align', { ids: ['n1', 'n2', 'n3'], alignment: 'left' });
+
+// Payload: { view?: string; ids: readonly ElementId[]; axis: 'horizontal' | 'vertical'; gap?: number }
+engine.execute('node.distribute', { ids: ['n1', 'n2', 'n3'], axis: 'horizontal', gap: 60 });
+```
+
+#### `'node.rotate'`
+
+设置节点绝对旋转角度或按增量角度旋转（单位：度，规范化至 `[-180, 180]`）。
+
+```ts
+// Payload: { ids: readonly ElementId[]; rotation: number; relative?: boolean }
+engine.execute('node.rotate', { ids: ['n1'], rotation: 15, relative: true });
+```
+
+#### `'node.setPorts'`
+
+批量更新节点的端口集合，并自动清理指向已删除端口的边 `sourcePort` / `targetPort` 引用。
+
+```ts
+// Payload: { nodeId: ElementId; ports: readonly PortSpec[] }
+engine.execute('node.setPorts', {
+  nodeId: 'sw-core-01',
+  ports: [
+    { id: 'p-top', side: 'top', offset: 0.5 },
+    { id: 'p-bottom', side: 'bottom', offset: 0.5 },
+  ],
+});
 ```
 
 ### 分组管理
@@ -219,6 +255,32 @@ engine.execute('group.dissolve', { groupId: gid, keepChildren: true });
 // Payload: { groupId: ElementId; state: 'expanded' | 'collapsed' | 'auto' }
 engine.execute('group.toggle', { groupId: gid, state: 'collapsed' });
 engine.execute('group.toggle', { groupId: gid, state: 'expanded' });
+```
+
+#### `'group.bindByBounds'`
+
+按指定分组包围盒 `bounds` 将盒内未归属/同父级可见节点绑定到分组，或将盒外直属成员移回父级。
+
+```ts
+// Payload: { groupId: ElementId; bounds: Rect; mode?: 'bind' | 'unbind' | 'sync'; sizes?: { [nodeId: string]: Size } }
+// Return: { added: ElementId[]; removed: ElementId[] }
+const res = engine.execute('group.bindByBounds', {
+  groupId: 'grp-core',
+  bounds: { x: 0, y: 0, width: 400, height: 300 },
+  mode: 'sync',
+});
+```
+
+## 跨会话剪贴板：`TopoClipboard`
+
+`@kaiyang/core` 导出零 DOM 的 `TopoClipboard`（配合可注入存储适配器，浏览器侧默认持久化到 `localStorage`），支持跨标签页复制、剪切与粘贴节点/内部连线/样式：
+
+```ts
+import { TopoClipboard } from '@kaiyang/core';
+
+const clipboard = new TopoClipboard({ storageKey: 'my-topo-clipboard' });
+clipboard.copy(engine, ['sw-core-01', 'srv-01']);
+const pastedIds = clipboard.paste(engine, { offset: { x: 40, y: 40 } });
 ```
 
 ### 连线路由与重连
@@ -503,7 +565,7 @@ export interface TopoPluginDefinition<TOptions = unknown, TApi = unknown> {
 
 ## 拓扑 Diff：`diffDocuments()`
 
-`@nova-cbb/topo-core` 内置纯函数版本对比工具与插件封装：
+`@kaiyang/core` 内置纯函数版本对比工具与插件封装：
 
 ```ts
 function diffDocuments(

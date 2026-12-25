@@ -8,7 +8,7 @@ import type {
   TopoDocument,
   TopoEngineInstance,
   ZoneInstance,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
   hitTest,
   HybridSpatialIndex,
@@ -19,11 +19,12 @@ import {
   type PickableNode,
   type SemanticLodLevel,
   type SpatialItem,
-} from '@nova-cbb/topo-scene';
-import { evaluateEasing } from '@nova-cbb/topo-canvas';
-import { collectGroupDescendantNodes, pointInsideRect } from '@nova-cbb/topo-canvas';
-import { computeGroupWorldWidthsForEngine, type PickSnapshotResult } from '@nova-cbb/topo-canvas';
+} from '@kaiyang/scene';
+import { evaluateEasing } from '@kaiyang/canvas';
+import { collectGroupDescendantNodes, pointInsideRect } from '@kaiyang/canvas';
+import { computeGroupWorldWidthsForEngine, type PickSnapshotResult } from '@kaiyang/canvas';
 import type {
+  DrillDownOptions,
   InteractionMode,
   InteractionMutableState,
   ViewportFitOptions,
@@ -40,7 +41,7 @@ import {
   resolveZoomBounds,
   type ResolvedZoomBounds,
   type StaticSceneCacheKeyInput,
-} from '@nova-cbb/topo-canvas';
+} from '@kaiyang/canvas';
 
 export {
   buildStaticSceneCacheKey,
@@ -59,7 +60,7 @@ import {
   projectWorldToScreen,
   unprojectScreenToWorld,
   type ViewProjectionState,
-} from '@nova-cbb/topo-canvas';
+} from '@kaiyang/canvas';
 
 export interface ViewportControllerDeps {
   ix: InteractionMutableState;
@@ -73,7 +74,9 @@ export interface ViewportControllerDeps {
   getEdgeAnchorMode: () => EdgeAnchorMode;
   getAutoGroupCollapseOnZoom: () => boolean;
   getDrillDownGroupId?: () => ElementId | null;
+  getDrillDownOptions?: () => DrillDownOptions | null | undefined;
   getConnectable?: () => boolean;
+  getResizable?: () => boolean;
   getInteractionMode?: () => InteractionMode;
   getHoverNodeId?: () => ElementId | null;
   getMinZoom?: () => number | undefined;
@@ -269,7 +272,11 @@ export function createViewportController(deps: ViewportControllerDeps) {
     let maxX = -Infinity;
     let maxY = -Infinity;
 
+    // 分组下钻态：默认以组内真实节点与分组外框作为 fitView 聚焦边界，避免视口被外围外部存根拉远缩小
+    const ignoreExternalStubs =
+      Boolean(snap.activeDrillDownGroupId) && (deps.getDrillDownOptions?.()?.fitExcludeExternalStubs ?? true);
     for (const n of snap.nodes) {
+      if (ignoreExternalStubs && n.isExternalStub) continue;
       minX = Math.min(minX, n.bounds.x - 40);
       minY = Math.min(minY, n.bounds.y - 40);
       maxX = Math.max(maxX, n.bounds.x + n.bounds.width + 40);
@@ -280,6 +287,14 @@ export function createViewportController(deps: ViewportControllerDeps) {
       minY = Math.min(minY, g.frame.y - 24);
       maxX = Math.max(maxX, g.frame.x + g.frame.width + 24);
       maxY = Math.max(maxY, g.frame.y + g.frame.height + 24);
+    }
+    if (!Number.isFinite(minX) && ignoreExternalStubs) {
+      for (const n of snap.nodes) {
+        minX = Math.min(minX, n.bounds.x - 40);
+        minY = Math.min(minY, n.bounds.y - 40);
+        maxX = Math.max(maxX, n.bounds.x + n.bounds.width + 40);
+        maxY = Math.max(maxY, n.bounds.y + n.bounds.height + 40);
+      }
     }
     for (const tool of engine.plugins.getCanvasTools()) {
       const tb = tool.getWorldBounds?.();
@@ -407,6 +422,7 @@ export function createViewportController(deps: ViewportControllerDeps) {
     const collapsedKey = Array.from(engine.groups.getCollapsedIds()).sort().join(',');
     const selKey = selectionMirror.value.join(',');
     const connectable = Boolean(deps.getConnectable?.());
+    const resizable = deps.getResizable?.() ?? true;
     const interactionMode: InteractionMode = deps.getInteractionMode?.() ?? 'select';
     const portModeActive = connectable || interactionMode === 'connect';
     const hoverPortNodeId = portModeActive ? (deps.getHoverNodeId?.() ?? '') : '';
@@ -422,6 +438,7 @@ export function createViewportController(deps: ViewportControllerDeps) {
       readonly: engine.isReadonly(),
       drillKey,
       connectable,
+      resizable,
       interactionMode,
       hoverPortNodeId,
     });
@@ -443,6 +460,21 @@ export function createViewportController(deps: ViewportControllerDeps) {
       let minY = n.bounds.y;
       let maxX = n.bounds.x + n.bounds.width;
       let maxY = n.bounds.y + n.bounds.height;
+      if (n.rotation && Math.abs(n.rotation) > 0.01) {
+        const rad = (n.rotation * Math.PI) / 180;
+        const absCos = Math.abs(Math.cos(rad));
+        const absSin = Math.abs(Math.sin(rad));
+        const halfW = n.bounds.width * 0.5;
+        const halfH = n.bounds.height * 0.5;
+        const cx = n.bounds.x + halfW;
+        const cy = n.bounds.y + halfH;
+        const rotHalfW = halfW * absCos + halfH * absSin;
+        const rotHalfH = halfW * absSin + halfH * absCos;
+        if (cx - rotHalfW < minX) minX = cx - rotHalfW;
+        if (cy - rotHalfH < minY) minY = cy - rotHalfH;
+        if (cx + rotHalfW > maxX) maxX = cx + rotHalfW;
+        if (cy + rotHalfH > maxY) maxY = cy + rotHalfH;
+      }
       if (n.subPrimitives) {
         for (let j = 0; j < n.subPrimitives.length; j++) {
           const sb = n.subPrimitives[j]!.bounds;
@@ -531,7 +563,13 @@ export function createViewportController(deps: ViewportControllerDeps) {
         let hx: number;
         let hy: number;
         const attachedNode =
-          (h.kind === 'connect-handle' || h.kind === 'resize-handle') && h.id ? snap.nodeById.get(h.id) : undefined;
+          (h.kind === 'connect-handle' ||
+            h.kind === 'resize-handle' ||
+            h.kind === 'rotate-handle' ||
+            h.kind === 'port') &&
+          h.id
+            ? snap.nodeById.get(h.id)
+            : undefined;
         if (attachedNode) {
           const ncx = attachedNode.bounds.x + attachedNode.bounds.width * 0.5;
           const ncy = attachedNode.bounds.y + attachedNode.bounds.height * 0.5;
@@ -550,6 +588,7 @@ export function createViewportController(deps: ViewportControllerDeps) {
             kind: h.kind,
             id: h.id,
             index: h.index,
+            primitiveId: h.primitiveId,
             world: worldPt,
           };
         }

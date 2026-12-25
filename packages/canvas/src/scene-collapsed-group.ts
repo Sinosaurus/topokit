@@ -1,6 +1,14 @@
-import type { ElementId, TopoDocument } from '@nova-cbb/topo-core';
-import { parseCssColorToRgbaFloat, resolveThemeTokenColor, type PickableNode } from '@nova-cbb/topo-scene';
-import { drawAggregatedCountBadge, drawRoundRectPath, truncateText } from './canvas-primitives';
+import type { ElementId, TopoDocument } from '@kaiyang/core';
+import {
+  layoutNodeBadges,
+  normalizeAttrBadges,
+  parseCssColorToRgbaFloat,
+  resolveThemeTokenColor,
+  synthesizeSemanticBadges,
+  toBadgeLayoutInputs,
+  type PickableNode,
+} from '@kaiyang/scene';
+import { drawAggregatedCountBadge, drawBadgePrimitive, drawRoundRectPath, truncateText } from './canvas-primitives';
 import { collectGroupDescendantNodes, withAlpha } from './geometry-helpers';
 import {
   blendRgbaOverOpaque,
@@ -87,7 +95,7 @@ export function drawCollapsedGroupNodeCard(
       fill: grpFill,
       stroke: withAlpha(parseCssColorToRgbaFloat(strokeCss), alphaMul),
     });
-    if (opts.webglOverlayOnly) {
+    if (opts.webglOverlayOnly && (shared.overlayDirtyRef === undefined || shared.overlayDirtyRef.value)) {
       punchCanvasOverlayRoundRect(ctx, b, 10, grpFill[3]);
     }
   } else {
@@ -186,4 +194,47 @@ export function drawCollapsedGroupNodeCard(
   const hintStr = isCollapsedDropHover ? i18n.t('canvas.dropIntoGroupShort') : i18n.t('canvas.collapsedGroupHint');
   ctx.fillText(truncateText(ctx, hintStr, b.width - 24, 'ellipsis'), b.x + 12, b.y + 52);
   ctx.restore();
+
+  const grpAttrs = grp?.attrs as Record<string, unknown> | undefined;
+  const grpBadges = synthesizeSemanticBadges(grpAttrs, normalizeAttrBadges(grpAttrs?.badges));
+  if (grpBadges.length > 0) {
+    const laidOut = layoutNodeBadges(b, toBadgeLayoutInputs(grpBadges));
+    ctx.save();
+    if (isDim) ctx.globalAlpha = alphaMul;
+    for (const badge of laidOut) {
+      const isBadgeHover = Boolean(
+        opts.includeOverlays &&
+        hoverTarget?.kind === 'group' &&
+        hoverTarget.id === pn.id &&
+        hoverTarget.primitiveId === badge.id
+      );
+      drawBadgePrimitive(ctx, {
+        cx: badge.cx,
+        cy: badge.cy,
+        width: badge.width,
+        height: badge.height,
+        radius: badge.radius,
+        shape: badge.shape,
+        fill: badge.fill,
+        textColor: badge.textColor,
+        text: badge.text,
+        image: badge.image,
+        imageFit: badge.imageFit,
+        imageTint: badge.imageTint,
+        icon: badge.icon,
+        stroke: badge.stroke,
+        strokeWidth: badge.strokeWidth,
+        borderRadius: badge.borderRadius,
+        fontSize: badge.fontSize,
+        fontWeight: badge.fontWeight,
+        fontFamily: badge.fontFamily,
+        opacity: badge.opacity,
+        engine,
+        isHover: isBadgeHover,
+        hoverRingColor: accentCss,
+        onImageLoaded: shared.onImageLoaded,
+      });
+    }
+    ctx.restore();
+  }
 }

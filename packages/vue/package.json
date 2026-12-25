@@ -1,5 +1,5 @@
 {
-  "name": "@nova-cbb/topo-vue",
+  "name": "@kaiyang/vue",
   "version": "3.0.0",
   "description": "Vue 3 enterprise topology view component (<TopoView>) with WebGL2/Canvas2D dual backend, full interactive gestures, and composables.",
   "keywords": [
@@ -9,8 +9,17 @@
     "vue3",
     "webgl2"
   ],
+  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/vue#readme",
+  "bugs": {
+    "url": "https://github.com/Sinosaurus/topokit/issues"
+  },
   "license": "MIT",
   "author": "Nova CBB Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "directory": "packages/vue"
+  },
   "files": [
     "dist",
     "README.md",
@@ -31,11 +40,11 @@
     "access": "public"
   },
   "dependencies": {
-    "@nova-cbb/topo-adapter-kit": "workspace:*",
-    "@nova-cbb/topo-canvas": "workspace:*",
-    "@nova-cbb/topo-core": "workspace:*",
-    "@nova-cbb/topo-export-png": "workspace:*",
-    "@nova-cbb/topo-scene": "workspace:*"
+    "@kaiyang/adapter-kit": "workspace:*",
+    "@kaiyang/canvas": "workspace:*",
+    "@kaiyang/core": "workspace:*",
+    "@kaiyang/export-png": "workspace:*",
+    "@kaiyang/scene": "workspace:*"
   },
   "devDependencies": {
     "vue": "^3.5.13"

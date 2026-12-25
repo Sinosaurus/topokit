@@ -1,4 +1,4 @@
-import type { Point, Rect } from '@nova-cbb/topo-core';
+import type { Point, Rect } from '@kaiyang/core';
 import { evalQuadBezier, getTacticalPlotBounds, getTacticalPlotHandles } from './geometry';
 import {
   resolveTacticalFactionTheme,
@@ -163,6 +163,72 @@ function drawTacticalLabelPill(
 import { computeAttackArrowOutline } from './render-helpers';
 export { renderTacticalPlotsToSvg } from './render-svg';
 
+const NAMED_COLOR_RGB: Readonly<Record<string, [number, number, number]>> = {
+  black: [0, 0, 0],
+  white: [255, 255, 255],
+  red: [255, 0, 0],
+  green: [0, 128, 0],
+  blue: [0, 0, 255],
+  yellow: [255, 255, 0],
+  cyan: [0, 255, 255],
+  magenta: [255, 0, 255],
+  orange: [255, 165, 0],
+  amber: [245, 158, 11],
+  purple: [128, 0, 128],
+  gray: [128, 128, 128],
+  grey: [128, 128, 128],
+  crimson: [220, 20, 60],
+  navy: [0, 0, 128],
+  teal: [0, 128, 128],
+  lime: [0, 255, 0],
+  gold: [255, 215, 0],
+  silver: [192, 192, 192],
+  indigo: [75, 0, 130],
+  violet: [238, 130, 238],
+  pink: [255, 192, 203],
+  coral: [255, 127, 80],
+  steelblue: [70, 130, 180],
+  rebeccapurple: [102, 51, 153],
+};
+
+/** 将任意 CSS 颜色值（#rgb / #rrggbb / rgb() / hsl() / 命名色）安全转换为带透明度的颜色字符串 */
+export function colorWithAlpha(color: string, alpha: number): string {
+  const a = Math.max(0, Math.min(1, alpha));
+  const c = color.trim();
+  const hex3 = /^#([0-9a-f]{3})$/i.exec(c);
+  if (hex3) {
+    const h = hex3[1]!;
+    const r = parseInt(h[0]! + h[0]!, 16);
+    const g = parseInt(h[1]! + h[1]!, 16);
+    const b = parseInt(h[2]! + h[2]!, 16);
+    return `rgba(${r}, ${g}, ${b}, ${a})`;
+  }
+  const hex6or8 = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(c);
+  if (hex6or8) {
+    const h = hex6or8[1]!;
+    const r = parseInt(h.slice(0, 2), 16);
+    const g = parseInt(h.slice(2, 4), 16);
+    const b = parseInt(h.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${a})`;
+  }
+  const rgb = /^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*[\d.%]+)?\s*\)$/i.exec(c);
+  if (rgb) {
+    return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${a})`;
+  }
+  const hsl =
+    /^hsla?\(\s*([\d.]+(?:deg|grad|rad|turn)?)\s*[,\s]\s*([\d.]+%)\s*[,\s]\s*([\d.]+%)(?:\s*[,/]\s*[\d.%]+)?\s*\)$/i.exec(
+      c
+    );
+  if (hsl) {
+    return `hsla(${hsl[1]}, ${hsl[2]}, ${hsl[3]}, ${a})`;
+  }
+  const named = NAMED_COLOR_RGB[c.toLowerCase()];
+  if (named) {
+    return `rgba(${named[0]}, ${named[1]}, ${named[2]}, ${a})`;
+  }
+  return c;
+}
+
 function drawAttackArrow(
   ctx: TacticalCanvas2DLike,
   p0: Point,
@@ -179,8 +245,8 @@ function drawAttackArrow(
   ctx.save();
   const grad = ctx.createLinearGradient(p0.x, p0.y, p1.x, p1.y);
   const fillAlpha = item.style?.fillOpacity ?? 0.58;
-  grad.addColorStop(0, `${theme.primary}28`);
-  grad.addColorStop(0.55, `${theme.primary}88`);
+  grad.addColorStop(0, colorWithAlpha(theme.primary, 0.16));
+  grad.addColorStop(0.55, colorWithAlpha(theme.primary, 0.53));
   grad.addColorStop(1, theme.primary);
 
   ctx.beginPath();

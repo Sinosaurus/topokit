@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine } from '@nova-cbb/topo-core';
+import { createTopoEngine } from '@kaiyang/core';
 import {
+  colorWithAlpha,
   computeAttackArrowControlPoint,
   createTacticalPlotController,
   createTacticalPlotPlugin,
@@ -56,7 +57,7 @@ function createMockCtx(): TacticalCanvas2DLike {
   };
 }
 
-describe('@nova-cbb/topo-plugin-tactical-plot geometry, hollow hit-test & rendering', () => {
+describe('@kaiyang/plugin-tactical-plot geometry, hollow hit-test & rendering', () => {
   const attackArrow: TacticalPlotItem = {
     id: 'p-attack',
     kind: 'attack-arrow',
@@ -212,7 +213,7 @@ describe('@nova-cbb/topo-plugin-tactical-plot geometry, hollow hit-test & render
   });
 });
 
-describe('@nova-cbb/topo-plugin-tactical-plot SPI, lock protection & chronological undo/redo', () => {
+describe('@kaiyang/plugin-tactical-plot SPI, lock protection & chronological undo/redo', () => {
   it('mounts via PluginHost.canvasTools, protects locked plots from Delete, and interleaves Undo/Redo chronologically with engine.history', () => {
     const engine = createTopoEngine({
       plugins: [createTacticalPlotPlugin({ persistToDoc: false })],
@@ -434,5 +435,105 @@ describe('@nova-cbb/topo-plugin-tactical-plot SPI, lock protection & chronologic
     expect(api.getActiveTool()).toBeNull();
 
     engine.dispose();
+  });
+
+  it('colorWithAlpha safely converts rgb(), #rgb, hsl(), and named colors without invalid hex suffixes', () => {
+    expect(colorWithAlpha('rgb(255, 0, 128)', 0.5)).toBe('rgba(255, 0, 128, 0.5)');
+    expect(colorWithAlpha('#f00', 0.25)).toBe('rgba(255, 0, 0, 0.25)');
+    expect(colorWithAlpha('#112233', 0.5)).toBe('rgba(17, 34, 51, 0.5)');
+    expect(colorWithAlpha('hsl(120, 100%, 50%)', 0.4)).toBe('hsla(120, 100%, 50%, 0.4)');
+    expect(colorWithAlpha('crimson', 0.5)).toBe('rgba(220, 20, 60, 0.5)');
+
+    const grad = { addColorStop: vi.fn() };
+    const ctx = createMockCtx();
+    ctx.createLinearGradient = vi.fn(() => grad);
+    renderTacticalPlots({
+      ctx,
+      plots: [
+        {
+          id: 'p-rgb',
+          kind: 'attack-arrow',
+          faction: 'red',
+          points: [
+            { x: 0, y: 0 },
+            { x: 200, y: 100 },
+          ],
+          style: { color: 'rgb(10, 120, 240)' },
+        },
+      ],
+      zoom: 1,
+      dpr: 1,
+      draft: null,
+      selectedPlotId: null,
+      hoverPlotId: null,
+      flowPhase: 0,
+      includeOverlays: true,
+      isLightTheme: false,
+    });
+    const colors = grad.addColorStop.mock.calls.map((c) => String(c[1]));
+    expect(colors.some((c) => c.startsWith('rgba(10, 120, 240,'))).toBe(true);
+    expect(colors.every((c) => !/\)28$|\)88$/.test(c))).toBe(true);
+  });
+
+  it('restores draggingOrig on Escape/pointerCancel and ignores commitPlots when persistToDoc on readonly engine', () => {
+    const plugin = createTacticalPlotPlugin({
+      initialPlots: [
+        {
+          id: 'p-move',
+          kind: 'flag',
+          faction: 'red',
+          points: [{ x: 100, y: 100 }],
+          label: 'Flag',
+        },
+      ],
+    });
+    const engine = createTopoEngine({ plugins: [plugin] });
+    const api =
+      engine.plugins.getApi<ReturnType<ReturnType<typeof createTacticalPlotPlugin>['setup']>>(
+        TACTICAL_PLOT_PLUGIN_NAME
+      )!;
+    const tool = engine.plugins.getCanvasTool('tactical-plot')!;
+    const hostStub = {
+      requestRender: vi.fn(),
+      invalidateCache: vi.fn(),
+      ensureAnimationLoop: vi.fn(),
+      isReadonly: () => false,
+      clearTopologySelection: vi.fn(),
+      getZoom: () => 1,
+      toWorld: (x: number, y: number) => ({ x, y }),
+      projectWorldToScreen: (x: number, y: number) => ({ x, y }),
+    };
+    const mkEv = (x: number, y: number) => ({
+      world: { x, y },
+      screen: { x, y },
+      client: { x, y },
+      button: 0,
+      shiftKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      underlyingTopologyHit: false,
+    });
+    expect(tool.onPointerDown!(mkEv(105, 85), hostStub)).toBe(true);
+    tool.onPointerMove!(mkEv(260, 240), hostStub);
+    expect(api.getPlots()[0]!.points[0]!.x).toBeGreaterThan(150);
+    tool.onKeyDown!(
+      { key: 'Escape', ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, isEditableTarget: false },
+      hostStub
+    );
+    expect(api.getPlots()[0]!.points[0]).toEqual({ x: 100, y: 100 });
+
+    // Readonly persist guard
+    const roPlugin = createTacticalPlotPlugin({ persistToDoc: true });
+    const roEngine = createTopoEngine({ readonly: true, plugins: [roPlugin] });
+    const roApi =
+      roEngine.plugins.getApi<ReturnType<ReturnType<typeof createTacticalPlotPlugin>['setup']>>(
+        TACTICAL_PLOT_PLUGIN_NAME
+      )!;
+    roApi.setPlots([{ id: 'ro-1', kind: 'flag', faction: 'red', points: [{ x: 0, y: 0 }] }]);
+    expect(roApi.getPlots()).toHaveLength(0);
+
+    engine.dispose();
+    roEngine.dispose();
   });
 });

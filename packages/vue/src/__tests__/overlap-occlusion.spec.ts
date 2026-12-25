@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createI18nProvider, createTopoEngine, TOPO_PROTOCOL_VERSION, type TopoDocument } from '@nova-cbb/topo-core';
-import { DEFAULT_LOD_THRESHOLDS } from '@nova-cbb/topo-scene';
-import { blendRgbaOverOpaque, drawEvaluatedSceneNode, type NodeRenderSharedContext } from '@nova-cbb/topo-canvas';
-import { resolveFlowPalette } from '@nova-cbb/topo-canvas';
+import { createI18nProvider, createTopoEngine, TOPO_PROTOCOL_VERSION, type TopoDocument } from '@kaiyang/core';
+import { DEFAULT_LOD_THRESHOLDS } from '@kaiyang/scene';
+import { blendRgbaOverOpaque, drawEvaluatedSceneNode, type NodeRenderSharedContext } from '@kaiyang/canvas';
+import { resolveFlowPalette } from '@kaiyang/canvas';
 
 function makeDoc(): TopoDocument {
   const now = new Date().toISOString();

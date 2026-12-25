@@ -1,11 +1,13 @@
-import type { Rect } from '@nova-cbb/topo-core';
+import type { Rect } from '@kaiyang/core';
 import { createLruCache, disposeOffscreenCanvas, getOrLoadCanvasImage } from './canvas-image-cache';
 
 const SVG_URL_RE = /\.svg(?:[?#].*)?$/i;
 const TINTED_CANVAS_CACHE = createLruCache<string, HTMLCanvasElement>(128, disposeOffscreenCanvas);
+const TINTED_DATA_URI_CACHE = createLruCache<string, string | null>(256);
 
 export function clearTintedIconCache(): void {
   TINTED_CANVAS_CACHE.clear();
+  TINTED_DATA_URI_CACHE.clear();
 }
 
 /**
@@ -131,10 +133,15 @@ export function recolorSvgMarkup(svgMarkup: string, color: string): string {
 
 /** 将内联 SVG 或 SVG Data URI 转换为（可选着色的）data:image/svg+xml URI */
 export function buildTintedSvgDataUri(icon: string, tint?: string): string | null {
+  const key = `${icon}\0${tint ?? ''}`;
+  const cached = TINTED_DATA_URI_CACHE.get(key);
+  if (cached !== undefined) return cached;
   const markup = extractSvgMarkup(icon);
-  if (!markup) return null;
-  const finalSvg = tint && tint.trim() ? recolorSvgMarkup(markup, tint) : markup;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(finalSvg)}`;
+  const uri = markup
+    ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(tint && tint.trim() ? recolorSvgMarkup(markup, tint) : markup)}`
+    : null;
+  TINTED_DATA_URI_CACHE.set(key, uri);
+  return uri;
 }
 
 function getOrBuildTintedOffscreenCanvas(

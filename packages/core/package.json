@@ -1,5 +1,5 @@
 {
-  "name": "@nova-cbb/topo-core",
+  "name": "@kaiyang/core",
   "version": "3.0.0",
   "description": "Zero-DOM enterprise topology microkernel: document protocol, atomic transactions, undo/redo, theme/style engine, groups, zones, diff, and live metrics.",
   "keywords": [
@@ -10,8 +10,17 @@
     "topology",
     "zero-dom"
   ],
+  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/core#readme",
+  "bugs": {
+    "url": "https://github.com/Sinosaurus/topokit/issues"
+  },
   "license": "MIT",
   "author": "Nova CBB Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "directory": "packages/core"
+  },
   "files": [
     "dist",
     "README.md",

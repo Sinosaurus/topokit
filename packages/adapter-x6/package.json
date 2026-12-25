@@ -1,7 +1,7 @@
 {
-  "name": "@nova-cbb/topo-adapter-x6",
+  "name": "@kaiyang/adapter-x6",
   "version": "3.0.0",
-  "description": "Standalone AntV X6 protocol & Graph API adapter for TopoKit, including generic TopoProtocolAdapter contract for third-party graph protocols.",
+  "description": "Standalone AntV X6 protocol & Graph API adapter for Kaiyang, including generic TopoProtocolAdapter contract for third-party graph protocols.",
   "keywords": [
     "adapter",
     "antv-x6",
@@ -9,8 +9,17 @@
     "topokit",
     "topology"
   ],
+  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/adapter-x6#readme",
+  "bugs": {
+    "url": "https://github.com/Sinosaurus/topokit/issues"
+  },
   "license": "MIT",
   "author": "Nova CBB Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "directory": "packages/adapter-x6"
+  },
   "files": [
     "dist",
     "README.md",
@@ -31,7 +40,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@nova-cbb/topo-core": "workspace:*"
+    "@kaiyang/core": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

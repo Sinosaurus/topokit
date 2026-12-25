@@ -1,4 +1,4 @@
-// FF-01 & FF-02: 检查依赖方向、零框架/DOM依赖、@nova-cbb/topo-layout 仅 type-only 引用 @nova-cbb/topo-core
+// FF-01 & FF-02: 检查依赖方向、零框架/DOM依赖、@kaiyang/layout 仅 type-only 引用 @kaiyang/core
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
@@ -37,11 +37,9 @@ for (const pkg of ['core', 'scene', 'layout', 'canvas']) {
       if (FORBIDDEN_PACKAGES.some((fp) => target === fp || target.startsWith(`${fp}/`))) {
         violations.push(`[FF-01] ${rel}: forbidden import "${target}"`);
       }
-      // FF-02: @nova-cbb/topo-layout 对 @nova-cbb/topo-core 只允许 import type
-      if (pkg === 'layout' && target === '@nova-cbb/topo-core' && !isTypeOnly) {
-        violations.push(
-          `[FF-02] ${rel}: @nova-cbb/topo-layout must use "import type" when importing @nova-cbb/topo-core`
-        );
+      // FF-02: @kaiyang/layout 对 @kaiyang/core 只允许 import type
+      if (pkg === 'layout' && target === '@kaiyang/core' && !isTypeOnly) {
+        violations.push(`[FF-02] ${rel}: @kaiyang/layout must use "import type" when importing @kaiyang/core`);
       }
     }
 

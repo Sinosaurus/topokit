@@ -6,23 +6,26 @@ import {
   type ElementId,
   type TelemetrySnapshot,
   type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
-import { createPathfinderPlugin } from '@nova-cbb/topo-plugin-pathfinder';
-import { createLegendFilterPlugin } from '@nova-cbb/topo-plugin-legend-filter';
-import { itNetPack } from '@nova-cbb/topo-preset-itnet';
+} from '@kaiyang/core';
+import { createPathfinderPlugin } from '@kaiyang/plugin-pathfinder';
+import { createLegendFilterPlugin } from '@kaiyang/plugin-legend-filter';
+import { itNetPack } from '@kaiyang/preset-itnet';
 import { DEMO_SCENARIOS, createDemoDocumentById, type DemoScenarioId } from './demo-scenarios';
+import { iconLabelBelowPack } from './macro-constellation-scenario';
 import {
   DEFAULT_LOD_THRESHOLDS,
   DEFAULT_VIEW_3D_CONFIG,
   TopoView,
   type ActiveRenderBackend,
+  type DrillDownOptions,
+  type EdgeAnimationConfig,
   type InteractionMode,
   type LodThresholdConfig,
   type RendererPreference,
   type View3DConfig,
   type ViewMode,
   type WheelMode,
-} from '@nova-cbb/topo-vue';
+} from '@kaiyang/vue';
 import ContextMenu from './ContextMenu.vue';
 import UiIcon from './UiIcon.vue';
 import HelpAndBenchModals from './components/HelpAndBenchModals.vue';
@@ -40,6 +43,7 @@ import { useContextMenuActions } from './composables/useContextMenuActions';
 import { useTacticalPlotting } from './composables/useTacticalPlotting';
 import { MINIMAP_H, MINIMAP_W, useWorkbenchPanels } from './composables/useWorkbenchPanels';
 import { useWorkbenchCoreHelpers, useWorkbenchRuntime } from './composables/useWorkbenchRuntime';
+import { resolveInitialPlaygroundLocale } from './i18n';
 import { useAppStageHelpers } from './composables/useAppStageHelpers';
 
 const CollabSplitDemo = defineAsyncComponent(() => import('./CollabSplitDemo.vue'));
@@ -54,8 +58,20 @@ const themeId = ref<'dark' | 'light'>('light');
 const zoneDim = ref<string | null>(null);
 const edgeAnchorMode = ref<'edge' | 'center'>('edge');
 const edgeWidthScale = ref<number>(1);
+const parallelGap = ref<number>(28);
+const parallelReflowActive = ref<boolean>(false);
+const parallelReflowAnims = shallowRef<Record<string, EdgeAnimationConfig>>({});
 const focusMode = ref<boolean>(false);
 const macroConstellation = ref<boolean>(false);
+const drillDownGroupId = ref<ElementId | null>(null);
+const drillDownOptions = ref<DrillDownOptions>({
+  externalMode: 'aggregate',
+  maxStubsPerSide: 4,
+  denseEdgeThreshold: 80,
+  denseEdgeMinAlpha: 0.22,
+  intraEdgeBundleStrength: 0,
+  fitExcludeExternalStubs: true,
+});
 const viewMode = ref<ViewMode>('2d');
 const view3dConfig = ref<View3DConfig>({ ...DEFAULT_VIEW_3D_CONFIG, mode: '2.5d' });
 const showView3dControls = ref(false);
@@ -63,9 +79,10 @@ const interactionMode = ref<InteractionMode>('select');
 const wheelMode = ref<WheelMode>('auto');
 const rendererPref = ref<RendererPreference>('auto');
 const activeBackend = ref<ActiveRenderBackend>('canvas2d');
-const locale = ref<BuiltinLocaleId>('zh-CN');
+const locale = ref<BuiltinLocaleId>(resolveInitialPlaygroundLocale());
 const exportScale = ref<number>(2);
 const isReadonly = ref(false);
+const resizable = ref(true);
 const canUndo = ref(false);
 const canRedo = ref(false);
 const revisionTick = ref(0);
@@ -247,7 +264,7 @@ const {
 });
 
 const engineOptions = {
-  domainPacks: [itNetPack],
+  domainPacks: [itNetPack, iconLabelBelowPack],
   plugins: [
     createPathfinderPlugin(),
     createLegendFilterPlugin(),
@@ -308,6 +325,90 @@ const {
   disposeFlowAndTelemetry,
 });
 
+function handleCopySelection() {
+  const res = topoViewRef.value?.copy?.();
+  flashToast(res ? '已复制选中节点到跨会话剪贴板' : '请先选中节点');
+}
+function handleCutSelection() {
+  const res = topoViewRef.value?.cut?.();
+  flashToast(res ? '已剪切选中节点到跨会话剪贴板' : '请先选中节点');
+}
+function handlePasteClipboard() {
+  const res = topoViewRef.value?.paste?.();
+  flashToast(res ? '已从剪贴板粘贴节点' : '剪贴板为空');
+}
+function handleAlignNodes(type: 'left' | 'right' | 'top' | 'bottom' | 'center-x' | 'center-y') {
+  topoViewRef.value?.alignNodes?.(type);
+  flashToast(`已执行对齐：${type}`);
+}
+function handleDistributeNodes(axis: 'horizontal' | 'vertical') {
+  topoViewRef.value?.distributeNodes?.(axis);
+  flashToast(axis === 'horizontal' ? '已执行水平等距分布' : '已执行垂直等距分布');
+}
+function handleRotateNodes(deg: number, relative: boolean) {
+  topoViewRef.value?.rotateNodes?.(deg, undefined, relative);
+  flashToast(relative ? `已旋转 ${deg > 0 ? '+' : ''}${deg}°` : `已重置角度为 ${deg}°`);
+}
+function handleToggleNodePorts() {
+  const eng = engineInstance.value;
+  const nid = selectedNodeIds.value[0];
+  if (!eng || !nid) return;
+  const curPorts = eng.state.getNode(nid)?.ports ?? [];
+  const nextPorts =
+    curPorts.length >= 4
+      ? [
+          { id: 'p-left', side: 'left' as const, offset: 0.5, label: 'IN' },
+          { id: 'p-right', side: 'right' as const, offset: 0.5, label: 'OUT' },
+        ]
+      : [
+          { id: 'p-top', side: 'top' as const, offset: 0.5, label: 'T' },
+          { id: 'p-right', side: 'right' as const, offset: 0.5, label: 'R' },
+          { id: 'p-bot', side: 'bottom' as const, offset: 0.5, label: 'B' },
+          { id: 'p-left', side: 'left' as const, offset: 0.5, label: 'L' },
+        ];
+  topoViewRef.value?.setNodePorts?.(nid, nextPorts);
+  flashToast(`已将节点端口切换为 ${nextPorts.length} 端口`);
+}
+function handleToggleParallelReflow() {
+  if (parallelReflowActive.value) {
+    parallelReflowActive.value = false;
+    parallelReflowAnims.value = {};
+    flashToast('已停止多线并行箭头回流动画');
+    return;
+  }
+  const eng = engineInstance.value;
+  if (!eng) return;
+  const edges = eng.getDocument().graph.edges.slice(0, 6);
+  const next: Record<string, EdgeAnimationConfig> = {};
+  edges.forEach((e, idx) => {
+    next[e.id] = {
+      enabled: true,
+      effect: 'arrow-flow',
+      direction: 'ping-pong',
+      reflow: true,
+      speed: 1.2,
+      packetCount: 2,
+      color: idx % 2 === 0 ? '#0ea5e9' : '#f59e0b',
+      order: idx + 1,
+    };
+  });
+  parallelReflowAnims.value = next;
+  parallelReflowActive.value = true;
+  flashToast(`已开启 ${edges.length} 条连线并行箭头回流动画 (ping-pong)`);
+}
+
+function handleQuickDrillMacro(kind: 'tiny' | 'mega') {
+  const gid = kind === 'tiny' ? 'mc-grp-0-3' : 'mc-grp-1-2';
+  if (!engineInstance.value?.state.getGroup(gid)) {
+    flashToast('请先切换到「宏观星图」演示场景');
+    return;
+  }
+  topoViewRef.value?.drillDownGroup?.(gid);
+}
+function handleUpdateDrillOptions(patch: Partial<DrillDownOptions>) {
+  drillDownOptions.value = { ...drillDownOptions.value, ...patch };
+}
+
 const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroAlert, toggleViewMode25D } =
   useAppStageHelpers({
     engineInstance,
@@ -334,7 +435,7 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
     <header class="toolbar">
       <div class="brand">
         <span class="dot"></span>
-        <strong>TopoKit</strong>
+        <strong>Kaiyang</strong>
         <select
           class="menu-select"
           style="max-width: 170px; height: 26px; font-size: 12px"
@@ -492,6 +593,8 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           :hidden-elements-count="hiddenElementsCount"
           :edge-anchor-mode="edgeAnchorMode"
           :edge-width-scale="edgeWidthScale"
+          :parallel-gap="parallelGap"
+          :parallel-reflow-active="parallelReflowActive"
           :has-flow-anim="Boolean(flowAnim)"
           :analysis-highlight-size="analysisHighlight.size"
           :live-telemetry-active="liveTelemetryActive"
@@ -510,6 +613,15 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           @apply-edge-style="handleApplyEdgeStyle"
           @toggle-edge-anchor="toggleEdgeAnchorMode"
           @update:edge-width-scale="edgeWidthScale = $event"
+          @update:parallel-gap="parallelGap = $event"
+          @copy-selection="handleCopySelection"
+          @cut-selection="handleCutSelection"
+          @paste-clipboard="handlePasteClipboard"
+          @align-nodes="handleAlignNodes"
+          @distribute-nodes="handleDistributeNodes"
+          @rotate-nodes="handleRotateNodes"
+          @toggle-node-ports="handleToggleNodePorts"
+          @toggle-parallel-reflow="handleToggleParallelReflow"
           @start-flow="startFlowAnimation"
           @stop-flow="stopFlowAnimation"
           @run-nhop="handleRunNHop"
@@ -532,6 +644,7 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           :theme-id="themeId"
           :locale="locale"
           :is-readonly="isReadonly"
+          :resizable="resizable"
           :auto-group-collapse-on-zoom="autoGroupCollapseOnZoom"
           :lod-config="lodConfig"
           :t="t"
@@ -545,6 +658,7 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           @toggle-theme="themeId = themeId === 'dark' ? 'light' : 'dark'"
           @toggle-locale="locale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'"
           @update:is-readonly="isReadonly = $event"
+          @update:resizable="resizable = $event"
           @update:auto-group-collapse-on-zoom="autoGroupCollapseOnZoom = $event"
           @reset-lod="resetLodThresholds"
           @restore-demo="restoreDemoTopology"
@@ -583,13 +697,18 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
         :zone-dimension="zoneDim"
         :edge-anchor-mode="edgeAnchorMode"
         :edge-width-scale="edgeWidthScale"
+        :parallel-gap="parallelGap"
+        :edge-animations="parallelReflowAnims"
         :focus-mode="focusMode"
         :macro-constellation="macroConstellation"
+        v-model:drill-down-group-id="drillDownGroupId"
+        :drill-down-options="drillDownOptions"
         :view-mode="viewMode"
         :view3d-config="view3dConfig"
         :flow-animation="flowAnim"
         :interaction-mode="interactionMode"
         :connectable="true"
+        :resizable="resizable"
         :wheel-mode="wheelMode"
         :renderer="rendererPref"
         :locale="locale"
@@ -676,6 +795,8 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
       <StageOverlays
         :light="themeId === 'light'"
         :macro-constellation="macroConstellation"
+        :drill-down-group-id="drillDownGroupId"
+        :drill-down-options="drillDownOptions"
         :active-lod-tier="activeLodTier"
         :group-count="statsSummary.groups"
         :macro-alert-count="macroAlertIds.length"
@@ -717,6 +838,8 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           topoViewRef?.fitView?.({ animate: true, durationMs: 320 });
         "
         @exit-macro="macroConstellation = false"
+        @drill-quick="handleQuickDrillMacro"
+        @update-drill-options="handleUpdateDrillOptions"
         @stop-live-telemetry="toggleLiveTelemetry"
         @clear-diff="clearDiffOverlay"
         @open-visibility="showVisibilityPanel = true"

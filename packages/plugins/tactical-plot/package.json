@@ -1,7 +1,7 @@
 {
-  "name": "@nova-cbb/topo-plugin-tactical-plot",
+  "name": "@kaiyang/plugin-tactical-plot",
   "version": "3.0.0",
-  "description": "Zero-DOM tactical plotting and interactive vector annotation plugin for TopoKit: attack arrows, defense zones, flags, markers, freehand paths, chronological undo/redo, and SVG export.",
+  "description": "Zero-DOM tactical plotting and interactive vector annotation plugin for Kaiyang: attack arrows, defense zones, flags, markers, freehand paths, chronological undo/redo, and SVG export.",
   "keywords": [
     "annotation",
     "plugin",
@@ -10,8 +10,17 @@
     "topology",
     "wargaming"
   ],
+  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/plugins/tactical-plot#readme",
+  "bugs": {
+    "url": "https://github.com/Sinosaurus/topokit/issues"
+  },
   "license": "MIT",
   "author": "Nova CBB Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "directory": "packages/plugins/tactical-plot"
+  },
   "files": [
     "dist",
     "README.md",
@@ -32,7 +41,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@nova-cbb/topo-core": "workspace:*"
+    "@kaiyang/core": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

@@ -6,13 +6,14 @@ import {
   type Point,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
   projectWorldToNodeAnchor,
   resolveNodeTemplateSize,
+  rotatePointAround,
   worldToBendRelative,
   type EdgeAnchorMode,
-} from '@nova-cbb/topo-scene';
+} from '@kaiyang/scene';
 import {
   collectGroupDescendantGroups,
   getActiveAttrZonePath,
@@ -20,12 +21,14 @@ import {
   setAttrByPath,
 } from './geometry-helpers';
 import type { EdgeCreatePayload, InteractionMutableState } from './canvas-types';
+import type { PickSnapshotResult } from './scene-builder';
 
 export interface CommitPointerDragDeps {
   getEdgeAnchorMode: () => EdgeAnchorMode;
   getDefaultEdgeType?: () => string;
   getDefaultEdgeDirected?: () => boolean;
   emitEdgeCreate?: (payload: EdgeCreatePayload) => void;
+  getStaticScene?: (engine: TopoEngineInstance) => { snap: PickSnapshotResult };
   computeEffectivePositions: (
     doc: TopoDocument,
     includeDragDelta?: boolean
@@ -37,6 +40,17 @@ export function commitActiveDragOnPointerUp(
   ix: InteractionMutableState,
   deps: CommitPointerDragDeps
 ): void {
+  if (ix.dragMode === 'rotate' && ix.rotatingState) {
+    const rs = ix.rotatingState;
+    if (Math.abs(rs.previewRotation - rs.startRotation) > 0.1) {
+      engine.execute('node.rotate', {
+        ids: [rs.nodeId],
+        rotation: rs.previewRotation,
+      });
+    }
+    return;
+  }
+
   if (ix.dragMode === 'resize' && ix.resizingState) {
     const rs = ix.resizingState;
     const sr = rs.startRect;
@@ -158,10 +172,24 @@ export function commitActiveDragOnPointerUp(
       let nextFrontZ: number | null = null;
       if (mode === 'node' && moved) {
         const viewPositions = doc.views[doc.activeView]?.positions ?? {};
+        const tplSizeByType = new Map<string, { width: number; height: number }>();
+        const getCachedBaseSize = (nodeType: string): { width: number; height: number } => {
+          let cached = tplSizeByType.get(nodeType);
+          if (!cached) {
+            cached = resolveNodeTemplateSize(engine.plugins.getNodeTemplate(nodeType));
+            tplSizeByType.set(nodeType, cached);
+          }
+          return cached;
+        };
         const nodeBounds = (nid: ElementId, pos: readonly [number, number]) => {
           const rec = engine.state.getNode(nid);
-          const tpl = rec ? engine.plugins.getNodeTemplate(rec.type) : undefined;
-          const sz = resolveNodeTemplateSize(tpl, undefined, rec?.attrs as Record<string, unknown>);
+          const attrs = rec?.attrs as Record<string, unknown> | undefined;
+          const sz =
+            rec && attrs && (attrs.width !== undefined || attrs.height !== undefined || attrs.size !== undefined)
+              ? resolveNodeTemplateSize(engine.plugins.getNodeTemplate(rec.type), undefined, attrs)
+              : rec
+                ? getCachedBaseSize(rec.type)
+                : getCachedBaseSize('');
           return { x: pos[0] - sz.width * 0.5, y: pos[1] - sz.height * 0.5, width: sz.width, height: sz.height };
         };
         let maxOverlappedZ = -Infinity;
@@ -329,13 +357,58 @@ export function commitActiveDragOnPointerUp(
     return;
   }
 
+  const resolveEndpointBox = (
+    id: ElementId,
+    positions: Record<string, [number, number]>
+  ): {
+    center: Point;
+    size: { width: number; height: number };
+    shape: 'circle' | 'diamond' | 'round-rect';
+    rotation: number;
+  } | null => {
+    const nodeRec = engine.state.getNode(id);
+    if (nodeRec) {
+      const pos = positions[id];
+      if (!pos) return null;
+      const tpl = engine.plugins.getNodeTemplate(nodeRec.type);
+      const sz = resolveNodeTemplateSize(tpl, undefined, nodeRec.attrs as Record<string, unknown>);
+      const shape = tpl?.shape === 'circle' ? 'circle' : tpl?.shape === 'diamond' ? 'diamond' : 'round-rect';
+      return { center: { x: pos[0], y: pos[1] }, size: sz, shape, rotation: nodeRec.rotation ?? 0 };
+    }
+    if (engine.state.getGroup(id)) {
+      const snap = deps.getStaticScene?.(engine).snap;
+      const grp = snap?.groups.find((g) => g.id === id);
+      if (grp) {
+        return {
+          center: { x: grp.frame.x + grp.frame.width * 0.5, y: grp.frame.y + grp.frame.height * 0.5 },
+          size: { width: grp.frame.width, height: grp.frame.height },
+          shape: 'round-rect',
+          rotation: 0,
+        };
+      }
+      const collapsed = snap?.nodeById.get(id);
+      if (collapsed) {
+        return {
+          center: {
+            x: collapsed.bounds.x + collapsed.bounds.width * 0.5,
+            y: collapsed.bounds.y + collapsed.bounds.height * 0.5,
+          },
+          size: { width: collapsed.bounds.width, height: collapsed.bounds.height },
+          shape: 'round-rect',
+          rotation: 0,
+        };
+      }
+    }
+    return null;
+  };
+
   if (ix.dragMode === 'connect' && ix.connectingState) {
     const cs = ix.connectingState;
     const targetNodeId = cs.hoverNodeId;
     if (targetNodeId && targetNodeId !== cs.sourceNodeId) {
-      const srcNode = engine.state.getNode(cs.sourceNodeId);
-      const tgtNode = engine.state.getNode(targetNodeId);
-      if (srcNode && tgtNode) {
+      const hasSrc = Boolean(engine.state.getNode(cs.sourceNodeId) || engine.state.getGroup(cs.sourceNodeId));
+      const hasTgt = Boolean(engine.state.getNode(targetNodeId) || engine.state.getGroup(targetNodeId));
+      if (hasSrc && hasTgt) {
         const doc = engine.getDocument();
         const { positions } = deps.computeEffectivePositions(doc, false);
         const viewKey = engine.state.activeView;
@@ -346,6 +419,8 @@ export function commitActiveDragOnPointerUp(
           type: deps.getDefaultEdgeType?.() ?? 'physical-link',
           source: cs.sourceNodeId,
           target: targetNodeId,
+          ...(cs.sourcePortId ? { sourcePort: cs.sourcePortId } : {}),
+          ...(cs.hoverPortId ? { targetPort: cs.hoverPortId } : {}),
           directed: deps.getDefaultEdgeDirected?.() ?? true,
           attrs: {},
         };
@@ -357,20 +432,20 @@ export function commitActiveDragOnPointerUp(
           { x: -0.5, y: 0 },
         ];
         const sourceAnchor =
-          cs.sourceHandleIndex !== null && handleAnchors[cs.sourceHandleIndex]
+          !cs.sourcePortId && cs.sourceHandleIndex !== null && handleAnchors[cs.sourceHandleIndex]
             ? handleAnchors[cs.sourceHandleIndex]
             : undefined;
         let targetAnchor: Point | undefined;
-        const tPos = positions[targetNodeId];
-        if (tPos) {
-          const tpl = engine.plugins.getNodeTemplate(tgtNode.type);
-          const sz = resolveNodeTemplateSize(tpl, undefined, tgtNode.attrs as Record<string, unknown>);
-          const shape = tpl?.shape === 'circle' ? 'circle' : tpl?.shape === 'diamond' ? 'diamond' : 'round-rect';
+        const tgtBox = !cs.hoverPortId ? resolveEndpointBox(targetNodeId, positions) : null;
+        if (tgtBox) {
+          const localWorld = tgtBox.rotation
+            ? rotatePointAround(cs.previewWorld, tgtBox.center, -tgtBox.rotation)
+            : cs.previewWorld;
           targetAnchor = projectWorldToNodeAnchor(
-            { x: tPos[0], y: tPos[1] },
-            sz,
-            shape,
-            cs.previewWorld,
+            tgtBox.center,
+            tgtBox.size,
+            tgtBox.shape,
+            localWorld,
             anchorMode === 'edge'
           );
         }
@@ -412,31 +487,36 @@ export function commitActiveDragOnPointerUp(
       const anchorMode: EdgeAnchorMode = curOv?.anchorMode ?? deps.getEdgeAnchorMode() ?? 'edge';
       const currentEndId = ep.end === 'source' ? edgeRec.source : edgeRec.target;
       const nextEndId = ep.hoverNodeId ?? currentEndId;
-      const targetNodeRec = engine.state.getNode(nextEndId);
-      const targetPos = positions[nextEndId];
-      if (targetNodeRec && targetPos) {
-        const tpl = engine.plugins.getNodeTemplate(targetNodeRec.type);
-        const sz = resolveNodeTemplateSize(tpl, undefined, targetNodeRec.attrs as Record<string, unknown>);
-        const shape = tpl?.shape === 'circle' ? 'circle' : tpl?.shape === 'diamond' ? 'diamond' : 'round-rect';
-        const nextAnchor = projectWorldToNodeAnchor(
-          { x: targetPos[0], y: targetPos[1] },
-          sz,
-          shape,
-          ep.previewWorld,
-          anchorMode === 'edge'
-        );
+      const tgtBox = resolveEndpointBox(nextEndId, positions);
+      if (tgtBox) {
+        const localWorld = tgtBox.rotation
+          ? rotatePointAround(ep.previewWorld, tgtBox.center, -tgtBox.rotation)
+          : ep.previewWorld;
+        const nextAnchor = ep.hoverPortId
+          ? undefined
+          : projectWorldToNodeAnchor(tgtBox.center, tgtBox.size, tgtBox.shape, localWorld, anchorMode === 'edge');
         engine.transaction('edge.moveEndpoint', (apply) => {
+          const edgePatch: Partial<EdgeRecord> = {};
           if (nextEndId !== currentEndId) {
-            apply({
-              op: 'edge.update',
-              id: ep.edgeId,
-              patch: ep.end === 'source' ? { source: nextEndId } : { target: nextEndId },
-            });
+            if (ep.end === 'source') edgePatch.source = nextEndId;
+            else edgePatch.target = nextEndId;
           }
-          const nextRoute = {
-            ...(curOv ?? { mode: 'auto-curve' as const }),
-            [ep.end === 'source' ? 'sourceAnchor' : 'targetAnchor']: nextAnchor,
-          };
+          const nextPort = ep.hoverPortId ?? undefined;
+          if (ep.end === 'source') edgePatch.sourcePort = nextPort;
+          else edgePatch.targetPort = nextPort;
+          apply({
+            op: 'edge.update',
+            id: ep.edgeId,
+            patch: edgePatch,
+          });
+          const nextRoute = { ...(curOv ?? { mode: 'auto-curve' as const }) };
+          if (ep.end === 'source') {
+            if (nextAnchor) nextRoute.sourceAnchor = nextAnchor;
+            else delete nextRoute.sourceAnchor;
+          } else {
+            if (nextAnchor) nextRoute.targetAnchor = nextAnchor;
+            else delete nextRoute.targetAnchor;
+          }
           apply({ op: 'route.set', view: viewKey, id: ep.edgeId, value: nextRoute });
         });
       }
@@ -469,10 +549,18 @@ export function commitActiveDragOnPointerUp(
     const doc = engine.getDocument();
     const edge = doc.graph.edges.find((ed) => ed.id === ix.draggingBend!.edgeId);
     const { positions } = deps.computeEffectivePositions(doc, false);
-    if (edge && positions[edge.source] && positions[edge.target]) {
-      const sp = positions[edge.source]!;
-      const tp = positions[edge.target]!;
-      const rel = worldToBendRelative({ x: sp[0], y: sp[1] }, { x: tp[0], y: tp[1] }, ix.draggingBend.previewWorld);
+    const srcCenter = edge
+      ? positions[edge.source]
+        ? { x: positions[edge.source]![0], y: positions[edge.source]![1] }
+        : resolveEndpointBox(edge.source, positions)?.center
+      : undefined;
+    const tgtCenter = edge
+      ? positions[edge.target]
+        ? { x: positions[edge.target]![0], y: positions[edge.target]![1] }
+        : resolveEndpointBox(edge.target, positions)?.center
+      : undefined;
+    if (edge && srcCenter && tgtCenter) {
+      const rel = worldToBendRelative(srcCenter, tgtCenter, ix.draggingBend.previewWorld);
       const existingBends = doc.views[doc.activeView]?.edgeRoutes?.[edge.id]?.bends ?? [];
       const nextBends: BendPoint[] =
         ix.draggingBend.index >= 0 && existingBends.length > 0

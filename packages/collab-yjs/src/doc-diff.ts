@@ -1,9 +1,6 @@
-import { clonePlain } from '@nova-cbb/topo-core';
-import type { AtomicOp, TopoDocument } from '@nova-cbb/topo-core';
-
-function jsonEq(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
+import { clonePlain } from '@kaiyang/core';
+import type { AtomicOp, TopoDocument } from '@kaiyang/core';
+import { stableEqual } from './crdt-types';
 
 /**
  * 构造保留“已删除可选字段 = undefined”语义的增量 patch：
@@ -45,7 +42,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     const bg = beforeGroups.get(gid);
     if (!bg) {
       ops.push({ op: 'group.add', group: clonePlain(ag) });
-    } else if (!jsonEq(bg, ag)) {
+    } else if (!stableEqual(bg, ag)) {
       ops.push({ op: 'group.update', id: gid, patch: buildUpdatePatch(bg, ag) });
     }
   }
@@ -57,26 +54,32 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     const bn = beforeNodes.get(nid);
     if (!bn) {
       ops.push({ op: 'node.add', node: clonePlain(an) });
-    } else if (!jsonEq(bn, an)) {
+    } else if (!stableEqual(bn, an)) {
       ops.push({ op: 'node.update', id: nid, patch: buildUpdatePatch(bn, an) });
     }
   }
 
-  // 4. 边新增/更新/删除（先删旧边再删节点）
+  // 4. 边新增/更新/删除（先删旧边再删节点；支持节点↔节点、分组↔分组、分组↔节点）
   const beforeEdges = new Map(before.graph.edges.map((e) => [e.id, e]));
   const afterEdges = new Map(after.graph.edges.map((e) => [e.id, e]));
+  const afterEndpointIds = new Set<string>([...afterNodes.keys(), ...afterGroups.keys()]);
   for (const [eid] of beforeEdges) {
     if (!afterEdges.has(eid)) {
       ops.push({ op: 'edge.remove', id: eid });
     }
   }
   for (const [eid, ae] of afterEdges) {
-    // 跳过两端节点不存在的边（等待自愈流程清理，防止引擎报错）
-    if (!afterNodes.has(ae.source) || !afterNodes.has(ae.target)) continue;
+    // 跳过两端端点不存在的边（若此前存在则先删旧边，等待自愈流程清理）
+    if (!afterEndpointIds.has(ae.source) || !afterEndpointIds.has(ae.target)) {
+      if (beforeEdges.has(eid)) {
+        ops.push({ op: 'edge.remove', id: eid });
+      }
+      continue;
+    }
     const be = beforeEdges.get(eid);
     if (!be) {
       ops.push({ op: 'edge.add', edge: clonePlain(ae) });
-    } else if (!jsonEq(be, ae)) {
+    } else if (!stableEqual(be, ae)) {
       ops.push({ op: 'edge.update', id: eid, patch: buildUpdatePatch(be, ae) });
     }
   }
@@ -102,7 +105,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     for (const id of Array.from(posKeys).sort()) {
       const bp = beforeView.positions[id];
       const ap = afterView.positions[id];
-      if (!jsonEq(bp, ap)) {
+      if (!stableEqual(bp, ap)) {
         ops.push({ op: 'position.set', view: vk, id, value: ap ? [ap[0], ap[1]] : null });
       }
     }
@@ -111,7 +114,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     for (const id of Array.from(pinKeys).sort()) {
       const bp = beforeView.pinned[id];
       const ap = afterView.pinned[id];
-      if (!jsonEq(bp, ap)) {
+      if (!stableEqual(bp, ap)) {
         ops.push({ op: 'pin.set', view: vk, id, value: ap ? clonePlain(ap) : null });
       }
     }
@@ -123,7 +126,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     for (const id of Array.from(routeKeys).sort()) {
       const br = beforeView.edgeRoutes?.[id];
       const ar = afterView.edgeRoutes?.[id];
-      if (!jsonEq(br, ar)) {
+      if (!stableEqual(br, ar)) {
         ops.push({ op: 'route.set', view: vk, id, value: ar ? clonePlain(ar) : null });
       }
     }
@@ -132,7 +135,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     for (const zk of Array.from(zfKeys).sort()) {
       const bf = beforeView.zoneFrames?.[zk];
       const af = afterView.zoneFrames?.[zk];
-      if (!jsonEq(bf, af)) {
+      if (!stableEqual(bf, af)) {
         ops.push({ op: 'zoneFrame.set', view: vk, zoneKey: zk, value: af ? clonePlain(af) : null });
       }
     }
@@ -141,7 +144,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     for (const gid of Array.from(gfKeys).sort()) {
       const bf = beforeView.groupFrames?.[gid];
       const af = afterView.groupFrames?.[gid];
-      if (!jsonEq(bf, af)) {
+      if (!stableEqual(bf, af)) {
         ops.push({ op: 'groupFrame.set', view: vk, id: gid, value: af ? clonePlain(af) : null });
       }
     }
@@ -150,15 +153,15 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
     for (const gid of Array.from(uiKeys).sort()) {
       const bu = beforeView.groupUi?.[gid];
       const au = afterView.groupUi?.[gid];
-      if (!jsonEq(bu, au)) {
+      if (!stableEqual(bu, au)) {
         ops.push({ op: 'groupUi.set', view: vk, id: gid, value: au ? clonePlain(au) : null });
       }
     }
 
-    if (!jsonEq(beforeView.layoutSpec, afterView.layoutSpec)) {
+    if (!stableEqual(beforeView.layoutSpec, afterView.layoutSpec)) {
       ops.push({ op: 'view.layoutSpec.set', view: vk, value: clonePlain(afterView.layoutSpec) });
     }
-    if (!jsonEq(beforeView.settings, afterView.settings)) {
+    if (!stableEqual(beforeView.settings, afterView.settings)) {
       ops.push({ op: 'view.settings.set', view: vk, value: clonePlain(afterView.settings) });
     }
   }
@@ -171,7 +174,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
   const beforeDims = new Map(before.zoneDimensions.map((d) => [d.id, d]));
   const afterDims = new Map(after.zoneDimensions.map((d) => [d.id, d]));
   for (const [id, ad] of afterDims) {
-    if (!jsonEq(beforeDims.get(id), ad)) {
+    if (!stableEqual(beforeDims.get(id), ad)) {
       ops.push({ op: 'dimension.upsert', value: clonePlain(ad) });
     }
   }
@@ -184,7 +187,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
   const beforeClasses = new Map(before.styles.classes.map((c) => [c.id, c]));
   const afterClasses = new Map(after.styles.classes.map((c) => [c.id, c]));
   for (const [id, ac] of afterClasses) {
-    if (!jsonEq(beforeClasses.get(id), ac)) {
+    if (!stableEqual(beforeClasses.get(id), ac)) {
       ops.push({ op: 'style.class.upsert', value: clonePlain(ac) });
     }
   }
@@ -197,7 +200,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
   const beforeEncs = new Map(before.styles.encodings.map((e) => [e.id, e]));
   const afterEncs = new Map(after.styles.encodings.map((e) => [e.id, e]));
   for (const [id, ae] of afterEncs) {
-    if (!jsonEq(beforeEncs.get(id), ae)) {
+    if (!stableEqual(beforeEncs.get(id), ae)) {
       ops.push({ op: 'encoding.upsert', value: clonePlain(ae) });
     }
   }
@@ -214,7 +217,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
   for (const id of Array.from(assignKeys).sort()) {
     const ba = before.styles.classAssignments[id] ?? [];
     const aa = after.styles.classAssignments[id] ?? [];
-    if (!jsonEq(ba, aa)) {
+    if (!stableEqual(ba, aa)) {
       ops.push({ op: 'style.assign', id, classes: clonePlain(aa) });
     }
   }
@@ -223,18 +226,18 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
   for (const id of Array.from(overrideKeys).sort()) {
     const bo = before.styles.overrides[id];
     const ao = after.styles.overrides[id];
-    if (!jsonEq(bo, ao)) {
+    if (!stableEqual(bo, ao)) {
       ops.push({ op: 'style.override.set', id, value: ao ? clonePlain(ao) : null });
     }
   }
 
-  if (!jsonEq(before.filters ?? null, after.filters ?? null)) {
+  if (!stableEqual(before.filters ?? null, after.filters ?? null)) {
     ops.push({ op: 'filter.set', value: after.filters ? clonePlain(after.filters) : null });
   }
-  if (!jsonEq(before.legend ?? null, after.legend ?? null)) {
+  if (!stableEqual(before.legend ?? null, after.legend ?? null)) {
     ops.push({ op: 'legend.set', value: after.legend ? clonePlain(after.legend) : null });
   }
-  if (!jsonEq(before.theme, after.theme)) {
+  if (!stableEqual(before.theme, after.theme)) {
     ops.push({ op: 'theme.set', value: clonePlain(after.theme) });
   }
 
@@ -242,7 +245,7 @@ export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocume
   for (const plugin of Array.from(extKeys).sort()) {
     const be = before.extensions?.[plugin];
     const ae = after.extensions?.[plugin];
-    if (!jsonEq(be, ae)) {
+    if (!stableEqual(be, ae)) {
       ops.push({ op: 'extension.set', plugin, value: ae !== undefined ? clonePlain(ae) : null });
     }
   }

@@ -1,4 +1,4 @@
-import type { ElementId, Point, TopoEngineInstance } from '@nova-cbb/topo-core';
+import type { ElementId, Point, TopoEngineInstance } from '@kaiyang/core';
 import { createX6GraphAdapter, type X6GraphAdapter } from './protocol-adapter';
 
 export interface X6ZoomOptions {
@@ -22,10 +22,17 @@ export interface X6ZoomToFitOptions {
  */
 export interface TopoViewAdapterTarget {
   readonly engine: TopoEngineInstance | null;
-  fitView(opts?: { animate?: boolean; durationMs?: number }): void;
+  fitView(opts?: {
+    padding?: number;
+    minZoom?: number;
+    maxZoom?: number;
+    animate?: boolean;
+    durationMs?: number;
+  }): void;
   focusNode(nodeId: ElementId, targetZoom?: number, opts?: { animate?: boolean; durationMs?: number }): void;
   setCamera(next: { tx?: number; ty?: number; zoom?: number }, opts?: { animate?: boolean; durationMs?: number }): void;
   zoomToCenter(targetZoom: number, opts?: { animate?: boolean; durationMs?: number }): void;
+  getSceneMetrics?(): { canvasWidth: number; canvasHeight: number } | null;
   worldToScreen?(pt: Point): Point;
   screenToWorld?(pt: Point): Point;
 }
@@ -86,7 +93,17 @@ export function createX6ViewAdapter(view: TopoViewAdapterTarget): TopoX6ViewAdap
       zoom(factor, { ...options, absolute: true });
     },
     zoomToFit(options) {
-      view.fitView(options);
+      view.fitView(
+        options
+          ? {
+              padding: options.padding,
+              minZoom: options.minScale,
+              maxZoom: options.maxScale,
+              animate: options.animate,
+              durationMs: options.durationMs,
+            }
+          : undefined
+      );
     },
     translate,
     translateBy(dx, dy) {
@@ -94,7 +111,17 @@ export function createX6ViewAdapter(view: TopoViewAdapterTarget): TopoX6ViewAdap
       view.setCamera({ tx: vp.x + dx, ty: vp.y + dy });
     },
     centerContent(options) {
-      view.fitView(options);
+      view.fitView(
+        options
+          ? {
+              padding: options.padding,
+              minZoom: options.minScale,
+              maxZoom: options.maxScale,
+              animate: options.animate,
+              durationMs: options.durationMs,
+            }
+          : undefined
+      );
     },
     centerPoint(x, y, options) {
       if (x === undefined || y === undefined) {
@@ -102,7 +129,10 @@ export function createX6ViewAdapter(view: TopoViewAdapterTarget): TopoX6ViewAdap
         return;
       }
       const vp = engine.viewport.getState();
-      view.setCamera({ tx: -x * vp.zoom, ty: -y * vp.zoom }, options);
+      const metrics = view.getSceneMetrics?.();
+      const cw = metrics?.canvasWidth ?? 0;
+      const ch = metrics?.canvasHeight ?? 0;
+      view.setCamera({ tx: cw * 0.5 - x * vp.zoom, ty: ch * 0.5 - y * vp.zoom }, options);
     },
     centerCell(cellOrId, options) {
       const id = typeof cellOrId === 'string' ? cellOrId : cellOrId.id;

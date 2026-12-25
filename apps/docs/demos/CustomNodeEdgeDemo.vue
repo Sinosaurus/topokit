@@ -7,8 +7,8 @@ import {
   type ElementId,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
-import { TopoView } from '@nova-cbb/topo-vue';
+} from '@kaiyang/core';
+import { TopoView } from '@kaiyang/vue';
 
 const { topoTheme } = useDemoTheme();
 

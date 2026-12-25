@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createHighlightLens, createTopoEngine, VIEW_KEY_NONE } from '@nova-cbb/topo-core';
-import { evaluateNodeTemplate, FALLBACK_NODE_TEMPLATE, HybridSpatialIndex } from '@nova-cbb/topo-scene';
-import { exportTiledTopologyToPng } from '@nova-cbb/topo-export-png';
+import { createHighlightLens, createTopoEngine, VIEW_KEY_NONE } from '@kaiyang/core';
+import { evaluateNodeTemplate, FALLBACK_NODE_TEMPLATE, HybridSpatialIndex } from '@kaiyang/scene';
+import { exportTiledTopologyToPng } from '@kaiyang/export-png';
 import { createSeededRandom, generateSyntheticTopology } from '../index';
 
 function nowMs(): number {
@@ -25,7 +25,7 @@ function percentile(sorted: number[], p: number): number {
   return sorted[idx] ?? 0;
 }
 
-describe('TopoKit 10k-Node SLA 性能压测套件', () => {
+describe('Kaiyang 10k-Node SLA 性能压测套件', () => {
   const NODE_COUNT = 10_000;
   const EDGE_COUNT = 20_000;
 
@@ -143,7 +143,7 @@ describe('TopoKit 10k-Node SLA 性能压测套件', () => {
     expect(restored).toEqual(initialPos);
 
     logInfo(
-      `[TopoKit SLA 10k] load=${loadMs.toFixed(1)}ms | tplFull=${tplFullMs.toFixed(1)}ms | tplDot=${tplDotMs.toFixed(1)}ms | indexBuild=${indexBuildMs.toFixed(1)}ms | hitP50=${hitP50Ms.toFixed(4)}ms | hitP95=${hitP95Ms.toFixed(4)}ms | hitP99=${hitP99Ms.toFixed(4)}ms | tx100=${tx100Ms.toFixed(1)}ms`
+      `[Kaiyang SLA 10k] load=${loadMs.toFixed(1)}ms | tplFull=${tplFullMs.toFixed(1)}ms | tplDot=${tplDotMs.toFixed(1)}ms | indexBuild=${indexBuildMs.toFixed(1)}ms | hitP50=${hitP50Ms.toFixed(4)}ms | hitP95=${hitP95Ms.toFixed(4)}ms | hitP99=${hitP99Ms.toFixed(4)}ms | tx100=${tx100Ms.toFixed(1)}ms`
     );
   });
 
@@ -180,7 +180,7 @@ describe('TopoKit 10k-Node SLA 性能压测套件', () => {
     expect(exportMs).toBeLessThan(2000);
 
     logInfo(
-      `[TopoKit SLA TiledPNG] 2048x1024 (${res.bandCount} bands / ${res.tileCount} tiles) = ${(res.png.byteLength / 1024).toFixed(1)} KB in ${exportMs.toFixed(1)}ms`
+      `[Kaiyang SLA TiledPNG] 2048x1024 (${res.bandCount} bands / ${res.tileCount} tiles) = ${(res.png.byteLength / 1024).toFixed(1)} KB in ${exportMs.toFixed(1)}ms`
     );
   });
 
@@ -230,6 +230,6 @@ describe('TopoKit 10k-Node SLA 性能压测套件', () => {
     const pan120Ms = nowMs() - tPan0;
     expect(pan120Ms).toBeLessThan(15);
 
-    logInfo(`[TopoKit SLA 10k Lens] coldCompose=${coldMs.toFixed(2)}ms | pan120Frames=${pan120Ms.toFixed(2)}ms`);
+    logInfo(`[Kaiyang SLA 10k Lens] coldCompose=${coldMs.toFixed(2)}ms | pan120Frames=${pan120Ms.toFixed(2)}ms`);
   });
 });

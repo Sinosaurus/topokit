@@ -1,11 +1,11 @@
-# AntV X6 适配器（`@nova-cbb/topo-adapter-x6`）
+# AntV X6 适配器（`@kaiyang/adapter-x6`）
 
-`@nova-cbb/topo-adapter-x6` 是 TopoKit 官方提供的**独立 AntV X6 协议与 API 适配器包**，已与 `@nova-cbb/topo-core` 和 `@nova-cbb/topo-vue` 完全解耦。现有 [AntV X6](https://x6.antv.antgroup.com/zh/api/graph/graph/) 项目只需按需安装此包，即可用熟悉的 X6 数据协议、Graph API 与 Cell 代理驱动 TopoKit，同时享有 WebGL2/Canvas2D 万级节点渲染、多维分区、Yjs 实时协同与流式导出能力。
+`@kaiyang/adapter-x6` 是 Kaiyang 官方提供的**独立 AntV X6 协议与 API 适配器包**，已与 `@kaiyang/core` 和 `@kaiyang/vue` 完全解耦。现有 [AntV X6](https://x6.antv.antgroup.com/zh/api/graph/graph/) 项目只需按需安装此包，即可用熟悉的 X6 数据协议、Graph API 与 Cell 代理驱动 Kaiyang，同时享有 WebGL2/Canvas2D 万级节点渲染、多维分区、Yjs 实时协同与流式导出能力。
 
 ## 安装
 
 ```bash
-pnpm add @nova-cbb/topo-adapter-x6
+pnpm add @kaiyang/adapter-x6
 ```
 
 ## 核心入口总览
@@ -25,8 +25,8 @@ pnpm add @nova-cbb/topo-adapter-x6
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue';
-import { TopoView } from '@nova-cbb/topo-vue';
-import { createX6ViewAdapter, type TopoX6ViewAdapter } from '@nova-cbb/topo-adapter-x6';
+import { TopoView } from '@kaiyang/vue';
+import { createX6ViewAdapter, type TopoX6ViewAdapter } from '@kaiyang/adapter-x6';
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 let graph: TopoX6ViewAdapter | null = null;
@@ -99,8 +99,8 @@ function onReady() {
 ### 2. 无头模式（Node / Worker）使用 `createX6GraphAdapter`
 
 ```ts
-import { createTopoEngine } from '@nova-cbb/topo-core';
-import { createX6GraphAdapter } from '@nova-cbb/topo-adapter-x6';
+import { createTopoEngine } from '@kaiyang/core';
+import { createX6GraphAdapter } from '@kaiyang/adapter-x6';
 
 const engine = createTopoEngine();
 const graph = createX6GraphAdapter(engine);
@@ -119,7 +119,7 @@ const x6Json = graph.toJSON(); // { cells, nodes, edges }
 
 ## 节点与连线协议双向映射表
 
-| X6 协议字段                                          | TopoKit 内部映射                               | 说明                                                                                        |
+| X6 协议字段                                          | Kaiyang 内部映射                               | 说明                                                                                        |
 | :--------------------------------------------------- | :--------------------------------------------- | :------------------------------------------------------------------------------------------ |
 | 节点 `shape` / `type`                                | `NodeRecord.type`                              | 两者互通，缺省回退 `'device-card'`                                                          |
 | 节点 `x` / `y` 或 `position: { x, y }`               | `view.positions[id]`                           | 写入当前激活视图坐标                                                                        |
@@ -130,7 +130,7 @@ const x6Json = graph.toJSON(); // { cells, nodes, edges }
 | 节点 `attrs.body` / `attrs.label`                    | `styles.overrides[id]`                         | 映射 `fill`、`stroke`、`strokeWidth`、`rx`、`textColor`、`fontSize`                         |
 | 边 `source` / `target`（字符串或 `{ cell, port }`）  | `edge.source/target` + `sourcePort/targetPort` | 自动解析端口绑定                                                                            |
 | 边 `vertices`、`router`、`connector`                 | `view.edgeRoutes[id]`                          | `vertices` → `manual-bends`；`manhattan/orth/metro` → `orthogonal`；`smooth` → `auto-curve` |
-| 边 `labels`                                          | `edge.attrs.labels` + `edge.label`             | 同时支持字符串、X6 `attrs.label/rect` 与 TopoKit `EdgeLabelSpec`                            |
+| 边 `labels`                                          | `edge.attrs.labels` + `edge.label`             | 同时支持字符串、X6 `attrs.label/rect` 与 Kaiyang `EdgeLabelSpec`                            |
 | 边 `attrs.line`                                      | `styles.overrides[id]`                         | 映射 `edgeColor`、`edgeWidth`、`edgeDash`、`arrowSource`、`arrowTarget`                     |
 
 ## 适配器 API 清单
@@ -167,6 +167,6 @@ const x6Json = graph.toJSON(); // { cells, nodes, edges }
 ## 性能与已知差异说明
 
 - **批量写入**：大量增删请使用 `fromJSON`、`addNodes` / `addCells`，或将多次调用包在 `batchUpdate('init', () => { ... })` 中合并为单次事务。
-- **高频实时监控**：告警闪烁、流量跳动等每秒多次刷新的指标，请使用 TopoKit 原生旁路通道 `engine.liveMetrics.patch(...)`，避免污染撤销栈。
-- **自定义 HTML / Vue 节点**：X6 通过 `foreignObject` 嵌入 DOM 在万级图下易卡顿；TopoKit 采用声明式 JSON 模板（`NodeTemplateDefinition`）直出 Canvas2D / WebGL2，局部交互卡片请使用 `<TopoView>` 的 `#popover` / `#overlay` 插槽。
+- **高频实时监控**：告警闪烁、流量跳动等每秒多次刷新的指标，请使用 Kaiyang 原生旁路通道 `engine.liveMetrics.patch(...)`，避免污染撤销栈。
+- **自定义 HTML / Vue 节点**：X6 通过 `foreignObject` 嵌入 DOM 在万级图下易卡顿；Kaiyang 采用声明式 JSON 模板（`NodeTemplateDefinition`）直出 Canvas2D / WebGL2，局部交互卡片请使用 `<TopoView>` 的 `#popover` / `#overlay` 插槽。
 - **多视图与协同**：通过适配器写入的所有变更均走标准 `AtomicOp` 事务，自动享有撤销重做、Yjs 协同同步与多维业务分区能力。

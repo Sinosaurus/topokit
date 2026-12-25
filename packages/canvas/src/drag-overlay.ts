@@ -7,7 +7,7 @@ import {
   type Rect,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
   evaluateEdgeTemplate,
   evaluateNodeTemplate,
@@ -17,7 +17,7 @@ import {
   type EdgeAnchorMode,
   type LodThresholdConfig,
   type SnapGuide,
-} from '@nova-cbb/topo-scene';
+} from '@kaiyang/scene';
 import {
   drawArrowHead,
   drawBadgePrimitive,
@@ -293,6 +293,15 @@ export function renderDragDynamicOverlay(ctx: CanvasRenderingContext2D, dpr: num
       sizeOverride: sz,
     });
 
+    const nodeRotation = nodeRec.rotation ?? 0;
+    const hasRotation = Math.abs(nodeRotation) > 1e-4;
+    if (hasRotation) {
+      ctx.save();
+      ctx.translate(center[0], center[1]);
+      ctx.rotate((nodeRotation * Math.PI) / 180);
+      ctx.translate(-center[0], -center[1]);
+    }
+
     ctx.save();
     ctx.strokeStyle = accentCss;
     ctx.lineWidth = 4;
@@ -332,11 +341,25 @@ export function renderDragDynamicOverlay(ctx: CanvasRenderingContext2D, dpr: num
         drawBadgePrimitive(ctx, {
           cx: prim.cx,
           cy: prim.cy,
+          width: prim.width,
+          height: prim.height,
           radius: prim.radius,
+          shape: prim.shape,
           text: prim.text,
           image: prim.image,
+          imageFit: prim.imageFit,
+          imageTint: prim.imageTint,
+          icon: prim.icon,
           fill: prim.fill,
           textColor: prim.textColor,
+          stroke: prim.stroke,
+          strokeWidth: prim.strokeWidth,
+          borderRadius: prim.borderRadius,
+          fontSize: prim.fontSize,
+          fontWeight: prim.fontWeight,
+          fontFamily: prim.fontFamily,
+          opacity: prim.opacity,
+          engine,
         });
       } else if (prim.kind === 'icon') {
         drawTemplateIcon(ctx, prim.rect, prim.icon, prim.tint, engine);
@@ -373,6 +396,9 @@ export function renderDragDynamicOverlay(ctx: CanvasRenderingContext2D, dpr: num
           }
         }
       }
+    }
+    if (hasRotation) {
+      ctx.restore();
     }
   }
 
@@ -414,6 +440,7 @@ export function renderDragDynamicOverlay(ctx: CanvasRenderingContext2D, dpr: num
     ctx.strokeStyle = '#F43F5E';
     ctx.lineWidth = 1.2 / cam.zoom;
     ctx.setLineDash([4 / cam.zoom, 4 / cam.zoom]);
+    const tick = 4 / cam.zoom;
     for (const g of activeSnapGuides) {
       ctx.beginPath();
       if (g.kind === 'align-x') {
@@ -422,6 +449,20 @@ export function renderDragDynamicOverlay(ctx: CanvasRenderingContext2D, dpr: num
       } else if (g.kind === 'align-y') {
         ctx.moveTo(g.from, g.pos);
         ctx.lineTo(g.to, g.pos);
+      } else if (g.kind === 'spacing-x') {
+        ctx.moveTo(g.from, g.pos);
+        ctx.lineTo(g.to, g.pos);
+        ctx.moveTo(g.from, g.pos - tick);
+        ctx.lineTo(g.from, g.pos + tick);
+        ctx.moveTo(g.to, g.pos - tick);
+        ctx.lineTo(g.to, g.pos + tick);
+      } else if (g.kind === 'spacing-y') {
+        ctx.moveTo(g.pos, g.from);
+        ctx.lineTo(g.pos, g.to);
+        ctx.moveTo(g.pos - tick, g.from);
+        ctx.lineTo(g.pos + tick, g.from);
+        ctx.moveTo(g.pos - tick, g.to);
+        ctx.lineTo(g.pos + tick, g.to);
       }
       ctx.stroke();
     }

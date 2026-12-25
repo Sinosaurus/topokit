@@ -1,6 +1,6 @@
-import type { Point } from '@nova-cbb/topo-core';
+import type { Point } from '@kaiyang/core';
 
-export const TACTICAL_PLOT_PLUGIN_NAME = '@nova-cbb/topo-plugin-tactical-plot';
+export const TACTICAL_PLOT_PLUGIN_NAME = '@kaiyang/plugin-tactical-plot';
 export const DEFAULT_TACTICAL_PLOT_EXTENSION_KEY = 'tactical-plots';
 
 export type TacticalFaction = 'red' | 'blue' | 'amber' | 'neutral';

@@ -1,5 +1,5 @@
 // ============================================================
-// TopoKit Protocol v1.0.0 —— 由阶段 2 文档自动提取，请勿手改
+// Kaiyang Protocol v1.0.0 —— 由阶段 2 文档自动提取，请勿手改
 // ============================================================
 
 export const TOPO_PROTOCOL_VERSION = '1.0.0';
@@ -115,6 +115,8 @@ export interface NodeRecord {
    */
   groupId: ElementId | null;
   ports?: PortRecord[];
+  /** 节点旋转角度（度，顺时针，默认 0） */
+  rotation?: number;
   /** 显式图层层级（数值越大越靠前，用于置顶/置底/上移/下移） */
   zIndex?: number;
   /** 是否显示（缺省或 true 为显示，false 时隐藏该节点及其关联连线） */
@@ -372,6 +374,8 @@ export interface ViewSettings {
   gridSize: number;
   /** 平行边最大展开数，超过后显示为带计数的束 */
   maxParallelEdges: number;
+  /** 平行边之间的法向间距（wu，默认 24） */
+  parallelGap?: number;
   /** 视图级持久化的纯 JSON 呈现镜头快照（可选） */
   savedLenses?: VisualLensSpec[];
 }
@@ -1112,12 +1116,17 @@ export interface CommandMap {
   'node.move': { payload: { view?: ViewKey; ids: ElementId[]; delta: Point; snap?: boolean }; result: void };
   'node.setPosition': { payload: { view?: ViewKey; positions: Array<{ id: ElementId; value: Vec2 }> }; result: void };
   'node.pin': { payload: { view?: ViewKey; ids: ElementId[]; pin: Omit<PinState, 'at'> | null }; result: void };
+  'node.setPorts': { payload: { nodeId: ElementId; ports: PortRecord[] }; result: void };
+  'node.rotate': { payload: { ids: ElementId[]; rotation: number; relative?: boolean }; result: void };
+  'node.align': { payload: { view?: ViewKey; ids: ElementId[]; type: AlignType; sizes?: { [nodeId: string]: Size } }; result: void };
+  'node.distribute': { payload: { view?: ViewKey; ids: ElementId[]; axis: 'horizontal' | 'vertical'; gap?: number; sizes?: { [nodeId: string]: Size } }; result: void };
   'group.create': { payload: { label?: string; type?: string; members: ElementId[]; parentId?: ElementId | null }; result: ElementId };
   'group.addMembers': { payload: { groupId: ElementId; members: ElementId[] }; result: void };
   'group.removeMembers': { payload: { groupId: ElementId; members: ElementId[] }; result: void };
   'group.reparent': { payload: { groupId: ElementId; parentId: ElementId | null }; result: void };
   'group.dissolve': { payload: { groupId: ElementId; keepChildren: boolean }; result: void };
   'group.toggle': { payload: { groupId: ElementId; state: 'expanded' | 'collapsed' | 'auto' }; result: void };
+  'group.bindByBounds': { payload: { groupId: ElementId; bounds: Rect; mode?: 'bind' | 'unbind' | 'sync'; sizes?: { [nodeId: string]: Size } }; result: { added: ElementId[]; removed: ElementId[] } };
   'edge.setRoute': { payload: { view?: ViewKey; edgeId: ElementId; route: EdgeRouteOverride | null }; result: void };
   'edge.reconnect': { payload: { edgeId: ElementId; end: 'source' | 'target'; nodeId: ElementId; port?: string }; result: void };
   'style.setOverride': { payload: { ids: ElementId[]; props: StyleProps; merge: boolean }; result: void };
@@ -1131,6 +1140,8 @@ export interface CommandMap {
   'filter.set': { payload: FilterState | null; result: void };
   'theme.set': { payload: Partial<ThemeReference>; result: void };
 }
+
+export type AlignType = 'left' | 'right' | 'top' | 'bottom' | 'center-x' | 'center-y';
 
 export type ZOrderAction = 'front' | 'back' | 'forward' | 'backward';
 
@@ -1192,7 +1203,7 @@ export interface CollabUndoManager {
   stopCapturing(): void;
 }
 
-/** Core 只依赖此接口；@nova-cbb/topo-collab-yjs 提供实现 */
+/** Core 只依赖此接口；@kaiyang/collab-yjs 提供实现 */
 export interface CollabAdapter extends Disposable {
   readonly clientId: ClientId;
   readonly status: CollabStatus;
@@ -1273,7 +1284,7 @@ export interface LayoutResult {
   };
 }
 
-export type HitTargetKind = 'node' | 'edge' | 'edge-bend' | 'edge-endpoint' | 'edge-label' | 'group' | 'group-header' | 'group-toggle' | 'zone' | 'zone-title' | 'canvas' | 'overlay-handle' | 'resize-handle' | 'connect-handle';
+export type HitTargetKind = 'node' | 'edge' | 'edge-bend' | 'edge-endpoint' | 'edge-label' | 'group' | 'group-header' | 'group-toggle' | 'zone' | 'zone-title' | 'canvas' | 'overlay-handle' | 'resize-handle' | 'connect-handle' | 'rotate-handle' | 'port';
 
 export interface HitTarget {
   kind: HitTargetKind;

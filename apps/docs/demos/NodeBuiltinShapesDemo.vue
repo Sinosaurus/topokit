@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, shallowRef, watch } from 'vue';
-import type { DomainPackDefinition, ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
-import { TopoView } from '@nova-cbb/topo-vue';
+import type { DomainPackDefinition, ElementId, TopoEngineInstance } from '@kaiyang/core';
+import { TopoView } from '@kaiyang/vue';
 import { createDemoDoc } from './_doc-helper';
 import { useDemoTheme } from './_theme-helper';
 

@@ -1,10 +1,5 @@
-import { TOPO_PROTOCOL_VERSION } from '@nova-cbb/topo-core';
-import type {
-  DomainPackDefinition,
-  PluginIconDefinition,
-  TopoDocument,
-  TopoPluginDefinition,
-} from '@nova-cbb/topo-core';
+import { TOPO_PROTOCOL_VERSION } from '@kaiyang/core';
+import type { DomainPackDefinition, PluginIconDefinition, TopoDocument, TopoPluginDefinition } from '@kaiyang/core';
 
 /** IT 基础设施领域标准 24×24 矢量图标集（通过 PluginHost 图标注册表动态注入渲染层） */
 export const ITNET_ICONS: readonly PluginIconDefinition[] = [
@@ -32,7 +27,7 @@ export const ITNET_ICONS: readonly PluginIconDefinition[] = [
 
 export function createItNetPlugin(): TopoPluginDefinition<void, { icons: readonly PluginIconDefinition[] }> {
   return {
-    name: '@nova-cbb/topo-preset-itnet:icons',
+    name: '@kaiyang/preset-itnet:icons',
     version: '1.0.0',
     enforce: 'pre',
     setup(ctx) {
@@ -47,7 +42,7 @@ export function createItNetPlugin(): TopoPluginDefinition<void, { icons: readonl
  * 所有业务语义字段（deviceType / mgmtIp / subnet / secZone / alarmCount）仅存在于本包中，Core 保持 100% 业务无关。
  */
 export const itNetPack: DomainPackDefinition = {
-  name: '@nova-cbb/topo-preset-itnet',
+  name: '@kaiyang/preset-itnet',
   version: '1.0.0',
   icons: ITNET_ICONS,
   plugins: [createItNetPlugin()],

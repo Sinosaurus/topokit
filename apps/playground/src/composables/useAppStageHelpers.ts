@@ -1,6 +1,6 @@
 import { computed, ref, type Ref, type ShallowRef } from 'vue';
-import type { ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
-import type { ViewMode } from '@nova-cbb/topo-vue';
+import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
+import type { ViewMode } from '@kaiyang/vue';
 import type { TopoViewExposed } from '../types';
 
 export interface AppStageHelpersDeps {

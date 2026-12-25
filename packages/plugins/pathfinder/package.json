@@ -1,7 +1,7 @@
 {
-  "name": "@nova-cbb/topo-plugin-pathfinder",
+  "name": "@kaiyang/plugin-pathfinder",
   "version": "3.0.0",
-  "description": "Graph pathfinding and search plugin for TopoKit: N-hop neighborhood extraction, Yen K-shortest paths, and multi-field node search.",
+  "description": "Graph pathfinding and search plugin for Kaiyang: N-hop neighborhood extraction, Yen K-shortest paths, and multi-field node search.",
   "keywords": [
     "pathfinder",
     "plugin",
@@ -9,8 +9,17 @@
     "topokit",
     "topology"
   ],
+  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/plugins/pathfinder#readme",
+  "bugs": {
+    "url": "https://github.com/Sinosaurus/topokit/issues"
+  },
   "license": "MIT",
   "author": "Nova CBB Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "directory": "packages/plugins/pathfinder"
+  },
   "files": [
     "dist",
     "README.md",
@@ -31,7 +40,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@nova-cbb/topo-core": "workspace:*"
+    "@kaiyang/core": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

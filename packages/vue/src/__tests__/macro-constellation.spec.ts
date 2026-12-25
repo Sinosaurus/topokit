@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ref, shallowRef } from 'vue';
-import { DEFAULT_LOD_THRESHOLDS, HybridSpatialIndex } from '@nova-cbb/topo-scene';
+import { DEFAULT_LOD_THRESHOLDS, HybridSpatialIndex } from '@kaiyang/scene';
 import {
   classifyNodeEscapePriority,
   clearMacroRenderedHits,
@@ -9,6 +9,7 @@ import {
   computeClusterBubbleScreenRadius,
   computeMacroLodState,
   getMacroClusterSummary,
+  getMacroRenderedHits,
   hasMacroConstellationCriticalPulse,
   hitTestMacroClusterBubble,
   hitTestMacroClusterLink,
@@ -19,7 +20,7 @@ import {
   recordMacroRenderedHits,
   renderMacroConstellationOverlay,
   ScreenSpaceCollisionGrid,
-} from '@nova-cbb/topo-canvas';
+} from '@kaiyang/canvas';
 import { createInputHandlers } from '../input-handlers';
 import { createPointerController } from '../pointer-controller';
 import { createInteractionState } from '../types';
@@ -203,6 +204,7 @@ describe('macro-constellation LOD & bundling helpers', () => {
         }),
       },
       liveMetrics: {
+        getVersion: () => 1,
         resolveNodeAttrs: (rec: { attrs: Record<string, unknown> }) => rec.attrs,
       },
     } as never;
@@ -260,7 +262,7 @@ describe('macro-constellation LOD & bundling helpers', () => {
     })!;
     expect(frameLight.clusters).not.toBe(frameZoom1.clusters);
 
-    // 实时指标激活时跳过缓存，确保动态告警实时生效
+    // 实时指标激活时按 liveMetrics.getVersion() 缓存，版本不变复用缓存，版本变化自动重算
     const frameLive = prepareMacroConstellationFrame({
       rawConfig: true,
       zoom: 0.24,
@@ -274,6 +276,19 @@ describe('macro-constellation LOD & bundling helpers', () => {
       hasLiveMetrics: true,
     })!;
     expect(frameLive.clusters).not.toBe(frameLight.clusters);
+    const frameLiveCached = prepareMacroConstellationFrame({
+      rawConfig: true,
+      zoom: 0.2,
+      lodCfg: DEFAULT_LOD_THRESHOLDS,
+      doc: mockDoc,
+      engine: mockEngine,
+      zoneList: [],
+      snapshot: mockSnap,
+      groupById: groupById as never,
+      isLightTheme: true,
+      hasLiveMetrics: true,
+    })!;
+    expect(frameLiveCached.clusters).toBe(frameLive.clusters);
   });
 
   it('disables L0 bubble aggregation automatically when drilled down to a single cluster', () => {
@@ -478,7 +493,10 @@ describe('macro-constellation LOD & bundling helpers', () => {
           attrs: id === 'n1' ? { status: 'down' } : id === 'n3' ? { severity: 'warning' } : {},
         }),
       },
-      liveMetrics: { resolveNodeAttrs: (rec: { attrs: Record<string, unknown> }) => rec.attrs },
+      liveMetrics: {
+        getVersion: () => 1,
+        resolveNodeAttrs: (rec: { attrs: Record<string, unknown> }) => rec.attrs,
+      },
     } as never;
     const mockSnap = {
       nodes: mockNodes,
@@ -862,5 +880,175 @@ describe('macro-constellation LOD & bundling helpers', () => {
     // 逃逸标签自动剥离重复的星团前缀，保留完整编号；普通 hub 节点在深 L0 隐藏
     expect(drawnTexts).toContain('● 故障节点-4');
     expect(drawnTexts.some((t) => t.includes('汇聚交换机'))).toBe(false);
+  });
+
+  it('pushes escape beacons outside small cluster orbs and makes cluster name pills clickable', () => {
+    const mockCtx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      setTransform: vi.fn(),
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      quadraticCurveTo: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+      setLineDash: vi.fn(),
+      createRadialGradient: () => ({ addColorStop: vi.fn() }),
+      createLinearGradient: () => ({ addColorStop: vi.fn() }),
+      measureText: (t: string) => ({ width: t.length * 7 }),
+      fillText: vi.fn(),
+      globalAlpha: 1,
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      lineCap: 'butt',
+      font: '',
+      textAlign: 'left',
+      textBaseline: 'alphabetic',
+      shadowColor: '',
+      shadowBlur: 0,
+      shadowOffsetY: 0,
+    } as unknown as CanvasRenderingContext2D;
+
+    const smallCluster = {
+      id: 'grp:g-small',
+      groupId: 'g-small',
+      label: '华北专线网关',
+      cx: 1500,
+      cy: 1500,
+      worldRadius: 90,
+      memberCount: 14,
+      alertCount: 0,
+      warnCount: 1,
+      accentColor: '#38BDF8',
+    };
+    const otherCluster = {
+      id: 'grp:g-other',
+      groupId: 'g-other',
+      label: '华东核心区',
+      cx: 3500,
+      cy: 1500,
+      worldRadius: 200,
+      memberCount: 160,
+      alertCount: 0,
+      warnCount: 0,
+      accentColor: '#34D399',
+    };
+    const mockSnap = {
+      nodes: [
+        {
+          id: 'n-warn',
+          bounds: { x: 1480, y: 1480, width: 40, height: 40 },
+          isCollapsedGroup: false,
+          isExternalStub: false,
+        },
+        {
+          id: 'n-other',
+          bounds: { x: 3480, y: 1480, width: 40, height: 40 },
+          isCollapsedGroup: false,
+          isExternalStub: false,
+        },
+      ],
+      edges: [],
+    } as never;
+    const mockDoc = {
+      groups: [{ id: 'g-small' }, { id: 'g-other' }],
+      graph: { nodes: [{ id: 'n-warn' }, { id: 'n-other' }] },
+    } as never;
+    const mockEngine = {
+      state: { getNode: (id: string) => ({ id, groupId: id === 'n-warn' ? 'g-small' : 'g-other' }) },
+    } as never;
+    const cfg = normalizeMacroConstellationConfig(true)!;
+
+    renderMacroConstellationOverlay({
+      ctx: mockCtx,
+      opts: {
+        pixelWidth: 1200,
+        pixelHeight: 800,
+        dpr: 1,
+        tx: 0,
+        ty: 0,
+        zoom: 0.2,
+        includeOverlays: true,
+        webglOverlayOnly: false,
+      },
+      frame: {
+        config: cfg,
+        lodState: computeMacroLodState(0.2, DEFAULT_LOD_THRESHOLDS, cfg),
+        clusters: [smallCluster, otherCluster],
+        clusterById: new Map([
+          ['grp:g-small', smallCluster],
+          ['grp:g-other', otherCluster],
+        ]),
+        clusterLinks: [],
+        clusterAdjacency: new Map(),
+        nodeClusterMap: new Map(),
+        escapedNodes: [
+          {
+            id: 'n-warn',
+            clusterId: 'grp:g-small',
+            label: '华北专线网关·高负载-6',
+            cx: 1500,
+            cy: 1500,
+            level: 'warn',
+            score: 620,
+            degree: 4,
+          },
+        ],
+        escapedNodeSet: new Set(['n-warn']),
+        graphCenter: { x: 2500, y: 1500 },
+        densityAlphaMul: 1,
+        totalAlertCount: 0,
+        totalWarnCount: 1,
+        hasCriticalAlerts: false,
+      },
+      snapshot: mockSnap,
+      isLightTheme: true,
+      flowPhase: 0,
+      selectedSet: new Set(),
+      dimSet: new Set(),
+    });
+
+    const hits = getMacroRenderedHits(mockSnap)!;
+    const orb = hits.orbs.find((o) => o.groupId === 'g-small')!;
+    const esc = hits.escapes.find((e) => e.nodeId === 'n-warn')!;
+    // 逃逸信标已被推到小簇气泡外围轨道，不再压在圆心数字上
+    expect(Math.hypot(esc.sx - orb.sx, esc.sy - orb.sy)).toBeGreaterThanOrEqual(orb.radius + esc.beaconRadius + 8);
+    // 点击气泡圆心时，不会误命中逃逸节点，能稳稳命中该星团
+    expect(hitTestMacroEscapeNode(mockSnap, orb.sx, orb.sy, 5)).toBeNull();
+    expect(
+      hitTestMacroClusterBubble({
+        screenX: orb.sx,
+        screenY: orb.sy,
+        zoom: 0.2,
+        tx: 0,
+        ty: 0,
+        rawConfig: true,
+        lodCfg: DEFAULT_LOD_THRESHOLDS,
+        doc: mockDoc,
+        engine: mockEngine,
+        snapshot: mockSnap,
+      })
+    ).toBe('g-small');
+    // 点击外置星团名称胶囊同样命中该星团
+    expect(orb.labelBox).toBeDefined();
+    const lbl = orb.labelBox!;
+    expect(
+      hitTestMacroClusterBubble({
+        screenX: lbl.x + lbl.w * 0.5,
+        screenY: lbl.y + lbl.h * 0.5,
+        zoom: 0.2,
+        tx: 0,
+        ty: 0,
+        rawConfig: true,
+        lodCfg: DEFAULT_LOD_THRESHOLDS,
+        doc: mockDoc,
+        engine: mockEngine,
+        snapshot: mockSnap,
+      })
+    ).toBe('g-small');
   });
 });

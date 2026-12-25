@@ -1,17 +1,17 @@
-# @nova-cbb/topo-preset-itnet
+# @kaiyang/preset-itnet
 
 > 官方 IT 网络与运维领域包，内置设备卡片模板、矢量设备图标、安全域/网段/设备类型三维度分区与中英双语词典。
 
 ## 安装
 
 ```bash
-pnpm add @nova-cbb/topo-preset-itnet
+pnpm add @kaiyang/preset-itnet
 ```
 
 ## 基本用法
 
 ```ts
-import { itNetPack, createItNetDemoDocument } from '@nova-cbb/topo-preset-itnet';
+import { itNetPack, createItNetDemoDocument } from '@kaiyang/preset-itnet';
 ```
 
 ## 环境要求

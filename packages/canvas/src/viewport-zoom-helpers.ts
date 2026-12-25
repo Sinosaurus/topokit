@@ -1,5 +1,5 @@
-import type { ElementId } from '@nova-cbb/topo-core';
-import type { EdgeAnchorMode } from '@nova-cbb/topo-scene';
+import type { ElementId } from '@kaiyang/core';
+import type { EdgeAnchorMode } from '@kaiyang/scene';
 import type { InteractionMode, ZoomRangeConfig } from './canvas-types';
 
 export const DEFAULT_MIN_ZOOM = 0.08;
@@ -62,6 +62,7 @@ export interface StaticSceneCacheKeyInput {
   readonly: boolean;
   drillKey: string;
   connectable: boolean;
+  resizable?: boolean;
   interactionMode: InteractionMode;
   hoverPortNodeId: ElementId | '';
 }
@@ -77,6 +78,7 @@ export function buildStaticSceneCacheKey(input: StaticSceneCacheKeyInput): strin
     input.readonly ? 1 : 0,
     input.drillKey,
     input.connectable ? 1 : 0,
+    input.resizable === false ? 0 : 1,
     input.interactionMode,
     input.hoverPortNodeId,
   ].join('|');

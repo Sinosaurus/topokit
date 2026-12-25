@@ -244,6 +244,9 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
     return true;
   };
 
+  const isEndpointEffectivelyVisible = (id: ElementId): boolean =>
+    txEngine.state.getNode(id) ? isNodeEffectivelyVisible(id) : isGroupEffectivelyVisible(id);
+
   const pruneInvalidOrHiddenSelection = (origin: ChangeOrigin = 'local'): void => {
     if (selectionIds.length === 0) return;
     const next = selectionIds.filter((id) => {
@@ -251,7 +254,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
       if (txEngine.state.getGroup(id)) return isGroupEffectivelyVisible(id);
       const edge = txEngine.state.getEdge(id);
       if (edge) {
-        return isNodeEffectivelyVisible(edge.source) && isNodeEffectivelyVisible(edge.target);
+        return isEndpointEffectivelyVisible(edge.source) && isEndpointEffectivelyVisible(edge.target);
       }
       return false;
     });
@@ -269,17 +272,27 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
     });
   };
 
+  const assertWritable = (origin?: ChangeOrigin): void => {
+    if (readonlyMode && origin !== 'system' && origin !== 'external') {
+      const err = new CommandVetoError('Engine is in readonly mode');
+      events.emit('error', { code: 'E_COMMAND_VETOED', message: err.reason, recoverable: true });
+      throw err;
+    }
+  };
+
+  const pruneLiveMetricsForChange = (cs: ChangeSet): void => {
+    if (cs.impact.nodes.removed.length > 0 || cs.impact.edges.removed.length > 0) {
+      liveMetrics.pruneRemoved(cs.impact.nodes.removed, cs.impact.edges.removed);
+    }
+  };
+
   const runCommittedTx = <T>(
     label: string,
     fn: (apply: (op: AtomicOp) => void, ctx: TransactionRunContext) => T,
     opts?: ExecuteOptions & { allowMerge?: boolean }
   ): { result: T; changeSet: ChangeSet } => {
     const origin = opts?.origin ?? 'local';
-    if (readonlyMode && origin !== 'system' && origin !== 'external') {
-      const err = new CommandVetoError('Engine is in readonly mode');
-      events.emit('error', { code: 'E_COMMAND_VETOED', message: err.reason, recoverable: true });
-      throw err;
-    }
+    assertWritable(origin);
     const { result, changeSet } = txEngine.transaction(label, (apply, ctx) => {
       const localOps: AtomicOp[] = [];
       const trackedApply = (op: AtomicOp) => {
@@ -323,6 +336,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
       emitHistoryChange();
     }
     if (!opts?.preview) {
+      pruneLiveMetricsForChange(taggedCs);
       if (
         taggedCs.impact.structureChanged ||
         taggedCs.impact.nodes.removed.length > 0 ||
@@ -448,11 +462,13 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
         return historyStack.topRedoSeq;
       },
       undo() {
+        assertWritable('history');
         const entry = historyStack.popUndo();
         if (!entry) return null;
         let lastInverse: ChangeSet | null = null;
         for (let i = entry.changeSets.length - 1; i >= 0; i--) {
           lastInverse = txEngine.invert(entry.changeSets[i]!);
+          pruneLiveMetricsForChange(lastInverse);
           pruneInvalidOrHiddenSelection('history');
           events.emit('change', lastInverse);
         }
@@ -460,6 +476,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
         return lastInverse;
       },
       redo() {
+        assertWritable('history');
         const entry = historyStack.popRedo();
         if (!entry) return null;
         let lastForward: ChangeSet | null = null;
@@ -468,6 +485,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
             for (const { op } of cs.ops) apply(op);
           });
           lastForward = { ...changeSet, origin: 'history' };
+          pruneLiveMetricsForChange(lastForward);
           pruneInvalidOrHiddenSelection('history');
           events.emit('change', lastForward);
         }
@@ -517,11 +535,15 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
         const doc = txEngine.readonlyDoc();
         if (doc.groups.length === 0) return false;
         const depthMap = new Map<ElementId, number>();
+        const visiting = new Set<ElementId>();
         const getDepth = (gid: ElementId): number => {
           const cached = depthMap.get(gid);
           if (cached !== undefined) return cached;
+          if (visiting.has(gid)) return 0;
+          visiting.add(gid);
           const g = txEngine.state.getGroup(gid);
           const d = g?.parentId ? getDepth(g.parentId) + 1 : 0;
+          visiting.delete(gid);
           depthMap.set(gid, d);
           return d;
         };
@@ -530,7 +552,9 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
         for (const g of ordered) {
           let ancestorCollapsed = false;
           let pid = g.parentId;
-          while (pid) {
+          const seen = new Set<ElementId>([g.id]);
+          while (pid && !seen.has(pid)) {
+            seen.add(pid);
             const prt = groupRuntime.get(pid);
             if (prt && (prt.phase === 'collapsed' || prt.phase === 'collapsing')) {
               ancestorCollapsed = true;
@@ -681,7 +705,7 @@ export function createTopoEngine(options?: CreateEngineOptions): TopoEngineInsta
         throw new Error(`E_SEMANTIC: ${msg}`);
       }
 
-      txEngine = createTransactionEngine(copy);
+      txEngine = createTransactionEngine(copy, { skipClone: true });
       cachedZoneProjKey = '';
       cachedZoneProj = null;
       cachedLensKey = '';

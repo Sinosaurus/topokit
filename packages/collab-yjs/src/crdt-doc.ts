@@ -1,4 +1,4 @@
-import { TOPO_PROTOCOL_VERSION, VIEW_KEY_NONE, clonePlain } from '@nova-cbb/topo-core';
+import { TOPO_PROTOCOL_VERSION, VIEW_KEY_NONE, clonePlain } from '@kaiyang/core';
 import type {
   AtomicOp,
   AttrValue,
@@ -26,7 +26,7 @@ import type {
   ViewState,
   ZoneDimensionDefinition,
   ZoneFrameState,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import { compareHlc } from './hlc';
 import {
   CRDT_EDGE_FIELD_GUARD,
@@ -38,6 +38,7 @@ import {
   defaultMeta,
   defaultTheme,
   encodeKeySegment,
+  stableEqual,
   type CrdtCell,
   type CrdtUpdate,
   type YDocLike,
@@ -63,7 +64,15 @@ export {
  */
 export class CrdtTopoDoc {
   private readonly cells = new Map<string, CrdtCell>();
-  private boundYDoc: { doc: YDocLike; map: YMapLike<CrdtCell> } | null = null;
+  private boundYDoc: { doc: YDocLike; map: YMapLike<CrdtCell>; observer?: () => void } | null = null;
+  private applyingFromYDoc = false;
+
+  /** 直接读取 attrsPolicy 单元格，避免构造完整 TopoDocument 快照 */
+  getAttrsPolicy(): 'collab' | 'external' {
+    const cell = this.cells.get('doc:attrsPolicy');
+    if (!cell || cell.deleted) return 'collab';
+    return cell.value === 'external' ? 'external' : 'collab';
+  }
 
   /** 获取当前所有单元格的深拷贝快照（用于全量同步或新客户端接入） */
   encodeStateUpdate(): CrdtUpdate {
@@ -83,7 +92,7 @@ export class CrdtTopoDoc {
     }
     const copy = clonePlain(cell);
     this.cells.set(copy.key, copy);
-    if (this.boundYDoc) {
+    if (this.boundYDoc && !this.applyingFromYDoc) {
       this.boundYDoc.doc.transact(() => {
         this.boundYDoc?.map.set(copy.key, copy);
       }, 'topo-crdt');
@@ -104,6 +113,9 @@ export class CrdtTopoDoc {
 
   /** 绑定到外部 Yjs Y.Doc（若宿主环境使用真实 Yjs 传输层） */
   bindToYDoc(ydoc: YDocLike, mapName = 'topo_crdt_cells'): void {
+    if (this.boundYDoc?.observer) {
+      this.boundYDoc.map.unobserve?.(this.boundYDoc.observer);
+    }
     const ymap = ydoc.getMap<CrdtCell>(mapName);
     this.boundYDoc = { doc: ydoc, map: ymap };
     // 先将 Y.Doc 中已有单元格合入本地
@@ -114,7 +126,12 @@ export class CrdtTopoDoc {
       }
     });
     if (incoming.length > 0) {
-      this.mergeUpdate({ cells: incoming });
+      this.applyingFromYDoc = true;
+      try {
+        this.mergeUpdate({ cells: incoming });
+      } finally {
+        this.applyingFromYDoc = false;
+      }
     }
     // 将本地较新单元格回写到 Y.Doc
     ydoc.transact(() => {
@@ -125,6 +142,28 @@ export class CrdtTopoDoc {
         }
       }
     }, 'topo-crdt-init');
+    // 监听后续远端 Yjs 更新（跳过本地 origin）
+    const observer = (...args: unknown[]) => {
+      const tx = args[1] as { origin?: unknown } | undefined;
+      if (tx?.origin === 'topo-crdt' || tx?.origin === 'topo-crdt-init') return;
+      const remoteCells: CrdtCell[] = [];
+      ymap.forEach((cell) => {
+        if (cell && typeof cell.key === 'string') {
+          remoteCells.push(cell);
+        }
+      });
+      if (remoteCells.length === 0) return;
+      this.applyingFromYDoc = true;
+      try {
+        this.mergeUpdate({ cells: remoteCells });
+      } finally {
+        this.applyingFromYDoc = false;
+      }
+    };
+    if (ymap.observe) {
+      ymap.observe(observer);
+      this.boundYDoc.observer = observer;
+    }
   }
 
   /** 从完整 TopoDocument 初始化/导入所有扁平 LWW 单元格 */
@@ -144,14 +183,15 @@ export class CrdtTopoDoc {
     if (doc.filters !== undefined) write('doc:filters', doc.filters);
     if (doc.legend !== undefined) write('doc:legend', doc.legend);
 
+    const hadExistingCells = this.cells.size > 0;
     for (const node of doc.graph.nodes) {
-      emitted.push(...this.writeNodeRecord(node, nextHlc));
+      emitted.push(...this.writeNodeRecord(node, nextHlc, hadExistingCells));
     }
     for (const edge of doc.graph.edges) {
-      emitted.push(...this.writeEdgeRecord(edge, nextHlc));
+      emitted.push(...this.writeEdgeRecord(edge, nextHlc, hadExistingCells));
     }
     for (const group of doc.groups) {
-      emitted.push(...this.writeGroupRecord(group, nextHlc));
+      emitted.push(...this.writeGroupRecord(group, nextHlc, hadExistingCells));
     }
     for (const dim of doc.zoneDimensions) {
       write(`dim:${encodeKeySegment(dim.id)}`, dim);
@@ -204,6 +244,9 @@ export class CrdtTopoDoc {
         if (op.patch.groupId !== undefined) write(`${prefix}:groupId`, op.patch.groupId);
         if ('ports' in op.patch) {
           write(`${prefix}:ports`, op.patch.ports ?? null, op.patch.ports === undefined);
+        }
+        if ('rotation' in op.patch) {
+          write(`${prefix}:rotation`, op.patch.rotation ?? null, op.patch.rotation === undefined);
         }
         if ('zIndex' in op.patch) {
           write(`${prefix}:zIndex`, op.patch.zIndex ?? null, op.patch.zIndex === undefined);
@@ -401,11 +444,54 @@ export class CrdtTopoDoc {
     const filters = getVal<FilterState>('doc:filters');
     const legend = getVal<LegendSpec>('doc:legend');
 
-    // 收集节点、边、分组、视图、维度、样式与扩展
-    const nodeIds = new Set<string>();
-    const edgeIds = new Set<string>();
-    const groupIds = new Set<string>();
-    const viewKeys = new Set<string>([activeView]);
+    // 单次 O(C) 遍历完成所有前缀分桶
+    interface RecordBucket {
+      alive: boolean;
+      fields: Map<string, unknown>;
+      attrs: Array<[string, unknown]>;
+    }
+    interface ViewBucket {
+      alive: boolean;
+      fields: Map<string, unknown>;
+      positions: { [id: string]: Vec2 };
+      pinned: { [id: string]: PinState };
+      edgeRoutes: { [id: string]: EdgeRouteOverride };
+      zoneFrames: { [zk: string]: ZoneFrameState };
+      groupFrames: { [gid: string]: GroupFrameState };
+      groupUi: { [gid: string]: { state: 'expanded' | 'collapsed' } };
+    }
+    const getOrCreateBucket = (map: Map<string, RecordBucket>, id: string): RecordBucket => {
+      let b = map.get(id);
+      if (!b) {
+        b = { alive: false, fields: new Map(), attrs: [] };
+        map.set(id, b);
+      }
+      return b;
+    };
+    const getOrCreateViewBucket = (map: Map<string, ViewBucket>, vk: string): ViewBucket => {
+      let b = map.get(vk);
+      if (!b) {
+        b = {
+          alive: false,
+          fields: new Map(),
+          positions: {},
+          pinned: {},
+          edgeRoutes: {},
+          zoneFrames: {},
+          groupFrames: {},
+          groupUi: {},
+        };
+        map.set(vk, b);
+      }
+      return b;
+    };
+
+    const nodeBuckets = new Map<string, RecordBucket>();
+    const edgeBuckets = new Map<string, RecordBucket>();
+    const groupBuckets = new Map<string, RecordBucket>();
+    const viewBuckets = new Map<string, ViewBucket>();
+    getOrCreateViewBucket(viewBuckets, activeView).alive = true;
+
     const dimensions: ZoneDimensionDefinition[] = [];
     const classes: StyleClass[] = [];
     const encodings: EncodingRule[] = [];
@@ -413,74 +499,134 @@ export class CrdtTopoDoc {
     const overrides: { [id: string]: StyleProps } = {};
     const extensions: { [plugin: string]: AttrValue } = {};
 
+    const bucketRecordCell = (map: Map<string, RecordBucket>, rest: string, value: unknown) => {
+      const colonIdx = rest.indexOf(':');
+      if (colonIdx === -1) return;
+      const id = decodeKeySegment(rest.slice(0, colonIdx));
+      const field = rest.slice(colonIdx + 1);
+      const bucket = getOrCreateBucket(map, id);
+      if (field === 'alive') {
+        if (value === true) bucket.alive = true;
+      } else if (field.startsWith('attr:')) {
+        bucket.attrs.push([decodeKeySegment(field.slice(5)), value]);
+      } else {
+        bucket.fields.set(field, value);
+      }
+    };
+
     for (const [key, cell] of this.cells) {
-      if (key.startsWith('node:') && key.endsWith(':alive') && !cell.deleted && cell.value === true) {
-        const encId = key.slice(5, -6);
-        nodeIds.add(decodeKeySegment(encId));
-      } else if (key.startsWith('edge:') && key.endsWith(':alive') && !cell.deleted && cell.value === true) {
-        const encId = key.slice(5, -6);
-        edgeIds.add(decodeKeySegment(encId));
-      } else if (key.startsWith('group:') && key.endsWith(':alive') && !cell.deleted && cell.value === true) {
-        const encId = key.slice(6, -6);
-        groupIds.add(decodeKeySegment(encId));
-      } else if (key.startsWith('view:') && key.endsWith(':alive') && !cell.deleted && cell.value === true) {
-        const encVk = key.slice(5, -6);
-        viewKeys.add(decodeKeySegment(encVk));
-      } else if (key.startsWith('dim:') && !cell.deleted && cell.value) {
+      if (cell.deleted) continue;
+      if (key.startsWith('node:')) {
+        bucketRecordCell(nodeBuckets, key.slice(5), cell.value);
+      } else if (key.startsWith('edge:')) {
+        bucketRecordCell(edgeBuckets, key.slice(5), cell.value);
+      } else if (key.startsWith('group:')) {
+        bucketRecordCell(groupBuckets, key.slice(6), cell.value);
+      } else if (key.startsWith('view:')) {
+        const rest = key.slice(5);
+        const colonIdx = rest.indexOf(':');
+        if (colonIdx === -1) continue;
+        const vk = decodeKeySegment(rest.slice(0, colonIdx));
+        const sub = rest.slice(colonIdx + 1);
+        const vb = getOrCreateViewBucket(viewBuckets, vk);
+        if (sub === 'alive') {
+          if (cell.value === true) vb.alive = true;
+        } else if (cell.value !== null && cell.value !== undefined) {
+          if (sub.startsWith('pos:')) {
+            vb.positions[decodeKeySegment(sub.slice(4))] = clonePlain(cell.value) as Vec2;
+          } else if (sub.startsWith('pin:')) {
+            vb.pinned[decodeKeySegment(sub.slice(4))] = clonePlain(cell.value) as PinState;
+          } else if (sub.startsWith('route:')) {
+            vb.edgeRoutes[decodeKeySegment(sub.slice(6))] = clonePlain(cell.value) as EdgeRouteOverride;
+          } else if (sub.startsWith('zoneFrame:')) {
+            vb.zoneFrames[decodeKeySegment(sub.slice(10))] = clonePlain(cell.value) as ZoneFrameState;
+          } else if (sub.startsWith('groupFrame:')) {
+            vb.groupFrames[decodeKeySegment(sub.slice(11))] = clonePlain(cell.value) as GroupFrameState;
+          } else if (sub.startsWith('groupUi:')) {
+            vb.groupUi[decodeKeySegment(sub.slice(8))] = clonePlain(cell.value) as {
+              state: 'expanded' | 'collapsed';
+            };
+          } else {
+            vb.fields.set(sub, cell.value);
+          }
+        }
+      } else if (key.startsWith('dim:') && cell.value) {
         dimensions.push(clonePlain(cell.value) as ZoneDimensionDefinition);
-      } else if (key.startsWith('style:class:') && !cell.deleted && cell.value) {
+      } else if (key.startsWith('style:class:') && cell.value) {
         classes.push(clonePlain(cell.value) as StyleClass);
-      } else if (key.startsWith('style:enc:') && !cell.deleted && cell.value) {
+      } else if (key.startsWith('style:enc:') && cell.value) {
         encodings.push(clonePlain(cell.value) as EncodingRule);
-      } else if (key.startsWith('style:assign:') && !cell.deleted && Array.isArray(cell.value)) {
+      } else if (key.startsWith('style:assign:') && Array.isArray(cell.value)) {
         const eid = decodeKeySegment(key.slice('style:assign:'.length));
         if ((cell.value as string[]).length > 0) {
           classAssignments[eid] = clonePlain(cell.value) as string[];
         }
-      } else if (key.startsWith('style:override:') && !cell.deleted && cell.value) {
+      } else if (key.startsWith('style:override:') && cell.value) {
         const eid = decodeKeySegment(key.slice('style:override:'.length));
         overrides[eid] = clonePlain(cell.value) as StyleProps;
-      } else if (key.startsWith('ext:') && !cell.deleted && cell.value !== null && cell.value !== undefined) {
+      } else if (key.startsWith('ext:') && cell.value !== null && cell.value !== undefined) {
         const plugin = decodeKeySegment(key.slice(4));
         extensions[plugin] = clonePlain(cell.value) as AttrValue;
       }
     }
 
-    const sortedNodeIds = Array.from(nodeIds).sort();
-    const nodes: NodeRecord[] = sortedNodeIds.map((id) => {
-      const p = `node:${encodeKeySegment(id)}`;
-      const attrs = this.collectAttrs(`${p}:attr:`);
-      const label = getVal<string>(`${p}:label`);
-      const ports = getVal<NodeRecord['ports']>(`${p}:ports`);
-      const zIndex = getVal<number>(`${p}:zIndex`);
-      const visible = getVal<boolean>(`${p}:visible`);
+    const materializeAttrs = (entries: Array<[string, unknown]>): Attrs => {
+      entries.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+      const out: Attrs = {};
+      for (const [k, v] of entries) {
+        out[k] = clonePlain(v) as AttrValue;
+      }
+      return out;
+    };
+
+    const readField = <T>(fields: Map<string, unknown>, name: string): T | undefined => {
+      const val = fields.get(name);
+      return val === undefined ? undefined : (clonePlain(val) as T);
+    };
+
+    const aliveNodeIds = Array.from(nodeBuckets.entries())
+      .filter(([, b]) => b.alive)
+      .map(([id]) => id)
+      .sort();
+    const nodes: NodeRecord[] = aliveNodeIds.map((id) => {
+      const b = nodeBuckets.get(id)!;
+      const attrs = materializeAttrs(b.attrs);
+      const label = readField<string>(b.fields, 'label');
+      const ports = readField<NodeRecord['ports']>(b.fields, 'ports');
+      const rotation = readField<number>(b.fields, 'rotation');
+      const zIndex = readField<number>(b.fields, 'zIndex');
+      const visible = readField<boolean>(b.fields, 'visible');
       const node: NodeRecord = {
         id,
-        type: getVal<string>(`${p}:type`) ?? 'default',
+        type: readField<string>(b.fields, 'type') ?? 'default',
         attrs,
-        groupId: getVal<ElementId | null>(`${p}:groupId`) ?? null,
+        groupId: readField<ElementId | null>(b.fields, 'groupId') ?? null,
       };
       if (label !== undefined) node.label = label;
       if (ports !== undefined) node.ports = ports;
+      if (typeof rotation === 'number') node.rotation = rotation;
       if (typeof zIndex === 'number') node.zIndex = zIndex;
       if (visible === false) node.visible = false;
       return node;
     });
 
-    const sortedEdgeIds = Array.from(edgeIds).sort();
-    const edges: EdgeRecord[] = sortedEdgeIds.map((id) => {
-      const p = `edge:${encodeKeySegment(id)}`;
-      const attrs = this.collectAttrs(`${p}:attr:`);
-      const sourcePort = getVal<string>(`${p}:sourcePort`);
-      const targetPort = getVal<string>(`${p}:targetPort`);
-      const label = getVal<string>(`${p}:label`);
-      const zIndex = getVal<number>(`${p}:zIndex`);
+    const aliveEdgeIds = Array.from(edgeBuckets.entries())
+      .filter(([, b]) => b.alive)
+      .map(([id]) => id)
+      .sort();
+    const edges: EdgeRecord[] = aliveEdgeIds.map((id) => {
+      const b = edgeBuckets.get(id)!;
+      const attrs = materializeAttrs(b.attrs);
+      const sourcePort = readField<string>(b.fields, 'sourcePort');
+      const targetPort = readField<string>(b.fields, 'targetPort');
+      const label = readField<string>(b.fields, 'label');
+      const zIndex = readField<number>(b.fields, 'zIndex');
       const edge: EdgeRecord = {
         id,
-        type: getVal<string>(`${p}:type`) ?? 'default',
-        source: getVal<ElementId>(`${p}:source`) ?? '',
-        target: getVal<ElementId>(`${p}:target`) ?? '',
-        directed: getVal<boolean>(`${p}:directed`) ?? true,
+        type: readField<string>(b.fields, 'type') ?? 'default',
+        source: readField<ElementId>(b.fields, 'source') ?? '',
+        target: readField<ElementId>(b.fields, 'target') ?? '',
+        directed: readField<boolean>(b.fields, 'directed') ?? true,
         attrs,
       };
       if (sourcePort !== undefined) edge.sourcePort = sourcePort;
@@ -490,28 +636,31 @@ export class CrdtTopoDoc {
       return edge;
     });
 
-    const sortedGroupIds = Array.from(groupIds).sort();
-    const groups: GroupRecord[] = sortedGroupIds.map((id) => {
-      const p = `group:${encodeKeySegment(id)}`;
-      const attrs = this.collectAttrs(`${p}:attr:`);
-      const label = getVal<string>(`${p}:label`);
-      const innerLayout = getVal<GroupRecord['innerLayout']>(`${p}:innerLayout`);
-      const collapsedTemplate = getVal<string>(`${p}:collapsedTemplate`);
-      const zIndex = getVal<number>(`${p}:zIndex`);
-      const visible = getVal<boolean>(`${p}:visible`);
+    const aliveGroupIds = Array.from(groupBuckets.entries())
+      .filter(([, b]) => b.alive)
+      .map(([id]) => id)
+      .sort();
+    const groups: GroupRecord[] = aliveGroupIds.map((id) => {
+      const b = groupBuckets.get(id)!;
+      const attrs = materializeAttrs(b.attrs);
+      const label = readField<string>(b.fields, 'label');
+      const innerLayout = readField<GroupRecord['innerLayout']>(b.fields, 'innerLayout');
+      const collapsedTemplate = readField<string>(b.fields, 'collapsedTemplate');
+      const zIndex = readField<number>(b.fields, 'zIndex');
+      const visible = readField<boolean>(b.fields, 'visible');
       const group: GroupRecord = {
         id,
-        parentId: getVal<ElementId | null>(`${p}:parentId`) ?? null,
-        type: getVal<string>(`${p}:type`) ?? 'default-group',
+        parentId: readField<ElementId | null>(b.fields, 'parentId') ?? null,
+        type: readField<string>(b.fields, 'type') ?? 'default-group',
         attrs,
-        expandPolicy: getVal<GroupRecord['expandPolicy']>(`${p}:expandPolicy`) ?? {
+        expandPolicy: readField<GroupRecord['expandPolicy']>(b.fields, 'expandPolicy') ?? {
           mode: 'auto',
           expandPx: 480,
           collapsePx: 320,
           manualStickiness: 'ancestor-collapse',
         },
-        aggregateEdges: getVal<GroupRecord['aggregateEdges']>(`${p}:aggregateEdges`) ?? 'merge-by-type',
-        emptyPolicy: getVal<GroupRecord['emptyPolicy']>(`${p}:emptyPolicy`) ?? 'keep',
+        aggregateEdges: readField<GroupRecord['aggregateEdges']>(b.fields, 'aggregateEdges') ?? 'merge-by-type',
+        emptyPolicy: readField<GroupRecord['emptyPolicy']>(b.fields, 'emptyPolicy') ?? 'keep',
       };
       if (label !== undefined) group.label = label;
       if (innerLayout !== undefined) group.innerLayout = innerLayout;
@@ -525,53 +674,25 @@ export class CrdtTopoDoc {
     classes.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     encodings.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
+    const aliveViewKeys = Array.from(viewBuckets.entries())
+      .filter(([, b]) => b.alive)
+      .map(([vk]) => vk)
+      .sort();
     const views: { [viewKey: string]: ViewState } = {};
-    for (const vk of Array.from(viewKeys).sort()) {
-      const encVk = encodeKeySegment(vk);
-      const vp = `view:${encVk}:`;
-      const positions: { [id: string]: Vec2 } = {};
-      const pinned: { [id: string]: PinState } = {};
-      const edgeRoutes: { [id: string]: EdgeRouteOverride } = {};
-      const zoneFrames: { [zk: string]: ZoneFrameState } = {};
-      const groupFrames: { [gid: string]: GroupFrameState } = {};
-      const groupUi: { [gid: string]: { state: 'expanded' | 'collapsed' } } = {};
-
-      for (const [k, cell] of this.cells) {
-        if (!k.startsWith(vp) || cell.deleted || cell.value === null || cell.value === undefined) continue;
-        const rest = k.slice(vp.length);
-        if (rest.startsWith('pos:')) {
-          const id = decodeKeySegment(rest.slice(4));
-          positions[id] = clonePlain(cell.value) as Vec2;
-        } else if (rest.startsWith('pin:')) {
-          const id = decodeKeySegment(rest.slice(4));
-          pinned[id] = clonePlain(cell.value) as PinState;
-        } else if (rest.startsWith('route:')) {
-          const id = decodeKeySegment(rest.slice(6));
-          edgeRoutes[id] = clonePlain(cell.value) as EdgeRouteOverride;
-        } else if (rest.startsWith('zoneFrame:')) {
-          const zk = decodeKeySegment(rest.slice(10));
-          zoneFrames[zk] = clonePlain(cell.value) as ZoneFrameState;
-        } else if (rest.startsWith('groupFrame:')) {
-          const gid = decodeKeySegment(rest.slice(11));
-          groupFrames[gid] = clonePlain(cell.value) as GroupFrameState;
-        } else if (rest.startsWith('groupUi:')) {
-          const gid = decodeKeySegment(rest.slice(8));
-          groupUi[gid] = clonePlain(cell.value) as { state: 'expanded' | 'collapsed' };
-        }
-      }
-
+    for (const vk of aliveViewKeys) {
+      const vb = viewBuckets.get(vk)!;
       const viewState: ViewState = {
         viewKey: vk,
-        positions: sortRecordKeys(positions),
-        pinned: sortRecordKeys(pinned),
-        layoutSpec: getVal<CompositeLayoutSpec>(`${vp}layoutSpec`) ?? clonePlain(DEFAULT_LAYOUT_SPEC),
-        layoutSeed: getVal<number>(`${vp}layoutSeed`) ?? 42,
-        settings: getVal<ViewSettings>(`${vp}settings`) ?? clonePlain(DEFAULT_VIEW_SETTINGS),
+        positions: sortRecordKeys(vb.positions),
+        pinned: sortRecordKeys(vb.pinned),
+        layoutSpec: readField<CompositeLayoutSpec>(vb.fields, 'layoutSpec') ?? clonePlain(DEFAULT_LAYOUT_SPEC),
+        layoutSeed: readField<number>(vb.fields, 'layoutSeed') ?? 42,
+        settings: readField<ViewSettings>(vb.fields, 'settings') ?? clonePlain(DEFAULT_VIEW_SETTINGS),
       };
-      if (Object.keys(edgeRoutes).length > 0) viewState.edgeRoutes = sortRecordKeys(edgeRoutes);
-      if (Object.keys(zoneFrames).length > 0) viewState.zoneFrames = sortRecordKeys(zoneFrames);
-      if (Object.keys(groupFrames).length > 0) viewState.groupFrames = sortRecordKeys(groupFrames);
-      if (Object.keys(groupUi).length > 0) viewState.groupUi = sortRecordKeys(groupUi);
+      if (Object.keys(vb.edgeRoutes).length > 0) viewState.edgeRoutes = sortRecordKeys(vb.edgeRoutes);
+      if (Object.keys(vb.zoneFrames).length > 0) viewState.zoneFrames = sortRecordKeys(vb.zoneFrames);
+      if (Object.keys(vb.groupFrames).length > 0) viewState.groupFrames = sortRecordKeys(vb.groupFrames);
+      if (Object.keys(vb.groupUi).length > 0) viewState.groupUi = sortRecordKeys(vb.groupUi);
       views[vk] = viewState;
     }
 
@@ -612,7 +733,7 @@ export class CrdtTopoDoc {
       const fullKey = `${attrPrefix}${encodeKeySegment(k)}`;
       incomingKeys.add(fullKey);
       const existing = this.cells.get(fullKey);
-      if (!existing || existing.deleted || JSON.stringify(existing.value) !== JSON.stringify(v)) {
+      if (!existing || existing.deleted || !stableEqual(existing.value, v)) {
         write(fullKey, v, false);
       }
     }
@@ -627,28 +748,29 @@ export class CrdtTopoDoc {
     }
   }
 
-  private collectAttrs(prefix: string): Attrs {
-    const out: Attrs = {};
-    const keys: string[] = [];
+  private tombstoneStalePrefixCells(
+    prefix: string,
+    writtenKeys: ReadonlySet<string>,
+    write: (key: string, value: unknown, deleted?: boolean) => void
+  ): void {
+    const scope = `${prefix}:`;
+    const stale: string[] = [];
     for (const [k, cell] of this.cells) {
-      if (k.startsWith(prefix) && !cell.deleted) {
-        keys.push(k);
+      if (k.startsWith(scope) && !cell.deleted && !writtenKeys.has(k)) {
+        stale.push(k);
       }
     }
-    keys.sort();
-    for (const k of keys) {
-      const cell = this.cells.get(k);
-      if (!cell || cell.deleted) continue;
-      const attrKey = decodeKeySegment(k.slice(prefix.length));
-      out[attrKey] = clonePlain(cell.value) as AttrValue;
+    for (const k of stale) {
+      write(k, null, true);
     }
-    return out;
   }
 
-  private writeNodeRecord(node: NodeRecord, nextHlc: () => HlcTimestamp): CrdtCell[] {
+  private writeNodeRecord(node: NodeRecord, nextHlc: () => HlcTimestamp, tombstoneStale = true): CrdtCell[] {
     const emitted: CrdtCell[] = [];
+    const writtenKeys = new Set<string>();
     const prefix = `node:${encodeKeySegment(node.id)}`;
     const write = (key: string, value: unknown, deleted = false) => {
+      writtenKeys.add(key);
       const cell: CrdtCell = { key, value: clonePlain(value), deleted, hlc: nextHlc() };
       if (this.putCell(cell)) emitted.push(cell);
     };
@@ -657,18 +779,24 @@ export class CrdtTopoDoc {
     if (node.label !== undefined) write(`${prefix}:label`, node.label);
     write(`${prefix}:groupId`, node.groupId);
     if (node.ports !== undefined) write(`${prefix}:ports`, node.ports);
+    if (node.rotation !== undefined) write(`${prefix}:rotation`, node.rotation);
     if (node.zIndex !== undefined) write(`${prefix}:zIndex`, node.zIndex);
     if (node.visible === false) write(`${prefix}:visible`, false);
     for (const [k, v] of Object.entries(node.attrs)) {
       write(`${prefix}:attr:${encodeKeySegment(k)}`, v);
     }
+    if (tombstoneStale) {
+      this.tombstoneStalePrefixCells(prefix, writtenKeys, write);
+    }
     return emitted;
   }
 
-  private writeEdgeRecord(edge: EdgeRecord, nextHlc: () => HlcTimestamp): CrdtCell[] {
+  private writeEdgeRecord(edge: EdgeRecord, nextHlc: () => HlcTimestamp, tombstoneStale = true): CrdtCell[] {
     const emitted: CrdtCell[] = [];
+    const writtenKeys = new Set<string>();
     const prefix = `edge:${encodeKeySegment(edge.id)}`;
     const write = (key: string, value: unknown, deleted = false) => {
+      writtenKeys.add(key);
       const cell: CrdtCell = { key, value: clonePlain(value), deleted, hlc: nextHlc() };
       if (this.putCell(cell)) emitted.push(cell);
     };
@@ -684,13 +812,18 @@ export class CrdtTopoDoc {
     for (const [k, v] of Object.entries(edge.attrs)) {
       write(`${prefix}:attr:${encodeKeySegment(k)}`, v);
     }
+    if (tombstoneStale) {
+      this.tombstoneStalePrefixCells(prefix, writtenKeys, write);
+    }
     return emitted;
   }
 
-  private writeGroupRecord(group: GroupRecord, nextHlc: () => HlcTimestamp): CrdtCell[] {
+  private writeGroupRecord(group: GroupRecord, nextHlc: () => HlcTimestamp, tombstoneStale = true): CrdtCell[] {
     const emitted: CrdtCell[] = [];
+    const writtenKeys = new Set<string>();
     const prefix = `group:${encodeKeySegment(group.id)}`;
     const write = (key: string, value: unknown, deleted = false) => {
+      writtenKeys.add(key);
       const cell: CrdtCell = { key, value: clonePlain(value), deleted, hlc: nextHlc() };
       if (this.putCell(cell)) emitted.push(cell);
     };
@@ -707,6 +840,9 @@ export class CrdtTopoDoc {
     if (group.visible === false) write(`${prefix}:visible`, false);
     for (const [k, v] of Object.entries(group.attrs)) {
       write(`${prefix}:attr:${encodeKeySegment(k)}`, v);
+    }
+    if (tombstoneStale) {
+      this.tombstoneStalePrefixCells(prefix, writtenKeys, write);
     }
     return emitted;
   }

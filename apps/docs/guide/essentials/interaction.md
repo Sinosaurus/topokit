@@ -1,6 +1,6 @@
 # 交互手势、快捷键与只读模式
 
-TopoKit 内置确定性的手势仲裁器（`GestureArbiter`），在拖拽节点、框选、平移画布、拖动连线拐点与端点吸附之间不会互相打架。
+Kaiyang 内置确定性的手势仲裁器（`GestureArbiter`），在拖拽节点、框选、平移画布、拖动连线拐点与端点吸附之间不会互相打架。
 
 ## 鼠标与触控板手势
 
@@ -36,19 +36,47 @@ TopoKit 内置确定性的手势仲裁器（`GestureArbiter`），在拖拽节�
 - **重连端点**：选中连线后拖动起止端点的 **蓝/绿圆形手柄** 到其他节点边界松手。
 - **删除拐点**：双击已有圆形拐点手柄即可移除。
 
-## 键盘快捷键
+## 键盘快捷键与可配置绑定
 
-当焦点位于 `<TopoView>` 容器内时，支持以下快捷键（处于输入框、文本域内时自动跳过）：
+当焦点位于 `<TopoView>` 容器内时，内置完整的编辑、选区、层级与视口快捷键（处于输入框、文本域内时自动跳过）：
 
-| 快捷键                                 | 功能                                             |
-| :------------------------------------- | :----------------------------------------------- |
-| `Ctrl / Cmd + Z`                       | 撤销上一步事务                                   |
-| `Ctrl / Cmd + Shift + Z` 或 `Ctrl + Y` | 重做                                             |
-| `Delete` / `Backspace`                 | 删除当前选中的节点、连线或分组（只读模式下禁用） |
-| `Escape`                               | 取消当前正在进行的拖拽，或清空选中集             |
-| `Space`（按住）                        | 临时切换为手掌平移模式                           |
-| `Ctrl / Cmd + A`                       | 全选当前可见节点                                 |
-| `0` / `F`                              | 重置缩放并适应画布                               |
+| 动作名 (`KeyboardActionName`)   | 默认快捷键                    | 功能                                                                    |
+| :------------------------------ | :---------------------------- | :---------------------------------------------------------------------- |
+| `undo`                          | `mod+z`                       | 撤销上一步事务                                                          |
+| `redo`                          | `mod+shift+z` / `ctrl+y`      | 重做                                                                    |
+| `delete`                        | `Delete` / `Backspace`        | 删除当前选中的节点、连线或分组（走 `confirmDelete` 二次确认，只读禁用） |
+| `copy` / `cut` / `paste`        | `mod+c` / `mod+x` / `mod+v`   | 复制、剪切、跨会话粘贴（持久化至 `localStorage` 剪贴板）                |
+| `selectAll`                     | `mod+a`                       | 全选当前可见节点                                                        |
+| `group` / `ungroup`             | `mod+g` / `mod+shift+g`       | 将选中节点成组 / 解散选中分组或移出分组                                 |
+| `bringToFront` / `sendToBack`   | `mod+shift+]` / `mod+shift+[` | 置顶 / 置底                                                             |
+| `bringForward` / `sendBackward` | `mod+]` / `mod+[`             | 上移一层 / 下移一层                                                     |
+| `zoomIn` / `zoomOut`            | `mod+=` / `mod+-`             | 以视口中心放大 / 缩小                                                   |
+| `zoomReset` / `fitView`         | `mod+0` / `mod+1`             | 重置缩放到 100% / 自适应全图                                            |
+| `escape`                        | `Escape`                      | 取消当前拖拽或清空选区                                                  |
+| `pan`                           | `Space`（按住）               | 临时切换为手掌平移模式                                                  |
+
+### 自定义键位映射（`keyboardBindKey`）与禁用动作（`excludes`）
+
+通过 `<TopoView>` 的 `keyboardBindKey` 与 `excludes` 属性，可按业务规范重映射键位或关闭指定默认快捷键：
+
+```vue
+<TopoView
+  :document="doc"
+  :keyboard-bind-key="{
+    selectAll: 'mod+shift+a',
+    fitView: ['mod+1', 'f'],
+    group: 'alt+g',
+  }"
+  :excludes="['delete', 'cut']"
+/>
+```
+
+## 跨会话剪贴板、对齐分布、旋转与分组绑定
+
+- **跨会话剪贴板**：内置 `TopoClipboard` 自动将复制/剪切的子图快照写入 `localStorage`（SSR/Node 环境自动降级内存存储），刷新页面或跨浏览器标签页粘贴时自动生成不冲突的新 ID 并按次递增偏移坐标。
+- **对齐与等距分布**：多选节点后可调用 `topoRef.value?.alignNodes('left' | 'right' | 'top' | 'bottom' | 'center-x' | 'center-y')` 与 `distributeNodes('horizontal' | 'vertical', ids?, gap?)`。
+- **节点旋转**：单选节点后拖动上方圆形旋转手柄（`rotate-handle`）即可自由旋转，按住 `Shift` 以 15° 吸附；旋转后连线裁剪、端口位置与命中区域均实时同步。
+- **分组按包围盒绑定 UI**：推荐放入分组右键菜单调用 `bindGroupByBounds` / `unbindAllGroupMembers`；如需单选分组时在顶部浮出快捷工具条，可通过 `:show-group-bind-toolbar="true"` 开启（默认关闭，避免遮挡上方节点）。
 
 ## 只读模式（Readonly）
 

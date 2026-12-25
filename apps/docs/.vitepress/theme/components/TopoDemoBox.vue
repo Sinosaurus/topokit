@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, useAttrs } from 'vue';
+import { useData } from 'vitepress';
 import { VitepressDemoBox } from 'vitepress-demo-plugin/client';
+
+const { lang } = useData();
+const isEn = computed(() => lang.value.toLowerCase().startsWith('en'));
 import themeHelperRaw from '../../../demos/_theme-helper.ts?raw';
 import docHelperRaw from '../../../demos/_doc-helper.ts?raw';
 
@@ -196,8 +200,8 @@ onBeforeUnmount(() => {
         v-if="canFullscreen"
         type="button"
         class="nova-demo-shell__button"
-        :aria-label="fullscreen ? '退出全屏' : '全屏查看'"
-        :title="fullscreen ? '退出全屏' : '全屏查看'"
+        :aria-label="fullscreen ? (isEn ? 'Exit fullscreen' : '退出全屏') : isEn ? 'Fullscreen' : '全屏查看'"
+        :title="fullscreen ? (isEn ? 'Exit fullscreen' : '退出全屏') : isEn ? 'Fullscreen' : '全屏查看'"
         @click="toggleFullscreen"
       >
         <svg
@@ -233,8 +237,8 @@ onBeforeUnmount(() => {
         v-if="prepared"
         type="button"
         class="nova-demo-shell__button"
-        aria-label="编辑源码"
-        title="编辑源码"
+        :aria-label="isEn ? 'Edit source' : '编辑源码'"
+        :title="isEn ? 'Edit source' : '编辑源码'"
         @click="openEditor"
       >
         <svg

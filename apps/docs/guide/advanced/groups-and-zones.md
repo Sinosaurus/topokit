@@ -1,6 +1,6 @@
 # 嵌套分组与业务分区
 
-TopoKit 最核心的架构特性之一，是把 **UI 分组（Group）** 与 **业务分区（Zone）** 设计为完全正交的两套机制。理解它们的边界，就能轻松应对复杂的数据中心与安全域拓扑。
+Kaiyang 最核心的架构特性之一，是把 **UI 分组（Group）** 与 **业务分区（Zone）** 设计为完全正交的两套机制。理解它们的边界，就能轻松应对复杂的数据中心与安全域拓扑。
 
 ## Group 与 Zone 的核心区别
 
@@ -56,10 +56,10 @@ expandPolicy: {
 
 ## 业务分区（Zone）与多维视角切换
 
-在文档的 `zoneDimensions` 或领域包（如 `@nova-cbb/topo-preset-itnet`）中定义分区维度后，只需切换 `<TopoView :zone-dimension="...">` 即可在多个业务视角间无缝切换：
+在文档的 `zoneDimensions` 或领域包（如 `@kaiyang/preset-itnet`）中定义分区维度后，只需切换 `<TopoView :zone-dimension="...">` 即可在多个业务视角间无缝切换：
 
 ```ts
-import type { ZoneDimensionDefinition } from '@nova-cbb/topo-core';
+import type { ZoneDimensionDefinition } from '@kaiyang/core';
 
 const securityDomainDimension: ZoneDimensionDefinition = {
   id: 'securityDomain',
@@ -91,7 +91,7 @@ const securityDomainDimension: ZoneDimensionDefinition = {
 
 ### 跨分区分组片段（Cross-Zone Group Fragment）
 
-如果一个 UI 分组（例如“订单核心 HA 组”）里的两个节点恰好分属 `DMZ 域` 和 `核心域`，切换到安全域分区视角后，TopoKit 不会强行拉扯分组框横跨整个屏幕，而是自动将其投影为带序号的虚线片段：
+如果一个 UI 分组（例如“订单核心 HA 组”）里的两个节点恰好分属 `DMZ 域` 和 `核心域`，切换到安全域分区视角后，Kaiyang 不会强行拉扯分组框横跨整个屏幕，而是自动将其投影为带序号的虚线片段：
 
 - `订单核心 HA 组 (1/2)`（位于 DMZ 域内）
 - `订单核心 HA 组 (2/2)`（位于核心域内）

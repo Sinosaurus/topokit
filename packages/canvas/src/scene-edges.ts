@@ -8,14 +8,14 @@ import {
   type StyleScalar,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
   evaluateEdgeTemplate,
   parseCssColorToRgbaFloat,
   type EvaluatedEdgeVisual,
   type RgbaFloat,
   type SemanticLodLevel,
-} from '@nova-cbb/topo-scene';
+} from '@kaiyang/scene';
 import { EXTERNAL_STUB_PREFIX, withAlpha } from './geometry-helpers';
 import { drawArrowHead, drawRoundedPolyline, type resolveFlowPalette, trimEdgePath } from './canvas-primitives';
 import { drawEdgeOrderLabel, renderEdgeAnimationEffect, resolveEdgeAnimation } from './animation-helpers';
@@ -27,7 +27,7 @@ import {
 } from './macro-constellation';
 import type { PickSnapshotResult } from './scene-builder';
 import { appendTriangleArrow, getOrCreateSnapshotEdgeCache, type BatchedC2dEdge } from './scene-edges-cache';
-import type { DrawSceneOptions, EdgeAnimationConfig, FlowAnimationState } from './canvas-types';
+import type { DrawSceneOptions, DrillDownOptions, EdgeAnimationConfig, FlowAnimationState } from './canvas-types';
 import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from './webgl2-renderer';
 
 export interface SceneEdgesRenderArgs {
@@ -68,6 +68,7 @@ export interface SceneEdgesRenderArgs {
   viewMaxX: number;
   viewMaxY: number;
   macroFrame?: MacroConstellationFrame | null;
+  drillDownOptions?: DrillDownOptions | null;
   runPluginRenderStage: (stage: 'beforeEdges' | 'afterEdges' | 'afterNodes' | 'afterOverlay') => void;
 }
 
@@ -146,7 +147,10 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
         string,
         { color: string; width: number; alpha: number; dash: readonly number[]; items: BatchedC2dEdge[] }
       >();
-  const arrowTriBatches = new Map<string, Array<[number, number, number, number, number]>>();
+  const arrowTriBatches = new Map<
+    string,
+    { color: string; alpha: number; items: Array<[number, number, number, number, number]> }
+  >();
   const macroDensityAlphaMul = macroFrame
     ? computeAdaptiveEdgeAlpha(visibleEdges.length, semLod, macroFrame.config.adaptiveEdgeAlpha)
     : 1;
@@ -158,6 +162,27 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
     }
   }
   const hasClusterSpotlight = selectedClusterGroupIds.size > 0;
+  const drillOpts = snapshot.activeDrillDownGroupId ? args.drillDownOptions : undefined;
+  const drillDenseThreshold = snapshot.activeDrillDownGroupId ? (drillOpts?.denseEdgeThreshold ?? 80) : 0;
+  const drillDenseMinAlpha = Math.max(0.05, Math.min(1, drillOpts?.denseEdgeMinAlpha ?? 0.22));
+  const drillDenseAlphaMul =
+    drillDenseThreshold > 0 && visibleEdges.length > drillDenseThreshold
+      ? Math.max(
+          drillDenseMinAlpha,
+          1 -
+            Math.min(1, (visibleEdges.length - drillDenseThreshold) / (drillDenseThreshold * 2.5)) *
+              (1 - drillDenseMinAlpha)
+        )
+      : 1;
+  const drillIntraBundle = snapshot.activeDrillDownGroupId
+    ? Math.max(0, Math.min(0.85, drillOpts?.intraEdgeBundleStrength ?? 0))
+    : 0;
+  const drillGroupFrame =
+    drillIntraBundle > 0 && snapshot.activeDrillDownGroupId
+      ? snapshot.groups.find((g) => g.id === snapshot.activeDrillDownGroupId)?.frame
+      : undefined;
+  const drillBundleCx = drillGroupFrame ? drillGroupFrame.x + drillGroupFrame.width * 0.5 : 0;
+  const drillBundleCy = drillGroupFrame ? drillGroupFrame.y + drillGroupFrame.height * 0.5 : 0;
   const c2dDenseDashSkip =
     !glCollectors && ((semLod <= 1 && visibleEdges.length >= 180) || (semLod === 2 && visibleEdges.length >= 250));
   for (let edgeIdx = 0; edgeIdx < visibleEdges.length; edgeIdx++) {
@@ -242,6 +267,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
       (hoverTarget.value?.kind === 'edge' || hoverTarget.value?.kind === 'edge-label') &&
       hoverTarget.value?.id === e.id;
     const ep = snapshot.edgeEndpoints.get(e.id);
+    const isExternalAggTrunk = e.id.startsWith('agg:ext:');
     const isExternalDrillEdge = Boolean(
       ep && (ep.source.startsWith(EXTERNAL_STUB_PREFIX) || ep.target.startsWith(EXTERNAL_STUB_PREFIX))
     );
@@ -257,7 +283,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
           (hoverTarget.value?.id === ep.source || hoverTarget.value?.id === ep.target)))
     );
     const isHubFocus = isEndFocused && maxEndDeg >= 4;
-    const isHubDeclutter = !isSel && !isHi && !isEdgeHover && !isEndFocused && maxEndDeg >= 6;
+    const isHubDeclutter = !isSel && !isHi && !isEdgeHover && !isEndFocused && !isExternalAggTrunk && maxEndDeg >= 6;
     const lensFlowColor = lensFlow?.color;
     const scaledEvalWidth = Math.max(0.4, edgeEval.width * widthScale);
     const isFlowStyled = (isFlowActive || isFlowDone) && !isDim;
@@ -275,7 +301,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
       ? String(lensEdgeProps.edgeColor)
       : isHi
         ? (lensFlowColor ?? flowPalette.highlightColor)
-        : isSel || isEdgeHover || isHubFocus || isClusterSpotlitEdge
+        : isSel || isEdgeHover || isHubFocus || isClusterSpotlitEdge || isExternalAggTrunk
           ? accentCss
           : edgeEval.color;
     const isCrossClusterBundled = Boolean(
@@ -312,15 +338,23 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
             (hasClusterSpotlight ? 0.22 : 1)
           : 1
       : 1;
-    const edgeAlpha = baseEdgeAlpha * hubAlphaFactor * macroAlphaMul;
+    const externalDrillAlphaMul = isExternalAggTrunk
+      ? isProtectedEdge
+        ? 1
+        : 0.82
+      : isExternalDrillEdge && !isProtectedEdge
+        ? 0.45
+        : 1;
+    const internalDrillDenseMul = !isExternalDrillEdge && !isProtectedEdge ? drillDenseAlphaMul : 1;
+    const edgeAlpha = baseEdgeAlpha * hubAlphaFactor * macroAlphaMul * externalDrillAlphaMul * internalDrillDenseMul;
     if (macroFrame && !isProtectedEdge && edgeAlpha < 0.032) continue;
-    const strokeRgba = withAlpha(parseCssColorToRgbaFloat(strokeColor), edgeAlpha);
+    const strokeRgba = glCollectors ? withAlpha(parseCssColorToRgbaFloat(strokeColor), edgeAlpha) : null;
     const baseLineWidth = isHi
       ? Math.max(2.4, scaledEvalWidth + 0.9)
       : isSel
         ? Math.max(2.0, scaledEvalWidth + 0.65)
-        : isEdgeHover || isHubFocus || isClusterSpotlitEdge
-          ? Math.max(1.85, scaledEvalWidth + 0.5)
+        : isEdgeHover || isHubFocus || isClusterSpotlitEdge || isExternalAggTrunk
+          ? Math.max(2.0, scaledEvalWidth + 0.5)
           : isHubDeclutter
             ? Math.max(0.6, scaledEvalWidth * (maxEndDeg >= 12 ? 0.72 : 0.82))
             : scaledEvalWidth;
@@ -351,8 +385,22 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
             ? Math.max(4, scaledArrowBase * 0.85)
             : scaledArrowBase;
     const arrowSz = semLod === 1 ? baseArrowSz * 0.75 : baseArrowSz;
+    const isDrillIntraBundled = Boolean(
+      drillIntraBundle > 0.01 &&
+      drillGroupFrame &&
+      !isExternalDrillEdge &&
+      !isFlowStyled &&
+      !isProtectedEdge &&
+      !isCrossClusterBundled &&
+      pts.length >= 4
+    );
     const showArrows =
-      ((semLod >= 2 || (semLod === 1 && visibleEdges.length < 300)) && !isCrossClusterBundled) || isSel || isHi;
+      ((semLod >= 2 || (semLod === 1 && visibleEdges.length < 300)) &&
+        !isCrossClusterBundled &&
+        !(drillDenseAlphaMul < 0.6 && !isProtectedEdge && !isExternalAggTrunk)) ||
+      isExternalAggTrunk ||
+      isSel ||
+      isHi;
     const trimK = isFlowStyled ? 0.85 : 0.72;
     const srcGroupId = is25dActive && ep ? (engine.state.getNode(ep.source)?.groupId ?? null) : null;
     const tgtGroupId = is25dActive && ep ? (engine.state.getNode(ep.target)?.groupId ?? null) : null;
@@ -390,6 +438,20 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
       BUNDLED_EDGE_PTS[4] = x2;
       BUNDLED_EDGE_PTS[5] = y2;
       drawPts = BUNDLED_EDGE_PTS;
+    } else if (isDrillIntraBundled) {
+      const x0 = pts[0]!;
+      const y0 = pts[1]!;
+      const x2 = pts[pts.length - 2]!;
+      const y2 = pts[pts.length - 1]!;
+      const mx = (x0 + x2) * 0.5;
+      const my = (y0 + y2) * 0.5;
+      BUNDLED_EDGE_PTS[0] = x0;
+      BUNDLED_EDGE_PTS[1] = y0;
+      BUNDLED_EDGE_PTS[2] = mx + (drillBundleCx - mx) * drillIntraBundle;
+      BUNDLED_EDGE_PTS[3] = my + (drillBundleCy - my) * drillIntraBundle;
+      BUNDLED_EDGE_PTS[4] = x2;
+      BUNDLED_EDGE_PTS[5] = y2;
+      drawPts = BUNDLED_EDGE_PTS;
     } else if (is25dFlyingArc && viewProj) {
       const x0 = pts[0]!;
       const y0 = pts[1]!;
@@ -417,7 +479,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
             )
           : pts;
     }
-    const renderCurveKind = isCrossClusterBundled || is25dFlyingArc ? 1 : e.curveKind;
+    const renderCurveKind = isCrossClusterBundled || isDrillIntraBundled || is25dFlyingArc ? 1 : e.curveKind;
     if (is25dFlyingArc && !glCollectors) {
       ctx.save();
       ctx.globalAlpha = edgeAlpha * (theme.colorScheme === 'light' ? 0.14 : 0.24);
@@ -446,7 +508,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
             p2y: drawPts[5]!,
             width: lineWidth,
             dashPeriod,
-            color: strokeRgba,
+            color: strokeRgba!,
           });
         } else {
           const nPts = Math.floor(drawPts.length / 2);
@@ -464,7 +526,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
               p2y: y2,
               width: lineWidth,
               dashPeriod,
-              color: strokeRgba,
+              color: strokeRgba!,
             });
           }
         }
@@ -485,7 +547,7 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
             c2dBatches.set(key, batch);
           }
           batch.items.push({
-            pts: drawPts === BUNDLED_EDGE_PTS || drawPts === ARC_25D_EDGE_PTS ? new Float32Array(drawPts) : drawPts,
+            pts: drawPts !== pts ? new Float32Array(drawPts) : drawPts,
             curveKind: renderCurveKind,
           });
         } else {
@@ -603,16 +665,26 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
     }
 
     const isGrowAnimActive = Boolean(isFlowActive && resolvedEdgeAnim?.enabled && resolvedEdgeAnim.effect === 'grow');
-    if (showArrows && meta && !isDim && !isGrowAnimActive) {
+    const isArrowFlowReflow = Boolean(
+      isFlowActive &&
+      resolvedEdgeAnim?.enabled &&
+      resolvedEdgeAnim.effect === 'arrow-flow' &&
+      (resolvedEdgeAnim.reflow ||
+        resolvedEdgeAnim.direction === 'ping-pong' ||
+        resolvedEdgeAnim.direction === 'round-trip')
+    );
+    if (showArrows && meta && !isDim && !isGrowAnimActive && !isArrowFlowReflow) {
       // 边端箭头仅贴节点外边界，不影响内部 overlay 抠除标记（避免 WebGL2 触发海量 destination-out）
+      const arrowAlpha = isFlowActive ? 1 : edgeAlpha;
+      const arrowBatchKey = `${arrowColor}|${arrowAlpha.toFixed(2)}`;
       if (edgeEval.arrowTarget !== 'none') {
         if (edgeEval.arrowTarget === 'triangle') {
-          let list = arrowTriBatches.get(arrowColor);
-          if (!list) {
-            list = [];
-            arrowTriBatches.set(arrowColor, list);
+          let batch = arrowTriBatches.get(arrowBatchKey);
+          if (!batch) {
+            batch = { color: arrowColor, alpha: arrowAlpha, items: [] };
+            arrowTriBatches.set(arrowBatchKey, batch);
           }
-          list.push([meta.arrowFrom.x, meta.arrowFrom.y, meta.arrowTo.x, meta.arrowTo.y, arrowSz]);
+          batch.items.push([meta.arrowFrom.x, meta.arrowFrom.y, meta.arrowTo.x, meta.arrowTo.y, arrowSz]);
         } else {
           drawArrowHead(
             ctx,
@@ -628,12 +700,12 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
       }
       if (edgeEval.arrowSource !== 'none') {
         if (edgeEval.arrowSource === 'triangle') {
-          let list = arrowTriBatches.get(arrowColor);
-          if (!list) {
-            list = [];
-            arrowTriBatches.set(arrowColor, list);
+          let batch = arrowTriBatches.get(arrowBatchKey);
+          if (!batch) {
+            batch = { color: arrowColor, alpha: arrowAlpha, items: [] };
+            arrowTriBatches.set(arrowBatchKey, batch);
           }
-          list.push([
+          batch.items.push([
             meta.sourceArrowFrom.x,
             meta.sourceArrowFrom.y,
             meta.sourceArrowTo.x,
@@ -655,8 +727,22 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
       }
     }
 
+    const useDrawPtsForLabel =
+      drawPts !== pts &&
+      (isCrossClusterBundled || isDrillIntraBundled || is25dFlyingArc) &&
+      renderCurveKind === 1 &&
+      drawPts.length >= 6;
+    const labelPts = useDrawPtsForLabel ? drawPts : pts;
+    const labelCurveKind = useDrawPtsForLabel ? renderCurveKind : e.curveKind;
+    const labelDefaultPos = useDrawPtsForLabel
+      ? {
+          x: 0.25 * drawPts[0]! + 0.5 * drawPts[2]! + 0.25 * drawPts[4]!,
+          y: 0.25 * drawPts[1]! + 0.5 * drawPts[3]! + 0.25 * drawPts[5]!,
+        }
+      : meta?.labelPos;
+
     const showEdgeLabel = semLod >= 3 || (semLod === 2 && (isEdgeHover || isSel || isHi));
-    if (showEdgeLabel && meta && !isDim) {
+    if (showEdgeLabel && meta && labelDefaultPos && !isDim) {
       const labelText = edgeEval.labelText || (e.id.startsWith('agg:') ? i18n.t('canvas.aggregateEdge') : '');
       const routeOv = edgeRoutes?.[e.id];
       const edgeLabels = collectEdgeLabels(effectiveEdgeAttrs, labelText, routeOv?.labelPosition);
@@ -664,18 +750,18 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
         drewOnCanvas = true;
         drawEdgeLabels({
           ctx,
-          pts,
-          curveKind: e.curveKind,
-          defaultLabelPos: meta.labelPos,
+          pts: labelPts,
+          curveKind: labelCurveKind,
+          defaultLabelPos: labelDefaultPos,
           items: edgeLabels,
           bgCss,
           defaultTextColor: isHi ? '#F59E0B' : isSel ? accentCss : textSec,
         });
       }
     }
-    if (isFlowStyled && resolvedEdgeAnim?.orderLabel && meta) {
+    if (isFlowStyled && resolvedEdgeAnim?.orderLabel && meta && labelDefaultPos) {
       drewOnCanvas = true;
-      drawEdgeOrderLabel(ctx, pts, e.curveKind, meta.labelPos, resolvedEdgeAnim.orderLabel, edgeFlowColor);
+      drawEdgeOrderLabel(ctx, labelPts, labelCurveKind, labelDefaultPos, resolvedEdgeAnim.orderLabel, edgeFlowColor);
     }
   }
 
@@ -722,11 +808,12 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
 
   if (arrowTriBatches.size > 0) {
     ctx.save();
-    for (const [color, list] of arrowTriBatches) {
-      ctx.fillStyle = color;
+    for (const batch of arrowTriBatches.values()) {
+      ctx.globalAlpha = batch.alpha;
+      ctx.fillStyle = batch.color;
       ctx.beginPath();
-      for (let i = 0; i < list.length; i++) {
-        const a = list[i]!;
+      for (let i = 0; i < batch.items.length; i++) {
+        const a = batch.items[i]!;
         appendTriangleArrow(ctx, a[0], a[1], a[2], a[3], a[4]);
       }
       ctx.fill();

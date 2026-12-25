@@ -16,7 +16,7 @@ import {
   type Rect,
   type ResolvedTheme,
   type TokenName,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 
 export type RgbaFloat = readonly [number, number, number, number];
 
@@ -271,16 +271,33 @@ export function rgbaTupleToCss(rgba?: readonly [number, number, number, number],
 }
 
 const MAX_CSS_COLOR_CACHE = 512;
-const CSS_COLOR_RGBA_CACHE = new Map<string, RgbaFloat>();
+const CSS_COLOR_RGBA_CACHE = new Map<string, RgbaFloat | null>();
 const TRANSPARENT_RGBA_CONST: RgbaFloat = [0, 0, 0, 0];
+
+function setCssColorCache(key: string, value: RgbaFloat | null): void {
+  if (CSS_COLOR_RGBA_CACHE.has(key)) {
+    CSS_COLOR_RGBA_CACHE.delete(key);
+  } else if (CSS_COLOR_RGBA_CACHE.size >= MAX_CSS_COLOR_CACHE) {
+    const oldestKey = CSS_COLOR_RGBA_CACHE.keys().next().value;
+    if (oldestKey !== undefined) {
+      CSS_COLOR_RGBA_CACHE.delete(oldestKey);
+    }
+  }
+  CSS_COLOR_RGBA_CACHE.set(key, value);
+}
 
 export function parseCssColorToRgbaFloat(
   css: string | null | undefined,
   fallback: RgbaFloat = [0.4, 0.45, 0.54, 1]
 ): RgbaFloat {
   if (!css) return fallback;
-  const cached = CSS_COLOR_RGBA_CACHE.get(css);
-  if (cached) return cached;
+  if (CSS_COLOR_RGBA_CACHE.has(css)) {
+    const cached = CSS_COLOR_RGBA_CACHE.get(css)!;
+    // LRU promote
+    CSS_COLOR_RGBA_CACHE.delete(css);
+    CSS_COLOR_RGBA_CACHE.set(css, cached);
+    return cached ?? fallback;
+  }
   const s = css.trim();
   let result: RgbaFloat | null = null;
   if (s.toLowerCase() === 'transparent') {
@@ -309,12 +326,8 @@ export function parseCssColorToRgbaFloat(
       result = [r, g, b, a];
     }
   }
-  if (!result) return fallback;
-  if (CSS_COLOR_RGBA_CACHE.size >= MAX_CSS_COLOR_CACHE) {
-    CSS_COLOR_RGBA_CACHE.clear();
-  }
-  CSS_COLOR_RGBA_CACHE.set(css, result);
-  return result;
+  setCssColorCache(css, result);
+  return result ?? fallback;
 }
 
 export function resolveMetricSize(

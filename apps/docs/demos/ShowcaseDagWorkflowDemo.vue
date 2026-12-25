@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
-import type { ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
-import { runDocumentLayout } from '@nova-cbb/topo-layout';
-import { TopoView, type FlowAnimationState } from '@nova-cbb/topo-vue';
-import { itNetPack } from '@nova-cbb/topo-preset-itnet';
+import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
+import { runDocumentLayout } from '@kaiyang/layout';
+import { TopoView, type FlowAnimationState } from '@kaiyang/vue';
+import { itNetPack } from '@kaiyang/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 
 const { topoTheme } = useDemoTheme();

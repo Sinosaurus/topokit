@@ -1,4 +1,4 @@
-// FF-02: @nova-cbb/topo-layout 对 @nova-cbb/topo-core 只允许 import type
+// FF-02: @kaiyang/layout 对 @kaiyang/core 只允许 import type
 import type {
   ElementId,
   GroupRecord,
@@ -8,7 +8,7 @@ import type {
   TopoDocument,
   Vec2,
   ZoneDimensionDefinition,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import type { BatchLayoutOptions } from './batch-algorithms';
 
 export interface ZoneBlockItem {
@@ -27,7 +27,7 @@ export function readRawAttrByPath(node: NodeRecord, rawPath: string): unknown {
   const parts = clean.split('.');
   let cur: unknown = node.attrs;
   for (const part of parts) {
-    if (cur === null || cur === undefined || typeof cur !== 'object' || Array.isArray(cur)) return undefined;
+    if (cur === null || cur === undefined || typeof cur !== 'object') return undefined;
     cur = (cur as Record<string, unknown>)[part];
   }
   return cur;
@@ -91,7 +91,8 @@ export function resolveLocalNodeZoneKey(node: NodeRecord, dim: ZoneDimensionDefi
         candidates.sort((a, b) => {
           const ra = orderRank.get(a) ?? Number.MAX_SAFE_INTEGER;
           const rb = orderRank.get(b) ?? Number.MAX_SAFE_INTEGER;
-          return ra !== rb ? ra - rb : a.localeCompare(b);
+          if (ra !== rb) return ra - rb;
+          return a < b ? -1 : a > b ? 1 : 0;
         });
       }
       return candidates[0] ?? null;
@@ -131,7 +132,10 @@ export function packTreemapBlocks(blocks: readonly ZoneBlockItem[], origin: Poin
   const targetW = Math.max(480, Math.sqrt(totalNaturalArea * 1.38));
   const targetH = Math.max(360, totalNaturalArea / targetW);
 
-  const sorted = [...blocks].sort((a, b) => (b.weight !== a.weight ? b.weight - a.weight : a.key.localeCompare(b.key)));
+  const sorted = [...blocks].sort((a, b) => {
+    if (b.weight !== a.weight) return b.weight - a.weight;
+    return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+  });
 
   const subdivide = (items: ZoneBlockItem[], rect: Rect): void => {
     if (items.length === 0) return;

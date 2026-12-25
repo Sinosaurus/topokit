@@ -6,7 +6,7 @@ import {
   serializeDocumentCanonical,
   type IntegrityIssue,
   type TopoDocument,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
   CrdtTopoDoc,
   InMemoryCollabHub,
@@ -91,7 +91,7 @@ function makeBaseDoc(attrsPolicy: 'collab' | 'external' = 'collab'): TopoDocumen
   };
 }
 
-describe('@nova-cbb/topo-collab-yjs', () => {
+describe('@kaiyang/collab-yjs', () => {
   it('HLC 时钟保持严格全序与单调推进', () => {
     let t = 1000;
     const clockA = createHlcClock('client-a', () => t);
@@ -574,5 +574,150 @@ describe('@nova-cbb/topo-collab-yjs', () => {
     bindB.dispose();
     adapterA.dispose();
     adapterB.dispose();
+  });
+
+  it('CRDT 保留分组端点连线、完整往返 node.rotation，且删除后重加不复活旧可选字段与属性', async () => {
+    let now = 80_000;
+    const hub = new InMemoryCollabHub();
+    const engineA = createTopoEngine({ id: 'eng-reg-a', now: () => now });
+    const engineB = createTopoEngine({ id: 'eng-reg-b', now: () => now });
+
+    const adapterA = new YjsCollabAdapter({
+      clientId: 'reg-a',
+      user: { id: 'u1', name: 'Alice', color: '#38BDF8' },
+      transport: hub.createTransport('reg-a'),
+      now: () => now,
+    });
+    const adapterB = new YjsCollabAdapter({
+      clientId: 'reg-b',
+      user: { id: 'u2', name: 'Bob', color: '#34D399' },
+      transport: hub.createTransport('reg-b'),
+      now: () => now,
+    });
+
+    const base = makeBaseDoc();
+    base.graph.nodes[0]!.rotation = 45;
+    base.graph.edges.push({
+      id: 'eg1',
+      type: 'link',
+      source: 'g1',
+      target: 'g2',
+      directed: true,
+      attrs: {},
+    });
+    base.graph.edges.push({
+      id: 'eg2',
+      type: 'link',
+      source: 'g1',
+      target: 'n2',
+      directed: false,
+      attrs: {},
+    });
+
+    engineA.load(await adapterA.connect(base));
+    engineB.load(await adapterB.connect(null));
+    const bindA = attachCollabToEngine(engineA, adapterA);
+    const bindB = attachCollabToEngine(engineB, adapterB);
+
+    // 1. 分组端点连线未被自愈删除，node.rotation 完整往返
+    expect(engineA.state.getEdge('eg1')).toBeDefined();
+    expect(engineA.state.getEdge('eg2')).toBeDefined();
+    expect(engineB.state.getEdge('eg1')).toBeDefined();
+    expect(engineB.state.getEdge('eg2')).toBeDefined();
+    expect(engineB.state.getNode('n1')?.rotation).toBe(45);
+
+    // 更新 rotation
+    now += 100;
+    engineA.transaction('rotate-n1', (apply) => {
+      apply({ op: 'node.update', id: 'n1', patch: { rotation: 180 } });
+    });
+    expect(engineB.state.getNode('n1')?.rotation).toBe(180);
+
+    // 2. 删除后以更简字段重新添加同一节点 ID，旧可选字段与 attrs 不得复活
+    const crdt = new CrdtTopoDoc();
+    const clock = createHlcClock('readd', () => 90_000);
+    crdt.applyAtomicOp(
+      {
+        op: 'node.add',
+        node: {
+          id: 'nx',
+          type: 'router',
+          label: 'old-label',
+          rotation: 90,
+          zIndex: 7,
+          visible: false,
+          groupId: null,
+          attrs: { stale: 'yes' },
+        },
+      },
+      () => clock.tick()
+    );
+    crdt.applyAtomicOp({ op: 'node.remove', id: 'nx' }, () => clock.tick());
+    crdt.applyAtomicOp(
+      {
+        op: 'node.add',
+        node: {
+          id: 'nx',
+          type: 'switch',
+          groupId: null,
+          attrs: { fresh: 1 },
+        },
+      },
+      () => clock.tick()
+    );
+    const readded = crdt.toTopoDocument().graph.nodes.find((n) => n.id === 'nx');
+    expect(readded).toBeDefined();
+    expect(readded?.type).toBe('switch');
+    expect(readded?.label).toBeUndefined();
+    expect(readded?.rotation).toBeUndefined();
+    expect(readded?.zIndex).toBeUndefined();
+    expect(readded?.visible).toBeUndefined();
+    expect(readded?.attrs).toEqual({ fresh: 1 });
+
+    bindA.dispose();
+    bindB.dispose();
+    adapterA.dispose();
+    adapterB.dispose();
+  });
+
+  it('bindToYDoc 通过 observe 接收后续远端 Yjs 写入', () => {
+    const backing = new Map<string, unknown>();
+    const observers = new Set<(...args: unknown[]) => void>();
+    const fakeYMap: YMapLike = {
+      get: (k) => backing.get(k),
+      set: (k, v) => {
+        backing.set(k, v);
+      },
+      delete: (k) => {
+        backing.delete(k);
+      },
+      forEach: (fn) => {
+        backing.forEach((v, k) => fn(v, k));
+      },
+      observe: (fn) => {
+        observers.add(fn as (...args: unknown[]) => void);
+      },
+      unobserve: (fn) => {
+        observers.delete(fn as (...args: unknown[]) => void);
+      },
+    };
+    const fakeYDoc: YDocLike = {
+      getMap: () => fakeYMap as YMapLike<never>,
+      transact: (fn) => fn(),
+    };
+
+    const crdt = new CrdtTopoDoc();
+    crdt.bindToYDoc(fakeYDoc);
+    const remoteClock = createHlcClock('remote-peer', () => 95_000);
+    const cell = { key: 'node:nr:alive', value: true, deleted: false, hlc: remoteClock.tick() };
+    const typeCell = { key: 'node:nr:type', value: 'switch', deleted: false, hlc: remoteClock.tick() };
+    const grpCell = { key: 'node:nr:groupId', value: null, deleted: false, hlc: remoteClock.tick() };
+    backing.set(cell.key, cell);
+    backing.set(typeCell.key, typeCell);
+    backing.set(grpCell.key, grpCell);
+    for (const fn of observers) fn({}, { origin: 'remote-sync' });
+
+    const remoteNode = crdt.toTopoDocument().graph.nodes.find((n) => n.id === 'nr');
+    expect(remoteNode?.type).toBe('switch');
   });
 });

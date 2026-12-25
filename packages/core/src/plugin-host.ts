@@ -727,12 +727,15 @@ export class PluginHost {
   unload(name: string): void {
     const plugin = this.activePlugins.get(name);
     if (!plugin) return;
-    plugin.teardown?.();
-    const disposers = this.cleanups.get(name) ?? [];
-    for (let i = disposers.length - 1; i >= 0; i--) disposers[i]!();
-    this.cleanups.delete(name);
-    this.activeApis.delete(name);
-    this.activePlugins.delete(name);
+    try {
+      plugin.teardown?.();
+    } finally {
+      const disposers = this.cleanups.get(name) ?? [];
+      for (let i = disposers.length - 1; i >= 0; i--) disposers[i]!();
+      this.cleanups.delete(name);
+      this.activeApis.delete(name);
+      this.activePlugins.delete(name);
+    }
   }
 
   dispose(): void {

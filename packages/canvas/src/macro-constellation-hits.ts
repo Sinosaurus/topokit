@@ -1,4 +1,4 @@
-import type { ElementId } from '@nova-cbb/topo-core';
+import type { ElementId } from '@kaiyang/core';
 import type { PickSnapshotResult } from './scene-builder';
 
 export interface RenderedMacroOrbHit {
@@ -7,6 +7,8 @@ export interface RenderedMacroOrbHit {
   sx: number;
   sy: number;
   radius: number;
+  /** 外置星团名称胶囊屏幕包围盒，纳入星团点击/悬停/双击热区 */
+  labelBox?: { x: number; y: number; w: number; h: number };
 }
 
 export interface RenderedMacroEscapeHit {
@@ -186,5 +188,22 @@ export function hitTestRenderedMacroOrb(
       best = orb;
     }
   }
-  return best;
+  if (best) return best;
+
+  // 同时支持点击/悬停星团外置名称胶囊，便于在密集或小簇场景下稳定选中与下钻
+  const lblPad = Math.min(padPx, 4);
+  for (let i = reg.orbs.length - 1; i >= 0; i--) {
+    const orb = reg.orbs[i]!;
+    if (!orb.groupId || !orb.labelBox) continue;
+    const b = orb.labelBox;
+    if (
+      screenX >= b.x - lblPad &&
+      screenX <= b.x + b.w + lblPad &&
+      screenY >= b.y - lblPad &&
+      screenY <= b.y + b.h + lblPad
+    ) {
+      return orb;
+    }
+  }
+  return null;
 }

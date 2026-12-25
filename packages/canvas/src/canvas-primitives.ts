@@ -1,5 +1,5 @@
-import type { BadgeImageFit, BadgeShape, Rect, ResolvedTheme, TopoEngineInstance } from '@nova-cbb/topo-core';
-import { rgbaTupleToCss as sceneRgbaTupleToCss } from '@nova-cbb/topo-scene';
+import type { BadgeImageFit, BadgeShape, Rect, ResolvedTheme, TopoEngineInstance } from '@kaiyang/core';
+import { rgbaTupleToCss as sceneRgbaTupleToCss } from '@kaiyang/scene';
 import {
   createLruCache,
   disposeOffscreenCanvas,

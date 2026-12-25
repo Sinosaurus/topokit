@@ -108,8 +108,10 @@
   opacity: 0.8;
   margin-right: 2px;
 }
-.workbench :deep(button),
-.workbench :deep(select) {
+.toolbar :deep(button),
+.toolbar :deep(select),
+.modal-card :deep(button),
+.modal-card :deep(select) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -132,27 +134,34 @@
 .workbench :deep(.ic-label .ui-icon) {
   opacity: 0.82;
 }
-.workbench.is-light :deep(button),
-.workbench.is-light :deep(select) {
+.workbench.is-light .toolbar :deep(button),
+.workbench.is-light .toolbar :deep(select),
+.workbench.is-light .modal-card :deep(button),
+.workbench.is-light .modal-card :deep(select) {
   background: #ffffff;
 }
-.workbench :deep(button:disabled) {
+.toolbar :deep(button:disabled),
+.modal-card :deep(button:disabled) {
   opacity: 0.42;
   cursor: not-allowed;
 }
-.workbench :deep(button.accent) {
+.toolbar :deep(button.accent),
+.modal-card :deep(button.accent) {
   border-color: #38bdf8;
   color: #38bdf8;
 }
-.workbench.is-light :deep(button.accent) {
+.workbench.is-light .toolbar :deep(button.accent),
+.workbench.is-light .modal-card :deep(button.accent) {
   border-color: #0284c7;
   color: #0284c7;
 }
-.workbench :deep(button.warn) {
+.toolbar :deep(button.warn),
+.modal-card :deep(button.warn) {
   border-color: #f59e0b;
   color: #f59e0b;
 }
-.workbench :deep(button.help-btn) {
+.toolbar :deep(button.help-btn),
+.modal-card :deep(button.help-btn) {
   background: #0284c7;
   border-color: #0284c7;
   color: #ffffff;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { BuiltinLocaleId } from '@nova-cbb/topo-core';
-import type { ActiveRenderBackend, LodThresholdConfig, RendererPreference, WheelMode } from '@nova-cbb/topo-vue';
+import type { BuiltinLocaleId } from '@kaiyang/core';
+import type { ActiveRenderBackend, LodThresholdConfig, RendererPreference, WheelMode } from '@kaiyang/vue';
 import UiIcon from '../UiIcon.vue';
 import type { ToolbarMenuId } from '../types';
 
@@ -13,6 +13,7 @@ defineProps<{
   themeId: 'dark' | 'light';
   locale: BuiltinLocaleId;
   isReadonly: boolean;
+  resizable: boolean;
   autoGroupCollapseOnZoom: boolean;
   lodConfig: LodThresholdConfig;
   t: (key: string, params?: Record<string, string | number>) => string;
@@ -29,6 +30,7 @@ const emit = defineEmits<{
   'toggle-theme': [];
   'toggle-locale': [];
   'update:isReadonly': [val: boolean];
+  'update:resizable': [val: boolean];
   'update:autoGroupCollapseOnZoom': [val: boolean];
   'reset-lod': [];
   'restore-demo': [];
@@ -135,6 +137,14 @@ const emit = defineEmits<{
           @change="emit('update:isReadonly', ($event.target as HTMLInputElement).checked)"
         />
         <span>{{ t('menu.readonly') }}</span>
+      </label>
+      <label class="menu-check-row">
+        <input
+          :checked="resizable"
+          type="checkbox"
+          @change="emit('update:resizable', ($event.target as HTMLInputElement).checked)"
+        />
+        <span>允许缩放节点/分组</span>
       </label>
       <div class="menu-divider"></div>
       <div class="menu-section">{{ t('menu.lodSection') }}</div>

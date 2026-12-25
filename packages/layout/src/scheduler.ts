@@ -6,7 +6,7 @@ import type {
   LayoutResult,
   TopoDocument,
   Vec2,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import type { BatchLayoutOptions } from './batch-algorithms';
 import { runDocumentLayout } from './doc-layout';
 import { rebaseAndApplyLayout, runIncrementalLayout } from './incremental-core';
@@ -76,7 +76,17 @@ export class AsyncLayoutScheduler {
     this.intervening = [];
 
     const t0 = Date.now();
-    const result = await this.transport.runIncremental({ ...req, jobId }, signal);
+    let result: LayoutResult;
+    try {
+      result = await this.transport.runIncremental({ ...req, jobId }, signal);
+    } catch (err) {
+      if (this.activeJobId === jobId) {
+        this.activeJobId = null;
+        this.activeSignal = null;
+        this.intervening = [];
+      }
+      throw err;
+    }
     const durationMs = Math.max(0, Date.now() - t0);
 
     if (signal.aborted || this.activeJobId !== jobId) {
@@ -137,12 +147,23 @@ export class AsyncLayoutScheduler {
     this.activeJobId = jobId;
     this.activeSignal = signal;
 
-    const positions = await this.transport.runBatch(doc, opts, signal);
+    let positions: Record<ElementId, Vec2>;
+    try {
+      positions = await this.transport.runBatch(doc, opts, signal);
+    } catch (err) {
+      if (this.activeJobId === jobId) {
+        this.activeJobId = null;
+        this.activeSignal = null;
+        this.intervening = [];
+      }
+      throw err;
+    }
     if (signal.aborted || this.activeJobId !== jobId) {
       return { jobId, status: 'cancelled', positions: {} };
     }
     this.activeJobId = null;
     this.activeSignal = null;
+    this.intervening = [];
     return { jobId, status: 'applied', positions };
   }
 }

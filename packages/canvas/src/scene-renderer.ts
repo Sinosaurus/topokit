@@ -6,7 +6,7 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type ZoneInstance,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
   parseCssColorToRgbaFloat,
   resolveSemanticLodLevel,
@@ -15,7 +15,7 @@ import {
   type PickableNode,
   type RgbaFloat,
   type SnapGuide,
-} from '@nova-cbb/topo-scene';
+} from '@kaiyang/scene';
 import { drawRoundRectPath, resolveFlowPalette, truncateText } from './canvas-primitives';
 import type { PickSnapshotResult } from './scene-builder';
 import { EMPTY_GROUP_MAP, EMPTY_ID_SET, getOrCreateSnapshotNodeCache } from './scene-render-cache';
@@ -42,11 +42,13 @@ import type {
   DragMode,
   DraggingEndpointState,
   DrawSceneOptions,
+  DrillDownOptions,
   EdgeAnimationConfig,
   FlowAnimationState,
   MacroConstellationConfig,
   NodeAnimationConfig,
   ResizingState,
+  RotatingState,
 } from './canvas-types';
 import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from './webgl2-renderer';
 
@@ -75,6 +77,7 @@ export interface SceneRendererDeps {
   edgeWidthScale?: number;
   focusMode?: boolean;
   macroConstellation?: boolean | MacroConstellationConfig;
+  drillDownOptions?: DrillDownOptions | null;
   flowAnimation?: FlowAnimationState | null;
   nodeAnimations?: Readonly<Record<ElementId, NodeAnimationConfig>> | null;
   edgeAnimations?: Readonly<Record<ElementId, EdgeAnimationConfig>> | null;
@@ -88,11 +91,12 @@ export interface SceneRendererDeps {
   draggingEndpoint: DraggingEndpointState | null;
   connectingState?: ConnectingEdgeState | null;
   resizingState: ResizingState | null;
+  rotatingState?: RotatingState | null;
   preDragZoneFrames: readonly { zoneKey: string; label: string; frame: Rect }[];
   brushRect: Rect | null;
   activeSnapGuides: readonly SnapGuide[];
   flowPhase: number;
-  setLastFixedHitBoxes: (boxes: Array<{ id: ElementId; rect: Rect }>) => void;
+  setLastFixedHitBoxes: (boxes: Array<{ id: ElementId; rect: Rect; rotation?: number }>) => void;
   onImageLoaded?: () => void;
 }
 
@@ -136,7 +140,7 @@ export function renderSceneOnContext(
     activeSnapGuides,
     flowPhase,
   } = deps;
-  let lastFixedHitBoxes: Array<{ id: ElementId; rect: Rect }> = [];
+  let lastFixedHitBoxes: Array<{ id: ElementId; rect: Rect; rotation?: number }> = [];
   const engine = engineRef.value;
   if (!engine) return;
 
@@ -314,8 +318,10 @@ export function renderSceneOnContext(
     accentCss,
     semLod,
     macroGroupFrameAlpha: macroFrame ? macroFrame.lodState.groupFrameAlphaMul : undefined,
+    groupById: docGroupById,
+    onImageLoaded: deps.onImageLoaded,
   });
-  // 流转动画状态集合（逐步点亮 + 持续特殊加粗流动样式）与主题自适应叠加层色板
+  // 流转动画状态集合（逐步点亮 / 多步骤并行同时流转 + 持续特殊加粗流动样式）与主题自适应叠加层色板
   const flowAnim = opts.includeOverlays && props.flowAnimation?.active ? props.flowAnimation : null;
   const flowPalette = resolveFlowPalette(theme, flowAnim?.color);
   const flowColor = flowPalette.activeColor;
@@ -328,14 +334,18 @@ export function renderSceneOnContext(
     if (lf.enabled) flowActiveEdges.add(eid);
   }
   if (flowAnim) {
+    const isParallelFlow = flowAnim.mode === 'parallel' || flowAnim.currentStep < 0;
+    const activeStepSet =
+      Array.isArray(flowAnim.activeSteps) && flowAnim.activeSteps.length > 0 ? new Set(flowAnim.activeSteps) : null;
     flowAnim.steps.forEach((st, idx) => {
       st.nodeIds.forEach((nid) => {
         if (!flowStepBadgeByNode.has(nid)) flowStepBadgeByNode.set(nid, idx + 1);
       });
-      if (flowAnim.currentStep < 0 || idx === flowAnim.currentStep) {
+      const stepActive = isParallelFlow || (activeStepSet ? activeStepSet.has(idx) : idx === flowAnim.currentStep);
+      if (stepActive) {
         st.nodeIds.forEach((nid) => flowActiveNodes.add(nid));
         st.edgeIds.forEach((eid) => flowActiveEdges.add(eid));
-      } else if (idx < flowAnim.currentStep) {
+      } else if (!activeStepSet && idx < flowAnim.currentStep) {
         st.nodeIds.forEach((nid) => flowCompletedNodes.add(nid));
         st.edgeIds.forEach((eid) => flowCompletedEdges.add(eid));
       }
@@ -460,6 +470,7 @@ export function renderSceneOnContext(
     viewMaxX,
     viewMaxY,
     macroFrame,
+    drillDownOptions: deps.drillDownOptions,
     runPluginRenderStage,
   });
 
@@ -579,7 +590,8 @@ export function renderSceneOnContext(
       }
       const usedBb = beginBillboard25D(b, viewProj?.nodeElevation ?? 0, alphaMul);
       ctx.save();
-      if (isDim) ctx.globalAlpha = alphaMul;
+      const stubAlpha = isHoverStub || isSel ? alphaMul : alphaMul * 0.78;
+      if (stubAlpha < 1) ctx.globalAlpha = stubAlpha;
       ctx.fillStyle = isHoverStub ? 'rgba(14, 165, 233, 0.16)' : surfaceCss;
       ctx.strokeStyle = isHoverStub || isSel ? accentCss : textSec;
       ctx.lineWidth = isHoverStub || isSel ? 2 : 1.4;
@@ -784,6 +796,7 @@ export function renderSceneOnContext(
     draggingEndpoint,
     connectingState,
     resizingState,
+    rotatingState: deps.rotatingState,
     groupById,
     activeSnapGuides,
     dropTargetGroupId,

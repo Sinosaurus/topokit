@@ -1,5 +1,5 @@
-// FF-02: @nova-cbb/topo-layout 对 @nova-cbb/topo-core 只允许 import type
-import type { Attrs, ElementId, LayoutRequest, NodeRecord, Point, TopoDocument, Vec2 } from '@nova-cbb/topo-core';
+// FF-02: @kaiyang/layout 对 @kaiyang/core 只允许 import type
+import type { Attrs, ElementId, LayoutRequest, NodeRecord, Point, TopoDocument, Vec2 } from '@kaiyang/core';
 import { runIncrementalLayout } from './incremental-core';
 import {
   runCircularLayout,
@@ -152,7 +152,7 @@ export function runDocumentLayout(doc: TopoDocument, opts?: BatchLayoutOptions):
     if (nonOtherKeys.length + (buckets.has('__other__') ? 1 : 0) > maxZones) {
       nonOtherKeys.sort((a, b) => {
         const diff = (buckets.get(b)?.length ?? 0) - (buckets.get(a)?.length ?? 0);
-        return diff !== 0 ? diff : a.localeCompare(b);
+        return diff !== 0 ? diff : a < b ? -1 : a > b ? 1 : 0;
       });
       for (const foldKey of nonOtherKeys.slice(maxZones - 1)) {
         const folded = buckets.get(foldKey) ?? [];
@@ -179,17 +179,35 @@ export function runDocumentLayout(doc: TopoDocument, opts?: BatchLayoutOptions):
   const pad = activeDim.padding ?? 36;
   const gap = activeDim.gap ?? 56;
 
+  // 预先按分区对边分桶，避免在分区循环内反复扫描全量边
+  const nodeToBucketKey = new Map<ElementId, string>();
+  for (const [zk, subNodes] of buckets) {
+    for (const nd of subNodes) nodeToBucketKey.set(nd.id, zk);
+  }
+  const edgesByZone = new Map<string, SimpleLayoutEdge[]>();
+  for (const e of activeEdges) {
+    const zs = nodeToBucketKey.get(e.source);
+    if (zs !== undefined && zs === nodeToBucketKey.get(e.target)) {
+      let list = edgesByZone.get(zs);
+      if (!list) {
+        list = [];
+        edgesByZone.set(zs, list);
+      }
+      list.push(e);
+    }
+  }
+
   for (const zk of orderedKeys) {
     const subNodes = buckets.get(zk)!;
-    const idSet = new Set(subNodes.map((n) => n.id));
-    const subEdges = activeEdges.filter((e) => idSet.has(e.source) && idSet.has(e.target));
+    const subEdges = edgesByZone.get(zk) ?? [];
     const rawPos = runSubLayout(subNodes, subEdges, { x: 0, y: 0 });
 
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
-    for (const p of Object.values(rawPos)) {
+    for (const [nid, p] of Object.entries(rawPos)) {
+      if (hardPins.has(nid)) continue;
       minX = Math.min(minX, p[0] - 90);
       minY = Math.min(minY, p[1] - 40);
       maxX = Math.max(maxX, p[0] + 90);

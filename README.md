@@ -1,35 +1,91 @@
-# TopoKit (`@nova-cbb/topo-*` v3.0)
+# Kaiyang (开阳) · `@kaiyang/*` v3.0
 
-面向万级节点的 Vue 3 企业级拓扑引擎 Monorepo：零 DOM 业务无关内核、WebGL2 / Canvas2D 双渲染后端、微内核插件体系、业务分区与嵌套分组正交、实时遥测旁路与 CRDT 多人协同。
+English | [简体中文](./README.zh-CN.md)
 
-## 特性概览
+An open-source, **framework-agnostic WebGL2 / Canvas2D topology engine** built for 10,000+ nodes (with an official Vue 3 adapter): zero-DOM headless kernel, dual rendering backends, 4-level semantic LOD & Macro Constellation clustering, orthogonal nested groups & business zones, 2.5D isometric view, high-frequency live telemetry bypass, and Yjs CRDT collaboration.
 
-- **严格按需拆包（13 个对外 ESM 包）**：纯只读展示仅需 `@nova-cbb/topo-core` + `@nova-cbb/topo-scene` + `@nova-cbb/topo-adapter-kit` + `@nova-cbb/topo-vue`，其余布局、路径分析、动态图例、协同与高清导出按需引入。
-- **Vite 8（Rolldown + Oxc）构建体系**：彻底摆脱 esbuild，支持根目录 `vite.config.ts` 统一配置与子包级配置叠加。
-- **WebGL2 + Canvas2D 双引擎**：内置混合 BVH 空间索引与 4 级语义 LOD，支持 `webglcontextlost` 优雅降级与自动恢复。
-- **现代 Web 标准与向下兼容**：优先采用 `structuredClone`、`ctx.roundRect()`、`ResizeObserver`、`clip-path: inset(50%)` 等现代标准 API，并在老旧浏览器环境下自动平滑回退。
+## Key Features
 
-## 快速安装
+- **16 Modular ESM Packages**: Pull only what you need. A minimal read-only topology requires just `@kaiyang/core`, `@kaiyang/scene`, `@kaiyang/adapter-kit`, and `@kaiyang/vue`. Layouts, pathfinding, dynamic legends, tactical plotting, Yjs collaboration, and vector/raster export are opt-in.
+- **Dual WebGL2 + Canvas2D Backends**: Hybrid BVH spatial indexing, 4-level semantic LOD, Macro Constellation clustering for thousands of nodes, and graceful fallback/recovery on `webglcontextlost`.
+- **Zero-DOM Headless Core**: `@kaiyang/core`, `@kaiyang/scene`, and `@kaiyang/layout` run cleanly in Web Workers or Node.js 20+ for offline deterministic layouts and server-side SVG export.
+- **Document & View Separation**: Keep one canonical topology graph while projecting multiple views (freeform, security zone swimlanes, subnet zones, 2.5D isometric) without corrupting manual coordinates.
+- **Live Telemetry & Rich Animations**: Stream 2Hz+ CPU/latency metrics via `LiveMetricsChannel` without polluting undo history, plus multi-edge flow animations, arrow reflow, and hop-by-hop playback.
+- **AntV X6 Migration Adapter**: Drop-in protocol & API compatibility layer via `@kaiyang/adapter-x6` (`fromX6JSON` / `toX6JSON`, `createX6GraphAdapter`).
+
+## Quick Start
+
+### Install
 
 ```bash
-# 最小只读展示链路
-pnpm add @nova-cbb/topo-core @nova-cbb/topo-scene @nova-cbb/topo-adapter-kit @nova-cbb/topo-vue
+# Minimal read-only & interactive canvas
+pnpm add @kaiyang/core @kaiyang/scene @kaiyang/adapter-kit @kaiyang/vue
 
-# 可选生态包（按需安装）
-pnpm add @nova-cbb/topo-preset-itnet @nova-cbb/topo-layout \
-  @nova-cbb/topo-plugin-pathfinder @nova-cbb/topo-plugin-legend-filter \
-  @nova-cbb/topo-plugin-minimap @nova-cbb/topo-collab-yjs \
-  @nova-cbb/topo-export-svg @nova-cbb/topo-export-png
+# Optional ecosystem packages (install on demand)
+pnpm add @kaiyang/preset-itnet @kaiyang/layout \
+  @kaiyang/plugin-pathfinder @kaiyang/plugin-legend-filter \
+  @kaiyang/plugin-minimap @kaiyang/plugin-tactical-plot \
+  @kaiyang/collab-yjs @kaiyang/export-svg @kaiyang/export-png \
+  @kaiyang/adapter-x6
 ```
 
-## 常用脚本
+### Minimal Vue 3 Example
+
+```vue
+<script setup lang="ts">
+import { shallowRef } from 'vue';
+import { TopoView } from '@kaiyang/vue';
+import type { TopoDocument } from '@kaiyang/core';
+
+const doc = shallowRef<TopoDocument>({
+  schemaVersion: '3.0.0',
+  activeView: 'default',
+  graph: {
+    nodes: [
+      { id: 'gw', label: 'Core Gateway', kind: 'router', position: { x: 120, y: 160 } },
+      { id: 'sw', label: 'Dist Switch', kind: 'switch', position: { x: 400, y: 160 } },
+    ],
+    edges: [{ id: 'e1', source: 'gw', target: 'sw', label: '10Gbps' }],
+  },
+  groups: [],
+  views: { default: { id: 'default', type: 'freeform' } },
+});
+</script>
+
+<template>
+  <TopoView :document="doc" style="width: 100%; height: 480px" />
+</template>
+```
+
+## Packages (16 Publishable ESM Packages)
+
+| Package                         | Role                                                                                                                                 |
+| :------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `@kaiyang/core`                 | Zero-DOM engine kernel: document schema, transactions, undo/redo, styling, groups/zones, diff, live metrics, i18n                    |
+| `@kaiyang/scene`                | Geometry, routing (curved/orthogonal/waypoints), hybrid BVH spatial index, semantic LOD primitives                                   |
+| `@kaiyang/canvas`               | Standalone Canvas2D / WebGL2 renderer primitives and draw pipelines                                                                  |
+| `@kaiyang/adapter-kit`          | Framework-agnostic prop/selection/event synchronization bridge                                                                       |
+| `@kaiyang/adapter-x6`           | AntV X6 bidirectional protocol converter (`fromX6JSON`/`toX6JSON`) & Graph/View compatibility adapter                                |
+| `@kaiyang/vue`                  | Vue 3 `<TopoView>` component, gestures, 2.5D view, Macro Constellation, and `useTopo*` composables                                   |
+| `@kaiyang/layout`               | 7 deterministic layouts (`dagre`, `elk-layered`, `grid`, `force`, `circular`, `concentric`, `radial`), subgraph & incremental layout |
+| `@kaiyang/preset-itnet`         | IT/network operations domain pack with device cards, vector icons, security/subnet zones, and bilingual dictionaries                 |
+| `@kaiyang/plugin-pathfinder`    | N-hop neighborhood, Yen K-shortest paths, multi-field search, and collapsed-ancestor auto-expand                                     |
+| `@kaiyang/plugin-legend-filter` | Dynamic data-driven legends, precompiled filter predicates, and ReDoS-safe regex matching                                            |
+| `@kaiyang/plugin-minimap`       | Lightweight viewport minimap plugin with click/drag navigation                                                                       |
+| `@kaiyang/plugin-ai-layout`     | Intranet-safe AI layout plugin with bidirectional anonymization and external network circuit breaker                                 |
+| `@kaiyang/plugin-tactical-plot` | Vector tactical plotting plugin (8 markup shapes, lock/click-through, undo/redo, headless export)                                    |
+| `@kaiyang/collab-yjs`           | Real-time CRDT collaboration (`YjsCollabAdapter`), presence cursors, and soft locks                                                  |
+| `@kaiyang/export-svg`           | Zero-DOM semantic vector SVG export with `<defs>` symbol reuse and XSS-safe XML escaping                                             |
+| `@kaiyang/export-png`           | Streamed tiled PNG exporter with `pHYs` DPI metadata to prevent OOM on massive graphs                                                |
+
+## Development Scripts
 
 ```bash
-pnpm run build:packages   # 使用根目录 vite.config.ts 构建全部 13 个发布包
-pnpm run check:publish    # 校验全部子包产物、类型声明、README 与 LICENSE
-pnpm run test             # 运行全部单元测试与 10k 节点 SLA 压测
-pnpm run docs:dev         # 启动 VitePress 2 文档站点
-pnpm run playground       # 启动完整拓扑交互工作台
+pnpm run build:packages   # Build all 16 publishable packages via Vite 8 (Rolldown + Oxc)
+pnpm run check:publish    # Verify build artifacts, .d.ts declarations, README, and LICENSE
+pnpm run test             # Run unit tests and 10k-node SLA benchmarks
+pnpm run docs:dev         # Start VitePress 2 bilingual docs (/ and /en/)
+pnpm run playground       # Start the interactive topology workbench
 ```
 
 ## License

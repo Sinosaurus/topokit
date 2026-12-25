@@ -1,4 +1,4 @@
-import type { Disposable, ElementId, ThemeDefinition, TopoDocument, TopoEngineInstance } from '@nova-cbb/topo-core';
+import type { Disposable, ElementId, ThemeDefinition, TopoDocument, TopoEngineInstance } from '@kaiyang/core';
 
 export interface AdapterPropsSnapshot {
   document?: TopoDocument;

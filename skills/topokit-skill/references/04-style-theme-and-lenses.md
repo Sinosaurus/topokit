@@ -1,4 +1,4 @@
-# 04. 样式优先级、主题、数据编码、呈现镜头与 SVG 着色（TopoKit 3.0.0）
+# 04. 样式优先级、主题、数据编码、呈现镜头与 SVG 着色（Kaiyang 3.0.0）
 
 ## 六层样式优先级（由低到高）
 
@@ -130,7 +130,7 @@ engine.lenses.restoreFromView();
 handle.dispose();
 ```
 
-## SVG 图标与角标着色工具函数（`@nova-cbb/topo-vue`）
+## SVG 图标与角标着色工具函数（`@kaiyang/vue`）
 
 ```ts
 import {
@@ -139,7 +139,7 @@ import {
   buildTintedSvgDataUri,
   resolveBadgeImageSource,
   extractAggregatedBadgeConfig,
-} from '@nova-cbb/topo-vue';
+} from '@kaiyang/vue';
 ```
 
 - 内联 `<svg>` 与 `data:image/svg+xml` 在内存中直接改写颜色（自动保留 `none`/`transparent`/`url(...)` 与 `currentColor`），无损矢量缩放。

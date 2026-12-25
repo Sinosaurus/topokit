@@ -1,4 +1,4 @@
-import type { Rect } from '@nova-cbb/topo-core';
+import type { Rect } from '@kaiyang/core';
 
 export const MAX_PNG_DIMENSION = 32767;
 export const DEFAULT_MAX_TOTAL_PIXELS = 64 * 1024 * 1024; // 64 MP 默认安全预算
@@ -82,6 +82,9 @@ export interface StreamingPngOptions {
  * - 无需一次性持有整幅 W*H*4 帧缓冲，支持 Worker 与 Node 服务端瓦片条带拼接导出。
  */
 export function encodeScanlinesToPng(opts: StreamingPngOptions): Uint8Array {
+  if (!Number.isFinite(opts.width) || !Number.isFinite(opts.height) || opts.width <= 0 || opts.height <= 0) {
+    throw new Error(`E_EXPORT_INVALID_SIZE: Invalid PNG size ${opts.width}x${opts.height}`);
+  }
   const width = Math.floor(opts.width);
   const height = Math.floor(opts.height);
   const maxPixels = opts.maxTotalPixels ?? DEFAULT_MAX_TOTAL_PIXELS;
@@ -251,7 +254,7 @@ export function encodeRgbaToPng(
     dpi: opts?.dpi,
     maxTotalPixels: opts?.maxTotalPixels,
     idatChunkTargetBytes: opts?.idatChunkTargetBytes,
-    softwareTag: opts?.softwareTag ?? 'TopoKit Streaming PNG Exporter',
+    softwareTag: opts?.softwareTag ?? 'Kaiyang Streaming PNG Exporter',
     getScanlineRgba: (y) => rgba.subarray(y * rowBytes, (y + 1) * rowBytes),
   });
 }
@@ -287,8 +290,11 @@ export function planFullGraphExportBounds(
   const clampOnOversize = opts?.clampOnOversize ?? true;
   const baseDpi = opts?.baseDpi ?? 72;
 
-  const wWorld = Math.max(1, worldBounds.width);
-  const hWorld = Math.max(1, worldBounds.height);
+  const wWorld = Number.isFinite(worldBounds.width) && worldBounds.width > 0 ? worldBounds.width : 1;
+  const hWorld = Number.isFinite(worldBounds.height) && worldBounds.height > 0 ? worldBounds.height : 1;
+  if (!Number.isFinite(requestedScale) || requestedScale <= 0) {
+    throw new Error(`E_EXPORT_INVALID_SCALE: Invalid export scale ${requestedScale}`);
+  }
   let scale = Math.max(0.1, requestedScale);
   let clamped = false;
 
@@ -440,7 +446,7 @@ export function exportTiledTopologyToPng(opts: TiledPngExportOptions): TiledPngE
     dpi,
     maxTotalPixels: opts.maxTotalPixels,
     idatChunkTargetBytes: opts.idatChunkTargetBytes,
-    softwareTag: opts.softwareTag ?? `TopoKit Tiled PNG Exporter (${dpi} DPI)`,
+    softwareTag: opts.softwareTag ?? `Kaiyang Tiled PNG Exporter (${dpi} DPI)`,
     getScanlineRgba: (y) => {
       ensureBandRasterized(y);
       const localY = y - currentBandIndex * bandHeight;

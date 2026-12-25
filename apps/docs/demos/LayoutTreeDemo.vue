@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { ref, shallowRef } from 'vue';
-import type { ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
-import { runDocumentLayout } from '@nova-cbb/topo-layout';
-import { TopoView } from '@nova-cbb/topo-vue';
-import { itNetPack } from '@nova-cbb/topo-preset-itnet';
+import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
+import { runDocumentLayout } from '@kaiyang/layout';
+import { TopoView } from '@kaiyang/vue';
+import { itNetPack } from '@kaiyang/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 
 const { topoTheme } = useDemoTheme();
@@ -39,7 +39,7 @@ const doc = createDemoDoc({
       type: 'device-card',
       label: '拓扑引擎组',
       groupId: null,
-      attrs: { deviceType: 'server', ip: 'TopoKit Core', status: 'up', cpu: 38 },
+      attrs: { deviceType: 'server', ip: 'Kaiyang Core', status: 'up', cpu: 38 },
     },
     {
       id: 'fe-2',

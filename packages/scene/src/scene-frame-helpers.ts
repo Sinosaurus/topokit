@@ -14,7 +14,7 @@ import {
   type ResolvedTheme,
   type StyleScalar,
   type TopoDocument,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
   DEFAULT_FONT_SPECS,
   evaluateNodeTemplate,

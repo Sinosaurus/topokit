@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://topokit.dev/schema/topo-document/1.0.0.json",
-  "title": "TopoKit TopoDocument v1",
+  "title": "Kaiyang TopoDocument v1",
   "description": "大规模网络拓扑组件的持久化文档：全量图、分区维度、UI 分组、按视图的空间状态、样式、筛选、图例与主题引用。业务数据只允许出现在 attrs 中。",
   "type": "object",
   "required": ["protocolVersion", "id", "meta", "graph", "zoneDimensions", "activeView", "groups", "views", "styles", "theme"],
@@ -102,6 +102,7 @@
         "attrs": { "$ref": "#/$defs/Attrs" },
         "groupId": { "oneOf": [{ "$ref": "#/$defs/ElementId" }, { "type": "null" }] },
         "ports": { "type": "array", "items": { "$ref": "#/$defs/PortRecord" } },
+        "rotation": { "type": "number" },
         "zIndex": { "type": "number" },
         "visible": { "type": "boolean" }
       }
@@ -330,6 +331,7 @@
         "snapToGrid": { "type": "boolean" },
         "gridSize": { "type": "number", "exclusiveMinimum": 0 },
         "maxParallelEdges": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "parallelGap": { "type": "number", "exclusiveMinimum": 0 },
         "savedLenses": { "type": "array", "items": { "$ref": "#/$defs/VisualLensSpec" } }
       }
     },

@@ -10,9 +10,9 @@ import {
   type I18nProvider,
   type Point,
   type TopoDocument,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import { createPointerController } from '../pointer-controller';
-import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc, getNodeBoxSize } from '@nova-cbb/topo-canvas';
+import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc, getNodeBoxSize } from '@kaiyang/canvas';
 import {
   buildStaticSceneCacheKey,
   createViewportController,
@@ -89,6 +89,7 @@ function makePointerEvent(x: number, y: number, opts?: Partial<PointerEvent>): P
 
 function createFullHarness(options?: {
   connectable?: boolean;
+  resizable?: boolean;
   interactionMode?: InteractionMode;
   withEdge?: boolean;
   readonly?: boolean;
@@ -118,6 +119,7 @@ function createFullHarness(options?: {
   const cam = { tx: 0, ty: 0, zoom: 1 };
 
   const connectable = ref(options?.connectable ?? false);
+  const resizable = ref(options?.resizable ?? true);
   const interactionMode = ref<InteractionMode>(options?.interactionMode ?? 'select');
   const drillDownGroupId = ref<ElementId | null>(null);
   const edgeAnchorMode = ref<'edge' | 'center'>('edge');
@@ -155,6 +157,7 @@ function createFullHarness(options?: {
       lodThresholds: getLod(),
       drillDownGroupId: drillDownGroupId.value,
       connectable: connectable.value,
+      resizable: resizable.value,
       interactionMode: interactionMode.value,
       hoverNodeId: getHoverNodeId(),
     });
@@ -172,6 +175,7 @@ function createFullHarness(options?: {
     getAutoGroupCollapseOnZoom: () => false,
     getDrillDownGroupId: () => drillDownGroupId.value,
     getConnectable: () => connectable.value,
+    getResizable: () => resizable.value,
     getInteractionMode: () => interactionMode.value,
     getHoverNodeId,
     getTelemetry: () => new TelemetryCollector(),
@@ -241,6 +245,7 @@ function createFullHarness(options?: {
     selectionMirror,
     hoverTarget,
     connectable,
+    resizable,
     interactionMode,
     drillDownGroupId,
     edgeAnchorMode,
@@ -390,6 +395,7 @@ describe('full interaction chains (hover -> getStaticScene -> hitTest -> pointer
       { readonly: true },
       { drillKey: 'g1' },
       { connectable: true },
+      { resizable: false },
       { interactionMode: 'connect' },
       { hoverPortNodeId: 'n1' },
     ];
@@ -409,5 +415,42 @@ describe('full interaction chains (hover -> getStaticScene -> hitTest -> pointer
     const s3 = h.viewportCtrl.getStaticScene(h.engine).snap;
     expect(s3).not.toBe(s1);
     expect(s3.handles.filter((pt) => pt.kind === 'connect-handle' && pt.id === 'n1')).toHaveLength(4);
+  });
+
+  it('toggles resize handles via resizable switch and supports compact circular custom node resizing', () => {
+    const h = createFullHarness({ connectable: true, resizable: false, selection: ['n1'] });
+    const disabledSnap = h.viewportCtrl.getStaticScene(h.engine).snap;
+    expect(disabledSnap.handles.filter((pt) => pt.kind === 'resize-handle')).toHaveLength(0);
+    expect(disabledSnap.handles.filter((pt) => pt.kind === 'connect-handle' && pt.id === 'n1')).toHaveLength(4);
+
+    // Turning resizable back on immediately exposes corner resize handles
+    h.resizable.value = true;
+    const enabledSnap = h.viewportCtrl.getStaticScene(h.engine).snap;
+    expect(enabledSnap.handles.filter((pt) => pt.kind === 'resize-handle' && pt.id === 'n1')).toHaveLength(4);
+
+    // Compact 68x68 circle custom node should still emit resize handles at zoom=0.55 and keep 1:1 circle aspect
+    h.engine.plugins.registerNodeTemplate({
+      type: 'circle-icon',
+      size: { width: 68, height: 68 },
+      shape: 'circle',
+      primitives: [],
+    });
+    h.engine.transaction('add-circle-node', (apply) => {
+      apply({ op: 'node.add', node: { id: 'c1', type: 'circle-icon', label: 'Circle', groupId: null, attrs: {} } });
+      apply({ op: 'position.set', view: VIEW_KEY_NONE, id: 'c1', value: [250, 260] });
+    });
+    h.cam.zoom = 0.55;
+    h.engine.selection.set(['c1']);
+    const cSnap = h.viewportCtrl.getStaticScene(h.engine).snap;
+    const se = cSnap.handles.find((pt) => pt.kind === 'resize-handle' && pt.id === 'c1' && pt.index === 4);
+    expect(se).toBeDefined();
+
+    h.cam.zoom = 1;
+    const cSnap1x = h.viewportCtrl.getStaticScene(h.engine).snap;
+    const se1x = cSnap1x.handles.find((pt) => pt.kind === 'resize-handle' && pt.id === 'c1' && pt.index === 4)!;
+    h.dragWorld(se1x.pos, { x: se1x.pos.x + 30, y: se1x.pos.y + 12 });
+    const resized = h.engine.state.getNode('c1')?.attrs?.size as { width: number; height: number };
+    expect(resized.width).toBe(resized.height);
+    expect(resized.width).toBeGreaterThan(68);
   });
 });

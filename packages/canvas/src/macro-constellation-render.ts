@@ -1,5 +1,5 @@
-import type { ElementId, HitTarget } from '@nova-cbb/topo-core';
-import { projectWorldToScreen } from '@nova-cbb/topo-scene';
+import type { ElementId, HitTarget } from '@kaiyang/core';
+import { projectWorldToScreen } from '@kaiyang/scene';
 import { drawRoundRectPath, truncateText } from './canvas-primitives';
 import {
   clearMacroRenderedHits,
@@ -115,6 +115,7 @@ export function renderMacroConstellationOverlay(params: {
   const screenPosByCluster = new Map<string, { sx: number; sy: number; r: number }>();
   const clusterColorMap = new Map<string, string>();
   const renderedOrbs: RenderedMacroOrbHit[] = [];
+  const renderedOrbByClusterId = new Map<string, RenderedMacroOrbHit>();
   const renderedEscapes: RenderedMacroEscapeHit[] = [];
   const renderedLinks: RenderedMacroLinkHit[] = [];
   const themeAccent = adaptColorForTheme(accentCss, isLightTheme);
@@ -349,7 +350,9 @@ export function renderMacroConstellationOverlay(params: {
       const { sx, sy, r } = sp;
       if (sx + r < -40 || sx - r > cssW + 40 || sy + r < -40 || sy - r > cssH + 40) continue;
 
-      renderedOrbs.push({ clusterId: c.id, groupId: c.groupId, sx, sy, radius: r });
+      const orbHit: RenderedMacroOrbHit = { clusterId: c.id, groupId: c.groupId, sx, sy, radius: r };
+      renderedOrbs.push(orbHit);
+      renderedOrbByClusterId.set(c.id, orbHit);
 
       const isSelected = selectedClusterIds.has(c.id);
       const isFocus = activeFocusClusterIds.has(c.id);
@@ -494,6 +497,8 @@ export function renderMacroConstellationOverlay(params: {
       }
       if (chosen) {
         const [lx, ly] = chosen;
+        const orbHit = renderedOrbByClusterId.get(c.id);
+        if (orbHit) orbHit.labelBox = { x: lx, y: ly, w: pw, h: ph };
         if (isLightTheme) {
           ctx.shadowColor = 'rgba(15, 23, 42, 0.06)';
           ctx.shadowBlur = 4;
@@ -537,6 +542,7 @@ export function renderMacroConstellationOverlay(params: {
       node: (typeof escapedNodes)[number];
       sx: number;
       sy: number;
+      tetherFrom?: [number, number];
       coreR: number;
       beaconColor: string;
       isSel: boolean;
@@ -545,6 +551,18 @@ export function renderMacroConstellationOverlay(params: {
       forceShow: boolean;
     }
 
+    // 小簇中逃逸节点若落在所属星团气泡圆盘内部，自动沿外围轨道排布，避免遮挡节点数与吞掉星团点击热区
+    const ORBIT_ANGLES = [
+      (-145 * Math.PI) / 180,
+      (152 * Math.PI) / 180,
+      (180 * Math.PI) / 180,
+      (-112 * Math.PI) / 180,
+      (32 * Math.PI) / 180,
+      (-14 * Math.PI) / 180,
+      (122 * Math.PI) / 180,
+      (-72 * Math.PI) / 180,
+    ];
+    const orbitSlotByCluster = new Map<string, number>();
     const prepared: PreparedEscapeItem[] = [];
     for (let i = 0; i < escapedNodes.length; i++) {
       const node = escapedNodes[i]!;
@@ -554,7 +572,7 @@ export function renderMacroConstellationOverlay(params: {
       if (lodState.clusterMix > 0.35 && node.level === 'hub' && !isSel && !isNodeHover) {
         continue;
       }
-      const [sx, sy] = toScreen(node.cx, node.cy);
+      let [sx, sy] = toScreen(node.cx, node.cy);
       if (sx < -40 || sx > cssW + 40 || sy < -40 || sy > cssH + 40) continue;
 
       const inActiveCluster = Boolean(node.clusterId && activeFocusClusterIds.has(node.clusterId));
@@ -565,10 +583,33 @@ export function renderMacroConstellationOverlay(params: {
       const coreR =
         (node.level === 'critical' ? 5.4 : node.level === 'warn' ? 4.5 : 3.8) + (isNodeHover || isSel ? 1.8 : 0);
 
+      let tetherFrom: [number, number] | undefined;
+      if (shouldDrawBubbles && lodState.clusterMix > 0.25 && node.clusterId) {
+        const parentOrb = screenPosByCluster.get(node.clusterId);
+        if (parentOrb) {
+          const distToOrb = Math.hypot(sx - parentOrb.sx, sy - parentOrb.sy);
+          const minClearDist = parentOrb.r + coreR + 10;
+          if (distToOrb < minClearDist) {
+            const slot = orbitSlotByCluster.get(node.clusterId) ?? 0;
+            orbitSlotByCluster.set(node.clusterId, slot + 1);
+            const angle = ORBIT_ANGLES[slot % ORBIT_ANGLES.length]!;
+            const ringOffset = Math.floor(slot / ORBIT_ANGLES.length) * 14;
+            const orbitR = minClearDist + ringOffset;
+            sx = parentOrb.sx + Math.cos(angle) * orbitR;
+            sy = parentOrb.sy + Math.sin(angle) * orbitR;
+            tetherFrom = [
+              parentOrb.sx + Math.cos(angle) * (parentOrb.r + 1),
+              parentOrb.sy + Math.sin(angle) * (parentOrb.r + 1),
+            ];
+          }
+        }
+      }
+
       prepared.push({
         node,
         sx,
         sy,
+        tetherFrom,
         coreR,
         beaconColor,
         isSel,
@@ -582,9 +623,20 @@ export function renderMacroConstellationOverlay(params: {
     if (lodState.clusterMix > 0.12) {
       for (let i = 0; i < prepared.length; i++) {
         const it = prepared[i]!;
-        const { node, sx, sy, coreR, beaconColor, isSel, isNodeHover, isDim } = it;
+        const { node, sx, sy, tetherFrom, coreR, beaconColor, isSel, isNodeHover, isDim } = it;
         ctx.save();
         ctx.globalAlpha = (isDim ? 0.22 : 1) * Math.min(1, lodState.clusterMix * 1.15);
+
+        if (tetherFrom) {
+          ctx.strokeStyle = hexOrCssWithAlpha(isSel ? themeAccent : beaconColor, isNodeHover || isSel ? 0.8 : 0.45);
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath();
+          ctx.moveTo(tetherFrom[0], tetherFrom[1]);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
 
         if (node.level === 'critical' && !isDim) {
           const ripplePhase = (flowPhase * 0.95 + i * 0.23) % 1;
@@ -651,25 +703,34 @@ export function renderMacroConstellationOverlay(params: {
         const d1 = 11;
         const d2 = 26;
         const candidates: Array<[number, number]> = [
+          [sx - pw - d1, sy - ph * 0.5],
           [sx - pw * 0.5, sy - ph - d1],
           [sx + d1, sy - ph * 0.5],
           [sx - pw * 0.5, sy + d1],
-          [sx - pw - d1, sy - ph * 0.5],
-          [sx + d1, sy - ph - d1],
           [sx - pw - d1, sy - ph - d1],
-          [sx + d1, sy + d1],
+          [sx + d1, sy - ph - d1],
           [sx - pw - d1, sy + d1],
+          [sx + d1, sy + d1],
           [sx - pw * 0.5, sy - ph - d2],
           [sx - pw * 0.5, sy + d2],
         ];
 
         let chosen: [number, number] | null = null;
+        // 优先选择不与气泡圆盘及名称胶囊重叠的槽位（即使 forceShow 也先尝试无遮挡槽位）
         for (let cIdx = 0; cIdx < candidates.length; cIdx++) {
           const [cxBox, cyBox] = candidates[cIdx]!;
           if (cxBox < 6 || cyBox < 6 || cxBox + pw > cssW - 6 || cyBox + ph > cssH - 6) continue;
-          if (forceShow || grid.tryPlace(cxBox, cyBox, pw, ph, 3)) {
+          if (grid.tryPlace(cxBox, cyBox, pw, ph, 3)) {
             chosen = [cxBox, cyBox];
-            if (forceShow) grid.reserve(cxBox, cyBox, pw, ph);
+            break;
+          }
+        }
+        if (!chosen && forceShow) {
+          for (let cIdx = 0; cIdx < candidates.length; cIdx++) {
+            const [cxBox, cyBox] = candidates[cIdx]!;
+            if (cxBox < 6 || cyBox < 6 || cxBox + pw > cssW - 6 || cyBox + ph > cssH - 6) continue;
+            chosen = [cxBox, cyBox];
+            grid.reserve(cxBox, cyBox, pw, ph);
             break;
           }
         }

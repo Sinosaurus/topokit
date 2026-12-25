@@ -31,6 +31,7 @@ export {
   type HitTestTacticalPlotsOptions,
 } from './geometry';
 export {
+  colorWithAlpha,
   renderTacticalPlots,
   renderTacticalPlotsToSvg,
   type RenderTacticalPlotsArgs,

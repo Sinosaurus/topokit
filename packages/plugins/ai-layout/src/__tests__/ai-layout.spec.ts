@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, type AiLayoutPlan } from '@nova-cbb/topo-core';
+import { createTopoEngine, type AiLayoutPlan } from '@kaiyang/core';
 import {
   createTopologyAnonymizer,
   executeAiLayoutPlan,
   validateAiLayoutPlan,
   validatePrivateLlmEndpoint,
-} from '@nova-cbb/topo-plugin-ai-layout';
-import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+} from '@kaiyang/plugin-ai-layout';
+import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
-describe('@nova-cbb/topo-plugin-ai-layout intranet security guard, anonymizer & DSL executor', () => {
+describe('@kaiyang/plugin-ai-layout intranet security guard, anonymizer & DSL executor', () => {
   it('blocks external commercial LLM endpoints by default and allows intranet / whitelisted hosts', () => {
     expect(() => validatePrivateLlmEndpoint('https://api.openai.com/v1/chat/completions')).toThrow(
       /E_SECURITY_EXTERNAL_LLM_BLOCKED/
@@ -25,6 +25,19 @@ describe('@nova-cbb/topo-plugin-ai-layout intranet security guard, anonymizer & 
         allowedHosts: ['ai-gateway.mycompany.cn'],
       }).ok
     ).toBe(true);
+
+    // Regression: domains starting with fc/fd must NOT be treated as IPv6 ULA
+    expect(() => validatePrivateLlmEndpoint('https://fcdn.evil.com/v1/chat')).toThrow(
+      /E_SECURITY_EXTERNAL_LLM_BLOCKED/
+    );
+    expect(() => validatePrivateLlmEndpoint('https://fd00.attacker.com/v1/chat')).toThrow(
+      /E_SECURITY_EXTERNAL_LLM_BLOCKED/
+    );
+    expect(() => validatePrivateLlmEndpoint('http://[::ffff:8.8.8.8]:8080/v1/chat')).toThrow(
+      /E_SECURITY_EXTERNAL_LLM_BLOCKED/
+    );
+    expect(validatePrivateLlmEndpoint('http://[fd00::1]:8080/v1/chat').ok).toBe(true);
+    expect(validatePrivateLlmEndpoint('http://[::ffff:10.0.0.1]:8080/v1/chat').ok).toBe(true);
   });
 
   it('scrubs credentials, anonymizes/deanonymizes IDs, validates hard pins, and executes undoably', () => {

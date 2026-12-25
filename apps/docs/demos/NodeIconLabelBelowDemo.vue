@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { ref, shallowRef } from 'vue';
-import type { DomainPackDefinition, ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
-import { TopoView } from '@nova-cbb/topo-vue';
+import type { DomainPackDefinition, ElementId, TopoEngineInstance } from '@kaiyang/core';
+import { TopoView } from '@kaiyang/vue';
 import { createDemoDoc } from './_doc-helper';
 
 const { topoTheme } = useDemoTheme();

@@ -1,6 +1,6 @@
 # 分组（Group）与业务分区（Zone）API
 
-对标 AntV X6 的 **Group / Embedding（嵌套父子节点）** 能力，并扩展支持 TopoKit 独有的**正交多维业务分区泳道（Zone）**与**分组下钻（Drill-down）**。
+对标 AntV X6 的 **Group / Embedding（嵌套父子节点）** 能力，并扩展支持 Kaiyang 独有的**正交多维业务分区泳道（Zone）**与**分组下钻（Drill-down）**。
 
 ::: info 分组（Group）与分区（Zone）的区别
 - **分组（Group）**：由用户或业务显式编排的层级容器森林（可多层嵌套、折叠/展开、下钻），跨所有视图共享。
@@ -33,6 +33,49 @@
 | `collapsePx`       | `number`                                           | `320`                 | 分组外框屏幕宽度 < `collapsePx` 时自动折叠（必须小于 `expandPx` 形成滞回） |
 | `manualStickiness` | `'ancestor-collapse' \| 'session' \| 'persistent'` | `'ancestor-collapse'` | 手动折叠/展开态的保持范围                                                  |
 
+## 分组标题四向方位、竖排与自动换行
+
+在 `group.attrs` 中可通过 `titleStyle`（或平铺键 `titlePosition` / `titleWritingMode` / `titleWrap`）配置分组标题的排版方式：
+
+| 字段                                            | 可选值 / 类型                            | 默认值                                   | 说明                                       |
+| :---------------------------------------------- | :--------------------------------------- | :--------------------------------------- | :----------------------------------------- |
+| `position` / `titlePosition`                    | `'top' \| 'bottom' \| 'left' \| 'right'` | `'top'`                                  | 标题所在方位（支持四向停靠）               |
+| `writingMode` / `titleWritingMode`              | `'horizontal-tb' \| 'vertical-lr'`       | 随方位自动（左右侧默认 `'vertical-lr'`） | 横向或竖向排版（支持中英文竖排逐字排布）   |
+| `wrap` / `titleWrap`                            | `boolean`                                | `true`                                   | 超出可用宽度/高度时自动折行                |
+| `maxWidth`                                      | `number`                                 | 随分组边框自适应                         | 标题折行最大宽度（横排）或最大高度（竖排） |
+| `fontSize` / `lineHeight` / `padding` / `color` | `number` / `string`                      | `12` / `fontSize*1.35` / `8` / 主题色    | 标题字号、行高、内边距与颜色               |
+
+```ts
+const group = {
+  id: 'grp-dmz',
+  parentId: null,
+  type: 'default-group',
+  label: 'DMZ 安全隔离边界区（竖排自动换行）',
+  attrs: {
+    titleStyle: { position: 'left', writingMode: 'vertical-lr', wrap: true },
+    // 同时支持分组角标（展开框与折叠卡片均可见）
+    badges: [{ id: 'alert', text: '3', anchor: 'top-right', fill: '#ef4444', textColor: '#fff' }],
+    childrenCount: 6,
+    statusIcons: ['shield', 'warning'],
+  },
+  expandPolicy: { mode: 'manual', expandPx: 480, collapsePx: 320, manualStickiness: 'session' },
+  aggregateEdges: 'merge-by-type',
+  emptyPolicy: 'keep',
+};
+```
+
+## 分组角标与语义状态图标
+
+分组 `attrs` 支持与节点一致的 `badges` 数组，以及 `childrenCount`、`markCount`、`statusIcons`、`statusColors` 语义状态角标集合。无论分组处于**展开外框态**还是**折叠聚合卡片态**，角标均会自动渲染在对应角位并支持点击命中。
+
+## 分组绑定 / 解绑悬浮工具条
+
+当 `<TopoView :show-group-bind-toolbar="true" />`（默认开启）且画布处于可编辑状态时：
+
+- 拖拽自由节点使其中心落入某分组包围盒内并选中，画布会自动弹出悬浮的 **「绑定到分组」** 快捷按钮；
+- 选中分组内成员节点（或将其拖出分组边框外）时，会提供 **「解绑分组」** 快捷按钮。
+- 也可直接调用 `topoRef.value?.bindGroupByBounds(groupId, 'sync')` 或执行 `engine.execute('group.bindByBounds', { groupId, bounds, mode: 'sync' })` 按包围盒完成绑定/同步/解绑。
+
 ## 分组下钻（Drill-down）
 
 双击分组标题或调用组件实例方法可进入聚焦下钻模式，仅呈现该分组内部结构及外部跨界连线存根：
@@ -47,14 +90,15 @@ topoRef.value?.exitDrillDown();
 
 ## 分组管理命令
 
-| 命令                    | Payload                                                                 | 返回值      | 说明                                                  |
-| :---------------------- | :---------------------------------------------------------------------- | :---------- | :---------------------------------------------------- |
-| `'group.create'`        | `{ label?, type?, members: ElementId[], parentId?: ElementId \| null }` | `ElementId` | 将指定节点编入新分组，返回新建分组 ID                 |
-| `'group.addMembers'`    | `{ groupId, members: ElementId[] }`                                     | `void`      | 向已有分组追加成员节点                                |
-| `'group.removeMembers'` | `{ groupId, members: ElementId[] }`                                     | `void`      | 将成员节点移出分组（提升至父分组或根画布）            |
-| `'group.reparent'`      | `{ groupId, parentId: ElementId \| null }`                              | `void`      | 变更父分组（内置循环嵌套检测）                        |
-| `'group.toggle'`        | `{ groupId, state: 'expanded' \| 'collapsed' \| 'auto' }`               | `void`      | 切换分组展开、折叠或恢复自动策略                      |
-| `'group.dissolve'`      | `{ groupId, keepChildren: boolean }`                                    | `void`      | 解散分组；`keepChildren: true` 保留子节点并提升至父级 |
+| 命令                    | Payload                                                                  | 返回值                                         | 说明                                                  |
+| :---------------------- | :----------------------------------------------------------------------- | :--------------------------------------------- | :---------------------------------------------------- |
+| `'group.create'`        | `{ label?, type?, members: ElementId[], parentId?: ElementId \| null }`  | `ElementId`                                    | 将指定节点编入新分组，返回新建分组 ID                 |
+| `'group.addMembers'`    | `{ groupId, members: ElementId[] }`                                      | `void`                                         | 向已有分组追加成员节点                                |
+| `'group.removeMembers'` | `{ groupId, members: ElementId[] }`                                      | `void`                                         | 将成员节点移出分组（提升至父分组或根画布）            |
+| `'group.reparent'`      | `{ groupId, parentId: ElementId \| null }`                               | `void`                                         | 变更父分组（内置循环嵌套检测）                        |
+| `'group.toggle'`        | `{ groupId, state: 'expanded' \| 'collapsed' \| 'auto' }`                | `void`                                         | 切换分组展开、折叠或恢复自动策略                      |
+| `'group.dissolve'`      | `{ groupId, keepChildren: boolean }`                                     | `void`                                         | 解散分组；`keepChildren: true` 保留子节点并提升至父级 |
+| `'group.bindByBounds'`  | `{ groupId, bounds: Rect, mode?: 'bind' \| 'unbind' \| 'sync', sizes? }` | `{ added: ElementId[]; removed: ElementId[] }` | 按指定分组包围盒绑定、同步或解绑直属可见节点成员      |
 
 ## 业务分区维度（`ZoneDimensionDefinition`）
 

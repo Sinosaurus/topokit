@@ -6,7 +6,7 @@ import {
   VIEW_KEY_NONE,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import { useFlowAndAnalysis } from '../composables/useFlowAndAnalysis';
 import { useWorkbenchPanels } from '../composables/useWorkbenchPanels';
 import type { TopoViewExposed } from '../types';

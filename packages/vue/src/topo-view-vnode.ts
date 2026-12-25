@@ -12,15 +12,19 @@ import type {
   TopoEngineInstance,
   ViewportState,
   VisualLensSpec,
-} from '@nova-cbb/topo-core';
-import type { EdgeAnchorMode, LodThresholdConfig } from '@nova-cbb/topo-scene';
+} from '@kaiyang/core';
+import type { EdgeAnchorMode, LodThresholdConfig } from '@kaiyang/scene';
+import type { Rect } from '@kaiyang/core';
 import { h, type PropType, type Ref, type Slots } from 'vue';
 import { renderDeleteConfirmModal, type PendingDeleteDialogState } from './delete-confirm-modal';
+import { renderGroupBindToolbar } from './group-bind-toolbar';
+import type { KeyboardBindKeyMap } from './keyboard-shortcuts';
 import type {
   ActiveRenderBackend,
   BadgeClickPayload,
   ConfirmDeleteProp,
   DeleteConfirmPayload,
+  DrillDownOptions,
   EdgeAnimationConfig,
   EdgeCreatePayload,
   FlowAnimationState,
@@ -81,6 +85,8 @@ export const topoViewProps = {
   },
   autoGroupCollapseOnZoom: { type: Boolean, default: false },
   drillDownGroupId: { type: null as unknown as PropType<ElementId | null>, default: undefined },
+  /** 分组下钻视图的外部存根与组内边聚合/捆绑/淡化配置 */
+  drillDownOptions: { type: Object as PropType<DrillDownOptions | null>, default: undefined },
   /** 删除节点或连线前是否弹出二次确认框（支持 boolean / 自定义文案对象 / 异步确认回调） */
   confirmDelete: { type: [Boolean, Object, Function] as PropType<ConfirmDeleteProp>, default: false },
   /** 画布允许的最小缩放层级（类似地图 minZoom，默认 0.08） */
@@ -93,14 +99,26 @@ export const topoViewProps = {
   defaultZoom: { type: Number as PropType<number | undefined>, default: undefined },
   /** 视图显示模式：'2d'（默认平面）| '2.5d'（等轴测倾斜立体效果） */
   viewMode: {
-    type: String as PropType<import('@nova-cbb/topo-canvas').ViewMode>,
+    type: String as PropType<import('@kaiyang/canvas').ViewMode>,
     default: '2d',
   },
   /** 2.5D 视图参数（俯仰角 pitch、偏航角 yaw、节点浮空高度、地台厚度、3D 飞线弧高、立牌模式） */
   view3dConfig: {
-    type: Object as PropType<Partial<import('@nova-cbb/topo-canvas').View3DConfig> | null>,
+    type: Object as PropType<Partial<import('@kaiyang/canvas').View3DConfig> | null>,
     default: undefined,
   },
+  /** 可配置键盘快捷键映射（按动作名覆盖默认组合键） */
+  keyboardBindKey: { type: Object as PropType<KeyboardBindKeyMap | undefined>, default: undefined },
+  /** 禁用的内置键盘快捷键动作名列表 */
+  excludes: { type: Array as PropType<readonly string[] | undefined>, default: undefined },
+  /** 多条平行连线之间的间距（像素，默认 24） */
+  parallelGap: { type: Number as PropType<number | undefined>, default: undefined },
+  /** 是否允许选中单个节点或已展开分组时显示缩放手柄并支持自由缩放 */
+  resizable: { type: Boolean, default: true },
+  /** 是否允许选中单节点时显示旋转手柄并支持节点旋转 */
+  rotatable: { type: Boolean, default: true },
+  /** 选中单个已展开分组时是否显示包围盒绑定/解绑悬浮工具条 */
+  showGroupBindToolbar: { type: Boolean, default: false },
 } as const;
 
 export const topoViewEmits = {
@@ -121,8 +139,8 @@ export const topoViewEmits = {
   'node-click': (_payload: NodeClickPayload) => true,
   'badge-click': (_payload: BadgeClickPayload) => true,
   'edge-create': (_payload: EdgeCreatePayload) => true,
-  'update:viewMode': (_mode: import('@nova-cbb/topo-canvas').ViewMode) => true,
-  'view-mode-change': (_mode: import('@nova-cbb/topo-canvas').ViewMode) => true,
+  'update:viewMode': (_mode: import('@kaiyang/canvas').ViewMode) => true,
+  'view-mode-change': (_mode: import('@kaiyang/canvas').ViewMode) => true,
 };
 
 export interface RenderTopoViewRootParams {
@@ -147,6 +165,11 @@ export interface RenderTopoViewRootParams {
   pendingDeleteDialog: PendingDeleteDialogState | null;
   onConfirmDelete: () => void;
   onCancelDelete: () => void;
+  showGroupBindToolbar: boolean;
+  readonly: boolean;
+  getGroupFrame: (groupId: ElementId) => Rect | null;
+  onBindGroupByBounds: (groupId: ElementId, mode: 'bind' | 'sync' | 'unbind') => void;
+  onUnbindAllGroupMembers: (groupId: ElementId) => void;
   onKeyDown: (e: KeyboardEvent) => void;
   onPointerDown: (e: PointerEvent) => void;
   onPointerMove: (e: PointerEvent) => void;
@@ -244,6 +267,17 @@ export function renderTopoViewRoot(p: RenderTopoViewRootParams) {
         resolveTargetWorld: p.resolveTargetWorld,
         worldToScreen: p.worldToScreen,
         screenToWorld: p.screenToWorld,
+      }),
+      renderGroupBindToolbar({
+        engine: p.engine,
+        selection: p.selection,
+        enabled: p.showGroupBindToolbar,
+        readonly: p.readonly,
+        isLight: p.engine?.theme.getCurrent().colorScheme === 'light',
+        getGroupFrame: p.getGroupFrame,
+        worldToScreen: p.worldToScreen,
+        onBindByBounds: p.onBindGroupByBounds,
+        onUnbindAll: p.onUnbindAllGroupMembers,
       }),
       renderDeleteConfirmModal({
         dialog: p.pendingDeleteDialog,

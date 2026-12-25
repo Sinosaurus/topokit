@@ -1,5 +1,5 @@
 import { inject, type ShallowRef } from 'vue';
-import type { ThemeDefinition, TopoEngineInstance, ViewKey, VisualLensSpec } from '@nova-cbb/topo-core';
+import type { ThemeDefinition, TopoEngineInstance, ViewKey, VisualLensSpec } from '@kaiyang/core';
 import { TOPO_CTX_KEY, type TopoProvidedContext } from './types';
 
 export function useTopoContext(): TopoProvidedContext {

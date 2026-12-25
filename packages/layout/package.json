@@ -1,5 +1,5 @@
 {
-  "name": "@nova-cbb/topo-layout",
+  "name": "@kaiyang/layout",
   "version": "3.0.0",
   "description": "Deterministic zero-DOM topology layout engine supporting 7 batch layouts, subgraph relayout, incremental anchoring, and layout rebase.",
   "keywords": [
@@ -11,8 +11,17 @@
     "topology",
     "worker"
   ],
+  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/layout#readme",
+  "bugs": {
+    "url": "https://github.com/Sinosaurus/topokit/issues"
+  },
   "license": "MIT",
   "author": "Nova CBB Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "directory": "packages/layout"
+  },
   "files": [
     "dist",
     "README.md",
@@ -34,10 +43,10 @@
   },
   "dependencies": {},
   "peerDependencies": {
-    "@nova-cbb/topo-core": "workspace:*"
+    "@kaiyang/core": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@nova-cbb/topo-core": {
+    "@kaiyang/core": {
       "optional": true
     }
   },

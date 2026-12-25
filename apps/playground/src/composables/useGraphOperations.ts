@@ -5,13 +5,9 @@ import type {
   LayoutAlgorithmName,
   TelemetrySnapshot,
   TopoEngineInstance,
-} from '@nova-cbb/topo-core';
-import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } from '@nova-cbb/topo-layout';
-import {
-  createTopologyAnonymizer,
-  executeAiLayoutPlan,
-  validatePrivateLlmEndpoint,
-} from '@nova-cbb/topo-plugin-ai-layout';
+} from '@kaiyang/core';
+import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } from '@kaiyang/layout';
+import { createTopologyAnonymizer, executeAiLayoutPlan, validatePrivateLlmEndpoint } from '@kaiyang/plugin-ai-layout';
 import { LAYOUT_OPTIONS, type TopoViewExposed, type UiEdgeStyle } from '../types';
 
 export interface GraphOperationsDeps {
@@ -394,11 +390,11 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
   async function handleExportSvg() {
     const eng = engineInstance.value;
     if (!eng) return;
-    const { exportDocumentToSvg } = await import('@nova-cbb/topo-export-svg');
+    const { exportDocumentToSvg } = await import('@kaiyang/export-svg');
     const svg = exportDocumentToSvg(eng.getDocument(), eng.theme.getCurrent(), {
       engine: eng,
       collapsedGroups: eng.groups.getCollapsedIds(),
-      watermark: 'TopoKit Safe Vector Export',
+      watermark: 'Kaiyang Safe Vector Export',
     });
     const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -406,7 +402,7 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
     a.href = url;
     a.download = `topokit-${zoneDim.value ?? 'free'}.svg`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function handleExportPng() {
@@ -416,13 +412,13 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
       maxTileWidth: 4096,
     });
     if (!res) return;
-    const blob = new Blob([res.png.buffer as ArrayBuffer], { type: 'image/png' });
+    const blob = new Blob([res.png.slice()], { type: 'image/png' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `topokit-${zoneDim.value ?? 'free'}-${res.plan.effectiveScale}x.png`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     telemetrySnap.value = topoViewRef.value?.getTelemetrySnapshot?.() ?? null;
     const clampTag = res.plan.clamped ? ' [已自动钳位]' : '';
     flashToast(

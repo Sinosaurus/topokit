@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createMinimalDocument } from '@nova-cbb/topo-testing';
+import { createMinimalDocument } from '@kaiyang/testing';
 import { assertSafeRegex, compileNodeFilterClauses, evaluateTopologyFilter, SafeRegexFilterExecutor } from '../index';
 
-describe('@nova-cbb/topo-plugin-legend-filter 安全编译、ReDoS 50ms 超时与 N 跳邻域保留 (V-08)', () => {
+describe('@kaiyang/plugin-legend-filter 安全编译、ReDoS 50ms 超时与 N 跳邻域保留 (V-08)', () => {
   it('assertSafeRegex 拦截嵌套量词与超长正则，放行安全正则', () => {
     expect(() => assertSafeRegex('(a+)+')).toThrow('E_SEMANTIC');
     expect(() => assertSafeRegex('([a-z]*)*')).toThrow('E_SEMANTIC');
@@ -102,5 +102,30 @@ describe('@nova-cbb/topo-plugin-legend-filter 安全编译、ReDoS 50ms 超时�
       edgePolicy: 'hide-if-both-ends-hidden',
     });
     expect(Array.from(res2.matchedEdges).sort()).toEqual(['e1', 'e2']);
+  });
+
+  it('assertSafeRegex allows ([+]) and rejects alternating quantified groups like (a|a)+', () => {
+    expect(assertSafeRegex('([+])').test('+')).toBe(true);
+    expect(() => assertSafeRegex('(a|a)+')).toThrow('E_SEMANTIC');
+    expect(() => assertSafeRegex('(a|aa)*')).toThrow('E_SEMANTIC');
+  });
+
+  it('evaluateTopologyFilter handles legend values containing colons (IPv6 / MAC / host:port)', () => {
+    const doc = createMinimalDocument({
+      graph: {
+        attrsPolicy: 'collab',
+        nodes: [
+          { id: 'n1', type: 'card', label: 'A', groupId: null, attrs: { ip: 'fe80::1', mac: 'aa:bb:cc:dd:ee:ff' } },
+          { id: 'n2', type: 'card', label: 'B', groupId: null, attrs: { ip: 'fe80::2', mac: '11:22:33:44:55:66' } },
+        ],
+        edges: [],
+      },
+    });
+    const res = evaluateTopologyFilter(doc, {
+      disabledLegendKeys: new Set(['node:attrs.ip:fe80::1']),
+      unmatchedBehavior: 'hide',
+    });
+    expect(res.hiddenNodes.has('n1')).toBe(true);
+    expect(res.matchedNodes.has('n2')).toBe(true);
   });
 });

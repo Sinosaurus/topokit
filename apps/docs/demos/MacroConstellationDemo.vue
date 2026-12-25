@@ -5,25 +5,27 @@ import {
   TOPO_PROTOCOL_VERSION,
   VIEW_KEY_NONE,
   type EdgeRecord,
+  type ElementId,
   type GroupRecord,
   type NodeRecord,
   type TopoDocument,
   type Vec2,
   type ViewportState,
-} from '@nova-cbb/topo-core';
-import { DEFAULT_LOD_THRESHOLDS, TopoView } from '@nova-cbb/topo-vue';
-import { itNetPack } from '@nova-cbb/topo-preset-itnet';
+} from '@kaiyang/core';
+import { DEFAULT_LOD_THRESHOLDS, TopoView, type DrillDownExternalMode, type DrillDownOptions } from '@kaiyang/vue';
+import { itNetPack } from '@kaiyang/preset-itnet';
 
 const { topoTheme } = useDemoTheme();
 
 function buildConstellationDoc(): { doc: TopoDocument; alertIds: string[] } {
+  // 分组节点数量跨度极大（8 节点极小高外联簇 ~ 220 节点超大高内联簇），并内置热点高连线节点
   const clusters = [
-    { id: 'mc-g0', label: '华东 BGP 出口', cx: 0, cy: 0, count: 48, color: '#6366F1' },
-    { id: 'mc-g1', label: '核心路由群', cx: 1950, cy: -160, count: 52, color: '#0284C7' },
-    { id: 'mc-g2', label: '支付核心区', cx: 3850, cy: 80, count: 56, color: '#059669' },
-    { id: 'mc-g3', label: 'API 聚合入口', cx: 360, cy: 1650, count: 44, color: '#0D9488' },
-    { id: 'mc-g4', label: '分布式主库群', cx: 2100, cy: 1580, count: 54, color: '#7C3AED' },
-    { id: 'mc-g5', label: '异地灾备区', cx: 3900, cy: 1720, count: 46, color: '#2563EB' },
+    { id: 'mc-g0', label: 'API 聚合入口', cx: 0, cy: 0, count: 8, color: '#0D9488', hotspots: 0 },
+    { id: 'mc-g1', label: '核心路由群', cx: 2650, cy: -160, count: 96, color: '#0284C7', hotspots: 2 },
+    { id: 'mc-g2', label: '支付核心区', cx: 5600, cy: 60, count: 220, color: '#059669', hotspots: 3 },
+    { id: 'mc-g3', label: '华东 BGP 出口', cx: 360, cy: 2300, count: 22, color: '#6366F1', hotspots: 0 },
+    { id: 'mc-g4', label: '分布式主库群', cx: 2800, cy: 2350, count: 140, color: '#7C3AED', hotspots: 2 },
+    { id: 'mc-g5', label: '异地灾备区', cx: 5650, cy: 2400, count: 38, color: '#2563EB', hotspots: 0 },
   ];
   const groups: GroupRecord[] = [];
   const nodes: NodeRecord[] = [];
@@ -49,14 +51,16 @@ function buildConstellationDoc(): { doc: TopoDocument; alertIds: string[] } {
     });
     overrides[c.id] = { stroke: { literal: c.color } };
 
-    const cols = 8;
+    const memberCount = Math.max(1, c.count - 1);
+    const cols = Math.min(12, Math.max(4, Math.ceil(Math.sqrt(memberCount * 0.65) * 1.15)));
     const ids: string[] = [];
     for (let i = 0; i < c.count; i++) {
       const id = `mc-n-${cIdx}-${i}`;
       ids.push(id);
       const isHub = i === 0;
-      const isCrit = !isHub && i === 3 && (cIdx === 0 || cIdx === 2 || cIdx === 4);
-      const isWarn = !isHub && !isCrit && i === 7 && cIdx % 2 === 1;
+      const isHotspot = !isHub && c.hotspots > 0 && i <= c.hotspots;
+      const isCrit = !isHub && !isHotspot && i === Math.min(3, c.count - 1) && (cIdx === 0 || cIdx === 2 || cIdx === 4);
+      const isWarn = !isHub && !isCrit && !isHotspot && i === Math.min(6, c.count - 1) && cIdx % 2 === 1;
       if (isCrit) alertIds.push(id);
 
       const row = Math.floor((i - 1) / cols);
@@ -72,58 +76,90 @@ function buildConstellationDoc(): { doc: TopoDocument; alertIds: string[] } {
             ? `${c.label}·告警-${i}`
             : isHub
               ? `${c.label}·核心`
-              : `N-${cIdx + 1}-${i}`,
+              : isHotspot
+                ? `${c.label}·热点汇聚-${i}`
+                : `N-${cIdx + 1}-${i}`,
         groupId: c.id,
         attrs: {
-          deviceType: isHub ? 'router' : i % 3 === 0 ? 'switch' : 'server',
+          deviceType: isHub || isHotspot ? 'router' : i % 3 === 0 ? 'switch' : 'server',
           status: isCrit ? 'down' : isWarn ? 'degraded' : 'up',
           severity: isCrit ? 'critical' : isWarn ? 'warning' : 'normal',
           alarmCount: isCrit ? 2 : 0,
-          isHub,
+          isHub: isHub || isHotspot,
           mgmtIp: `10.${10 + cIdx}.0.${i + 1}`,
         },
       });
       if (!isHub) {
+        const mIdx = i - 1;
+        const parentIdx = mIdx < cols ? 0 : 1 + (mIdx % cols);
         edges.push({
           id: `mc-e-${eSeq++}`,
           type: 'physical-link',
-          source: ids[0]!,
+          source: ids[parentIdx]!,
           target: id,
           directed: false,
           attrs: {},
         });
       }
     }
+
+    // 大簇内热点节点高扇出连线（每热点 35~48 条）
+    if (c.hotspots > 0 && ids.length > 20) {
+      const fanout = Math.min(48, Math.floor(ids.length * 0.25));
+      for (let h = 1; h <= c.hotspots; h++) {
+        const hotId = ids[h]!;
+        const step = Math.max(2, Math.floor((ids.length - c.hotspots - 2) / fanout));
+        for (let k = 0; k < fanout; k++) {
+          const targetIdx = c.hotspots + 1 + ((k * step + h * 3) % (ids.length - c.hotspots - 1));
+          const targetId = ids[targetIdx];
+          if (!targetId || targetId === hotId) continue;
+          edges.push({
+            id: `mc-e-${eSeq++}`,
+            type: k % 3 === 0 ? 'physical-link' : 'logical-link',
+            source: hotId,
+            target: targetId,
+            directed: false,
+            attrs: {},
+          });
+        }
+      }
+    }
+
     hubs.push(ids[0]!);
     memberIds.push(ids);
   });
 
-  const pairs = [
-    [0, 1],
-    [1, 2],
-    [0, 3],
-    [1, 4],
-    [2, 5],
-    [3, 4],
-    [4, 5],
-    [0, 4],
-    [2, 4],
+  // 常规跨簇链路 + 极小簇 mc-g0（8 节点）对外扇出 40 条跨簇连线
+  const pairs: Array<[number, number, number]> = [
+    [0, 1, 8],
+    [0, 2, 8],
+    [0, 3, 8],
+    [0, 4, 8],
+    [0, 5, 8],
+    [1, 2, 6],
+    [1, 4, 6],
+    [2, 5, 5],
+    [3, 4, 5],
+    [4, 5, 5],
+    [2, 4, 6],
   ];
-  for (const [a, b] of pairs) {
+  for (const [a, b, count] of pairs) {
     edges.push({
       id: `mc-e-${eSeq++}`,
       type: 'physical-link',
-      source: hubs[a!]!,
-      target: hubs[b!]!,
+      source: hubs[a]!,
+      target: hubs[b]!,
       directed: true,
       attrs: {},
     });
-    for (let k = 1; k <= 5; k++) {
+    const listA = memberIds[a]!;
+    const listB = memberIds[b]!;
+    for (let k = 1; k <= count; k++) {
       edges.push({
         id: `mc-e-${eSeq++}`,
         type: 'logical-link',
-        source: memberIds[a!]![k * 3]!,
-        target: memberIds[b!]![k * 2 + 1]!,
+        source: listA[k % listA.length]!,
+        target: listB[(k * 3) % listB.length]!,
         directed: false,
         attrs: {},
       });
@@ -136,7 +172,7 @@ function buildConstellationDoc(): { doc: TopoDocument; alertIds: string[] } {
       protocolVersion: TOPO_PROTOCOL_VERSION,
       id: 'doc-macro-demo',
       meta: {
-        title: '宏观星图演示',
+        title: '宏观星图演示（大小簇下钻对比）',
         createdAt: '2026-12-22T00:00:00Z',
         updatedAt: '2026-12-22T00:00:00Z',
         domainPacks: [{ name: itNetPack.name, version: itNetPack.version }],
@@ -190,6 +226,15 @@ const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const enabled = ref(true);
 const lodLevel = ref(0);
 const zoom = ref(0.2);
+const drillDownGroupId = ref<ElementId | null>(null);
+const drillDownOptions = ref<DrillDownOptions>({
+  externalMode: 'aggregate',
+  maxStubsPerSide: 4,
+  denseEdgeThreshold: 80,
+  denseEdgeMinAlpha: 0.22,
+  intraEdgeBundleStrength: 0,
+  fitExcludeExternalStubs: true,
+});
 let alertCursor = 0;
 
 function onViewportChange(vp: ViewportState) {
@@ -198,7 +243,7 @@ function onViewportChange(vp: ViewportState) {
 }
 
 function jumpTier(tier: 'L0' | 'L1' | 'L2' | 'L3') {
-  const z = tier === 'L0' ? 0.18 : tier === 'L1' ? 0.42 : tier === 'L2' ? 0.72 : 1.08;
+  const z = tier === 'L0' ? 0.14 : tier === 'L1' ? 0.42 : tier === 'L2' ? 0.72 : 1.08;
   topoRef.value?.zoomToCenter(z, { animate: true, durationMs: 280 });
 }
 
@@ -208,6 +253,19 @@ function focusNextAlert() {
   if (!id) return;
   topoRef.value?.exitDrillDown();
   topoRef.value?.focusNode(id, 1.08, { animate: true, durationMs: 360 });
+}
+
+function setExternalMode(mode: DrillDownExternalMode) {
+  drillDownOptions.value = { ...drillDownOptions.value, externalMode: mode };
+}
+
+function setBundleStrength(strength: number) {
+  drillDownOptions.value = { ...drillDownOptions.value, intraEdgeBundleStrength: strength };
+}
+
+function toggleDenseFade() {
+  const cur = drillDownOptions.value.denseEdgeThreshold ?? 80;
+  drillDownOptions.value = { ...drillDownOptions.value, denseEdgeThreshold: cur > 0 ? 0 : 80 };
 }
 </script>
 
@@ -231,7 +289,53 @@ function focusNextAlert() {
       >
         全景
       </button>
+      <span class="sep">|</span>
+      <button
+        class="demo-btn"
+        :class="{ active: drillDownGroupId === 'mc-g0' }"
+        @click="topoRef?.drillDownGroup('mc-g0')"
+      >
+        下钻小簇(8点·高外联)
+      </button>
+      <button
+        class="demo-btn"
+        :class="{ active: drillDownGroupId === 'mc-g2' }"
+        @click="topoRef?.drillDownGroup('mc-g2')"
+      >
+        下钻大簇(220点·热点)
+      </button>
       <span class="meta">LOD: <strong>L{{ lodLevel }}</strong> · 缩放: {{ Math.round(zoom * 100) }}%</span>
+    </div>
+    <div v-if="drillDownGroupId" class="bar sub-bar">
+      <span class="sub-label">外部跨界边：</span>
+      <button
+        v-for="m in ['aggregate', 'hidden', 'direct'] as DrillDownExternalMode[]"
+        :key="m"
+        class="demo-btn"
+        :class="{ active: (drillDownOptions.externalMode ?? 'aggregate') === m }"
+        @click="setExternalMode(m)"
+      >
+        {{ m === 'aggregate' ? '聚合主干(默认)' : m === 'hidden' ? '完全隐藏' : '原始直连(对比)' }}
+      </button>
+      <span class="sep">|</span>
+      <span class="sub-label">组内边捆绑：</span>
+      <button
+        v-for="s in [0, 0.45, 0.7]"
+        :key="s"
+        class="demo-btn"
+        :class="{ active: Math.abs((drillDownOptions.intraEdgeBundleStrength ?? 0) - s) < 0.01 }"
+        @click="setBundleStrength(s)"
+      >
+        {{ s === 0 ? '关' : s === 0.45 ? '中(0.45)' : '强(0.7)' }}
+      </button>
+      <span class="sep">|</span>
+      <button
+        class="demo-btn"
+        :class="{ active: (drillDownOptions.denseEdgeThreshold ?? 80) > 0 }"
+        @click="toggleDenseFade"
+      >
+        高密淡化：{{ (drillDownOptions.denseEdgeThreshold ?? 80) > 0 ? '开' : '关' }}
+      </button>
     </div>
     <div class="stage">
       <TopoView
@@ -239,9 +343,11 @@ function focusNextAlert() {
         :theme="topoTheme"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
-        :min-zoom="0.05"
+        :min-zoom="0.04"
         :lod-config="DEFAULT_LOD_THRESHOLDS"
         :macro-constellation="enabled"
+        v-model:drill-down-group-id="drillDownGroupId"
+        :drill-down-options="drillDownOptions"
         @viewport-change="onViewportChange"
       />
     </div>
@@ -252,7 +358,7 @@ function focusNextAlert() {
 .mc-demo {
   display: flex;
   flex-direction: column;
-  height: 480px;
+  height: 520px;
   border: 1px solid var(--tk-demo-border);
   border-radius: 8px;
   overflow: hidden;
@@ -264,6 +370,14 @@ function focusNextAlert() {
   align-items: center;
   padding: 8px 12px;
   background: var(--tk-demo-bar-bg);
+}
+.sub-bar {
+  border-top: 1px solid var(--tk-demo-border);
+  padding: 6px 12px;
+}
+.sub-label {
+  font-size: 12px;
+  color: var(--tk-demo-muted);
 }
 .demo-btn {
   padding: 4px 9px;

@@ -13,8 +13,37 @@ interface SequencedHistoryEntry extends HistoryEntry {
   redoSeq: number;
 }
 
+function estimateValueBytes(value: unknown, depth = 0): number {
+  if (value === null || value === undefined) return 8;
+  if (typeof value === 'string') return value.length * 2 + 16;
+  if (typeof value === 'number' || typeof value === 'boolean') return 8;
+  if (depth >= 4) return 64;
+  if (Array.isArray(value)) {
+    let sum = 24;
+    const limit = Math.min(value.length, 32);
+    for (let i = 0; i < limit; i++) sum += estimateValueBytes(value[i], depth + 1);
+    if (value.length > limit) sum += (value.length - limit) * 24;
+    return sum;
+  }
+  if (typeof value === 'object') {
+    let sum = 32;
+    let count = 0;
+    for (const k of Object.keys(value as Record<string, unknown>)) {
+      sum += k.length * 2 + estimateValueBytes((value as Record<string, unknown>)[k], depth + 1);
+      count += 1;
+      if (count >= 32) break;
+    }
+    return sum;
+  }
+  return 16;
+}
+
 function estimateChangeSetBytes(cs: ChangeSet): number {
-  return cs.ops.length * 160 + JSON.stringify(cs.ops).length * 2;
+  let bytes = cs.ops.length * 160;
+  for (const item of cs.ops) {
+    bytes += estimateValueBytes(item.op, 0) + estimateValueBytes(item.inverse, 0);
+  }
+  return bytes;
 }
 
 /**

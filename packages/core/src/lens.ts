@@ -104,7 +104,35 @@ function rgbaToHex(rgba: readonly [number, number, number, number]): string {
       .toString(16)
       .padStart(2, '0')
       .toUpperCase();
-  return `#${toHex(rgba[0])}${toHex(rgba[1])}${toHex(rgba[2])}`;
+  const base = `#${toHex(rgba[0])}${toHex(rgba[1])}${toHex(rgba[2])}`;
+  return Math.round(rgba[3]) < 255 ? `${base}${toHex(rgba[3])}` : base;
+}
+
+function compareCodeUnit(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function stableEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== typeof b || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (!stableEqual(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  if (typeof a === 'object' && typeof b === 'object') {
+    const ka = Object.keys(a as Record<string, unknown>);
+    const kb = Object.keys(b as Record<string, unknown>);
+    if (ka.length !== kb.length) return false;
+    for (const k of ka) {
+      if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
+      if (!stableEqual((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])) return false;
+    }
+    return true;
+  }
+  return false;
 }
 
 function resolveLensStyleValue(val: StyleValue, theme: ResolvedTheme): StyleScalar {
@@ -146,7 +174,7 @@ export function composeVisualLenses(
   const active = lenses
     .filter((l) => l.enabled !== false)
     .slice()
-    .sort((a, b) => (a.priority !== b.priority ? a.priority - b.priority : a.id.localeCompare(b.id)));
+    .sort((a, b) => (a.priority !== b.priority ? a.priority - b.priority : compareCodeUnit(a.id, b.id)));
 
   if (active.length === 0) {
     return EMPTY_COMPOSED_LENS_STATE;
@@ -159,20 +187,24 @@ export function composeVisualLenses(
   const edgeStyles = new Map<ElementId, Record<string, StyleScalar>>();
   const edgeFlows = new Map<ElementId, ResolvedLensEdgeFlow>();
 
-  // 预计算节点祖先分组集，供 inGroup 过滤算子快速判定
+  // 预计算节点祖先分组集，供 inGroup 过滤算子快速判定（按分组 ID 记忆化，在镜头循环外构建）
+  const EMPTY_ANCESTORS: ReadonlySet<ElementId> = new Set();
   const groupParent = new Map<ElementId, ElementId | null>();
   for (const g of doc.groups) groupParent.set(g.id, g.parentId);
-  const getAncestors = (gid: ElementId | null): ReadonlySet<ElementId> => {
+  const ancestorsByGroupId = new Map<ElementId, ReadonlySet<ElementId>>();
+  for (const g of doc.groups) {
     const set = new Set<ElementId>();
-    let cur = gid;
+    let cur: ElementId | null = g.id;
     let guard = 0;
     while (cur && guard++ < 16) {
       if (set.has(cur)) break;
       set.add(cur);
       cur = groupParent.get(cur) ?? null;
     }
-    return set;
-  };
+    ancestorsByGroupId.set(g.id, set);
+  }
+  const getAncestors = (gid: ElementId | null): ReadonlySet<ElementId> =>
+    gid ? (ancestorsByGroupId.get(gid) ?? EMPTY_ANCESTORS) : EMPTY_ANCESTORS;
 
   for (const lens of active) {
     const matchedInThisLens = new Set<ElementId>();
@@ -181,6 +213,7 @@ export function composeVisualLenses(
       const ctx = {
         kind: 'node' as const,
         zoneKey: opts?.nodeZones?.get(node.id) ?? null,
+        groupId: node.groupId,
         groupAncestors: getAncestors(node.groupId),
         filterFns: opts?.filterFns,
       };
@@ -329,7 +362,7 @@ export class RuntimeLensManager {
     if (!this.activeCache) {
       this.activeCache = Array.from(this.lenses.values())
         .filter((l) => l.enabled !== false)
-        .sort((a, b) => (a.priority !== b.priority ? a.priority - b.priority : a.id.localeCompare(b.id)));
+        .sort((a, b) => (a.priority !== b.priority ? a.priority - b.priority : compareCodeUnit(a.id, b.id)));
     }
     return this.activeCache;
   }
@@ -378,7 +411,7 @@ export class RuntimeLensManager {
     for (const s of upserts) {
       const prev = this.lenses.get(s.id);
       const next = clonePlain(s);
-      if (!prev || JSON.stringify(prev) !== JSON.stringify(next)) {
+      if (!prev || !stableEqual(prev, next)) {
         this.lenses.set(s.id, next);
         changed = true;
       }
@@ -394,7 +427,7 @@ export class RuntimeLensManager {
   list(): VisualLensSpec[] {
     return Array.from(this.lenses.values())
       .map((l) => clonePlain(l))
-      .sort((a, b) => (a.priority !== b.priority ? a.priority - b.priority : a.id.localeCompare(b.id)));
+      .sort((a, b) => (a.priority !== b.priority ? a.priority - b.priority : compareCodeUnit(a.id, b.id)));
   }
 
   getActive(): VisualLensSpec[] {

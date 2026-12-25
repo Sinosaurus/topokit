@@ -239,6 +239,26 @@ export function projectVisibleGraph(
     }
   }
 
+  // 分组本身也可作为连线端点（分组↔分组、分组↔节点）：折叠时映射到最外层折叠祖先，展开时映射到自身
+  for (const g of norm.groups) {
+    if (hiddenGroups.has(g.id)) continue;
+    const chain: ElementId[] = [];
+    let cur: ElementId | null = g.id;
+    while (cur !== null) {
+      chain.push(cur);
+      cur = groupMap.get(cur)?.parentId ?? null;
+    }
+    chain.reverse();
+    let collapsedRoot: ElementId | null = null;
+    for (const gid of chain) {
+      if (collapsedGroups.has(gid)) {
+        collapsedRoot = gid;
+        break;
+      }
+    }
+    repOf.set(g.id, collapsedRoot ?? g.id);
+  }
+
   const visibleEdges: VisibleProjection['visibleEdges'] = [];
   const aggMap = new Map<
     string,
@@ -249,7 +269,7 @@ export function projectVisibleGraph(
     const u = repOf.get(e.source);
     const v = repOf.get(e.target);
     if (!u || !v) continue;
-    if (u === v && u !== e.source) continue;
+    if (u === v && (u !== e.source || v !== e.target)) continue;
 
     if (u === e.source && v === e.target) {
       visibleEdges.push({ id: e.id, source: u, target: v, aggregatedCount: 1, type: e.type });
@@ -314,6 +334,27 @@ export function projectVisibleGraph(
     return maxH;
   };
 
+  const nodeById = new Map(doc.graph.nodes.map((n) => [n.id, n]));
+  const membersByGroupZone = new Map<ElementId, Map<string | null, ElementId[]>>();
+  for (const n of doc.graph.nodes) {
+    if (!visibleNodes.has(n.id)) continue;
+    const zk = zoneProj ? (zoneProj.nodeZone.get(n.id) ?? null) : null;
+    const chain = ancestorsOfNode.get(n.id) ?? [];
+    for (const gid of chain) {
+      let byZone = membersByGroupZone.get(gid);
+      if (!byZone) {
+        byZone = new Map();
+        membersByGroupZone.set(gid, byZone);
+      }
+      let bucket = byZone.get(zk);
+      if (!bucket) {
+        bucket = [];
+        byZone.set(zk, bucket);
+      }
+      bucket.push(n.id);
+    }
+  }
+
   for (const g of norm.groups) {
     if (hiddenGroups.has(g.id) || collapsedGroups.has(g.id)) continue;
     // 若任一祖先折叠，该分组亦不可见
@@ -328,22 +369,12 @@ export function projectVisibleGraph(
     }
     if (hiddenByAncestor) continue;
 
-    const byZone = new Map<string | null, ElementId[]>();
-    for (const n of doc.graph.nodes) {
-      if (!visibleNodes.has(n.id)) continue;
-      const chain = ancestorsOfNode.get(n.id) ?? [];
-      if (!chain.includes(g.id)) continue;
-      const zk = zoneProj ? (zoneProj.nodeZone.get(n.id) ?? null) : null;
-      let bucket = byZone.get(zk);
-      if (!bucket) {
-        bucket = [];
-        byZone.set(zk, bucket);
-      }
-      bucket.push(n.id);
-    }
-
-    const sortedZoneKeys = Array.from(byZone.keys()).sort((a, b) => (a ?? '').localeCompare(b ?? ''));
-    const nodeById = new Map(doc.graph.nodes.map((n) => [n.id, n]));
+    const byZone = membersByGroupZone.get(g.id) ?? new Map<string | null, ElementId[]>();
+    const sortedZoneKeys = Array.from(byZone.keys()).sort((a, b) => {
+      const ak = a ?? '';
+      const bk = b ?? '';
+      return ak < bk ? -1 : ak > bk ? 1 : 0;
+    });
     const gf = view?.groupFrames?.[g.id];
     const subH = getSubtreeHeight(g.id);
     const padX = 20 + subH * 16;

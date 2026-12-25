@@ -1,4 +1,4 @@
-import { createI18nProvider, type BuiltinLocaleId } from '@nova-cbb/topo-core';
+import { createI18nProvider, type BuiltinLocaleId } from '@kaiyang/core';
 
 export const PLAYGROUND_ZH_MESSAGES: Record<string, string> = {
   'search.placeholder': '搜索设备名 / IP / 分组...',
@@ -373,6 +373,19 @@ export const PLAYGROUND_EN_MESSAGES: Record<string, string> = {
   'ctx.undo': 'Undo',
   'ctx.redo': 'Redo',
 };
+
+export function resolveInitialPlaygroundLocale(): BuiltinLocaleId {
+  if (typeof window !== 'undefined') {
+    const param = new URLSearchParams(window.location.search).get('lang')?.trim().toLowerCase();
+    if (param) {
+      if (param.startsWith('en')) return 'en-US';
+      if (param.startsWith('zh')) return 'zh-CN';
+    }
+    const navLang = (window.navigator?.language || '').toLowerCase();
+    if (navLang && !navLang.startsWith('zh')) return 'en-US';
+  }
+  return 'zh-CN';
+}
 
 export function createPlaygroundI18n(initialLocale: BuiltinLocaleId = 'zh-CN') {
   return createI18nProvider(initialLocale, {

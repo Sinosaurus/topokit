@@ -9,9 +9,9 @@ import {
   type TopoEngineInstance,
   type Vec2,
   type ViewportState,
-} from '@nova-cbb/topo-core';
-import { TopoView, type ActiveRenderBackend, type RendererPreference } from '@nova-cbb/topo-vue';
-import { itNetPack } from '@nova-cbb/topo-preset-itnet';
+} from '@kaiyang/core';
+import { TopoView, type ActiveRenderBackend, type RendererPreference } from '@kaiyang/vue';
+import { itNetPack } from '@kaiyang/preset-itnet';
 
 const { topoTheme } = useDemoTheme();
 

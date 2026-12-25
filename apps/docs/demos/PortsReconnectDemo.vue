@@ -9,9 +9,9 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type TopoPluginDefinition,
-} from '@nova-cbb/topo-core';
-import { TopoView } from '@nova-cbb/topo-vue';
-import { itNetPack } from '@nova-cbb/topo-preset-itnet';
+} from '@kaiyang/core';
+import { TopoView } from '@kaiyang/vue';
+import { itNetPack } from '@kaiyang/preset-itnet';
 
 const { topoTheme } = useDemoTheme();
 

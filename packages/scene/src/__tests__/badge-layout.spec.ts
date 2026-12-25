@@ -8,7 +8,7 @@ import {
 } from '../badge-layout';
 import { resolveNodeBadgeHitBoxes } from '../template-edge-and-badges';
 import { evaluateNodeTemplate } from '../template-runtime';
-import { createTopoEngine, type NodeTemplateDefinition } from '@nova-cbb/topo-core';
+import { createTopoEngine, type NodeTemplateDefinition } from '@kaiyang/core';
 
 const TEST_NODE_TEMPLATE: NodeTemplateDefinition = {
   type: 'device-card',
@@ -143,7 +143,7 @@ describe('badge-layout', () => {
           { id: 'ext-1', text: 'A', anchor: 'left-top', placement: 'outside' },
           { id: 'ext-2', text: 'ERR', anchor: 'right', shape: 'pill', placement: 'outside' },
         ],
-      } as unknown as import('@nova-cbb/topo-core').Attrs,
+      } as unknown as import('@kaiyang/core').Attrs,
     };
     const evaluated = evaluateNodeTemplate({
       node,

@@ -1,17 +1,17 @@
-# @nova-cbb/topo-plugin-minimap
+# @kaiyang/plugin-minimap
 
 > 轻量无侵入式鹰眼缩略图插件，提供全图边界到视口矩形的实时投影与快速漫游导航。
 
 ## 安装
 
 ```bash
-pnpm add @nova-cbb/topo-plugin-minimap
+pnpm add @kaiyang/plugin-minimap
 ```
 
 ## 基本用法
 
 ```ts
-import { computeMinimapViewport } from '@nova-cbb/topo-plugin-minimap';
+import { computeMinimapViewport } from '@kaiyang/plugin-minimap';
 ```
 
 ## 环境要求

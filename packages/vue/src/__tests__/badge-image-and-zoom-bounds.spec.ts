@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ref, shallowRef } from 'vue';
-import { createTopoEngine, TelemetryCollector, type TopoDocument } from '@nova-cbb/topo-core';
-import { layoutNodeBadges, normalizeAttrBadges, DEFAULT_LOD_THRESHOLDS } from '@nova-cbb/topo-scene';
+import { createTopoEngine, TelemetryCollector, type TopoDocument } from '@kaiyang/core';
+import { layoutNodeBadges, normalizeAttrBadges, DEFAULT_LOD_THRESHOLDS } from '@kaiyang/scene';
 import {
   drawAggregatedCountBadge,
   drawBadgePrimitive,
   extractAggregatedBadgeConfig,
   resolveBadgeImageSource,
-} from '@nova-cbb/topo-canvas';
+} from '@kaiyang/canvas';
 import {
   clampZoom,
   createViewportController,
@@ -320,7 +320,7 @@ describe('map-like zoom bounds & initial viewport range', () => {
           nodeOrder: new Map(),
           edgeOrder: new Map(),
           renderedEdgeMeta: new Map(),
-        }) as unknown as ReturnType<typeof import('@nova-cbb/topo-canvas').buildPickSnapshotForDoc>,
+        }) as unknown as ReturnType<typeof import('@kaiyang/canvas').buildPickSnapshotForDoc>,
       invalidateC2dCache: () => {},
       invalidateFlowCache: () => {},
       requestRender: () => {},

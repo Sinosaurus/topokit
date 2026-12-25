@@ -6,7 +6,7 @@ import type {
   TopoDocument,
   TopoEngineInstance,
   ViewportState,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
   DEFAULT_LOD_THRESHOLDS,
   normalizeLodThresholds,
@@ -18,7 +18,7 @@ import {
   type LodThresholdConfig,
   type NodeClickPayload,
   type RendererPreference,
-} from '@nova-cbb/topo-vue';
+} from '@kaiyang/vue';
 import { DEMO_SCENARIOS, createDemoDocumentById, type DemoScenarioId } from '../demo-scenarios';
 import { installE2EBridge } from '../e2e-bridge';
 import { createPlaygroundI18n } from '../i18n';
@@ -39,12 +39,21 @@ export function useWorkbenchCoreHelpers(params: {
     void locale.value;
     return playgroundI18n.t(key, args);
   };
+  let toastTimer = 0;
   const flashToast = (msg: string) => {
     toastMessage.value = msg;
-    window.setTimeout(() => {
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toastTimer = 0;
       if (toastMessage.value === msg) toastMessage.value = '';
     }, 3600);
   };
+  onBeforeUnmount(() => {
+    if (toastTimer) {
+      window.clearTimeout(toastTimer);
+      toastTimer = 0;
+    }
+  });
   const selectedEdgeIds = computed(() => {
     void revisionTick.value;
     const eng = engineInstance.value;
@@ -130,6 +139,8 @@ export function useWorkbenchRuntime(params: UseWorkbenchRuntimeParams) {
   } = params;
 
   let telemetryTimer = 0;
+  let fitViewTimer = 0;
+  let e2eTimer = 0;
   let uninstallE2EBridge: (() => void) | null = null;
 
   const normalizedLod = computed(() => normalizeLodThresholds(lodConfig.value));
@@ -173,20 +184,27 @@ export function useWorkbenchRuntime(params: UseWorkbenchRuntimeParams) {
     stopFlowAnimation();
     topoViewRef.value?.exitDrillDown?.();
     zoneDim.value = null;
-    if (id === 'macro-constellation') {
+    const isMacro = id === 'macro-constellation' || id === 'macro-constellation-icon';
+    if (isMacro) {
       macroConstellation.value = true;
       focusMode.value = true;
     }
     currentDoc.value = createDemoDocumentById(id);
     revisionTick.value += 1;
-    window.setTimeout(() => topoViewRef.value?.fitView?.(), 32);
+    if (fitViewTimer) window.clearTimeout(fitViewTimer);
+    fitViewTimer = window.setTimeout(() => {
+      fitViewTimer = 0;
+      topoViewRef.value?.fitView?.();
+    }, 32);
     const meta = DEMO_SCENARIOS.find((s) => s.id === id);
     flashToast(
-      id === 'macro-constellation'
-        ? '已切换至「宏观星图 (2,400+ 节点)」：滚轮缩放或点击右下角 LOD 档位可体验 L0→L3 平滑演进'
-        : id === 'advanced-features'
-          ? '已切换至「高级交互与聚合演示」：含 18 连线高扇出交换机、双击下钻、嵌套拖动与聚合徽章'
-          : `已切换至「${meta?.label ?? id}」`
+      id === 'macro-constellation-icon'
+        ? '已切换至「宏观星图 · 圆形图标」：圆形图标+底部外置文案，支持 L0 星云下钻与边捆绑控制'
+        : id === 'macro-constellation'
+          ? '已切换至「宏观星图 (2,000+ 节点)」：滚轮缩放或点击右下角 LOD 档位可体验 L0→L3 平滑演进'
+          : id === 'advanced-features'
+            ? '已切换至「高级交互与聚合演示」：含 18 连线高扇出交换机、双击下钻、嵌套拖动与聚合徽章'
+            : `已切换至「${meta?.label ?? id}」`
     );
   }
 
@@ -334,7 +352,11 @@ export function useWorkbenchRuntime(params: UseWorkbenchRuntimeParams) {
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('e2e') === '1') {
       showBenchModal.value = true;
-      window.setTimeout(() => void modalsRef.value?.runE2E(), 300);
+      if (e2eTimer) window.clearTimeout(e2eTimer);
+      e2eTimer = window.setTimeout(() => {
+        e2eTimer = 0;
+        void modalsRef.value?.runE2E();
+      }, 300);
     } else if (urlParams.get('collab') === '1') {
       showCollabMode.value = true;
     }
@@ -344,6 +366,14 @@ export function useWorkbenchRuntime(params: UseWorkbenchRuntimeParams) {
     window.removeEventListener('keydown', onGlobalToolShortcut);
     window.removeEventListener('pointerdown', onDocumentPointerDown);
     window.clearInterval(telemetryTimer);
+    if (fitViewTimer) {
+      window.clearTimeout(fitViewTimer);
+      fitViewTimer = 0;
+    }
+    if (e2eTimer) {
+      window.clearTimeout(e2eTimer);
+      e2eTimer = 0;
+    }
     disposeFlowAndTelemetry();
     uninstallE2EBridge?.();
     uninstallE2EBridge = null;

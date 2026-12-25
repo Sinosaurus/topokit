@@ -1,15 +1,15 @@
 # 组件、事件与 Composables
 
-`@nova-cbb/topo-vue` 提供了开箱即用的 `<TopoView>` 组件以及一组配套的 `useTopo*` 组合式函数，遵循 Vue 3 的单向数据流与 `v-model` 习惯。
+`@kaiyang/vue` 提供了开箱即用的 `<TopoView>` 组件以及一组配套的 `useTopo*` 组合式函数，遵循 Vue 3 的单向数据流与 `v-model` 习惯。
 
 ## `<TopoView>` 基础用法
 
 ```vue
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue';
-import type { ElementId, HitTarget, Point, TopoEngineInstance } from '@nova-cbb/topo-core';
-import { TopoView } from '@nova-cbb/topo-vue';
-import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import type { ElementId, HitTarget, Point, TopoEngineInstance } from '@kaiyang/core';
+import { TopoView } from '@kaiyang/vue';
+import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
@@ -77,7 +77,7 @@ function resetCamera() {
 | `locale`                  | `'zh-CN' \| 'en-US' \| string`     | `'zh-CN'`   | 画布内置提示语与无障碍播报语言                                     |
 | `autoGroupCollapseOnZoom` | `boolean`                          | `false`     | 缩小时是否根据分组 `expandPolicy` 自动折叠                         |
 
-完整属性与类型定义见 [API 参考：@nova-cbb/topo-vue](/api/topo-view)。
+完整属性与类型定义见 [API 参考：@kaiyang/vue](/api/topo-view)。
 
 ## 事件（Emits）
 
@@ -98,7 +98,7 @@ function resetCamera() {
 ### 区分节点本体与角标点击
 
 ```ts
-import type { BadgeClickPayload, NodeClickPayload } from '@nova-cbb/topo-vue';
+import type { BadgeClickPayload, NodeClickPayload } from '@kaiyang/vue';
 
 // 方式 1：统一在 @node-click 中通过 part 判断
 function onNodeClick(ev: NodeClickPayload) {
@@ -129,7 +129,7 @@ function onBadgeClick(ev: BadgeClickPayload) {
 ```vue
 <!-- ZoomControls.vue -->
 <script setup lang="ts">
-import { useTopoViewport, useTopoHistory, useTopoTheme } from '@nova-cbb/topo-vue';
+import { useTopoViewport, useTopoHistory, useTopoTheme } from '@kaiyang/vue';
 
 const { zoom, fitView } = useTopoViewport();
 const { canUndo, canRedo, undo, redo } = useTopoHistory();

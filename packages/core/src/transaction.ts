@@ -61,8 +61,14 @@ interface IndexedStore {
   inEdges: Map<ElementId, Set<ElementId>>;
 }
 
-function buildIndexedStore(initialDoc: TopoDocument): IndexedStore {
-  const doc = clonePlain(initialDoc);
+const UNSAFE_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isUnsafeObjectKey(key: string): boolean {
+  return UNSAFE_OBJECT_KEYS.has(key);
+}
+
+function buildIndexedStore(initialDoc: TopoDocument, skipClone = false): IndexedStore {
+  const doc = skipClone ? initialDoc : clonePlain(initialDoc);
   const nodes = new Map<ElementId, NodeRecord>();
   const edges = new Map<ElementId, EdgeRecord>();
   const groups = new Map<ElementId, GroupRecord>();
@@ -304,8 +310,14 @@ function applySingleOp(store: IndexedStore, op: AtomicOp, impact: ChangeImpact):
       return { op, inverse: { op: 'route.set', view: op.view, id: op.id, value: prev } };
     }
     case 'zoneFrame.set': {
+      if (isUnsafeObjectKey(op.zoneKey)) {
+        return { op, inverse: op };
+      }
       const v = ensureView(doc, op.view);
-      const prev = v.zoneFrames?.[op.zoneKey] ? clonePlain(v.zoneFrames[op.zoneKey]!) : null;
+      const prev =
+        v.zoneFrames && Object.prototype.hasOwnProperty.call(v.zoneFrames, op.zoneKey)
+          ? clonePlain(v.zoneFrames[op.zoneKey]!)
+          : null;
       if (op.value === null) {
         if (v.zoneFrames) {
           delete v.zoneFrames[op.zoneKey];
@@ -470,8 +482,15 @@ function applySingleOp(store: IndexedStore, op: AtomicOp, impact: ChangeImpact):
       return { op, inverse: { op: 'theme.set', value: prev } };
     }
     case 'extension.set': {
+      if (isUnsafeObjectKey(op.plugin)) {
+        return { op, inverse: op };
+      }
       const prev =
-        doc.extensions && doc.extensions[op.plugin] !== undefined ? clonePlain(doc.extensions[op.plugin]!) : null;
+        doc.extensions &&
+        Object.prototype.hasOwnProperty.call(doc.extensions, op.plugin) &&
+        doc.extensions[op.plugin] !== undefined
+          ? clonePlain(doc.extensions[op.plugin]!)
+          : null;
       if (op.value === null) {
         if (doc.extensions) {
           delete doc.extensions[op.plugin];
@@ -490,8 +509,11 @@ function applySingleOp(store: IndexedStore, op: AtomicOp, impact: ChangeImpact):
   }
 }
 
-export function createTransactionEngine(initialDoc: TopoDocument): TransactionEngine {
-  const store = buildIndexedStore(initialDoc);
+export function createTransactionEngine(
+  initialDoc: TopoDocument,
+  options?: { skipClone?: boolean }
+): TransactionEngine {
+  const store = buildIndexedStore(initialDoc, options?.skipClone);
   let txCounter = 0;
 
   const state: EngineStateReadonly = {

@@ -1,4 +1,4 @@
-import type { Point, Size } from '@nova-cbb/topo-core';
+import type { Point, Size } from '@kaiyang/core';
 
 export interface OrthogonalRouteOptions {
   sourceSize?: Size;

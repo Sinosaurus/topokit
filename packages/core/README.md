@@ -1,17 +1,17 @@
-# @nova-cbb/topo-core
+# @kaiyang/core
 
 > 零 DOM 企业级拓扑引擎微内核，提供文档协议、27 种原子事务、撤销重做、主题样式引擎、分组与分区投影、Diff 对比及 LiveMetrics 旁路遥测。
 
 ## 安装
 
 ```bash
-pnpm add @nova-cbb/topo-core
+pnpm add @kaiyang/core
 ```
 
 ## 基本用法
 
 ```ts
-import { createTopoEngine } from '@nova-cbb/topo-core';
+import { createTopoEngine } from '@kaiyang/core';
 
 const engine = createTopoEngine({ theme: 'dark' });
 ```

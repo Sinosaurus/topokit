@@ -11,12 +11,12 @@ import { ROOT_DIR } from './workspace-packages.mjs';
 const EXTERNAL_DEPS = [
   'vue',
   'yjs',
-  '@nova-cbb/topo-core',
-  '@nova-cbb/topo-scene',
-  '@nova-cbb/topo-canvas',
-  '@nova-cbb/topo-layout',
-  '@nova-cbb/topo-adapter-kit',
-  '@nova-cbb/topo-export-png',
+  '@kaiyang/core',
+  '@kaiyang/scene',
+  '@kaiyang/canvas',
+  '@kaiyang/layout',
+  '@kaiyang/adapter-kit',
+  '@kaiyang/export-png',
 ];
 
 const CASES = [

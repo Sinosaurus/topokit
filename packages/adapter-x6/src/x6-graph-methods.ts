@@ -9,7 +9,7 @@ import type {
   TopoDocument,
   TopoEngineInstance,
   TopoEventMap,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
   fromX6JSON,
   isX6EdgeMetadata,
@@ -264,8 +264,9 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
     const visited = new Set<ElementId>([startId]);
     const queue: ElementId[] = [startId];
     const result: NodeRecord[] = [];
-    while (queue.length > 0) {
-      const cur = queue.shift()!;
+    let head = 0;
+    while (head < queue.length) {
+      const cur = queue[head++]!;
       const edges = getConnectedEdges(cur, dir === 'in' ? { incoming: true } : { outgoing: true });
       for (const e of edges) {
         const nextId = dir === 'in' ? e.source : e.target;
@@ -401,8 +402,9 @@ export function createX6GraphMethods(engine: TopoEngineInstance): TopoX6GraphMet
       const visited = new Set<ElementId>([sourceId]);
       const parent = new Map<ElementId, ElementId>();
       const queue: ElementId[] = [sourceId];
-      while (queue.length > 0) {
-        const cur = queue.shift()!;
+      let head = 0;
+      while (head < queue.length) {
+        const cur = queue[head++]!;
         const edges = getConnectedEdges(cur, directed ? { outgoing: true } : undefined);
         for (const e of edges) {
           const next = e.source === cur ? e.target : e.source;

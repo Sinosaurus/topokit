@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, VIEW_KEY_NONE, type TopoDocument } from '@nova-cbb/topo-core';
+import { createTopoEngine, VIEW_KEY_NONE, type TopoDocument } from '@kaiyang/core';
 import { compileNodeFilterClauses, createLegendFilterPlugin, evaluateTopologyFilter } from '../index';
 
 function makeFilterDoc(): TopoDocument {

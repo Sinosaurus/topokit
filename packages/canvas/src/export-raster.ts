@@ -5,9 +5,9 @@ import type {
   TopoDocument,
   TopoEngineInstance,
   ZoneInstance,
-} from '@nova-cbb/topo-core';
-import type { PickableEdge, PickableNode } from '@nova-cbb/topo-scene';
-import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
+} from '@kaiyang/core';
+import type { PickableEdge, PickableNode } from '@kaiyang/scene';
+import type { TiledPngExportResult } from '@kaiyang/export-png';
 import type { DrawSceneOptions, ExportFullGraphPngOptions } from './canvas-types';
 import type { ViewProjectionState } from './view-projection';
 
@@ -80,7 +80,7 @@ export async function exportTopologyFullGraphPng(
 ): Promise<TiledPngExportResult | null> {
   const engine = deps.getEngine();
   if (!engine) return null;
-  const { exportTiledTopologyToPng } = await import('@nova-cbb/topo-export-png');
+  const { exportTiledTopologyToPng } = await import('@kaiyang/export-png');
   const t0 = performance.now();
   const doc = engine.getDocument();
   const { positions, zones } = deps.computeEffectivePositions(doc, false);

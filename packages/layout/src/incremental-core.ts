@@ -1,12 +1,5 @@
-// FF-02: @nova-cbb/topo-layout 对 @nova-cbb/topo-core 只允许 import type
-import type {
-  AtomicOp,
-  ChangeSet,
-  ElementId,
-  EngineStateReadonly,
-  LayoutRequest,
-  LayoutResult,
-} from '@nova-cbb/topo-core';
+// FF-02: @kaiyang/layout 对 @kaiyang/core 只允许 import type
+import type { AtomicOp, ChangeSet, ElementId, EngineStateReadonly, LayoutRequest, LayoutResult } from '@kaiyang/core';
 
 /**
  * INV-LAYOUT-03 / FF-08：跨环境逐位一致的确定性 PRNG（Mulberry32）

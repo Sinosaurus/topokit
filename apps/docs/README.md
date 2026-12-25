@@ -1,4 +1,4 @@
-# TopoKit 文档站点
+# Kaiyang 文档站点
 
 本站基于 **VitePress** 与 [`vitepress-theme-nova`](https://github.com/Sinosaurus/vitepress-theme-nova) 构建。
 

@@ -6,16 +6,22 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type ZoneInstance,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
+  computeGroupTitleLayout,
   DEFAULT_FONT_SPECS,
+  layoutNodeBadges,
+  normalizeAttrBadges,
   parseCssColorToRgbaFloat,
+  resolveNodePortPoint,
   resolveThemeTokenColor,
+  synthesizeSemanticBadges,
+  toBadgeLayoutInputs,
   type RgbaFloat,
   type SemanticLodLevel,
   type SnapGuide,
-} from '@nova-cbb/topo-scene';
-import { drawRoundRectPath, type resolveFlowPalette } from './canvas-primitives';
+} from '@kaiyang/scene';
+import { drawBadgePrimitive, drawRoundRectPath, type resolveFlowPalette } from './canvas-primitives';
 import { drawExtrudedSlabBase25D, projectWorldToScreen } from './view-projection';
 import type { PickSnapshotResult } from './scene-builder';
 import type {
@@ -25,6 +31,7 @@ import type {
   DrawSceneOptions,
   FlowAnimationState,
   ResizingState,
+  RotatingState,
 } from './canvas-types';
 import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from './webgl2-renderer';
 
@@ -59,10 +66,12 @@ export interface ZonesAndGroupsRenderArgs {
   accentCss: string;
   semLod: SemanticLodLevel;
   macroGroupFrameAlpha?: number;
+  groupById?: ReadonlyMap<ElementId, TopoDocument['groups'][number]>;
+  onImageLoaded?: () => void;
 }
 
 export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
-  groupById: Map<ElementId, TopoDocument['groups'][number]>;
+  groupById: ReadonlyMap<ElementId, TopoDocument['groups'][number]>;
 } {
   const {
     ctx,
@@ -142,7 +151,7 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
   }
 
   // 2. 已展开的嵌套 UI 分组框
-  const groupById = new Map(doc.groups.map((g) => [g.id, g]));
+  const groupById = args.groupById ?? new Map(doc.groups.map((g) => [g.id, g]));
   const draggedSourceGroups = new Set<ElementId>();
   if (previewDetach) {
     for (const id of draggingIds) {
@@ -150,6 +159,11 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
       if (gid) draggedSourceGroups.add(gid);
     }
   }
+  const groupDropFill = resolveThemeTokenColor(args.theme, 'color.group.dropTarget.fill', 'rgba(14, 165, 233, 0.24)');
+  const groupDropStroke = resolveThemeTokenColor(args.theme, 'color.group.dropTarget.stroke', '#0EA5E9');
+  const groupDefaultBg = resolveThemeTokenColor(args.theme, 'color.group.bg', 'rgba(148, 163, 184, 0.07)');
+  const groupDefaultBorder = resolveThemeTokenColor(args.theme, 'color.group.border', zoneBorder);
+  const detachWarnStroke = resolveThemeTokenColor(args.theme, 'color.level.warning', '#F59E0B');
   for (const frag of snapshot.vis.groupFragments) {
     const isDropHover = opts.includeOverlays && dropTargetGroupId === frag.groupId;
     const isSourceDetaching =
@@ -168,11 +182,6 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
       grpOv?.strokeWidth && 'literal' in grpOv.strokeWidth && typeof grpOv.strokeWidth.literal === 'number'
         ? grpOv.strokeWidth.literal
         : null;
-    const groupDropFill = resolveThemeTokenColor(args.theme, 'color.group.dropTarget.fill', 'rgba(14, 165, 233, 0.24)');
-    const groupDropStroke = resolveThemeTokenColor(args.theme, 'color.group.dropTarget.stroke', '#0EA5E9');
-    const groupDefaultBg = resolveThemeTokenColor(args.theme, 'color.group.bg', 'rgba(148, 163, 184, 0.07)');
-    const groupDefaultBorder = resolveThemeTokenColor(args.theme, 'color.group.border', zoneBorder);
-    const detachWarnStroke = resolveThemeTokenColor(args.theme, 'color.level.warning', '#F59E0B');
     const grpFillCss = isDropHover
       ? groupDropFill
       : customFill
@@ -276,8 +285,12 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
       ctx.restore();
     }
 
-    const title = groupById.get(frag.groupId)?.label ?? frag.groupId;
+    const grpRec = groupById.get(frag.groupId);
+    const grpAttrs = grpRec?.attrs as Record<string, unknown> | undefined;
+    const title = grpRec?.label ?? frag.groupId;
     const suffix = frag.total > 1 ? ` (${frag.index}/${frag.total})` : '';
+    const fullTitle = isSourceDetaching ? i18n.t('canvas.willDetachSuffix', { label: title }) : `⠿ ${title}${suffix}`;
+    const titleLayout = computeGroupTitleLayout(frag.frame, fullTitle, grpAttrs);
     if (semLod === 0) {
       if (macroGroupFrameAlpha === undefined || grpAlphaMul >= 0.48) {
         ctx.save();
@@ -291,13 +304,46 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
         ctx.restore();
       }
     } else {
-      ctx.fillStyle = isDropHover ? '#38BDF8' : isSourceDetaching ? '#F59E0B' : textPrim;
-      ctx.font = '600 11.5px "PingFang SC", system-ui, sans-serif';
-      ctx.fillText(
-        isSourceDetaching ? i18n.t('canvas.willDetachSuffix', { label: title }) : `⠿ ${title}${suffix}`,
-        frag.frame.x + 10,
-        frag.frame.y + 17
-      );
+      ctx.save();
+      const titleColor = isDropHover
+        ? '#38BDF8'
+        : isSourceDetaching
+          ? '#F59E0B'
+          : (titleLayout.style.color ?? textPrim);
+      ctx.fillStyle = titleColor;
+      ctx.font = `600 ${titleLayout.style.fontSize}px "PingFang SC", system-ui, sans-serif`;
+      if (titleLayout.style.writingMode === 'vertical-lr') {
+        const colStep = titleLayout.lineStep;
+        const charStep = titleLayout.charStep;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        for (let col = 0; col < titleLayout.lines.length; col++) {
+          const lineStr = titleLayout.lines[col]!;
+          const cx = titleLayout.textOrigin.x + col * colStep;
+          let cy = titleLayout.textOrigin.y;
+          for (const ch of Array.from(lineStr)) {
+            ctx.fillText(ch, cx, cy);
+            cy += charStep;
+          }
+        }
+      } else {
+        const isSideBar = titleLayout.style.position === 'left' || titleLayout.style.position === 'right';
+        const maxTextWidth = Math.max(
+          20,
+          titleLayout.headerRect.width - titleLayout.style.padding * 2 - (isSideBar ? 0 : 24)
+        );
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        for (let row = 0; row < titleLayout.lines.length; row++) {
+          ctx.fillText(
+            titleLayout.lines[row]!,
+            titleLayout.textOrigin.x,
+            titleLayout.textOrigin.y + row * titleLayout.lineStep,
+            maxTextWidth
+          );
+        }
+      }
+      ctx.restore();
 
       const ch = engine.state.childrenOf(frag.groupId);
       if (ch.nodes.length === 0 && ch.groups.length === 0) {
@@ -316,8 +362,8 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
 
       const isToggleHover =
         opts.includeOverlays && args.hoverTarget?.kind === 'group-toggle' && args.hoverTarget?.id === frag.groupId;
-      const tx = frag.frame.x + frag.frame.width - 24;
-      const ty = frag.frame.y + 5;
+      const tx = titleLayout.toggleRect.x + 2;
+      const ty = titleLayout.toggleRect.y + 2;
       ctx.save();
       ctx.fillStyle = isToggleHover ? 'rgba(56, 189, 248, 0.24)' : 'rgba(148, 163, 184, 0.12)';
       ctx.strokeStyle = isToggleHover ? accentCss : textSec;
@@ -332,6 +378,46 @@ export function renderZonesAndGroups(args: ZonesAndGroupsRenderArgs): {
       ctx.lineTo(tx + 12, ty + 8);
       ctx.stroke();
       ctx.restore();
+
+      // 分组角标渲染（与节点 attrs.badges 完全对齐：支持贴边外排/骑边/内侧、4 种形态、描边、圆角、字号、图标/图片与语义状态角标集）
+      const grpBadges = synthesizeSemanticBadges(grpAttrs, normalizeAttrBadges(grpAttrs?.badges));
+      if (grpBadges.length > 0) {
+        const laidOut = layoutNodeBadges(frag.frame, toBadgeLayoutInputs(grpBadges));
+        for (const badge of laidOut) {
+          const isBadgeHover = Boolean(
+            opts.includeOverlays &&
+            args.hoverTarget?.kind === 'group' &&
+            args.hoverTarget.id === frag.groupId &&
+            args.hoverTarget.primitiveId === badge.id
+          );
+          drawBadgePrimitive(ctx, {
+            cx: badge.cx,
+            cy: badge.cy,
+            width: badge.width,
+            height: badge.height,
+            radius: badge.radius,
+            shape: badge.shape,
+            fill: badge.fill,
+            textColor: badge.textColor,
+            text: badge.text,
+            image: badge.image,
+            imageFit: badge.imageFit,
+            imageTint: badge.imageTint,
+            icon: badge.icon,
+            stroke: badge.stroke,
+            strokeWidth: badge.strokeWidth,
+            borderRadius: badge.borderRadius,
+            fontSize: badge.fontSize,
+            fontWeight: badge.fontWeight,
+            fontFamily: badge.fontFamily,
+            opacity: badge.opacity,
+            engine,
+            isHover: isBadgeHover,
+            hoverRingColor: accentCss,
+            onImageLoaded: args.onImageLoaded,
+          });
+        }
+      }
     }
   }
 
@@ -360,6 +446,7 @@ export interface SceneOverlaysRenderArgs {
   draggingEndpoint: DraggingEndpointState | null;
   connectingState?: ConnectingEdgeState | null;
   resizingState: ResizingState | null;
+  rotatingState?: RotatingState | null;
   groupById: ReadonlyMap<ElementId, TopoDocument['groups'][number]>;
   activeSnapGuides: readonly SnapGuide[];
   dropTargetGroupId: ElementId | null;
@@ -410,13 +497,13 @@ export function renderSceneOverlaysAndWatermark(args: SceneOverlaysRenderArgs): 
 
     // 流转步骤序号徽章
     if (flowAnim && flowStepBadgeByNode.size > 0) {
-      for (const pn of snapshot.nodes) {
-        const stepNum = flowStepBadgeByNode.get(pn.id);
-        if (!stepNum) continue;
-        const activeHere = flowActiveNodes.has(pn.id);
-        const doneHere = flowCompletedNodes.has(pn.id);
-        const isFixedHere = specialFixedIds.has(pn.id);
-        const disp = isFixedHere ? fixedDispersions.get(pn.id) : undefined;
+      for (const [nid, stepNum] of flowStepBadgeByNode) {
+        const pn = snapshot.nodeById.get(nid);
+        if (!pn || !stepNum) continue;
+        const activeHere = flowActiveNodes.has(nid);
+        const doneHere = flowCompletedNodes.has(nid);
+        const isFixedHere = specialFixedIds.has(nid);
+        const disp = isFixedHere ? fixedDispersions.get(nid) : undefined;
         const cx = pn.bounds.x + pn.bounds.width * 0.5;
         const cy = pn.bounds.y + pn.bounds.height * 0.5;
         const bx = pn.bounds.x - 4;
@@ -453,6 +540,66 @@ export function renderSceneOverlaysAndWatermark(args: SceneOverlaysRenderArgs): 
     }
 
     for (const hPt of snapshot.handles) {
+      if (hPt.kind === 'port') {
+        continue;
+      }
+      if (hPt.kind === 'rotate-handle') {
+        const isRotHover = args.hoverTarget?.kind === 'rotate-handle' && args.hoverTarget.id === hPt.id;
+        const attachedNode = hPt.id ? snapshot.nodeById.get(hPt.id) : undefined;
+        ctx.save();
+        if (isBillboard25D && viewProj && attachedNode) {
+          const ncx = attachedNode.bounds.x + attachedNode.bounds.width * 0.5;
+          const ncy = attachedNode.bounds.y + attachedNode.bounds.height * 0.5;
+          const elev = attachedNode.isCollapsedGroup ? viewProj.nodeElevation * 1.1 : viewProj.nodeElevation;
+          const sp = projectWorldToScreen(viewProj, ncx, ncy, elev);
+          const rad = ((attachedNode.rotation ?? 0) * Math.PI) / 180;
+          const topX = ncx + Math.sin(rad) * (attachedNode.bounds.height * 0.5);
+          const topY = ncy - Math.cos(rad) * (attachedNode.bounds.height * 0.5);
+          const stx = sp.x + (topX - ncx) * opts.zoom;
+          const sty = sp.y + (topY - ncy) * opts.zoom;
+          const sx = sp.x + (hPt.pos.x - ncx) * opts.zoom;
+          const sy = sp.y + (hPt.pos.y - ncy) * opts.zoom;
+          ctx.setTransform(opts.dpr, 0, 0, opts.dpr, 0, 0);
+          ctx.strokeStyle = accentCss;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(stx, sty);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+          const rPx = isRotHover ? 6.5 : 5.2;
+          ctx.fillStyle = isRotHover ? accentCss : flowPalette.handleFill;
+          ctx.strokeStyle = isRotHover ? '#FFFFFF' : accentCss;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(sx, sy, rPx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          if (attachedNode) {
+            const ncx = attachedNode.bounds.x + attachedNode.bounds.width * 0.5;
+            const ncy = attachedNode.bounds.y + attachedNode.bounds.height * 0.5;
+            const rad = ((attachedNode.rotation ?? 0) * Math.PI) / 180;
+            const topX = ncx + Math.sin(rad) * (attachedNode.bounds.height * 0.5);
+            const topY = ncy - Math.cos(rad) * (attachedNode.bounds.height * 0.5);
+            ctx.strokeStyle = accentCss;
+            ctx.lineWidth = 1.4 / opts.zoom;
+            ctx.beginPath();
+            ctx.moveTo(topX, topY);
+            ctx.lineTo(hPt.pos.x, hPt.pos.y);
+            ctx.stroke();
+          }
+          const r = (isRotHover ? 6.5 : 5.2) / opts.zoom;
+          ctx.fillStyle = isRotHover ? accentCss : flowPalette.handleFill;
+          ctx.strokeStyle = isRotHover ? '#FFFFFF' : accentCss;
+          ctx.lineWidth = 1.8 / opts.zoom;
+          ctx.beginPath();
+          ctx.arc(hPt.pos.x, hPt.pos.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+        continue;
+      }
       if (hPt.kind === 'connect-handle') {
         const isConnHover =
           args.hoverTarget?.kind === 'connect-handle' &&
@@ -560,15 +707,73 @@ export function renderSceneOverlaysAndWatermark(args: SceneOverlaysRenderArgs): 
       ctx.restore();
     }
 
+    if (dragMode === 'rotate' && args.rotatingState) {
+      const rs = args.rotatingState;
+      const degText = `${Math.round(rs.previewRotation)}°`;
+      ctx.save();
+      const fontPx = 11 / opts.zoom;
+      ctx.font = `600 ${fontPx}px ui-monospace, SFMono-Regular, monospace`;
+      const tw = ctx.measureText(degText).width + 12 / opts.zoom;
+      const th = 19 / opts.zoom;
+      const bx = curDragWorld.x + 12 / opts.zoom;
+      const by = curDragWorld.y - 22 / opts.zoom;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      drawRoundRectPath(ctx, { x: bx, y: by, width: tw, height: th }, 4 / opts.zoom);
+      ctx.fill();
+      ctx.strokeStyle = accentCss;
+      ctx.lineWidth = 1 / opts.zoom;
+      ctx.stroke();
+      ctx.fillStyle = '#F8FAFC';
+      ctx.textAlign = 'center';
+      ctx.fillText(degText, bx + tw * 0.5, by + 13 / opts.zoom);
+      ctx.restore();
+    }
+
     if (dragMode === 'connect' && args.connectingState) {
       const cs = args.connectingState;
       let sPos = cs.sourceWorld;
       let tPos = cs.previewWorld;
       const targetPn = cs.hoverNodeId ? snapshot.nodeById.get(cs.hoverNodeId) : undefined;
+      const targetGrp = !targetPn && cs.hoverNodeId ? snapshot.groups.find((g) => g.id === cs.hoverNodeId) : undefined;
       if (targetPn) {
+        let portSnapped = false;
+        if (cs.hoverPortId) {
+          const tRec = args.engine.state.getNode(targetPn.id);
+          const pt = resolveNodePortPoint(
+            {
+              x: targetPn.bounds.x + targetPn.bounds.width * 0.5,
+              y: targetPn.bounds.y + targetPn.bounds.height * 0.5,
+              width: targetPn.bounds.width,
+              height: targetPn.bounds.height,
+              rotation: targetPn.rotation ?? 0,
+            },
+            tRec?.ports,
+            cs.hoverPortId
+          );
+          if (pt) {
+            tPos = pt;
+            portSnapped = true;
+          }
+        }
+        if (!portSnapped) {
+          tPos = {
+            x: targetPn.bounds.x + targetPn.bounds.width * 0.5,
+            y: targetPn.bounds.y + targetPn.bounds.height * 0.5,
+          };
+        }
+      } else if (targetGrp) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+        ctx.strokeStyle = '#10B981';
+        ctx.lineWidth = 2.4 / opts.zoom;
+        drawRoundRectPath(ctx, targetGrp.frame, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        const gf = targetGrp.frame;
         tPos = {
-          x: targetPn.bounds.x + targetPn.bounds.width * 0.5,
-          y: targetPn.bounds.y + targetPn.bounds.height * 0.5,
+          x: Math.max(gf.x, Math.min(gf.x + gf.width, cs.previewWorld.x)),
+          y: Math.max(gf.y, Math.min(gf.y + gf.height, cs.previewWorld.y)),
         };
       }
       ctx.save();
@@ -623,6 +828,20 @@ export function renderSceneOverlaysAndWatermark(args: SceneOverlaysRenderArgs): 
       ctx.restore();
     }
 
+    if (dragMode === 'endpoint' && args.draggingEndpoint?.hoverNodeId) {
+      const hoverGrp = snapshot.groups.find((g) => g.id === args.draggingEndpoint!.hoverNodeId);
+      if (hoverGrp) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+        ctx.strokeStyle = '#10B981';
+        ctx.lineWidth = 2.4 / opts.zoom;
+        drawRoundRectPath(ctx, hoverGrp.frame, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     if (dragMode === 'resize' && resizingState) {
       const pr = resizingState.previewRect;
       const dimText = `${Math.round(pr.width)} × ${Math.round(pr.height)}`;
@@ -650,6 +869,7 @@ export function renderSceneOverlaysAndWatermark(args: SceneOverlaysRenderArgs): 
       ctx.strokeStyle = '#F43F5E';
       ctx.lineWidth = 1.2 / opts.zoom;
       ctx.setLineDash([4 / opts.zoom, 4 / opts.zoom]);
+      const tick = 4 / opts.zoom;
       for (const g of activeSnapGuides) {
         ctx.beginPath();
         if (g.kind === 'align-x') {
@@ -658,6 +878,20 @@ export function renderSceneOverlaysAndWatermark(args: SceneOverlaysRenderArgs): 
         } else if (g.kind === 'align-y') {
           ctx.moveTo(g.from, g.pos);
           ctx.lineTo(g.to, g.pos);
+        } else if (g.kind === 'spacing-x') {
+          ctx.moveTo(g.from, g.pos);
+          ctx.lineTo(g.to, g.pos);
+          ctx.moveTo(g.from, g.pos - tick);
+          ctx.lineTo(g.from, g.pos + tick);
+          ctx.moveTo(g.to, g.pos - tick);
+          ctx.lineTo(g.to, g.pos + tick);
+        } else if (g.kind === 'spacing-y') {
+          ctx.moveTo(g.pos, g.from);
+          ctx.lineTo(g.pos, g.to);
+          ctx.moveTo(g.pos - tick, g.from);
+          ctx.lineTo(g.pos + tick, g.from);
+          ctx.moveTo(g.pos - tick, g.to);
+          ctx.lineTo(g.pos + tick, g.to);
         }
         ctx.stroke();
       }

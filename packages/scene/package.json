@@ -1,5 +1,5 @@
 {
-  "name": "@nova-cbb/topo-scene",
+  "name": "@kaiyang/scene",
   "version": "3.0.0",
   "description": "Zero-framework topology geometry & scene graph engine: hybrid BVH hit testing, 4 edge routing modes, snaplines, and semantic LOD.",
   "keywords": [
@@ -10,8 +10,17 @@
     "topokit",
     "topology"
   ],
+  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/scene#readme",
+  "bugs": {
+    "url": "https://github.com/Sinosaurus/topokit/issues"
+  },
   "license": "MIT",
   "author": "Nova CBB Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "directory": "packages/scene"
+  },
   "files": [
     "dist",
     "README.md",
@@ -32,7 +41,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@nova-cbb/topo-core": "workspace:*"
+    "@kaiyang/core": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

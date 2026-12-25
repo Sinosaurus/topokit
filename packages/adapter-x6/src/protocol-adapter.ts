@@ -1,4 +1,4 @@
-import type { TopoDocument, TopoEngineInstance } from '@nova-cbb/topo-core';
+import type { TopoDocument, TopoEngineInstance } from '@kaiyang/core';
 import {
   fromX6JSON,
   toX6JSON,
@@ -10,9 +10,9 @@ import {
 import { createX6GraphMethods, type TopoX6GraphMethods } from './x6-graph-methods';
 
 /**
- * TopoKit 通用外部协议接入契约。
+ * Kaiyang 通用外部协议接入契约。
  * 任意第三方图协议（AntV X6 / G6 / Cytoscape / GoJS / Mermaid / 业务私有 JSON）
- * 只需实现 `fromProtocol` 与 `toProtocol`，即可零侵入接入 TopoKit 内核与渲染管线。
+ * 只需实现 `fromProtocol` 与 `toProtocol`，即可零侵入接入 Kaiyang 内核与渲染管线。
  */
 export interface TopoProtocolAdapter<TInput = unknown, TOutput = TInput, TOptions = Record<string, unknown>> {
   /** 协议适配器唯一标识（如 'antv-x6'、'antv-g6'、'cytoscape'） */

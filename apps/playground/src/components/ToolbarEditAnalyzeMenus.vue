@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ElementId } from '@nova-cbb/topo-core';
+import type { ElementId } from '@kaiyang/core';
 import UiIcon from '../UiIcon.vue';
 import type { ToolbarMenuId, UiEdgeStyle } from '../types';
 
@@ -13,6 +13,8 @@ defineProps<{
   hiddenElementsCount: number;
   edgeAnchorMode: 'edge' | 'center';
   edgeWidthScale: number;
+  parallelGap: number;
+  parallelReflowActive: boolean;
   hasFlowAnim: boolean;
   analysisHighlightSize: number;
   liveTelemetryActive: boolean;
@@ -34,6 +36,15 @@ const emit = defineEmits<{
   'apply-edge-style': [style: UiEdgeStyle];
   'toggle-edge-anchor': [];
   'update:edgeWidthScale': [val: number];
+  'update:parallelGap': [val: number];
+  'copy-selection': [];
+  'cut-selection': [];
+  'paste-clipboard': [];
+  'align-nodes': [type: 'left' | 'right' | 'top' | 'bottom' | 'center-x' | 'center-y'];
+  'distribute-nodes': [axis: 'horizontal' | 'vertical'];
+  'rotate-nodes': [deg: number, relative: boolean];
+  'toggle-node-ports': [];
+  'toggle-parallel-reflow': [];
   'start-flow': [];
   'stop-flow': [];
   'run-nhop': [];
@@ -126,6 +137,95 @@ const emit = defineEmits<{
         <span class="menu-hint">{{ hiddenElementsCount > 0 ? `${hiddenElementsCount} 隐藏` : '面板' }}</span>
       </button>
       <div class="menu-divider"></div>
+      <div class="menu-section">剪贴板 · 对齐分布 · 旋转与端口</div>
+      <div class="menu-pills">
+        <button
+          type="button"
+          :disabled="selectedNodeIds.length === 0"
+          @click="
+            emit('copy-selection');
+            emit('close-menus');
+          "
+        >
+          复制 ⌘C
+        </button>
+        <button
+          type="button"
+          :disabled="selectedNodeIds.length === 0 || isReadonly"
+          @click="
+            emit('cut-selection');
+            emit('close-menus');
+          "
+        >
+          剪切 ⌘X
+        </button>
+        <button
+          type="button"
+          :disabled="isReadonly"
+          @click="
+            emit('paste-clipboard');
+            emit('close-menus');
+          "
+        >
+          粘贴 ⌘V
+        </button>
+      </div>
+      <div class="menu-pills">
+        <button type="button" :disabled="selectedNodeIds.length < 2 || isReadonly" @click="emit('align-nodes', 'left')">
+          左对齐
+        </button>
+        <button
+          type="button"
+          :disabled="selectedNodeIds.length < 2 || isReadonly"
+          @click="emit('align-nodes', 'center-x')"
+        >
+          水平居中
+        </button>
+        <button type="button" :disabled="selectedNodeIds.length < 2 || isReadonly" @click="emit('align-nodes', 'top')">
+          顶对齐
+        </button>
+        <button
+          type="button"
+          :disabled="selectedNodeIds.length < 3 || isReadonly"
+          @click="emit('distribute-nodes', 'horizontal')"
+        >
+          水平等距
+        </button>
+        <button
+          type="button"
+          :disabled="selectedNodeIds.length < 3 || isReadonly"
+          @click="emit('distribute-nodes', 'vertical')"
+        >
+          垂直等距
+        </button>
+      </div>
+      <div class="menu-pills">
+        <button
+          type="button"
+          :disabled="selectedNodeIds.length === 0 || isReadonly"
+          @click="emit('rotate-nodes', 15, true)"
+        >
+          旋转 +15°
+        </button>
+        <button
+          type="button"
+          :disabled="selectedNodeIds.length === 0 || isReadonly"
+          @click="emit('rotate-nodes', 0, false)"
+        >
+          角度归零
+        </button>
+        <button
+          type="button"
+          :disabled="selectedNodeIds.length !== 1 || isReadonly"
+          @click="
+            emit('toggle-node-ports');
+            emit('close-menus');
+          "
+        >
+          切换 2/4 端口
+        </button>
+      </div>
+      <div class="menu-divider"></div>
       <div class="menu-section">
         {{ selectedEdgeIds.length ? t('menu.edgeStyleSel', { n: selectedEdgeIds.length }) : t('menu.edgeStyleAll') }}
       </div>
@@ -196,6 +296,27 @@ const emit = defineEmits<{
           {{ edgeWidthScale.toFixed(1) }}x
         </button>
       </div>
+      <div class="menu-row" style="gap: 8px; padding-top: 4px">
+        <span class="menu-label" style="white-space: nowrap">平行线间距</span>
+        <input
+          :value="parallelGap"
+          type="range"
+          min="10"
+          max="64"
+          step="2"
+          style="flex: 1; accent-color: #38bdf8; cursor: pointer"
+          title="调节同对节点多条平行连线的法向间距 (parallelGap)"
+          @input="emit('update:parallelGap', Number(($event.target as HTMLInputElement).value))"
+        />
+        <button
+          type="button"
+          style="min-width: 40px; padding: 2px 6px; font-size: 11px"
+          title="点击恢复默认 28px"
+          @click="emit('update:parallelGap', 28)"
+        >
+          {{ parallelGap }}px
+        </button>
+      </div>
     </div>
   </div>
 
@@ -232,6 +353,22 @@ const emit = defineEmits<{
         "
       >
         <span class="ic-label"><UiIcon name="stop" /><span>{{ t('menu.stopFlow') }}</span></span>
+      </button>
+      <button
+        type="button"
+        class="menu-item"
+        :class="{ 'accent-item': parallelReflowActive }"
+        @click="
+          emit('toggle-parallel-reflow');
+          emit('close-menus');
+        "
+      >
+        <span class="ic-label"
+          ><UiIcon :name="parallelReflowActive ? 'stop' : 'play'" /><span>{{
+            parallelReflowActive ? '停止多线回流动画' : '多线并行箭头回流'
+          }}</span></span
+        >
+        <span class="menu-hint">ping-pong</span>
       </button>
       <button
         type="button"

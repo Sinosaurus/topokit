@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { resolveElementStyle, resolveTheme, StateBit } from '@nova-cbb/topo-core';
-import type { StyleSheetData, ThemeDefinition } from '@nova-cbb/topo-core';
+import { resolveElementStyle, resolveTheme, StateBit } from '@kaiyang/core';
+import type { StyleSheetData, ThemeDefinition } from '@kaiyang/core';
 
 const LIGHT_THEME: ThemeDefinition = {
   id: 'light',
@@ -90,7 +90,7 @@ describe('Theme & 8-Layer Style Resolution (T-THEME-01~03 / INV-THEME-04)', () =
   });
 });
 
-import { contrastRatioHex } from '@nova-cbb/topo-core';
+import { contrastRatioHex } from '@kaiyang/core';
 
 describe('P1-4: T-THEME-02 Auto-Contrast, When Filter & Sequential Channel', () => {
   it('T-THEME-02: auto-contrast lifts dark literal color on dark theme to >= 3:1 contrast without mutating StyleSheetData', () => {

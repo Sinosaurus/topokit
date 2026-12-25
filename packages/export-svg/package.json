@@ -1,7 +1,7 @@
 {
-  "name": "@nova-cbb/topo-export-svg",
+  "name": "@kaiyang/export-svg",
   "version": "3.0.0",
-  "description": "Zero-DOM vector SVG exporter for TopoKit documents with semantic layers, symbol reuse, and XSS-safe XML escaping.",
+  "description": "Zero-DOM vector SVG exporter for Kaiyang documents with semantic layers, symbol reuse, and XSS-safe XML escaping.",
   "keywords": [
     "export",
     "svg",
@@ -9,8 +9,17 @@
     "topology",
     "vector"
   ],
+  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/export-svg#readme",
+  "bugs": {
+    "url": "https://github.com/Sinosaurus/topokit/issues"
+  },
   "license": "MIT",
   "author": "Nova CBB Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "directory": "packages/export-svg"
+  },
   "files": [
     "dist",
     "README.md",
@@ -31,8 +40,8 @@
     "access": "public"
   },
   "dependencies": {
-    "@nova-cbb/topo-core": "workspace:*",
-    "@nova-cbb/topo-scene": "workspace:*"
+    "@kaiyang/core": "workspace:*",
+    "@kaiyang/scene": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

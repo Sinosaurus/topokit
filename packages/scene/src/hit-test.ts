@@ -1,8 +1,14 @@
-import type { ElementId, HitTarget, HitTargetKind, Point, Rect } from '@nova-cbb/topo-core';
+import type { ElementId, HitTarget, HitTargetKind, Point, Rect } from '@kaiyang/core';
+import { rotatePointAround } from './port-layout';
 
 export interface HitHandle {
-  kind: Extract<HitTargetKind, 'overlay-handle' | 'edge-bend' | 'edge-endpoint' | 'resize-handle' | 'connect-handle'>;
+  kind: Extract<
+    HitTargetKind,
+    'overlay-handle' | 'edge-bend' | 'edge-endpoint' | 'resize-handle' | 'connect-handle' | 'rotate-handle' | 'port'
+  >;
   id: ElementId;
+  /** port 命中时记录端口 ID，存入 HitTarget.primitiveId */
+  primitiveId?: string;
   index?: number;
   pos: Point;
 }
@@ -12,6 +18,8 @@ export interface PickableNode {
   bounds: Rect;
   shape: 'rect' | 'round-rect' | 'circle' | 'diamond' | 'hexagon';
   cornerRadius?: number;
+  /** 节点顺时针旋转角度（度） */
+  rotation?: number;
   zIndex: number;
   pickable: boolean;
   isCollapsedGroup?: boolean;
@@ -34,6 +42,7 @@ export interface PickableGroup {
   depth: number;
   zIndex?: number;
   pickable: boolean;
+  badges?: Array<{ id: string; bounds: Rect }>;
 }
 
 export interface PickableZone {
@@ -62,7 +71,9 @@ export interface PickableSceneSnapshot {
 }
 
 const HANDLE_PRIORITY: Record<HitHandle['kind'], number> = {
-  'resize-handle': 5,
+  'rotate-handle': 7,
+  'resize-handle': 6,
+  port: 5,
   'connect-handle': 4,
   'overlay-handle': 3,
   'edge-bend': 2,
@@ -188,7 +199,7 @@ export function hitTest(worldPt: Point, zoom: number, scene: PickableSceneSnapsh
   const tolHandle = 6 / safeZoom;
   const tolEdge = 4 / safeZoom;
 
-  // 1. 手柄 / 拐点 / 端点
+  // 1. 手柄 / 端口 / 拐点 / 端点
   if (scene.handles.length > 0) {
     const sortedHandles = [...scene.handles].sort((a, b) => HANDLE_PRIORITY[b.kind] - HANDLE_PRIORITY[a.kind]);
     const tolHandleSq = tolHandle * tolHandle;
@@ -196,22 +207,36 @@ export function hitTest(worldPt: Point, zoom: number, scene: PickableSceneSnapsh
       const dx = worldPt.x - h.pos.x;
       const dy = worldPt.y - h.pos.y;
       if (dx * dx + dy * dy <= tolHandleSq) {
-        return { kind: h.kind, id: h.id, index: h.index, world: worldPt };
+        return {
+          kind: h.kind,
+          id: h.id,
+          ...(h.primitiveId ? { primitiveId: h.primitiveId } : {}),
+          index: h.index,
+          world: worldPt,
+        };
       }
     }
   }
 
-  // 2. 节点（含子图元 primitiveId）与折叠态分组卡片（同 zIndex 时后绘制者位于顶层，优先命中）
+  // 2. 节点（含子图元 primitiveId、旋转反变换）与折叠态分组卡片（同 zIndex 时后绘制者位于顶层，优先命中）
   const sortedNodes = [...scene.nodes].reverse().sort((a, b) => b.zIndex - a.zIndex);
   for (const n of sortedNodes) {
     if (!n.pickable) continue;
-    if (n.isCollapsedGroup && n.toggleRect && pointInRect(worldPt, n.toggleRect)) {
+    const localPt =
+      n.rotation && Math.abs(n.rotation % 360) > 1e-6
+        ? rotatePointAround(
+            worldPt,
+            { x: n.bounds.x + n.bounds.width * 0.5, y: n.bounds.y + n.bounds.height * 0.5 },
+            -n.rotation
+          )
+        : worldPt;
+    if (n.isCollapsedGroup && n.toggleRect && pointInRect(localPt, n.toggleRect)) {
       return { kind: 'group-toggle', id: n.id, world: worldPt };
     }
     if (n.subPrimitives && n.subPrimitives.length > 0) {
       for (let i = n.subPrimitives.length - 1; i >= 0; i--) {
         const sp = n.subPrimitives[i]!;
-        if (pointInRect(worldPt, sp.bounds)) {
+        if (pointInRect(localPt, sp.bounds)) {
           return {
             kind: n.isCollapsedGroup ? 'group' : 'node',
             id: n.id,
@@ -221,7 +246,7 @@ export function hitTest(worldPt: Point, zoom: number, scene: PickableSceneSnapsh
         }
       }
     }
-    if (pointInShape(worldPt, n.bounds, n.shape, n.cornerRadius)) {
+    if (pointInShape(localPt, n.bounds, n.shape, n.cornerRadius)) {
       return {
         kind: n.isCollapsedGroup ? 'group' : 'node',
         id: n.id,
@@ -255,6 +280,14 @@ export function hitTest(worldPt: Point, zoom: number, scene: PickableSceneSnapsh
       .sort((a, b) => b.depth - a.depth || (b.zIndex ?? 0) - (a.zIndex ?? 0));
     for (const g of sortedGroups) {
       if (!g.pickable) continue;
+      if (g.badges && g.badges.length > 0) {
+        for (let i = g.badges.length - 1; i >= 0; i--) {
+          const b = g.badges[i]!;
+          if (pointInRect(worldPt, b.bounds)) {
+            return { kind: 'group', id: g.id, primitiveId: b.id, world: worldPt };
+          }
+        }
+      }
       if (pointInRect(worldPt, g.toggleRect)) return { kind: 'group-toggle', id: g.id, world: worldPt };
       if (pointInRect(worldPt, g.headerRect)) return { kind: 'group-header', id: g.id, world: worldPt };
       if (pointInRect(worldPt, g.frame)) return { kind: 'group', id: g.id, world: worldPt };

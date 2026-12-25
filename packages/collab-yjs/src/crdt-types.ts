@@ -7,7 +7,7 @@ import type {
   NodeRecord,
   ThemeReference,
   ViewSettings,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 
 /**
  * 扁平 CRDT LWW 单元格（无数组映射，天然满足交换律、结合律、幂等律）。
@@ -84,7 +84,34 @@ export function encodeKeySegment(seg: string): string {
 }
 
 export function decodeKeySegment(seg: string): string {
-  return decodeURIComponent(seg);
+  try {
+    return decodeURIComponent(seg);
+  } catch {
+    return seg;
+  }
+}
+
+export function stableEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== typeof b || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (!stableEqual(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  if (typeof a === 'object' && typeof b === 'object') {
+    const ka = Object.keys(a as Record<string, unknown>);
+    const kb = Object.keys(b as Record<string, unknown>);
+    if (ka.length !== kb.length) return false;
+    for (const k of ka) {
+      if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
+      if (!stableEqual((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])) return false;
+    }
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -96,6 +123,7 @@ export const CRDT_NODE_FIELD_GUARD = {
   attrs: true,
   groupId: true,
   ports: true,
+  rotation: true,
   zIndex: true,
   visible: true,
 } as const satisfies Record<keyof Omit<NodeRecord, 'id'>, true>;

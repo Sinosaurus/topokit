@@ -1,5 +1,5 @@
-import type { ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
-import type { EvaluatedEdgeVisual } from '@nova-cbb/topo-scene';
+import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
+import type { EvaluatedEdgeVisual } from '@kaiyang/scene';
 import type { PickSnapshotResult } from './scene-builder';
 
 export interface CachedEdgeVisual {

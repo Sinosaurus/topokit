@@ -1,17 +1,17 @@
-# @nova-cbb/topo-vue
+# @kaiyang/vue
 
 > Vue 3 企业级拓扑渲染组件（<TopoView>）与 7 个 useTopo* Composables，内置 WebGL2 / Canvas2D 双后端自动切换与完整交互手势。
 
 ## 安装
 
 ```bash
-pnpm add @nova-cbb/topo-vue
+pnpm add @kaiyang/vue
 ```
 
 ## 基本用法
 
 ```ts
-import { TopoView, useTopoEngine } from '@nova-cbb/topo-vue';
+import { TopoView, useTopoEngine } from '@kaiyang/vue';
 ```
 
 ## 环境要求

@@ -20,7 +20,7 @@ import {
   type StyleScalar,
   type TopoDocument,
   type ZoneInstance,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import { resolveNodeOverlayIconGeometry, resolveNodeUnderlayGeometry } from './node-decorations-ir';
 import { buildOrthogonalSvgPath, routeOrthogonalEdge } from './orthogonal-edge';
 import { resolveBendWorldPoint, routeParallelEdges } from './parallel-edge';
@@ -522,9 +522,15 @@ export function buildSceneFrameIR(
     }
   }
 
-  // 6. 连线与折叠分组聚合连线求值
+  // 6. 连线与折叠分组聚合连线求值（同时支持已展开分组作为连线端点）
   const edgeById = new Map<ElementId, EdgeRecord>(doc.graph.edges.map((e) => [e.id, e]));
   const activeRepIds = new Set<ElementId>(nodeBoundsById.keys());
+  for (const g of irGroups) {
+    if (!activeRepIds.has(g.groupId)) {
+      activeRepIds.add(g.groupId);
+      positions[g.groupId] = [g.frame.x + g.frame.width * 0.5, g.frame.y + g.frame.height * 0.5];
+    }
+  }
   const virtualEdges: Array<{
     record: EdgeRecord;
     isAggregated: boolean;

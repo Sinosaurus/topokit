@@ -9,8 +9,8 @@ import {
   runLayeredLayout,
   runRadialLayout,
   runSubgraphLayout,
-} from '@nova-cbb/topo-layout';
-import { createItNetDemoDocument } from '@nova-cbb/topo-preset-itnet';
+} from '@kaiyang/layout';
+import { createItNetDemoDocument } from '@kaiyang/preset-itnet';
 
 describe('Composite, Layered, Grid, and Radial Deterministic Layouts (FF-08)', () => {
   it('places cyclic graphs in top-down Sugiyama layers without infinite loops and respects hard pins', () => {

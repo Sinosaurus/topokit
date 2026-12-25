@@ -1,4 +1,4 @@
-import type { ClientId, HlcTimestamp } from '@nova-cbb/topo-core';
+import type { ClientId, HlcTimestamp } from '@kaiyang/core';
 
 /**
  * 严格全序比较两个混合逻辑时钟（HLC）时间戳。

@@ -15,7 +15,7 @@ import {
   type StyleProps,
   type TopoDocument,
   type Vec2,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 
 function createEmptyDocument(): TopoDocument {
   const now = new Date().toISOString();
@@ -76,9 +76,9 @@ export interface X6PortsConfig {
 
 export interface X6NodeMetadata {
   id?: ElementId;
-  /** X6 标准形态名，等价于 TopoKit 的 type（如 'device-card' / 'rect'） */
+  /** X6 标准形态名，等价于 Kaiyang 的 type（如 'device-card' / 'rect'） */
   shape?: string;
-  /** TopoKit 原生模板类型名（与 shape 互通） */
+  /** Kaiyang 原生模板类型名（与 shape 互通） */
   type?: string;
   x?: number;
   y?: number;
@@ -91,7 +91,7 @@ export interface X6NodeMetadata {
   /** 业务数据（合并进 attrs，导出时同步回填） */
   data?: Record<string, unknown>;
   ports?: PortRecord[] | X6PortsConfig;
-  /** X6 父容器 ID，等价于 TopoKit 的 groupId */
+  /** X6 父容器 ID，等价于 Kaiyang 的 groupId */
   parent?: ElementId | null;
   groupId?: ElementId | null;
   zIndex?: number;
@@ -118,7 +118,7 @@ export interface X6EdgeLabelMetadata {
 
 export interface X6EdgeMetadata {
   id?: ElementId;
-  /** X6 标准边形态名，等价于 TopoKit 的 type */
+  /** X6 标准边形态名，等价于 Kaiyang 的 type */
   shape?: string;
   type?: string;
   source: X6EdgeEndpoint;

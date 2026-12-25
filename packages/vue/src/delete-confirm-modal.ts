@@ -1,5 +1,5 @@
 import { h, ref, type VNode } from 'vue';
-import type { ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
+import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
 import type { ConfirmDeleteProp, DeleteConfirmConfig, DeleteConfirmPayload } from './types';
 
 export interface PendingDeleteDialogState {
@@ -190,6 +190,16 @@ export function renderDeleteConfirmModal(params: {
       role: 'dialog',
       'aria-modal': 'true',
       'aria-label': dialog.title,
+      tabindex: -1,
+      ref: (el: unknown) => {
+        if (typeof HTMLElement !== 'undefined' && el instanceof HTMLElement) {
+          queueMicrotask(() => {
+            if (!el.contains(document.activeElement)) {
+              el.focus();
+            }
+          });
+        }
+      },
       style: {
         position: 'absolute',
         inset: '0',
@@ -199,6 +209,7 @@ export function renderDeleteConfirmModal(params: {
         justifyContent: 'center',
         background: 'rgba(15, 23, 42, 0.45)',
         backdropFilter: 'blur(2px)',
+        outline: 'none',
       },
       onPointerdown: (e: PointerEvent) => e.stopPropagation(),
       onClick: (e: MouseEvent) => {

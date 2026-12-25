@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine } from '@nova-cbb/topo-core';
-import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
-import { createTacticalPlotPlugin } from '@nova-cbb/topo-plugin-tactical-plot';
-import { escapeXml, exportDocumentToSvg } from '@nova-cbb/topo-export-svg';
+import { createTopoEngine } from '@kaiyang/core';
+import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
+import { createTacticalPlotPlugin } from '@kaiyang/plugin-tactical-plot';
+import { escapeXml, exportDocumentToSvg } from '@kaiyang/export-svg';
 
-describe('@nova-cbb/topo-preset-itnet + @nova-cbb/topo-export-svg integration & XSS safety', () => {
+describe('@kaiyang/preset-itnet + @kaiyang/export-svg integration & XSS safety', () => {
   it('loads itNetPack and demo document cleanly, renders parallel Bezier curves, and escapes XSS payloads', () => {
     const engine = createTopoEngine({ domainPacks: [itNetPack] });
     const doc = createItNetDemoDocument();
@@ -139,5 +139,62 @@ describe('@nova-cbb/topo-preset-itnet + @nova-cbb/topo-export-svg integration & 
     expect(svg).toContain('data-metric="4200"');
     expect(svg).toContain('id="layer-canvas-tools"');
     expect(svg).toContain('data-plot-id="plot-svg-1"');
+  });
+
+  it('strips unsafe underlay imageUrl schemes (javascript:, data:image/svg+xml, data:text/html) and preserves safe image URLs', () => {
+    const engine = createTopoEngine({ domainPacks: [itNetPack] });
+    const doc = createItNetDemoDocument();
+    engine.load(doc);
+
+    const pngDataUrl =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    engine.execute('graph.applyPatch', {
+      upsertNodes: [
+        {
+          id: 'img-js',
+          type: 'device-card',
+          label: 'JS',
+          groupId: null,
+          attrs: { underlay: { image: 'javascript:alert(1)' } },
+        },
+        {
+          id: 'img-svg-xss',
+          type: 'device-card',
+          label: 'SvgXss',
+          groupId: null,
+          attrs: { underlay: { image: 'data:image/svg+xml;base64,PHN2Zy8+' } },
+        },
+        {
+          id: 'img-html',
+          type: 'device-card',
+          label: 'Html',
+          groupId: null,
+          attrs: { underlay: { image: 'data:text/html;base64,PHNjcmlwdD4=' } },
+        },
+        {
+          id: 'img-safe-png',
+          type: 'device-card',
+          label: 'SafePng',
+          groupId: null,
+          attrs: { underlay: { image: pngDataUrl } },
+        },
+        {
+          id: 'img-safe-https',
+          type: 'device-card',
+          label: 'SafeHttps',
+          groupId: null,
+          attrs: { underlay: { image: 'https://cdn.example.com/icon.png' } },
+        },
+      ],
+      attrsMerge: 'deep-merge',
+      cascade: 'remove-edges',
+    });
+
+    const svg = exportDocumentToSvg(engine.getDocument(), engine.theme.getCurrent(), { engine });
+    expect(svg).not.toContain('javascript:alert(1)');
+    expect(svg).not.toContain('data:image/svg+xml');
+    expect(svg).not.toContain('data:text/html');
+    expect(svg).toContain(`href="${pngDataUrl}"`);
+    expect(svg).toContain('href="https://cdn.example.com/icon.png"');
   });
 });

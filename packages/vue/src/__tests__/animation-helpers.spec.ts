@@ -8,7 +8,7 @@ import {
   resolveEdgeAnimation,
   resolveNodeAnimation,
   samplePartialEdgePolyline,
-} from '@nova-cbb/topo-canvas';
+} from '@kaiyang/canvas';
 
 describe('animation-helpers', () => {
   it('normalizes shorthand and object edge animation configs', () => {

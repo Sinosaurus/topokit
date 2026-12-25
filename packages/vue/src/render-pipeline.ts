@@ -1,10 +1,10 @@
 import type { Ref, ShallowRef } from 'vue';
-import type { ElementId, TelemetryCollector, TopoEngineInstance } from '@nova-cbb/topo-core';
-import { rgbaTupleToCss, type RgbaFloat } from '@nova-cbb/topo-scene';
-import { GpuContextManager, type ManagedGpuInstance } from '@nova-cbb/topo-adapter-kit';
-import { TopoWebGL2Renderer, type WebGL2EdgeInstance, type WebGL2ShapeInstance } from '@nova-cbb/topo-canvas';
-import { C2D_AFFINE_CACHE_MIN_NODES, DRAG_STATIC_CACHE_MIN_NODES } from '@nova-cbb/topo-canvas';
-import { normalizeEdgeAnimationConfig, normalizeNodeAnimationConfig } from '@nova-cbb/topo-canvas';
+import type { ElementId, TelemetryCollector, TopoEngineInstance } from '@kaiyang/core';
+import { rgbaTupleToCss, type RgbaFloat } from '@kaiyang/scene';
+import { GpuContextManager, type ManagedGpuInstance } from '@kaiyang/adapter-kit';
+import { TopoWebGL2Renderer, type WebGL2EdgeInstance, type WebGL2ShapeInstance } from '@kaiyang/canvas';
+import { C2D_AFFINE_CACHE_MIN_NODES, DRAG_STATIC_CACHE_MIN_NODES } from '@kaiyang/canvas';
+import { normalizeEdgeAnimationConfig, normalizeNodeAnimationConfig } from '@kaiyang/canvas';
 import type {
   ActiveRenderBackend,
   DrawSceneOptions,
@@ -14,7 +14,7 @@ import type {
   NodeAnimationConfig,
   RendererPreference,
 } from './types';
-import type { ViewProjectionState } from '@nova-cbb/topo-canvas';
+import type { ViewProjectionState } from '@kaiyang/canvas';
 
 // R-08：跨实例共享的 WebGL2 上下文管理器（上限 12 < Chrome 16 硬上限），懒初始化以保证零顶层副作用
 let sharedGpuContextManager: GpuContextManager | null = null;

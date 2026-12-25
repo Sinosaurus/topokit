@@ -1,20 +1,21 @@
 # 节点（Node）、连接桩与角标 API
 
-对标 AntV X6 的 **Node · Port · Badge · Node Tools** API，完整列出 TopoKit 节点数据模型、尺寸与排版自定义、多尺寸/图片角标、端口锚点与节点变更命令。
+对标 AntV X6 的 **Node · Port · Badge · Node Tools** API，完整列出 Kaiyang 节点数据模型、尺寸与排版自定义、多尺寸/图片角标、端口锚点与节点变更命令。
 
 ## 节点数据模型（`NodeRecord`）
 
 节点记录存放在 `doc.graph.nodes` 数组中，几何坐标存放在对应视图的 `doc.views[viewKey].positions[nodeId]`：
 
-| 字段      | 类型                | 必选 | 说明                                                                                                |
-| :-------- | :------------------ | :--: | :-------------------------------------------------------------------------------------------------- |
-| `id`      | `ElementId`         |  ✓   | 节点唯一 ID（节点/边/分组共享 ID 空间，格式 `^[A-Za-z0-9][A-Za-z0-9._:\-]{0,127}$`）                |
-| `type`    | `string`            |  ✓   | 节点模板类型名（如 `'device-card'`）；未注册时自动回退到内置 `fallback` 模板并上报 `integrity` 事件 |
-| `label`   | `string`            |  -   | 节点主标题文本                                                                                      |
-| `attrs`   | `Attrs`             |  ✓   | JSON 兼容业务与外观扩展属性字典（如 `status`、`size`、`style`、`badges` 等）                        |
-| `groupId` | `ElementId \| null` |  ✓   | 所属父分组 ID；`null` 表示位于顶层根画布                                                            |
-| `ports`   | `PortRecord[]`      |  -   | 节点挂载的连接桩列表，供连线精确绑定 `sourcePort` / `targetPort`                                    |
-| `zIndex`  | `number`            |  -   | 显式叠放层级（数值越大越靠前，可通过 `element.setZOrder` 命令维护）                                 |
+| 字段       | 类型                | 必选 | 说明                                                                                                |
+| :--------- | :------------------ | :--: | :-------------------------------------------------------------------------------------------------- |
+| `id`       | `ElementId`         |  ✓   | 节点唯一 ID（节点/边/分组共享 ID 空间，格式 `^[A-Za-z0-9][A-Za-z0-9._:\-]{0,127}$`）                |
+| `type`     | `string`            |  ✓   | 节点模板类型名（如 `'device-card'`）；未注册时自动回退到内置 `fallback` 模板并上报 `integrity` 事件 |
+| `label`    | `string`            |  -   | 节点主标题文本                                                                                      |
+| `attrs`    | `Attrs`             |  ✓   | JSON 兼容业务与外观扩展属性字典（如 `status`、`size`、`style`、`badges` 等）                        |
+| `groupId`  | `ElementId \| null` |  ✓   | 所属父分组 ID；`null` 表示位于顶层根画布                                                            |
+| `ports`    | `PortRecord[]`      |  -   | 节点挂载的连接桩列表，画布自动渲染端口圆点并供连线绑定 `sourcePort` / `targetPort`                  |
+| `rotation` | `number`            |  -   | 节点顺时针旋转角度（度，范围归一至 `[0, 360)`），同步作用于渲染、命中、端口与连线裁切               |
+| `zIndex`   | `number`            |  -   | 显式叠放层级（数值越大越靠前，可通过 `element.setZOrder` 命令维护）                                 |
 
 ## 节点尺寸、圆角与文字排版自定义
 
@@ -115,6 +116,26 @@ node.attrs = {
 />
 ```
 
+### 语义状态角标与内置状态图标集（`childrenCount` / `markCount` / `statusIcons` / `statusColors`）
+
+节点或分组的 `attrs` 可直接声明语义化数量与状态字段，引擎会自动合成为标准角标并与自定义 `attrs.badges` 合并排布（支持通过 `@kaiyang/scene` 导出的 `BUILTIN_STATUS_ICON_SET` 与 `synthesizeSemanticBadges` 复用）：
+
+| `attrs` 字段    | 类型       | 默认位置与样式说明                                                                                    |
+| :-------------- | :--------- | :---------------------------------------------------------------------------------------------------- |
+| `childrenCount` | `number`   | 右下角蓝色数字徽章（大于 99 自动显示 `99+`）                                                          |
+| `markCount`     | `number`   | 左上角琥珀色标记数徽章（大于 99 自动显示 `99+`）                                                      |
+| `statusIcons`   | `string[]` | 右上角状态图标序列，内置 `online` / `offline` / `warning` / `error` / `locked` / `maintenance` 等预设 |
+| `statusColors`  | `string[]` | 按索引覆写对应 `statusIcons[i]` 的徽章背景色                                                          |
+
+```ts
+node.attrs = {
+  childrenCount: 12,
+  markCount: 108,
+  statusIcons: ['online', 'warning', 'locked'],
+  statusColors: ['#22c55e', '#f59e0b'],
+};
+```
+
 ## 连接桩（`PortRecord`）
 
 在 `node.ports` 中定义端口，连线通过 `sourcePort` / `targetPort` 精确连接到指定端口（参见 [端口锚点示例](/examples/ports-and-reconnect)）：
@@ -177,10 +198,10 @@ engine.transaction('tint-svg-icon', (apply) => {
 });
 ```
 
-`@nova-cbb/topo-vue` 同时导出 3 个纯工具函数，便于在自定义渲染或业务预览中复用：
+`@kaiyang/vue` 同时导出 3 个纯工具函数，便于在自定义渲染或业务预览中复用：
 
 ```ts
-import { isSvgIconSource, recolorSvgMarkup, buildTintedSvgDataUri } from '@nova-cbb/topo-vue';
+import { isSvgIconSource, recolorSvgMarkup, buildTintedSvgDataUri } from '@kaiyang/vue';
 
 isSvgIconSource('<svg viewBox="0 0 24 24"><path d="M2 2h20v20H2z"/></svg>'); // true
 const coloredSvg = recolorSvgMarkup('<svg viewBox="0 0 24 24"><path fill="#000" d="M2 2h20"/></svg>', '#10b981');
@@ -212,10 +233,14 @@ const dataUri = buildTintedSvgDataUri(coloredSvg, '#f59e0b');
 
 ## 节点相关命令速查
 
-| 命令                  | Payload                                                                      | 说明                           |
-| :-------------------- | :--------------------------------------------------------------------------- | :----------------------------- |
-| `'graph.applyPatch'`  | `{ upsertNodes?, removeNodes?, attrsMerge, cascade }`                        | 批量增删改节点                 |
-| `'node.move'`         | `{ view?, ids, delta: { x, y }, snap? }`                                     | 按相对位移批量平移节点         |
-| `'node.setPosition'`  | `{ view?, positions: Array<{ id, value: [x, y] }> }`                         | 批量设置节点绝对世界坐标       |
-| `'node.pin'`          | `{ view?, ids, pin: { kind: 'hard' \| 'soft', strength?, source } \| null }` | 硬钉/软钉锚定或解除锁定        |
-| `'element.setZOrder'` | `{ ids, action: 'front' \| 'back' \| 'forward' \| 'backward' }`              | 置顶、置底、上移一层、下移一层 |
+| 命令                  | Payload                                                                                            | 说明                                             |
+| :-------------------- | :------------------------------------------------------------------------------------------------- | :----------------------------------------------- |
+| `'graph.applyPatch'`  | `{ upsertNodes?, removeNodes?, attrsMerge, cascade }`                                              | 批量增删改节点                                   |
+| `'node.move'`         | `{ view?, ids, delta: { x, y }, snap? }`                                                           | 按相对位移批量平移节点                           |
+| `'node.setPosition'`  | `{ view?, positions: Array<{ id, value: [x, y] }> }`                                               | 批量设置节点绝对世界坐标                         |
+| `'node.pin'`          | `{ view?, ids, pin: { kind: 'hard' \| 'soft', strength?, source } \| null }`                       | 硬钉/软钉锚定或解除锁定                          |
+| `'node.align'`        | `{ view?, ids, type: 'left' \| 'right' \| 'top' \| 'bottom' \| 'center-x' \| 'center-y', sizes? }` | 批量对齐节点（支持撤销）                         |
+| `'node.distribute'`   | `{ view?, ids, axis: 'horizontal' \| 'vertical', gap?, sizes? }`                                   | 水平/垂直等距分布（可选固定间距 `gap`）          |
+| `'node.rotate'`       | `{ ids, rotation: number, relative?: boolean }`                                                    | 绝对/相对旋转节点（归一至 `[0, 360)`）           |
+| `'node.setPorts'`     | `{ nodeId, ports: readonly PortRecord[] }`                                                         | 编辑端口数量与方位，同事务自动清理失效边端口引用 |
+| `'element.setZOrder'` | `{ ids, action: 'front' \| 'back' \| 'forward' \| 'backward' }`                                    | 置顶、置底、上移一层、下移一层                   |

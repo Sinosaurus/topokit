@@ -7,7 +7,7 @@ import type {
   NodeBadgeSpec,
   Point,
   Rect,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import type { RgbaFloat } from './template-runtime';
 
 export interface BadgeLayoutInput {

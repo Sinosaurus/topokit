@@ -1,5 +1,5 @@
-import type { ElementId, Point, Rect } from '@nova-cbb/topo-core';
-import { sampleEdgePointAtT } from '@nova-cbb/topo-scene';
+import type { ElementId, Point, Rect } from '@kaiyang/core';
+import { sampleEdgePointAtT } from '@kaiyang/scene';
 import { drawArrowHead, drawCenteredFlowDashes, drawRoundRectPath } from './canvas-primitives';
 import { sampleEdgePointAndNormalAtT } from './edge-labels';
 import type {
@@ -30,6 +30,7 @@ export interface ResolvedEdgeAnimation {
   enabled: boolean;
   effect: EdgeAnimationEffect;
   direction: EdgeAnimationDirection;
+  reflow?: boolean;
   speed: number;
   packetCount: number;
   color?: string;
@@ -44,8 +45,22 @@ export interface ResolvedNodeAnimation {
   intensity: number;
 }
 
-const VALID_EDGE_EFFECTS = new Set<EdgeAnimationEffect>(['dash-dot', 'dash', 'dot', 'comet', 'pulse', 'grow']);
-const VALID_EDGE_DIRECTIONS = new Set<EdgeAnimationDirection>(['forward', 'reverse', 'bidirectional']);
+const VALID_EDGE_EFFECTS = new Set<EdgeAnimationEffect>([
+  'dash-dot',
+  'dash',
+  'dot',
+  'comet',
+  'pulse',
+  'grow',
+  'arrow-flow',
+]);
+const VALID_EDGE_DIRECTIONS = new Set<EdgeAnimationDirection>([
+  'forward',
+  'reverse',
+  'bidirectional',
+  'ping-pong',
+  'round-trip',
+]);
 const VALID_NODE_EFFECTS = new Set<NodeAnimationEffect>(['pulse', 'ripple', 'breathe', 'shake', 'rotate-ring']);
 
 function clampNumber(value: unknown, fallback: number, min: number, max: number): number {
@@ -144,6 +159,7 @@ export function normalizeEdgeAnimationConfig(raw: unknown): EdgeAnimationConfig 
     enabled: obj.enabled !== false,
     effect,
     direction,
+    reflow: typeof obj.reflow === 'boolean' ? obj.reflow : undefined,
     speed: typeof obj.speed === 'number' ? obj.speed : undefined,
     packetCount: typeof obj.packetCount === 'number' ? obj.packetCount : undefined,
     color: typeof obj.color === 'string' && obj.color.trim() ? obj.color.trim() : undefined,
@@ -197,6 +213,17 @@ export function resolveEdgeAnimation(params: {
   const effect: EdgeAnimationEffect = propCfg?.effect ?? attrCfg?.effect ?? params.flowAnim?.effect ?? 'dash-dot';
   const direction: EdgeAnimationDirection =
     propCfg?.direction ?? attrCfg?.direction ?? params.flowAnim?.direction ?? 'forward';
+  const explicitDir = propCfg?.direction ?? attrCfg?.direction;
+  const dirIsReflow = direction === 'ping-pong' || direction === 'round-trip';
+  const explicitReflow = propCfg?.reflow ?? attrCfg?.reflow;
+  const reflow =
+    explicitReflow !== undefined
+      ? explicitReflow
+      : dirIsReflow
+        ? true
+        : explicitDir === 'bidirectional'
+          ? false
+          : Boolean(params.flowAnim?.reflow);
   const speed = clampNumber(
     propCfg?.speed ?? attrCfg?.speed ?? params.lensFlow?.speed ?? params.flowAnim?.speed,
     1,
@@ -233,10 +260,11 @@ export function resolveEdgeAnimation(params: {
     enabled: true,
     effect,
     direction,
+    ...(reflow ? { reflow: true } : {}),
     speed,
     packetCount,
     color,
-    orderLabel,
+    ...(orderLabel ? { orderLabel } : {}),
   };
 }
 
@@ -447,11 +475,56 @@ export function renderEdgeAnimationEffect(
   tracePath: () => void,
   arrowOpts?: EdgeGrowArrowOptions
 ): void {
-  const dirSign = anim.direction === 'reverse' ? -1 : 1;
   const speed = anim.speed;
+  const isReflow = anim.reflow === true || anim.direction === 'ping-pong' || anim.direction === 'round-trip';
+  // 往返/回流周期：[0, 1) 为去程，[1, 2) 为回流返程（箭头同步反向指向起点）
+  const roundCycle = (((flowPhase * 0.58 * speed) % 2) + 2) % 2;
+  const isReturnLeg = isReflow && roundCycle >= 1;
+  const legProgress = isReturnLeg ? roundCycle - 1 : roundCycle;
+  const baseDirSign: 1 | -1 = anim.direction === 'reverse' ? -1 : 1;
+  const dirSign: 1 | -1 = isReturnLeg ? (baseDirSign === 1 ? -1 : 1) : baseDirSign;
+
+  const drawMovingArrows = (sign: 1 | -1, phaseT?: number) => {
+    const count = Math.max(1, anim.packetCount);
+    const aStyle: GrowArrowStyle =
+      arrowOpts?.arrowTarget && arrowOpts.arrowTarget !== 'none' ? arrowOpts.arrowTarget : 'triangle';
+    const aSize = Math.max(8, arrowOpts?.arrowSize ?? 11);
+    const aColor = arrowOpts?.arrowColor ?? edgeFlowColor;
+    for (let i = 0; i < count; i++) {
+      const rawT =
+        phaseT !== undefined ? (phaseT + i / count) % 1 : (((flowPhase * 0.68 * speed + i / count) % 1) + 1) % 1;
+      const t = sign === 1 ? rawT : 1 - rawT;
+      const clamped = Math.max(0.04, Math.min(0.96, t));
+      const sampled = sampleEdgePointAndNormalAtT(drawPts, curveKind, clamped);
+      if (!sampled) continue;
+      const dx = Math.cos(sampled.angle) * sign;
+      const dy = Math.sin(sampled.angle) * sign;
+      const tipX = sampled.point.x + dx * (aSize * 0.45);
+      const tipY = sampled.point.y + dy * (aSize * 0.45);
+      const tailX = sampled.point.x - dx * (aSize * 0.55);
+      const tailY = sampled.point.y - dy * (aSize * 0.55);
+      ctx.globalAlpha = 0.96;
+      drawArrowHead(ctx, tailX, tailY, tipX, tipY, aColor, aSize, aStyle);
+    }
+  };
+
+  if (anim.effect === 'arrow-flow') {
+    if (anim.direction === 'bidirectional' && !isReflow) {
+      drawMovingArrows(1);
+      drawMovingArrows(-1);
+    } else if (isReflow) {
+      const legProgress = isReturnLeg ? roundCycle - 1 : roundCycle;
+      drawMovingArrows(dirSign, legProgress);
+    } else {
+      drawMovingArrows(dirSign);
+    }
+    return;
+  }
 
   if (anim.effect === 'grow') {
-    const progress = computeGrowProgress(flowPhase, speed);
+    const progress = isReflow
+      ? Math.min(1, (isReturnLeg ? roundCycle - 1 : roundCycle) / 0.85)
+      : computeGrowProgress(flowPhase, speed);
     const drawSegment = (tStart: number, tEnd: number, headAtEnd: boolean, arrowStyle: GrowArrowStyle = 'none') => {
       const segPts = samplePartialEdgePolyline(drawPts, curveKind, tStart, tEnd);
       if (segPts.length < 2) return;
@@ -479,7 +552,7 @@ export function renderEdgeAnimationEffect(
       ctx.lineWidth = 1.5;
       traceSeg();
       ctx.stroke();
-      // 4) 前沿推进先锋光头 + 随动生长箭头（连线与箭头从无到有一并流向目标节点）
+      // 4) 前沿推进先锋光头 + 随动生长箭头（支持回流翻转指向起点）
       const tip = headAtEnd ? segPts[segPts.length - 1]! : segPts[0]!;
       const prevTip = headAtEnd ? segPts[segPts.length - 2]! : segPts[1]!;
       const arrivedBoost = progress >= 0.99 ? 1.2 : 1;
@@ -511,24 +584,19 @@ export function renderEdgeAnimationEffect(
       }
     };
 
-    if (anim.direction === 'bidirectional') {
+    const defaultArrow: GrowArrowStyle =
+      arrowOpts?.arrowTarget && arrowOpts.arrowTarget !== 'none' ? arrowOpts.arrowTarget : 'triangle';
+    const revArrow: GrowArrowStyle =
+      arrowOpts?.arrowSource && arrowOpts.arrowSource !== 'none' ? arrowOpts.arrowSource : defaultArrow;
+
+    if (anim.direction === 'bidirectional' && !isReflow) {
       const halfP = progress * 0.5;
       drawSegment(0, halfP, true, arrowOpts?.arrowTarget ?? 'none');
-      drawSegment(
-        1 - halfP,
-        1,
-        false,
-        arrowOpts?.arrowSource !== 'none' ? (arrowOpts?.arrowSource ?? 'none') : (arrowOpts?.arrowTarget ?? 'none')
-      );
-    } else if (anim.direction === 'reverse') {
-      drawSegment(
-        1 - progress,
-        1,
-        false,
-        arrowOpts?.arrowSource !== 'none' ? (arrowOpts?.arrowSource ?? 'none') : (arrowOpts?.arrowTarget ?? 'none')
-      );
+      drawSegment(1 - halfP, 1, false, revArrow);
+    } else if (dirSign === -1) {
+      drawSegment(1 - progress, 1, false, isReflow ? defaultArrow : revArrow);
     } else {
-      drawSegment(0, progress, true, arrowOpts?.arrowTarget ?? 'none');
+      drawSegment(0, progress, true, isReflow ? defaultArrow : (arrowOpts?.arrowTarget ?? 'none'));
     }
     return;
   }
@@ -552,17 +620,20 @@ export function renderEdgeAnimationEffect(
   if (anim.effect === 'dash-dot' || anim.effect === 'dash') {
     ctx.fillStyle = '#FFFFFF';
     ctx.globalAlpha = 0.92;
-    drawCenteredFlowDashes(ctx, drawPts, curveKind, 10, 14, flowPhase * 52 * speed * dirSign, 1.05);
-    if (anim.direction === 'bidirectional') {
+    const dashOffset = isReflow
+      ? (isReturnLeg ? 1 - legProgress : legProgress) * 180 * baseDirSign
+      : flowPhase * 52 * speed * dirSign;
+    drawCenteredFlowDashes(ctx, drawPts, curveKind, 10, 14, dashOffset, 1.05);
+    if (anim.direction === 'bidirectional' && !isReflow) {
       ctx.globalAlpha = 0.58;
       drawCenteredFlowDashes(ctx, drawPts, curveKind, 8, 16, -flowPhase * 52 * speed + 8, 0.85);
     }
   }
 
-  const drawPackets = (sign: 1 | -1, isComet: boolean) => {
+  const drawPackets = (sign: 1 | -1, isComet: boolean, phaseT?: number) => {
     const count = anim.packetCount;
     for (let i = 0; i < count; i++) {
-      const rawT = (flowPhase * 0.72 * speed + i / count) % 1;
+      const rawT = phaseT !== undefined ? (phaseT + i / count) % 1 : (flowPhase * 0.72 * speed + i / count) % 1;
       const headT = sign === 1 ? rawT : 1 - rawT;
 
       if (isComet) {
@@ -600,18 +671,18 @@ export function renderEdgeAnimationEffect(
   };
 
   if (anim.effect === 'dash-dot' || anim.effect === 'dot') {
-    if (anim.direction === 'bidirectional') {
+    if (anim.direction === 'bidirectional' && !isReflow) {
       drawPackets(1, false);
       drawPackets(-1, false);
     } else {
-      drawPackets(dirSign, false);
+      drawPackets(dirSign, false, isReflow ? legProgress : undefined);
     }
   } else if (anim.effect === 'comet') {
-    if (anim.direction === 'bidirectional') {
+    if (anim.direction === 'bidirectional' && !isReflow) {
       drawPackets(1, true);
       drawPackets(-1, true);
     } else {
-      drawPackets(dirSign, true);
+      drawPackets(dirSign, true, isReflow ? legProgress : undefined);
     }
   }
 }

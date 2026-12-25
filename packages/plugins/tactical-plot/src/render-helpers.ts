@@ -1,4 +1,4 @@
-import type { Point } from '@nova-cbb/topo-core';
+import type { Point } from '@kaiyang/core';
 import { computeAttackArrowControlPoint, evalQuadBezier, evalQuadBezierTangent } from './geometry';
 
 export { evalQuadBezier };

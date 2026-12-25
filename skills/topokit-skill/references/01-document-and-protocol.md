@@ -1,11 +1,11 @@
-# 01. 文档协议（TopoDocument）、数据模型、模板与角标（protocolVersion 1.0.0 / TopoKit 3.0.0）
+# 01. 文档协议（TopoDocument）、数据模型、模板与角标（protocolVersion 1.0.0 / Kaiyang 3.0.0）
 
 ## 最小合法 `TopoDocument` 骨架
 
 所有传入 `engine.load(doc)` 或 `<TopoView :document="doc" />` 的文档都必须通过语义校验 `validateDocumentSemantic`。以下为可直接复用的最小完整文档：
 
 ```ts
-import type { TopoDocument } from '@nova-cbb/topo-core';
+import type { TopoDocument } from '@kaiyang/core';
 
 export const minimalDoc: TopoDocument = {
   protocolVersion: '1.0.0',
@@ -105,15 +105,15 @@ export const minimalDoc: TopoDocument = {
 
 ## 节点（`NodeRecord`）与连接桩（`PortRecord`）
 
-| 字段 | 类型 | 必选 | 说明 |
-| :--- | :--- | :---: | :--- |
-| `id` | `ElementId` | 是 | 元素唯一 ID |
-| `type` | `string` | 是 | 节点模板类型名（未注册时自动回退到内置 `fallback` 模板） |
-| `label` | `string` | 否 | 节点主标题文本 |
-| `attrs` | `Attrs` | 是 | JSON 兼容业务与外观扩展属性字典 |
-| `groupId` | `ElementId \| null` | 是 | 所属父分组 ID；`null` 表示位于根画布 |
-| `ports` | `PortRecord[]` | 否 | `{ id: string; side: 'top' \| 'right' \| 'bottom' \| 'left' \| 'auto'; offset?: number; label?: string; attrs?: Attrs }` |
-| `zIndex` | `number` | 否 | 显式叠放层级（数值越大越靠前） |
+| 字段      | 类型                | 必选 | 说明                                                                                                                     |
+| :-------- | :------------------ | :--: | :----------------------------------------------------------------------------------------------------------------------- |
+| `id`      | `ElementId`         |  是  | 元素唯一 ID                                                                                                              |
+| `type`    | `string`            |  是  | 节点模板类型名（未注册时自动回退到内置 `fallback` 模板）                                                                 |
+| `label`   | `string`            |  否  | 节点主标题文本                                                                                                           |
+| `attrs`   | `Attrs`             |  是  | JSON 兼容业务与外观扩展属性字典                                                                                          |
+| `groupId` | `ElementId \| null` |  是  | 所属父分组 ID；`null` 表示位于根画布                                                                                     |
+| `ports`   | `PortRecord[]`      |  否  | `{ id: string; side: 'top' \| 'right' \| 'bottom' \| 'left' \| 'auto'; offset?: number; label?: string; attrs?: Attrs }` |
+| `zIndex`  | `number`            |  否  | 显式叠放层级（数值越大越靠前）                                                                                           |
 
 ### 渲染器内置识别的 `node.attrs` 特殊键
 
@@ -142,10 +142,10 @@ export interface NodeBadgeSpec {
   shape?: 'circle' | 'rounded' | 'pill' | 'square';
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number; // 对应半径 6 / 8 / 10 / 13 / 16 wu
   text?: string;
-  image?: string;                 // PNG/JPG/WebP URL、Data URI、内联 <svg> 或 .svg 路径
+  image?: string; // PNG/JPG/WebP URL、Data URI、内联 <svg> 或 .svg 路径
   imageFit?: 'cover' | 'contain'; // 默认 'cover'（裁切填满）| 'contain'（完整居中）
-  imageTint?: string;             // SVG 图片动态着色
-  icon?: string;                  // 内置或插件图标名
+  imageTint?: string; // SVG 图片动态着色
+  icon?: string; // 内置或插件图标名
   fill?: string;
   textColor?: string;
   stroke?: string;
@@ -164,40 +164,40 @@ export interface AggregatedBadgeConfig {
   image?: string;
   imageFit?: 'cover' | 'contain';
   imageTint?: string;
-  text?: string;                  // 默认 `×${count}`；传入 '' 时仅展示纯图片徽章
+  text?: string; // 默认 `×${count}`；传入 '' 时仅展示纯图片徽章
   fill?: string;
   textColor?: string;
   stroke?: string;
   shape?: 'circle' | 'rounded' | 'pill' | 'square';
-  size?: number;                  // 圆形直径或胶囊高度，默认 18
+  size?: number; // 圆形直径或胶囊高度，默认 18
 }
 ```
 
 ## 连线（`EdgeRecord`）与路由覆盖（`EdgeRouteOverride`）
 
-| 字段 | 类型 | 必选 | 说明 |
-| :--- | :--- | :---: | :--- |
-| `id` | `ElementId` | 是 | 连线唯一 ID |
-| `type` | `string` | 是 | 边模板类型名（如 `'physical-link'`、`'logical-link'`） |
-| `source` / `target` | `ElementId` | 是 | 起终点节点 ID（必须是节点；分组跨界连线由投影层自动聚合） |
-| `sourcePort` / `targetPort` | `string` | 否 | 对应节点的连接桩 ID |
-| `directed` | `boolean` | 是 | 是否有向边（控制默认终点箭头） |
-| `label` | `string` | 否 | 连线中点标签 |
-| `attrs` | `Attrs` | 是 | 业务属性（如 `animation`、`bandwidth`、`latencyMs`） |
-| `zIndex` | `number` | 否 | 显式渲染层级 |
+| 字段                        | 类型        | 必选 | 说明                                                      |
+| :-------------------------- | :---------- | :--: | :-------------------------------------------------------- |
+| `id`                        | `ElementId` |  是  | 连线唯一 ID                                               |
+| `type`                      | `string`    |  是  | 边模板类型名（如 `'physical-link'`、`'logical-link'`）    |
+| `source` / `target`         | `ElementId` |  是  | 起终点节点 ID（必须是节点；分组跨界连线由投影层自动聚合） |
+| `sourcePort` / `targetPort` | `string`    |  否  | 对应节点的连接桩 ID                                       |
+| `directed`                  | `boolean`   |  是  | 是否有向边（控制默认终点箭头）                            |
+| `label`                     | `string`    |  否  | 连线中点标签                                              |
+| `attrs`                     | `Attrs`     |  是  | 业务属性（如 `animation`、`bandwidth`、`latencyMs`）      |
+| `zIndex`                    | `number`    |  否  | 显式渲染层级                                              |
 
 `EdgeRouteOverride`（存放在 `views[viewKey].edgeRoutes[edgeId]`，或通过 `edge.setRoute` 修改）：
 
-| 字段 | 类型 | 默认值 | 说明 |
-| :--- | :--- | :--- | :--- |
-| `mode` | `'auto-curve' \| 'straight' \| 'orthogonal' \| 'manual-curve' \| 'manual-bends'` | `'auto-curve'` | 平行边自动扇形曲线 / 直线 / 90° 圆角正交 / 手动曲率 / 手动拐点 |
-| `anchorMode` | `'edge' \| 'center'` | 继承画布 | 覆盖单边端点裁剪策略 |
-| `sourceAnchor` / `targetAnchor` | `{ x: number; y: number }` | `undefined` | 相对节点中心的归一化锚点 `[-0.5, 0.5]` |
-| `curvature` | `number` | `0` | `manual-curve` 曲率法向偏移比例 |
-| `orthoOffset` | `number` | `0` | `orthogonal` 中段通道偏移量 |
-| `cornerRadius` | `number` | `6` | `orthogonal` 转角圆角半径（`0` 为直角） |
-| `bends` | `Array<{ t: number; n: number; smooth?: boolean }>` | `undefined` | `manual-bends` 相对拐点数组 |
-| `labelPosition` | `{ t: number; offset: number }` | `{ t: 0.5, offset: 0 }` | 标签沿边位置比例与法向偏移 |
+| 字段                            | 类型                                                                             | 默认值                  | 说明                                                           |
+| :------------------------------ | :------------------------------------------------------------------------------- | :---------------------- | :------------------------------------------------------------- |
+| `mode`                          | `'auto-curve' \| 'straight' \| 'orthogonal' \| 'manual-curve' \| 'manual-bends'` | `'auto-curve'`          | 平行边自动扇形曲线 / 直线 / 90° 圆角正交 / 手动曲率 / 手动拐点 |
+| `anchorMode`                    | `'edge' \| 'center'`                                                             | 继承画布                | 覆盖单边端点裁剪策略                                           |
+| `sourceAnchor` / `targetAnchor` | `{ x: number; y: number }`                                                       | `undefined`             | 相对节点中心的归一化锚点 `[-0.5, 0.5]`                         |
+| `curvature`                     | `number`                                                                         | `0`                     | `manual-curve` 曲率法向偏移比例                                |
+| `orthoOffset`                   | `number`                                                                         | `0`                     | `orthogonal` 中段通道偏移量                                    |
+| `cornerRadius`                  | `number`                                                                         | `6`                     | `orthogonal` 转角圆角半径（`0` 为直角）                        |
+| `bends`                         | `Array<{ t: number; n: number; smooth?: boolean }>`                              | `undefined`             | `manual-bends` 相对拐点数组                                    |
+| `labelPosition`                 | `{ t: number; offset: number }`                                                  | `{ t: 0.5, offset: 0 }` | 标签沿边位置比例与法向偏移                                     |
 
 ## 分组（`GroupRecord`）、折叠策略（`ExpandPolicy`）与业务分区（`ZoneDimensionDefinition`）
 
@@ -217,6 +217,7 @@ export interface AggregatedBadgeConfig {
 - `states?: Record<'hover' | 'selected' | 'highlighted' | 'dimmed', StateModifier[]>`
 
 纯 JSON `BindingTransform` 转换算子（兼容浏览器与 Node 服务端 SVG 导出）：
+
 - `{ op: 'dict-map', mapping: Record<string, AttrPrimitive>, default? }`
 - `{ op: 'range-map', breaks: number[], values: AttrPrimitive[] }`
 - `{ op: 'number-format', unit?: 'percent' | 'bps' | 'bytes' | 'ms' | 'count', decimals?, suffix? }`
@@ -227,14 +228,14 @@ export interface AggregatedBadgeConfig {
 
 注意：每条操作必须使用 **`op`** 字段区分类型（切勿写成 `kind`）：
 
-| 分类 | `op` 标识 | 关键字段 |
-| :--- | :--- | :--- |
-| **节点** | `node.add` / `node.remove` / `node.update` | `{ node }` / `{ id }` / `{ id, patch }` |
-| **连线** | `edge.add` / `edge.remove` / `edge.update` | `{ edge }` / `{ id }` / `{ id, patch }` |
-| **分组** | `group.add` / `group.remove` / `group.update` | `{ group }` / `{ id }` / `{ id, patch }` |
-| **视图几何** | `position.set` / `pin.set` / `route.set` | `{ view, id, value }` |
-| **容器框与状态** | `zoneFrame.set` / `groupFrame.set` / `groupUi.set` | `{ view, zoneKey \| id, value }` |
-| **视图管理** | `view.create` / `doc.activeView.set` / `view.layoutSpec.set` / `view.settings.set` | `{ view }` / `{ viewKey }` / `{ view, value }` |
-| **分区维度** | `dimension.upsert` / `dimension.remove` | `{ dimension }` / `{ id }` |
-| **样式与编码** | `style.override.set` / `style.class.upsert` / `style.class.remove` / `style.assign` / `encoding.upsert` / `encoding.remove` | 对应样式表字段 |
-| **过滤/主题/扩展** | `filter.set` / `legend.set` / `theme.set` / `extension.set` | `{ value }` / `{ key, value }` |
+| 分类               | `op` 标识                                                                                                                   | 关键字段                                       |
+| :----------------- | :-------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------- |
+| **节点**           | `node.add` / `node.remove` / `node.update`                                                                                  | `{ node }` / `{ id }` / `{ id, patch }`        |
+| **连线**           | `edge.add` / `edge.remove` / `edge.update`                                                                                  | `{ edge }` / `{ id }` / `{ id, patch }`        |
+| **分组**           | `group.add` / `group.remove` / `group.update`                                                                               | `{ group }` / `{ id }` / `{ id, patch }`       |
+| **视图几何**       | `position.set` / `pin.set` / `route.set`                                                                                    | `{ view, id, value }`                          |
+| **容器框与状态**   | `zoneFrame.set` / `groupFrame.set` / `groupUi.set`                                                                          | `{ view, zoneKey \| id, value }`               |
+| **视图管理**       | `view.create` / `doc.activeView.set` / `view.layoutSpec.set` / `view.settings.set`                                          | `{ view }` / `{ viewKey }` / `{ view, value }` |
+| **分区维度**       | `dimension.upsert` / `dimension.remove`                                                                                     | `{ dimension }` / `{ id }`                     |
+| **样式与编码**     | `style.override.set` / `style.class.upsert` / `style.class.remove` / `style.assign` / `encoding.upsert` / `encoding.remove` | 对应样式表字段                                 |
+| **过滤/主题/扩展** | `filter.set` / `legend.set` / `theme.set` / `extension.set`                                                                 | `{ value }` / `{ key, value }`                 |

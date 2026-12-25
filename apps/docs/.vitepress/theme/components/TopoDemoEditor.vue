@@ -12,7 +12,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: [] }>();
 
-const { isDark } = useData();
+const { isDark, lang } = useData();
+const isEn = computed(() => lang.value.toLowerCase().startsWith('en'));
 const dialog = ref<HTMLDialogElement | null>(null);
 const ready = ref(false);
 const failed = ref(false);
@@ -125,14 +126,18 @@ onMounted(async () => {
   <dialog ref="dialog" class="nova-demo-editor" @close="emit('close')">
     <header class="nova-demo-editor__bar">
       <div>
-        <strong>在线调试</strong>
-        <span class="nova-demo-editor__hint">修改源码，右侧实时预览</span>
+        <strong>{{ isEn ? 'Live Editor' : '在线调试' }}</strong>
+        <span class="nova-demo-editor__hint">{{
+          isEn ? 'Edit source code for real-time preview' : '修改源码，右侧实时预览'
+        }}</span>
       </div>
-      <button type="button" class="nova-demo-editor__close" @click="close">关闭</button>
+      <button type="button" class="nova-demo-editor__close" @click="close">{{ isEn ? 'Close' : '关闭' }}</button>
     </header>
     <div class="nova-demo-editor__body">
-      <p v-if="failed" class="nova-demo-editor__loading">编辑器加载失败，请刷新页面重试。</p>
-      <p v-else-if="!ready" class="nova-demo-editor__loading">正在加载编辑器…</p>
+      <p v-if="failed" class="nova-demo-editor__loading">
+        {{ isEn ? 'Failed to load editor. Please refresh and try again.' : '编辑器加载失败，请刷新页面重试。' }}
+      </p>
+      <p v-else-if="!ready" class="nova-demo-editor__loading">{{ isEn ? 'Loading editor…' : '正在加载编辑器…' }}</p>
       <Repl
         v-else
         :store="store"

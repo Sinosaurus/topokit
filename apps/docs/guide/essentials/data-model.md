@@ -1,10 +1,10 @@
 # 文档与数据模型
 
-TopoKit 使用一份可序列化、带版本号的声明式 JSON 结构 —— `TopoDocument` 来描述整张拓扑。无论是在浏览器中渲染、保存到数据库，还是通过 Yjs 多人协同同步，本质上都在操作这份标准文档。
+Kaiyang 使用一份可序列化、带版本号的声明式 JSON 结构 —— `TopoDocument` 来描述整张拓扑。无论是在浏览器中渲染、保存到数据库，还是通过 Yjs 多人协同同步，本质上都在操作这份标准文档。
 
 ## 核心设计理念：图结构与视图分离
 
-刚开始接触拓扑引擎时，最容易把“节点坐标”和“节点业务属性”混写在一起。TopoKit 刻意将它们拆开：
+刚开始接触拓扑引擎时，最容易把“节点坐标”和“节点业务属性”混写在一起。Kaiyang 刻意将它们拆开：
 
 - **`graph`（逻辑图）**：描述“有哪些节点、哪些连线、它们的业务属性 `attrs` 是什么”。
 - **`groups`（UI 分组）**：描述“哪些节点归属于同一个可折叠的视觉分组”。
@@ -17,7 +17,7 @@ TopoKit 使用一份可序列化、带版本号的声明式 JSON 结构 —— `
 你可以直接手写或由后端接口组装如下 JSON 传入 `<TopoView :document="doc">`：
 
 ```ts
-import { TOPO_PROTOCOL_VERSION, type TopoDocument } from '@nova-cbb/topo-core';
+import { TOPO_PROTOCOL_VERSION, type TopoDocument } from '@kaiyang/core';
 
 export const minimalDoc: TopoDocument = {
   protocolVersion: TOPO_PROTOCOL_VERSION,
@@ -160,10 +160,10 @@ export const minimalDoc: TopoDocument = {
 
 ## 语义校验与序列化
 
-在加载外部 JSON 前，你可以直接调用 `@nova-cbb/topo-core` 提供的校验与规范化序列化工具：
+在加载外部 JSON 前，你可以直接调用 `@kaiyang/core` 提供的校验与规范化序列化工具：
 
 ```ts
-import { validateDocumentSemantic, serializeDocumentCanonical, deserializeDocument } from '@nova-cbb/topo-core';
+import { validateDocumentSemantic, serializeDocumentCanonical, deserializeDocument } from '@kaiyang/core';
 
 const check = validateDocumentSemantic(minimalDoc);
 if (!check.ok) {

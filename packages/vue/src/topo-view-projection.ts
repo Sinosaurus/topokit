@@ -1,5 +1,5 @@
 import type { Ref, ShallowRef } from 'vue';
-import type { Point } from '@nova-cbb/topo-core';
+import type { Point } from '@kaiyang/core';
 import {
   normalizeView3DConfig,
   projectWorldToScreen,
@@ -9,7 +9,7 @@ import {
   type View3DConfigInput,
   type ViewMode,
   type ViewProjectionState,
-} from '@nova-cbb/topo-canvas';
+} from '@kaiyang/canvas';
 
 export interface TopoViewProjectionControllerDeps {
   cam: { tx: number; ty: number; zoom: number };

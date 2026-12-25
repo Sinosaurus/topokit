@@ -1,25 +1,25 @@
-# 07. 多人协同、SVG/PNG 导出与生产级综合示例（TopoKit 3.0.0）
+# 07. 多人协同、SVG/PNG 导出与生产级综合示例（Kaiyang 3.0.0）
 
-## 1. CRDT 多人实时协同（`@nova-cbb/topo-collab-yjs`）
+## 1. CRDT 多人实时协同（`@kaiyang/collab-yjs`）
 
 远端增量自动标记 `origin: 'remote'`，不会污染本地用户的撤销栈。
 
 ```ts
-import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine } from '@nova-cbb/topo-collab-yjs';
+import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine } from '@kaiyang/collab-yjs';
 
 const hub = new InMemoryCollabHub();
 const adapter = new YjsCollabAdapter({
   clientId: 'peer-alice',
   user: { id: 'alice', name: 'Alice', color: '#38bdf8' },
   transport: hub.createTransport('peer-alice'), // 生产环境可替换为 WebSocket CollabTransport
-  role: 'editor',               // 'owner' | 'editor' | 'viewer'
-  conflictPolicy: 'soft-lock',  // 'lww' | 'soft-lock'
+  role: 'editor', // 'owner' | 'editor' | 'viewer'
+  conflictPolicy: 'soft-lock', // 'lww' | 'soft-lock'
 });
 
 const detach = attachCollabToEngine(engine, adapter);
 await adapter.connect(engine.serialize());
 
-const unsubPresence = adapter.presence.onChange(peers => console.log('在线成员:', peers));
+const unsubPresence = adapter.presence.onChange((peers) => console.log('在线成员:', peers));
 
 // 组件卸载时释放资源
 unsubPresence.dispose();
@@ -27,29 +27,29 @@ detach();
 adapter.dispose();
 ```
 
-## 2. 矢量 SVG 导出（`@nova-cbb/topo-export-svg`）
+## 2. 矢量 SVG 导出（`@kaiyang/export-svg`）
 
 零 DOM 依赖（支持 Node.js 服务端与浏览器），四层语义 `<g>`、`<defs>` 符号复用与防 XSS 转义：
 
 ```ts
-import { exportDocumentToSvg } from '@nova-cbb/topo-export-svg';
+import { exportDocumentToSvg } from '@kaiyang/export-svg';
 
 const svgString = exportDocumentToSvg(engine.getDocument(), engine.theme.getCurrent(), {
   padding: 40,
   collapsedGroups: engine.groups.getCollapsedIds(),
-  watermark: 'TopoKit 内部拓扑',
+  watermark: 'Kaiyang 内部拓扑',
 });
 ```
 
-## 3. 流式高清 PNG 导出（`@nova-cbb/topo-export-png` & `<TopoView>`）
+## 3. 流式高清 PNG 导出（`@kaiyang/export-png` & `<TopoView>`）
 
 在 Vue 3 中推荐直接调用 `topoRef.value?.exportFullGraphPng(opts)`，采用水平条带 + 列切片流式编码导出整张拓扑图，避免万级大图 OOM：
 
 ```ts
 const res = await topoRef.value?.exportFullGraphPng({
-  scale: 2,                 // 1x / 2x Retina / 4x 印刷级
+  scale: 2, // 1x / 2x Retina / 4x 印刷级
   padding: 48,
-  watermark: 'TopoKit',
+  watermark: 'Kaiyang',
   bandHeight: 512,
   maxTileWidth: 4096,
   maxTotalPixels: 67108864, // 64MP 超限时自动钳位 effectiveScale
@@ -67,9 +67,9 @@ if (res) {
 ```vue
 <script setup lang="ts">
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
-import { TopoView, type EdgeAnimationConfig, type ViewMode } from '@nova-cbb/topo-vue';
-import type { TopoEngineInstance } from '@nova-cbb/topo-core';
-import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import { TopoView, type EdgeAnimationConfig, type ViewMode } from '@kaiyang/vue';
+import type { TopoEngineInstance } from '@kaiyang/core';
+import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const engineRef = shallowRef<TopoEngineInstance | null>(null);

@@ -1,17 +1,17 @@
-# @nova-cbb/topo-layout
+# @kaiyang/layout
 
 > 零 DOM 确定性拓扑布局引擎，内置 7 种批量布局算法、框选子图重排、无重叠增量加点锚定与布局 Rebase，可直接运行于 Web Worker。
 
 ## 安装
 
 ```bash
-pnpm add @nova-cbb/topo-layout
+pnpm add @kaiyang/layout
 ```
 
 ## 基本用法
 
 ```ts
-import { runDocumentLayout } from '@nova-cbb/topo-layout';
+import { runDocumentLayout } from '@kaiyang/layout';
 
 const result = runDocumentLayout(doc, { algorithm: 'dagre' });
 ```

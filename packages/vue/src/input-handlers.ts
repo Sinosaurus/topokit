@@ -7,18 +7,19 @@ import type {
   Point,
   TopoDocument,
   TopoEngineInstance,
-} from '@nova-cbb/topo-core';
-import { worldToBendRelative, type LodThresholdConfig } from '@nova-cbb/topo-scene';
-import { EXTERNAL_STUB_PREFIX, isEditableEventTarget, isOnGroupBorder, RESIZE_CURSORS } from '@nova-cbb/topo-canvas';
+} from '@kaiyang/core';
+import { worldToBendRelative, type LodThresholdConfig } from '@kaiyang/scene';
+import { EXTERNAL_STUB_PREFIX, isEditableEventTarget, isOnGroupBorder, RESIZE_CURSORS } from '@kaiyang/canvas';
 import {
   computeMacroLodState,
   hitTestMacroClusterBubble,
   hitTestMacroEscapeNode,
   normalizeMacroConstellationConfig,
-} from '@nova-cbb/topo-canvas';
-import type { PickSnapshotResult } from '@nova-cbb/topo-canvas';
+} from '@kaiyang/canvas';
+import type { PickSnapshotResult } from '@kaiyang/canvas';
 import type { InteractionMode, InteractionMutableState, MacroConstellationConfig, WheelMode } from './types';
-import { computeZoomCameraTarget, screenDeltaToCameraDelta, type ViewProjectionState } from '@nova-cbb/topo-canvas';
+import { computeZoomCameraTarget, screenDeltaToCameraDelta, type ViewProjectionState } from '@kaiyang/canvas';
+import { resolveShortcutAction, type KeyboardBindKeyMap } from './keyboard-shortcuts';
 
 export interface InputHandlersDeps {
   ix: InteractionMutableState;
@@ -57,6 +58,15 @@ export interface InputHandlersDeps {
   emitViewportChange: () => void;
   requestDelete?: (ids?: readonly ElementId[]) => Promise<boolean>;
   getCanvasToolHost?: () => PluginCanvasToolHost;
+  getKeyboardBindKey?: () => KeyboardBindKeyMap | undefined;
+  getExcludes?: () => readonly string[] | undefined;
+  onCopy?: () => boolean;
+  onCut?: () => boolean;
+  onPaste?: () => boolean;
+  onSelectAll?: () => void;
+  onGroupSelection?: () => void;
+  onUngroupSelection?: () => void;
+  onZOrder?: (action: 'front' | 'back' | 'forward' | 'backward') => void;
 }
 
 export function createInputHandlers(deps: InputHandlersDeps) {
@@ -121,22 +131,15 @@ export function createInputHandlers(deps: InputHandlersDeps) {
   const onKeyDown = (e: KeyboardEvent) => {
     const engine = engineRef.value;
     if (!engine) return;
+    const editable = isEditableEventTarget(e.target);
 
-    // Undo / Redo 快捷键（按全局单调操作序号精确穿插撤销/重做引擎事务与画布工具瞬态栈）
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
-      if (engine.isReadonly()) return;
+    const action = resolveShortcutAction(e, deps.getKeyboardBindKey?.(), deps.getExcludes?.());
+
+    if (action === 'undo' || action === 'redo') {
+      if (editable || engine.isReadonly()) return;
       e.preventDefault();
-      if (e.shiftKey) {
-        runChronologicalRedo(engine);
-      } else {
-        runChronologicalUndo(engine);
-      }
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
-      if (engine.isReadonly()) return;
-      e.preventDefault();
-      runChronologicalRedo(engine);
+      if (action === 'redo') runChronologicalRedo(engine);
+      else runChronologicalUndo(engine);
       return;
     }
 
@@ -149,7 +152,7 @@ export function createInputHandlers(deps: InputHandlersDeps) {
         ctrlKey: e.ctrlKey,
         metaKey: e.metaKey,
         altKey: e.altKey,
-        isEditableTarget: isEditableEventTarget(e.target),
+        isEditableTarget: editable,
       };
       for (let i = 0; i < canvasTools.length; i++) {
         if (canvasTools[i]!.onKeyDown?.(keyEv, keyToolHost)) {
@@ -159,8 +162,9 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       }
     }
 
-    // Esc 取消拖拽、清空节点选中或逐层退出分组下钻
-    if (e.key === 'Escape') {
+    if (!action) return;
+
+    if (action === 'escape') {
       e.preventDefault();
       if (ix.dragMode !== 'none') {
         cancelActiveDrag();
@@ -177,8 +181,9 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       return;
     }
 
-    // Tab / Shift+Tab 键盘遍历可见节点与可见分组（a11y）
-    if (e.key === 'Tab') {
+    if (editable) return;
+
+    if (action === 'tab') {
       const doc = engine.getDocument();
       const vis = engine.getVisibleProjection();
       const focusable: ElementId[] = [
@@ -190,13 +195,11 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       const curId = selectionMirror.value[0];
       const idx = curId ? focusable.indexOf(curId) : -1;
       const nextIdx = e.shiftKey ? (idx <= 0 ? focusable.length - 1 : idx - 1) : (idx + 1) % focusable.length;
-      const nextId = focusable[nextIdx]!;
-      engine.selection.set([nextId]);
+      engine.selection.set([focusable[nextIdx]!]);
       return;
     }
 
-    // Enter 折叠或展开选中的分组（Space 释放给按住平移画布）
-    if (e.key === 'Enter') {
+    if (action === 'enter') {
       const firstSel = selectionMirror.value[0];
       if (firstSel && engine.state.getGroup(firstSel)) {
         e.preventDefault();
@@ -209,8 +212,82 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       return;
     }
 
-    // Delete / Backspace 删除选中的节点与连线（支持二次确认弹框）
-    if ((e.key === 'Delete' || e.key === 'Backspace') && !isEditableEventTarget(e.target)) {
+    if (action === 'selectAll') {
+      e.preventDefault();
+      deps.onSelectAll?.();
+      return;
+    }
+
+    if (action === 'copy') {
+      if (deps.onCopy?.()) e.preventDefault();
+      return;
+    }
+    if (action === 'cut') {
+      if (engine.isReadonly()) return;
+      if (deps.onCut?.()) e.preventDefault();
+      return;
+    }
+    if (action === 'paste') {
+      if (engine.isReadonly()) return;
+      if (deps.onPaste?.()) e.preventDefault();
+      return;
+    }
+
+    if (action === 'group') {
+      if (engine.isReadonly()) return;
+      e.preventDefault();
+      deps.onGroupSelection?.();
+      return;
+    }
+    if (action === 'ungroup') {
+      if (engine.isReadonly()) return;
+      e.preventDefault();
+      deps.onUngroupSelection?.();
+      return;
+    }
+
+    if (
+      action === 'bringToFront' ||
+      action === 'sendToBack' ||
+      action === 'bringForward' ||
+      action === 'sendBackward'
+    ) {
+      if (engine.isReadonly()) return;
+      e.preventDefault();
+      const zAction =
+        action === 'bringToFront'
+          ? 'front'
+          : action === 'sendToBack'
+            ? 'back'
+            : action === 'bringForward'
+              ? 'forward'
+              : 'backward';
+      deps.onZOrder?.(zAction);
+      return;
+    }
+
+    if (action === 'zoomIn') {
+      e.preventDefault();
+      deps.zoomToCenter(cam.zoom * 1.2);
+      return;
+    }
+    if (action === 'zoomOut') {
+      e.preventDefault();
+      deps.zoomToCenter(cam.zoom / 1.2);
+      return;
+    }
+    if (action === 'zoomReset') {
+      e.preventDefault();
+      deps.zoomToCenter(1);
+      return;
+    }
+    if (action === 'fitView') {
+      e.preventDefault();
+      deps.fitView();
+      return;
+    }
+
+    if (action === 'delete') {
       if (engine.isReadonly()) return;
       if (selectionMirror.value.length === 0) return;
       const removeIds = selectionMirror.value.filter(
@@ -235,15 +312,14 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       return;
     }
 
-    // 方向键微调选中节点（Shift 4 倍步进）
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    if (action === 'moveUp' || action === 'moveDown' || action === 'moveLeft' || action === 'moveRight') {
       if (engine.isReadonly()) return;
       const nodeIds = selectionMirror.value.filter((id) => engine.state.getNode(id) !== undefined);
       if (nodeIds.length === 0) return;
       e.preventDefault();
       const step = e.shiftKey ? 40 : 10;
-      const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
-      const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+      const dx = action === 'moveLeft' ? -step : action === 'moveRight' ? step : 0;
+      const dy = action === 'moveUp' ? -step : action === 'moveDown' ? step : 0;
       engine.execute('node.move', { ids: nodeIds, delta: { x: dx, y: dy }, snap: false }, { allowMerge: true });
       announceA11y(getI18n().t('a11y.nodesMoved', { count: nodeIds.length, dx, dy }));
     }
@@ -312,9 +388,13 @@ export function createInputHandlers(deps: InputHandlersDeps) {
 
     const hit = runSpatialHitTest(wPt, snap);
 
-    // 双击下钻视图中的外部连接代理节点：退出下钻并聚焦对应外部节点
+    // 双击下钻视图中的外部连接代理节点：若指向外部聚合分组则直接横向下钻该分组；若指向单节点则退出下钻并聚焦该节点
     if (hit.kind === 'node' && hit.id && hit.id.startsWith(EXTERNAL_STUB_PREFIX)) {
       const realId = hit.id.slice(EXTERNAL_STUB_PREFIX.length);
+      if (engine.state.getGroup(realId)) {
+        deps.onDrillDownGroup?.(realId);
+        return;
+      }
       deps.onDrillDownGroup?.(null);
       if (engine.state.getNode(realId)) {
         engine.selection.set([realId]);
@@ -471,6 +551,7 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       const c = canvasTools[i]!.getCursor?.();
       if (c) return c;
     }
+    if (ix.dragMode === 'rotate') return 'grabbing';
     if (ix.dragMode === 'connect' || props.interactionMode === 'connect') return 'crosshair';
     if (ix.dragMode === 'resize' && ix.resizingState) {
       return RESIZE_CURSORS[ix.resizingState.handleIndex] ?? 'nwse-resize';
@@ -485,7 +566,8 @@ export function createInputHandlers(deps: InputHandlersDeps) {
       return 'move';
     }
     const hk = hoverTarget.value?.kind;
-    if (hk === 'connect-handle') return 'crosshair';
+    if (hk === 'rotate-handle') return 'grab';
+    if (hk === 'connect-handle' || hk === 'port') return 'crosshair';
     if (hk === 'resize-handle') {
       return RESIZE_CURSORS[hoverTarget.value?.index ?? 0] ?? 'nwse-resize';
     }

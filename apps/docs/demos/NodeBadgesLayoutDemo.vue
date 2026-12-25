@@ -8,9 +8,9 @@ import type {
   ElementId,
   NodeBadgeSpec,
   TopoEngineInstance,
-} from '@nova-cbb/topo-core';
-import { TopoView, type BadgeClickPayload, type NodeClickPayload } from '@nova-cbb/topo-vue';
-import { itNetPack } from '@nova-cbb/topo-preset-itnet';
+} from '@kaiyang/core';
+import { TopoView, type BadgeClickPayload, type NodeClickPayload } from '@kaiyang/vue';
+import { itNetPack } from '@kaiyang/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 
 const { topoTheme } = useDemoTheme();

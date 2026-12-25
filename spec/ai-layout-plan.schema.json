@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://topokit.dev/schema/ai-layout-plan/1.0.0.json",
-  "title": "TopoKit AiLayoutPlan DSL v1.0",
+  "title": "Kaiyang AiLayoutPlan DSL v1.0",
   "description": "内网私有部署 LLM 输出的结构化拓扑布局计划 DSL（禁止直接输出最终像素坐标，由本地确定性引擎校验并求解）。",
   "type": "object",
   "required": ["dslVersion", "intent", "scope", "actions"],

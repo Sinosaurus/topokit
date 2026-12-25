@@ -1,6 +1,6 @@
 # 边箭头与双向标记
 
-对标 AntV X6 **边 · 箭头**，展示 TopoKit 内置的 4 种端点箭头样式（`none`、`triangle`、`vee`、`circle`），支持同时独立配置起点箭头 `arrowSource` 与终点箭头 `arrowTarget`，并可在运行时实时切换组合效果。
+对标 AntV X6 **边 · 箭头**，展示 Kaiyang 内置的 4 种端点箭头样式（`none`、`triangle`、`vee`、`circle`），支持同时独立配置起点箭头 `arrowSource` 与终点箭头 `arrowTarget`，并可在运行时实时切换组合效果。
 
 <demo
   vue="EdgeArrowsDemo.vue"

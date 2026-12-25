@@ -1,15 +1,24 @@
 {
-  "name": "@nova-cbb/topo-plugin-ai-layout",
+  "name": "@kaiyang/plugin-ai-layout",
   "version": "3.0.0",
-  "description": "Intranet-safe AI layout plugin for TopoKit with bidirectional data anonymization and deterministic AiLayoutPlan translation.",
+  "description": "Intranet-safe AI layout plugin for Kaiyang with bidirectional data anonymization and deterministic AiLayoutPlan translation.",
   "keywords": [
     "ai-layout",
     "plugin",
     "topokit",
     "topology"
   ],
+  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/plugins/ai-layout#readme",
+  "bugs": {
+    "url": "https://github.com/Sinosaurus/topokit/issues"
+  },
   "license": "MIT",
   "author": "Nova CBB Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "directory": "packages/plugins/ai-layout"
+  },
   "files": [
     "dist",
     "README.md",
@@ -30,8 +39,8 @@
     "access": "public"
   },
   "dependencies": {
-    "@nova-cbb/topo-core": "workspace:*",
-    "@nova-cbb/topo-layout": "workspace:*"
+    "@kaiyang/core": "workspace:*",
+    "@kaiyang/layout": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

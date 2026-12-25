@@ -1,22 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine, TOPO_PROTOCOL_VERSION, type GroupFrameState, type TopoDocument } from '@nova-cbb/topo-core';
-import { DEFAULT_LOD_THRESHOLDS, evaluateNodeTemplate, hitTest } from '@nova-cbb/topo-scene';
-import { normalizeEdgeOrderLabel, resolveEdgeAnimation } from '@nova-cbb/topo-canvas';
+import { createTopoEngine, TOPO_PROTOCOL_VERSION, type GroupFrameState, type TopoDocument } from '@kaiyang/core';
+import { DEFAULT_LOD_THRESHOLDS, evaluateNodeTemplate, hitTest } from '@kaiyang/scene';
+import { normalizeEdgeOrderLabel, resolveEdgeAnimation } from '@kaiyang/canvas';
 import {
   createEdgeAnimationController,
   removeEdgeAnimationsFromEngine,
   setEdgeAnimationsOnEngine,
-} from '@nova-cbb/topo-canvas';
+} from '@kaiyang/canvas';
 import {
   buildDeleteConfirmPayload,
   createDeleteConfirmController,
   formatDefaultDeleteMessage,
   renderDeleteConfirmModal,
 } from '../delete-confirm-modal';
-import { buildTintedSvgDataUri, extractSvgMarkup, isSvgIconSource, recolorSvgMarkup } from '@nova-cbb/topo-canvas';
-import { resolveCollapsedGroupCenter } from '@nova-cbb/topo-canvas';
-import { buildPickSnapshotForDoc } from '@nova-cbb/topo-canvas';
-import { commitActiveDragOnPointerUp } from '@nova-cbb/topo-canvas';
+import { buildTintedSvgDataUri, extractSvgMarkup, isSvgIconSource, recolorSvgMarkup } from '@kaiyang/canvas';
+import { resolveCollapsedGroupCenter } from '@kaiyang/canvas';
+import { buildPickSnapshotForDoc } from '@kaiyang/canvas';
+import { commitActiveDragOnPointerUp } from '@kaiyang/canvas';
 import { createInteractionState, type FlowAnimationState } from '../types';
 
 function makeBaseDoc(overrides?: {

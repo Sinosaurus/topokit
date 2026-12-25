@@ -1,4 +1,4 @@
-import type { EdgeLabelSpec, EdgeLabelStyle, Point } from '@nova-cbb/topo-core';
+import type { EdgeLabelSpec, EdgeLabelStyle, Point } from '@kaiyang/core';
 import { drawRoundRectPath } from './canvas-primitives';
 
 export interface ResolvedEdgeLabelItem {
@@ -67,8 +67,8 @@ export function collectEdgeLabels(
       ? routeLabelPosition.offset
       : undefined;
 
+  const items: ResolvedEdgeLabelItem[] = [];
   if (rawList && rawList.length > 0) {
-    const items: ResolvedEdgeLabelItem[] = [];
     for (const entry of rawList) {
       if (!isObject(entry)) continue;
       const text = typeof entry.text === 'string' ? entry.text.trim() : '';
@@ -95,15 +95,48 @@ export function collectEdgeLabels(
     if (items.length > 0) return items;
   }
 
-  if (!fallbackText) return [];
-  return [
-    {
+  // 同边双标签便捷属性：sourceLabel/startLabel + targetLabel/endLabel，或 fallbackText + secondaryLabel/subLabel
+  const parseShortcutLabel = (
+    raw: unknown,
+    defaultPos: number,
+    defaultOffset?: number
+  ): ResolvedEdgeLabelItem | null => {
+    if (typeof raw === 'string') {
+      const text = raw.trim();
+      return text ? { text, position: defaultPos, offset: defaultOffset, style: baseStyle } : null;
+    }
+    if (!isObject(raw)) return null;
+    const text = typeof raw.text === 'string' ? raw.text.trim() : '';
+    if (!text) return null;
+    const pos = normalizeLabelPosition(raw.position as EdgeLabelSpec['position']) ?? defaultPos;
+    let offset: number | Point | undefined = defaultOffset;
+    if (typeof raw.offset === 'number' && Number.isFinite(raw.offset)) {
+      offset = raw.offset;
+    } else if (isObject(raw.offset) && typeof raw.offset.x === 'number' && typeof raw.offset.y === 'number') {
+      offset = { x: raw.offset.x, y: raw.offset.y };
+    }
+    const itemStyle = normalizeLabelStyle(raw.style);
+    const mergedStyle = baseStyle || itemStyle ? { ...baseStyle, ...itemStyle } : undefined;
+    return { text, position: pos, offset, style: mergedStyle };
+  };
+
+  const srcLbl = parseShortcutLabel(attrs?.sourceLabel ?? attrs?.startLabel, 0.18);
+  const tgtLbl = parseShortcutLabel(attrs?.targetLabel ?? attrs?.endLabel, 0.82);
+  const secLbl = parseShortcutLabel(attrs?.secondaryLabel ?? attrs?.subLabel, routeT ?? 0.5, (routeOffset ?? 0) + 14);
+
+  if (srcLbl) items.push(srcLbl);
+  if (fallbackText) {
+    items.push({
       text: fallbackText,
       position: routeT,
-      offset: routeOffset,
+      offset: secLbl ? (routeOffset ?? 0) - 10 : routeOffset,
       style: baseStyle,
-    },
-  ];
+    });
+  }
+  if (secLbl) items.push(secLbl);
+  if (tgtLbl) items.push(tgtLbl);
+
+  return items;
 }
 
 export function sampleEdgePointAndNormalAtT(

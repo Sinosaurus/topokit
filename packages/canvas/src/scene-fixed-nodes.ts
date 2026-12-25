@@ -1,5 +1,5 @@
-import type { ComposedLensState, ElementId, Rect, TopoEngineInstance } from '@nova-cbb/topo-core';
-import { resolveScreenSpaceSeparation, type PickableNode } from '@nova-cbb/topo-scene';
+import type { ComposedLensState, ElementId, Rect, TopoEngineInstance } from '@kaiyang/core';
+import { resolveScreenSpaceSeparation, type PickableNode } from '@kaiyang/scene';
 import { computeGrowProgress, resolveEdgeAnimation } from './animation-helpers';
 import type { resolveFlowPalette } from './canvas-primitives';
 import { drawEvaluatedSceneNode, type NodeRenderSharedContext } from './scene-node-primitives';
@@ -39,7 +39,7 @@ export interface RenderFixedNodesArgs {
 
 export interface RenderFixedNodesResult {
   fixedDispersions: ReturnType<typeof resolveScreenSpaceSeparation>;
-  lastFixedHitBoxes: Array<{ id: ElementId; rect: Rect }>;
+  lastFixedHitBoxes: Array<{ id: ElementId; rect: Rect; rotation?: number }>;
 }
 
 export function renderFixedAndSeparatedNodes(args: RenderFixedNodesArgs): RenderFixedNodesResult {
@@ -218,7 +218,7 @@ export function renderFixedAndSeparatedNodes(args: RenderFixedNodesArgs): Render
     ctx.restore();
   }
 
-  const nextFixedHitBoxes: Array<{ id: ElementId; rect: Rect }> = [];
+  const nextFixedHitBoxes: Array<{ id: ElementId; rect: Rect; rotation?: number }> = [];
   for (const item of specialFixedQueue) {
     const disp = fixedDispersions.get(item.pn.id);
     const ox = disp?.offsetX ?? 0;
@@ -248,6 +248,7 @@ export function renderFixedAndSeparatedNodes(args: RenderFixedNodesArgs): Render
       const b = item.pn.bounds;
       const fw = b.width * fixedScale;
       const fh = b.height * fixedScale;
+      const rot = item.pn.rotation ?? item.nodeRec.rotation ?? 0;
       nextFixedHitBoxes.push({
         id: item.pn.id,
         rect: {
@@ -256,6 +257,7 @@ export function renderFixedAndSeparatedNodes(args: RenderFixedNodesArgs): Render
           width: fw,
           height: fh,
         },
+        ...(Math.abs(rot) > 1e-4 ? { rotation: rot } : {}),
       });
     }
   }

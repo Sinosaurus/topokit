@@ -1,8 +1,8 @@
 # 动画使用（连线流光、节点动效与平滑视口漫游）
 
-对标 AntV X6 **动画 · 动画使用**，完整演示 TopoKit 内置的三大动画体系：
+对标 AntV X6 **动画 · 动画使用**，完整演示 Kaiyang 内置的三大动画体系：
 
-1. **六种连线动效**：`grow`（一步步延伸流向目标节点）、`dash-dot`（虚线+光点）、`dash`（蚂蚁虚线）、`dot`（多粒子）、`comet`（彗星拖尾）、`pulse`（呼吸脉冲），支持 **正向 / 反向 / 双向对流**、**速度倍率** 与 **粒子数量** 控制；
+1. **七种连线动效**：`grow`（一步步延伸流向目标节点）、`arrow-flow`（移动箭头流）、`dash-dot`（虚线+光点）、`dash`（蚂蚁虚线）、`dot`（多粒子）、`comet`（彗星拖尾）、`pulse`（呼吸脉冲），支持 **正向 / 反向 / 双向对流 / 往返回流（`ping-pong` / `round-trip`）**、**速度倍率** 与 **粒子数量** 控制；
 2. **五种节点动效**：`pulse`（脉冲光晕）、`ripple`（水波纹扩散）、`breathe`（呼吸缩放）、`shake`（告警抖动）、`rotate-ring`（旋转扫描环），支持通过 `:node-animations` 或 `node.attrs.animation` 独立为任意节点绑定；
 3. **平滑相机漫游**：`focusNode` / `fitView` / `zoomToCenter` / `setCamera` 支持 `{ animate: true, durationMs, easing }` 平滑缓动过渡，且在用户手动拖拽或滚轮缩放时自动中断让权。
 
@@ -28,7 +28,7 @@
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue';
-import { TopoView, type EdgeAnimationConfig } from '@nova-cbb/topo-vue';
+import { TopoView, type EdgeAnimationConfig } from '@kaiyang/vue';
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const edgeAnimations = ref<Record<string, EdgeAnimationConfig>>({

@@ -10,4 +10,4 @@
 
 - **上下文敏感右键菜单**：监听 `<TopoView @contextmenu="{ target, world, screen }" />`，根据 `target.kind`（`node` / `edge` / `group` / `canvas`）仅渲染当前对象支持的操作，避免出现大量置灰或不可点击的无效项。
 - **`#overlay` 自定义 HUD 插槽**：插槽默认 `pointer-events: none` 不阻挡画布拖拽，悬浮工具栏、鹰眼与右键菜单只需在自身容器加上 `pointer-events: auto` 即可无缝叠放。
-- **零 DOM 鹰眼导航（`@nova-cbb/topo-plugin-minimap`）**：调用 `computeMinimapProjection(...)` 将全图节点与当前视口等比映射到小尺寸 SVG，点击缩略图时通过 `minimapPointToCamera(...)` 反向换算坐标并调用 `topoRef.setCamera(...)` 跳转。
+- **零 DOM 鹰眼导航（`@kaiyang/plugin-minimap`）**：调用 `computeMinimapProjection(...)` 将全图节点与当前视口等比映射到小尺寸 SVG，点击缩略图时通过 `minimapPointToCamera(...)` 反向换算坐标并调用 `topoRef.setCamera(...)` 跳转。

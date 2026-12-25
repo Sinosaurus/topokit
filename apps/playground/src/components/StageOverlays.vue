@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { ElementId, TelemetrySnapshot } from '@nova-cbb/topo-core';
-import type { MinimapProjection } from '@nova-cbb/topo-plugin-minimap';
+import type { ElementId, TelemetrySnapshot } from '@kaiyang/core';
+import type { MinimapProjection } from '@kaiyang/plugin-minimap';
+import type { DrillDownOptions } from '@kaiyang/vue';
 import UiIcon from '../UiIcon.vue';
 
 export interface LegendDisplayItem {
@@ -21,6 +22,8 @@ export type LodTierId = 'L0' | 'L1' | 'L2' | 'L3' | 'L3+';
 defineProps<{
   light: boolean;
   macroConstellation: boolean;
+  drillDownGroupId: ElementId | null;
+  drillDownOptions: DrillDownOptions;
   activeLodTier: LodTierId;
   groupCount: number;
   macroAlertCount: number;
@@ -62,6 +65,8 @@ const emit = defineEmits<{
   'focus-macro-alert': [];
   'reset-macro': [];
   'exit-macro': [];
+  'drill-quick': [kind: 'tiny' | 'mega'];
+  'update-drill-options': [patch: Partial<DrillDownOptions>];
   'stop-live-telemetry': [];
   'clear-diff': [];
   'open-visibility': [];
@@ -84,7 +89,7 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
 
 <template>
   <div
-    v-if="macroConstellation || liveTelemetryActive || diffActive || hiddenElementsCount > 0"
+    v-if="macroConstellation || drillDownGroupId || liveTelemetryActive || diffActive || hiddenElementsCount > 0"
     class="mode-pills-bar"
     :class="{ 'is-light': light }"
   >
@@ -92,11 +97,97 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
       <UiIcon name="sparkle" :size="12" /> 宏观星图 · {{ activeLodTier }} · {{ groupCount }} 簇{{
         macroAlertCount > 0 ? ` · ${macroAlertCount} 故障` : ''
       }}
+      <button
+        type="button"
+        class="mode-pill-x"
+        title="极限场景 1：仅 8 个内部节点但有 60+ 条跨簇外联边"
+        @click="emit('drill-quick', 'tiny')"
+      >
+        小簇(8点·高外联)
+      </button>
+      <button
+        type="button"
+        class="mode-pill-x"
+        title="极限场景 2：360 个内部节点含 4 个热点汇聚节点"
+        @click="emit('drill-quick', 'mega')"
+      >
+        大簇(360点·热点)
+      </button>
       <button v-if="macroAlertCount > 0" type="button" class="mode-pill-x" @click="emit('focus-macro-alert')">
         定位故障
       </button>
       <button type="button" class="mode-pill-x" @click="emit('reset-macro')">全景</button>
       <button type="button" class="mode-pill-x" @click="emit('exit-macro')">退出</button>
+    </span>
+    <span v-if="drillDownGroupId" class="mode-pill drill">
+      <span>外联:</span>
+      <button
+        type="button"
+        class="mode-pill-x"
+        :class="{ active: (drillDownOptions.externalMode ?? 'aggregate') === 'aggregate' }"
+        title="按外部目标分组聚合为胶囊，附带虚线主干边与双向计数，点击胶囊按需展开"
+        @click="emit('update-drill-options', { externalMode: 'aggregate' })"
+      >
+        聚合
+      </button>
+      <button
+        type="button"
+        class="mode-pill-x"
+        :class="{ active: drillDownOptions.externalMode === 'hidden' }"
+        title="完全隐藏所有跨簇外联胶囊与连线，仅专注组内拓扑"
+        @click="emit('update-drill-options', { externalMode: 'hidden' })"
+      >
+        隐藏
+      </button>
+      <button
+        type="button"
+        class="mode-pill-x"
+        :class="{ active: drillDownOptions.externalMode === 'direct' }"
+        title="直接展示外部节点胶囊与原始直连边"
+        @click="emit('update-drill-options', { externalMode: 'direct' })"
+      >
+        直连
+      </button>
+      <span class="mode-pill-sep"></span>
+      <span>捆绑:</span>
+      <button
+        type="button"
+        class="mode-pill-x"
+        :class="{ active: (drillDownOptions.intraEdgeBundleStrength ?? 0) === 0 }"
+        @click="emit('update-drill-options', { intraEdgeBundleStrength: 0 })"
+      >
+        关
+      </button>
+      <button
+        type="button"
+        class="mode-pill-x"
+        :class="{ active: (drillDownOptions.intraEdgeBundleStrength ?? 0) === 0.45 }"
+        @click="emit('update-drill-options', { intraEdgeBundleStrength: 0.45 })"
+      >
+        中
+      </button>
+      <button
+        type="button"
+        class="mode-pill-x"
+        :class="{ active: (drillDownOptions.intraEdgeBundleStrength ?? 0) === 0.7 }"
+        @click="emit('update-drill-options', { intraEdgeBundleStrength: 0.7 })"
+      >
+        强
+      </button>
+      <span class="mode-pill-sep"></span>
+      <button
+        type="button"
+        class="mode-pill-x"
+        :class="{ active: (drillDownOptions.denseEdgeThreshold ?? 80) > 0 }"
+        title="超密边自动降噪（透明衰减 + 热点边收敛）"
+        @click="
+          emit('update-drill-options', {
+            denseEdgeThreshold: (drillDownOptions.denseEdgeThreshold ?? 80) > 0 ? 0 : 80,
+          })
+        "
+      >
+        密边降噪:{{ (drillDownOptions.denseEdgeThreshold ?? 80) > 0 ? '开' : '关' }}
+      </button>
     </span>
     <span v-if="liveTelemetryActive" class="mode-pill live">
       <UiIcon name="zap" :size="12" /> 实时遥测 2Hz · v{{ liveTelemetryVersion }}
@@ -397,19 +488,27 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
   transform: translateX(-50%);
   z-index: 22;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: calc(100% - 32px);
   align-items: center;
   gap: 8px;
 }
 .mode-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 600;
   backdrop-filter: blur(8px);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+.mode-pill.drill {
+  background: rgba(14, 165, 233, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #38bdf8;
 }
 .mode-pill.live {
   background: rgba(16, 185, 129, 0.18);
@@ -421,6 +520,11 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
   border: 1px solid rgba(251, 191, 36, 0.5);
   color: #fbbf24;
 }
+.mode-pills-bar.is-light .mode-pill.drill {
+  background: rgba(240, 249, 255, 0.96);
+  border-color: rgba(2, 132, 199, 0.35);
+  color: #0369a1;
+}
 .mode-pills-bar.is-light .mode-pill.live {
   background: rgba(236, 253, 245, 0.95);
   color: #047857;
@@ -429,11 +533,21 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
   background: rgba(255, 251, 235, 0.95);
   color: #b45309;
 }
+.mode-pill-sep {
+  width: 1px;
+  height: 12px;
+  background: rgba(148, 163, 184, 0.35);
+}
 .mode-pill-x {
   height: 20px;
   padding: 0 7px;
   border-radius: 999px;
   font-size: 10.5px;
+}
+.mode-pill-x.active {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
 }
 .lod-hud {
   position: absolute;

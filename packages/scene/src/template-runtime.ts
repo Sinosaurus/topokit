@@ -6,8 +6,9 @@ import type {
   ResolvedElementStyle,
   ResolvedLensBadge,
   ResolvedTheme,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import { layoutNodeBadges, normalizeAttrBadges, type BadgeLayoutInput } from './badge-layout';
+import { synthesizeSemanticBadges } from './status-badges';
 import {
   DEFAULT_FONT_SPECS,
   DEFAULT_METRIC_VALUES,
@@ -437,7 +438,7 @@ export function evaluateNodeTemplate(params: {
   }
 
   if (lodMode !== 'shape') {
-    const attrBadges = normalizeAttrBadges(rawAttrs?.badges);
+    const attrBadges = synthesizeSemanticBadges(node.attrs, normalizeAttrBadges(rawAttrs?.badges));
     for (const ab of attrBadges) {
       const r = resolveBadgeRadius(ab.size);
       const fillStr = ab.fill ?? resolveThemeTokenColor(theme, 'color.level.critical', '#EF4444');

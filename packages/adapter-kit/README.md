@@ -1,17 +1,17 @@
-# @nova-cbb/topo-adapter-kit
+# @kaiyang/adapter-kit
 
-> TopoKit 框架适配桥接层，提供 Props 浅比较同步、受控选区防循环回写与多画布 WebGL 上下文配额管理。
+> Kaiyang 框架适配桥接层，提供 Props 浅比较同步、受控选区防循环回写与多画布 WebGL 上下文配额管理。
 
 ## 安装
 
 ```bash
-pnpm add @nova-cbb/topo-adapter-kit
+pnpm add @kaiyang/adapter-kit
 ```
 
 ## 基本用法
 
 ```ts
-import { FrameworkAdapterBridge } from '@nova-cbb/topo-adapter-kit';
+import { FrameworkAdapterBridge } from '@kaiyang/adapter-kit';
 ```
 
 ## 环境要求

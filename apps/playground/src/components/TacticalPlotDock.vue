@@ -6,7 +6,7 @@ import {
   type TacticalMarkerIcon,
   type TacticalPlotItem,
   type TacticalPlotTool,
-} from '@nova-cbb/topo-plugin-tactical-plot';
+} from '@kaiyang/plugin-tactical-plot';
 
 const props = defineProps<{
   light: boolean;

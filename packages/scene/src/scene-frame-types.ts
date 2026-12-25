@@ -11,7 +11,7 @@ import type {
   Point,
   Rect,
   VisualLensSpec,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import type { ResolvedNodeOverlayIconGeometry, ResolvedNodeUnderlayGeometry } from './node-decorations-ir';
 import type {
   BindingMapperLookup,

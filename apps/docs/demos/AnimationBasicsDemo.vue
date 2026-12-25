@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
-import type { ElementId } from '@nova-cbb/topo-core';
+import type { ElementId } from '@kaiyang/core';
 import {
   TopoView,
   type EdgeAnimationDirection,
@@ -9,8 +9,8 @@ import {
   type FlowAnimationState,
   type NodeAnimationConfig,
   type NodeAnimationEffect,
-} from '@nova-cbb/topo-vue';
-import { itNetPack } from '@nova-cbb/topo-preset-itnet';
+} from '@kaiyang/vue';
+import { itNetPack } from '@kaiyang/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 
 const { topoTheme } = useDemoTheme();
@@ -64,6 +64,7 @@ const STEPS = [
 
 const EDGE_EFFECTS: Array<{ id: EdgeAnimationEffect; label: string }> = [
   { id: 'grow', label: '逐步流向节点' },
+  { id: 'arrow-flow', label: '箭头流' },
   { id: 'dash-dot', label: '虚线+光点' },
   { id: 'dash', label: '蚂蚁虚线' },
   { id: 'dot', label: '多粒子' },
@@ -75,6 +76,7 @@ const DIRECTIONS: Array<{ id: EdgeAnimationDirection; label: string }> = [
   { id: 'forward', label: '正向' },
   { id: 'reverse', label: '反向' },
   { id: 'bidirectional', label: '双向对流' },
+  { id: 'ping-pong', label: '往返回流' },
 ];
 
 const NODE_EFFECTS: Array<{ id: NodeAnimationEffect; label: string }> = [

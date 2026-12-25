@@ -1,9 +1,9 @@
 import { watch, type ExtractPropTypes, type ShallowRef } from 'vue';
-import type { ElementId, I18nProvider, TopoDocument, TopoEngineInstance } from '@nova-cbb/topo-core';
-import type { FrameworkAdapterBridge } from '@nova-cbb/topo-adapter-kit';
-import { resolveSemanticLodLevel, type LodThresholdConfig } from '@nova-cbb/topo-scene';
+import type { ElementId, I18nProvider, TopoDocument, TopoEngineInstance } from '@kaiyang/core';
+import type { FrameworkAdapterBridge } from '@kaiyang/adapter-kit';
+import { resolveSemanticLodLevel, type LodThresholdConfig } from '@kaiyang/scene';
 import type { EdgeAnimationConfig, FlowAnimationState, RendererPreference } from './types';
-import type { View3DConfig, ViewMode } from '@nova-cbb/topo-canvas';
+import type { View3DConfig, ViewMode } from '@kaiyang/canvas';
 import type { createPropLensSyncer, topoViewProps } from './topo-view-vnode';
 
 type TopoViewProps = ExtractPropTypes<typeof topoViewProps>;
@@ -39,26 +39,9 @@ export interface TopoViewWatchersDeps {
 export function setupTopoViewWatchers(deps: TopoViewWatchersDeps): void {
   const { props } = deps;
 
+  // 1) Shallow reference watcher for document / engine-synced props
   watch(
-    () =>
-      [
-        props.document,
-        props.theme,
-        props.zoneDimension,
-        props.readonly,
-        props.selection,
-        props.highlightedIds,
-        props.dimmedIds,
-        props.edgeAnchorMode,
-        props.edgeWidthScale,
-        props.focusMode,
-        props.macroConstellation,
-        props.flowAnimation,
-        props.nodeAnimations,
-        props.edgeAnimations,
-        props.connectable,
-        props.interactionMode,
-      ] as const,
+    () => [props.document, props.theme, props.zoneDimension, props.readonly, props.selection] as const,
     ([doc, th, zd, ro, sel]) => {
       deps.invalidateStaticCache();
       deps.invalidateC2dCache();
@@ -71,6 +54,64 @@ export function setupTopoViewWatchers(deps: TopoViewWatchersDeps): void {
       });
       deps.ensureFlowLoop();
       deps.requestRender();
+    }
+  );
+
+  // 2) Static-cache watcher for interaction/geometry props (shallow)
+  watch(
+    () =>
+      [
+        props.edgeAnchorMode,
+        props.parallelGap,
+        props.connectable,
+        props.interactionMode,
+        props.resizable,
+        props.rotatable,
+        props.drillDownOptions,
+      ] as const,
+    () => {
+      deps.invalidateStaticCache();
+      deps.invalidateC2dCache();
+      deps.ensureFlowLoop();
+      deps.requestRender();
+    }
+  );
+
+  watch(
+    () => props.drillDownOptions,
+    () => {
+      deps.invalidateStaticCache();
+      deps.invalidateC2dCache();
+      deps.ensureFlowLoop();
+      deps.requestRender();
+    },
+    { deep: true }
+  );
+
+  // 3) Visual/animation watcher (no invalidateStaticCache, no bridge.syncProps)
+  watch(
+    () =>
+      [
+        props.edgeWidthScale,
+        props.focusMode,
+        props.highlightedIds,
+        props.dimmedIds,
+        props.macroConstellation,
+        props.nodeAnimations,
+      ] as const,
+    () => {
+      deps.invalidateC2dCache();
+      deps.ensureFlowLoop();
+      deps.requestRender();
+    }
+  );
+
+  watch(
+    () => props.nodeAnimations,
+    () => {
+      deps.invalidateC2dCache();
+      deps.ensureFlowLoop();
+      deps.requestRender();
     },
     { deep: true }
   );
@@ -78,12 +119,22 @@ export function setupTopoViewWatchers(deps: TopoViewWatchersDeps): void {
   watch(deps.zoomMirror, () => deps.ensureFlowLoop());
   watch(
     () => props.edgeAnimations as Readonly<Record<ElementId, EdgeAnimationConfig>> | undefined,
-    () => deps.edgeAnimCtrl.resetEdgeSuppression(),
+    () => {
+      deps.edgeAnimCtrl.resetEdgeSuppression();
+      deps.invalidateC2dCache();
+      deps.ensureFlowLoop();
+      deps.requestRender();
+    },
     { deep: true }
   );
   watch(
     () => props.flowAnimation as FlowAnimationState | null | undefined,
-    () => deps.edgeAnimCtrl.resetFlowSuppression(),
+    () => {
+      deps.edgeAnimCtrl.resetFlowSuppression();
+      deps.invalidateC2dCache();
+      deps.ensureFlowLoop();
+      deps.requestRender();
+    },
     { deep: true }
   );
 

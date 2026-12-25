@@ -1,15 +1,11 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { computed, ref, shallowRef } from 'vue';
-import type { ElementId, TopoEngineInstance } from '@nova-cbb/topo-core';
-import { computeNHopNeighborhood, findKShortestPaths, type ShortestPathEntry } from '@nova-cbb/topo-plugin-pathfinder';
-import {
-  buildDynamicLegend,
-  evaluateTopologyFilter,
-  type DynamicLegendItem,
-} from '@nova-cbb/topo-plugin-legend-filter';
-import { TopoView } from '@nova-cbb/topo-vue';
-import { createItNetDemoDocument, getItNetLegendLabels, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
+import { computeNHopNeighborhood, findKShortestPaths, type ShortestPathEntry } from '@kaiyang/plugin-pathfinder';
+import { buildDynamicLegend, evaluateTopologyFilter, type DynamicLegendItem } from '@kaiyang/plugin-legend-filter';
+import { TopoView } from '@kaiyang/vue';
+import { createItNetDemoDocument, getItNetLegendLabels, itNetPack } from '@kaiyang/preset-itnet';
 
 const { topoTheme } = useDemoTheme();
 
@@ -187,7 +183,7 @@ function clearAnalysis() {
   padding: 5px 8px;
   border-radius: 6px;
   border: 1px solid var(--tk-demo-border);
-  background: #172134;
+  background: var(--tk-demo-btn-bg);
   color: var(--tk-demo-text);
   font-size: 12px;
   cursor: pointer;

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
-import type { TopoEngineInstance } from '@nova-cbb/topo-core';
-import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine } from '@nova-cbb/topo-collab-yjs';
-import { TopoView } from '@nova-cbb/topo-vue';
-import { createItNetDemoDocument, itNetPack } from '@nova-cbb/topo-preset-itnet';
+import type { TopoEngineInstance } from '@kaiyang/core';
+import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine } from '@kaiyang/collab-yjs';
+import { TopoView } from '@kaiyang/vue';
+import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
 const { topoTheme } = useDemoTheme();
 
@@ -51,11 +51,11 @@ async function onRightReady(engine: TopoEngineInstance) {
 async function handleExportSvg() {
   const engine = leftEngine.value;
   if (!engine) return;
-  const { exportDocumentToSvg } = await import('@nova-cbb/topo-export-svg');
+  const { exportDocumentToSvg } = await import('@kaiyang/export-svg');
   const svg = exportDocumentToSvg(engine.getDocument(), engine.theme.getCurrent(), {
     padding: 48,
     collapsedGroups: engine.groups.getCollapsedIds(),
-    watermark: 'TopoKit Vector Export',
+    watermark: 'Kaiyang Vector Export',
   });
   triggerDownload(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'topology.svg');
   exportTip.value = `SVG 导出成功（${(svg.length / 1024).toFixed(1)} KB）`;
@@ -65,7 +65,7 @@ async function handleExportPng() {
   const res = await leftTopoRef.value?.exportFullGraphPng({
     scale: 2,
     padding: 48,
-    watermark: 'TopoKit 2x PNG',
+    watermark: 'Kaiyang 2x PNG',
   });
   if (!res) return;
   triggerDownload(new Blob([res.png as BlobPart], { type: 'image/png' }), 'topology-2x.png');

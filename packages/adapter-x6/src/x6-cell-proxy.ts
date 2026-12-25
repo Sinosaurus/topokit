@@ -13,7 +13,7 @@ import type {
   Size,
   StyleProps,
   TopoEngineInstance,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import {
   edgeRecordToX6,
   nodeRecordToX6,
@@ -278,7 +278,12 @@ export function createX6NodeProxy(engine: TopoEngineInstance, id: ElementId): X6
     getData: () => ({ ...getRecord().attrs }),
     setData(data, options) {
       const cur = getRecord();
-      const nextAttrs: Attrs = options?.overwrite ? (data as Attrs) : { ...cur.attrs, ...(data as Attrs) };
+      const nextAttrs: Attrs = options?.overwrite
+        ? {
+            ...(cur.attrs.size !== undefined && !('size' in data) ? { size: cur.attrs.size } : {}),
+            ...(data as Attrs),
+          }
+        : { ...cur.attrs, ...(data as Attrs) };
       engine.transaction('x6:node.setData', (apply) => {
         apply({ op: 'node.update', id, patch: { attrs: nextAttrs } });
       });
@@ -495,7 +500,12 @@ export function createX6EdgeProxy(engine: TopoEngineInstance, id: ElementId): X6
     getData: () => ({ ...getRecord().attrs }),
     setData(data, options) {
       const cur = getRecord();
-      const nextAttrs: Attrs = options?.overwrite ? (data as Attrs) : { ...cur.attrs, ...(data as Attrs) };
+      const nextAttrs: Attrs = options?.overwrite
+        ? {
+            ...(cur.attrs.labels !== undefined && !('labels' in data) ? { labels: cur.attrs.labels } : {}),
+            ...(data as Attrs),
+          }
+        : { ...cur.attrs, ...(data as Attrs) };
       engine.transaction('x6:edge.setData', (apply) => {
         apply({ op: 'edge.update', id, patch: { attrs: nextAttrs } });
       });

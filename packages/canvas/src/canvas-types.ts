@@ -1,5 +1,5 @@
-import type { BadgeImageFit, BadgeShape, ElementId, HitTarget, Point, Rect } from '@nova-cbb/topo-core';
-import type { OrthogonalRouteResult } from '@nova-cbb/topo-scene';
+import type { BadgeImageFit, BadgeShape, ElementId, HitTarget, Point, Rect } from '@kaiyang/core';
+import type { OrthogonalRouteResult } from '@kaiyang/scene';
 
 export interface NodeClickPayload {
   nodeId: ElementId;
@@ -29,8 +29,8 @@ export type ActiveRenderBackend = 'webgl2' | 'canvas2d';
 export type InteractionMode = 'select' | 'pan' | 'connect';
 export type WheelMode = 'auto' | 'zoom' | 'pan';
 
-export type EdgeAnimationEffect = 'dash-dot' | 'dash' | 'dot' | 'comet' | 'pulse' | 'grow';
-export type EdgeAnimationDirection = 'forward' | 'reverse' | 'bidirectional';
+export type EdgeAnimationEffect = 'dash-dot' | 'dash' | 'dot' | 'comet' | 'pulse' | 'grow' | 'arrow-flow';
+export type EdgeAnimationDirection = 'forward' | 'reverse' | 'bidirectional' | 'ping-pong' | 'round-trip';
 
 export interface EdgeAnimationOrderLabelConfig {
   /** 序号文本（如 1 / "01" / "步骤1"） */
@@ -60,8 +60,10 @@ export interface EdgeAnimationConfig {
   enabled?: boolean;
   /** 连线动效类型（默认 'dash-dot'） */
   effect?: EdgeAnimationEffect;
-  /** 流动方向：正向 / 反向 / 双向对流（默认 'forward'） */
+  /** 流动方向：正向 / 反向 / 双向对流 / 往返 / 回流（默认 'forward'） */
   direction?: EdgeAnimationDirection;
+  /** 是否启用箭头回流（到达终点后沿原路反向回流，箭头同步翻转） */
+  reflow?: boolean;
   /** 速度倍率（默认 1，建议范围 0.2 ~ 4） */
   speed?: number;
   /** 粒子 / 彗星数量（默认 1，范围 1 ~ 6） */
@@ -163,6 +165,32 @@ export interface FlowAnimationStep {
   edgeOrderLabels?: Readonly<Record<ElementId, number | string | EdgeAnimationOrderLabelConfig>>;
 }
 
+export type DrillDownExternalMode = 'aggregate' | 'hidden' | 'direct';
+
+export interface DrillDownOptions {
+  /**
+   * 下钻视图中外部节点与跨界连线的展示模式：
+   * - 'aggregate'（默认）：少量跨界连接保持 1:1 存根，高密场景按外部分组自动聚合且每侧限额，默认收口为分组边框主干边、选中按需透出；
+   * - 'hidden'：彻底隐藏所有外部存根与跨界连线，纯粹聚焦组内拓扑；
+   * - 'direct'：始终保持 1:1 外部节点存根与原始跨界边。
+   */
+  externalMode?: DrillDownExternalMode;
+  /** 每侧（上/下/左/右）最多展示的外部存根数量（默认 4，仅 aggregate 模式生效） */
+  maxStubsPerSide?: number;
+  /** 触发自动聚合的外部节点数阈值（默认 6，仅 aggregate 模式生效） */
+  aggregateNodeThreshold?: number;
+  /** 触发自动聚合的跨界边数阈值（默认 12，仅 aggregate 模式生效） */
+  aggregateEdgeThreshold?: number;
+  /** 下钻高密组内边自适应淡化阈值（可见边数超过该值时未聚焦普通边自动降低透明度；默认 80，设为 0 关闭） */
+  denseEdgeThreshold?: number;
+  /** 高密组内边未聚焦时的最低透明度（默认 0.22，范围 0.05 ~ 1） */
+  denseEdgeMinAlpha?: number;
+  /** 下钻组内边柔化捆绑强度 β（0 ~ 0.85，默认 0；开启后将普通组内边向组中心收束成柔和光束，类似边捆绑） */
+  intraEdgeBundleStrength?: number;
+  /** 下钻 fitView 聚焦时是否忽略外围外部存根卡（默认 true） */
+  fitExcludeExternalStubs?: boolean;
+}
+
 export interface MacroConstellationConfig {
   /** 是否启用宏观星图渲染模式（默认 true） */
   enabled?: boolean;
@@ -189,10 +217,16 @@ export interface FlowAnimationState {
   steps: readonly FlowAnimationStep[];
   /** 当前高亮步骤下标（0-based），-1 表示全链路同时流转 */
   currentStep: number;
+  /** 多步骤同时激活下标列表（并行流转多条链路） */
+  activeSteps?: readonly number[];
+  /** 流转模式：'sequential'（单步推进，默认）| 'parallel'（全步骤并行同时流转） */
+  mode?: 'sequential' | 'parallel';
   /** 强调色（默认随主题自动适配） */
   color?: string;
   /** 是否启用流动虚线 + 光点脉冲动画（默认 true） */
   animated?: boolean;
+  /** 是否启用箭头回流（到达终点后自动反向回流） */
+  reflow?: boolean;
   /** 是否在流转步骤连线上自动显示序号标签（默认 false） */
   showEdgeOrder?: boolean;
   /** 动画节点是否免疫 LOD 并保持屏幕固定大小（默认 true） */
@@ -260,19 +294,22 @@ export type DragMode =
   | 'endpoint'
   | 'connect'
   | 'resize'
+  | 'rotate'
   | 'brush'
   | 'canvas-tool';
 
 export interface ConnectingEdgeState {
   sourceNodeId: ElementId;
   sourceHandleIndex: number | null;
+  sourcePortId?: string | null;
   sourceWorld: Point;
   previewWorld: Point;
   hoverNodeId: ElementId | null;
+  hoverPortId?: string | null;
 }
 
 export interface EdgeCreatePayload {
-  edge: import('@nova-cbb/topo-core').EdgeRecord;
+  edge: import('@kaiyang/core').EdgeRecord;
   sourceNodeId: ElementId;
   targetNodeId: ElementId;
 }
@@ -294,6 +331,15 @@ export interface DraggingEndpointState {
   end: 'source' | 'target';
   previewWorld: Point;
   hoverNodeId: ElementId | null;
+  hoverPortId?: string | null;
+}
+
+export interface RotatingState {
+  nodeId: ElementId;
+  center: Point;
+  startAngle: number;
+  startRotation: number;
+  previewRotation: number;
 }
 
 export interface ResizingState {
@@ -339,8 +385,9 @@ export interface InteractionMutableState {
   draggingEndpoint: DraggingEndpointState | null;
   connectingState: ConnectingEdgeState | null;
   resizingState: ResizingState | null;
+  rotatingState: RotatingState | null;
   brushRect: Rect | null;
-  activeSnapGuides: import('@nova-cbb/topo-scene').SnapGuide[];
+  activeSnapGuides: import('@kaiyang/scene').SnapGuide[];
   dragStaticValid: boolean;
   dragDynamicNodeSet: Set<ElementId> | null;
   dragIncidentEdgeIds: Set<ElementId> | null;
@@ -374,6 +421,7 @@ export function createInteractionState(): InteractionMutableState {
     draggingEndpoint: null,
     connectingState: null,
     resizingState: null,
+    rotatingState: null,
     brushRect: null,
     activeSnapGuides: [],
     dragStaticValid: false,

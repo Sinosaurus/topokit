@@ -1,4 +1,4 @@
-import { VIEW_KEY_NONE, clonePlain, normalizeGroupForest } from '@nova-cbb/topo-core';
+import { VIEW_KEY_NONE, clonePlain, normalizeGroupForest } from '@kaiyang/core';
 import type {
   AppliedOp,
   AtomicOp,
@@ -14,7 +14,7 @@ import type {
   IntegrityIssue,
   TopoDocument,
   TopoEngineInstance,
-} from '@nova-cbb/topo-core';
+} from '@kaiyang/core';
 import { CrdtTopoDoc, diffDocumentsToAtomicOps, type CrdtUpdate } from './crdt-doc';
 import { createHlcClock, type HlcClock } from './hlc';
 import { createPresenceChannel, type CollabPresenceChannel } from './presence';
@@ -162,7 +162,7 @@ function hasExternalAttrsMutation(ops: readonly AtomicOp[]): boolean {
 }
 
 /**
- * `@nova-cbb/topo-collab-yjs` 核心协同适配器，严格实现 `CollabAdapter` 协议：
+ * `@kaiyang/collab-yjs` 核心协同适配器，严格实现 `CollabAdapter` 协议：
  * - INV-COLLAB-01：扁平 CRDT LWW-Map + HLC 强最终一致收敛（含离线队列与乱序同步）
  * - INV-COLLAB-02：draggingPreview / cursor 经由节流 PresenceChannel 广播，零文档污染
  * - INV-COLLAB-03：Per-Client Local CollabUndoManager，仅撤销本客户端提交的操作
@@ -191,8 +191,10 @@ export class YjsCollabAdapter implements CollabAdapter {
   private offlineQueue: CrdtUpdate[] = [];
   private undoStack: LocalUndoEntry[] = [];
   private redoStack: LocalUndoEntry[] = [];
+  private readonly maxUndoEntries = 200;
   private captureStopped = false;
   private remoteTxSeq = 1;
+  private connectPromise: Promise<TopoDocument> | null = null;
   private disposed = false;
 
   constructor(options: YjsCollabAdapterOptions) {
@@ -245,49 +247,75 @@ export class YjsCollabAdapter implements CollabAdapter {
     if (this.disposed) {
       throw new Error('E_COLLAB_DENIED: CollabAdapter has been disposed');
     }
-    this.setStatus('connecting');
+    if (this._status === 'live') {
+      return this.crdtDoc.toTopoDocument();
+    }
+    if (this.connectPromise) {
+      return this.connectPromise;
+    }
 
-    // 注册传输层订阅
-    this.transportDisposables.push(
-      this.transport.onUpdate((update, fromClientId) => {
-        this.handleIncomingUpdate(update, fromClientId);
-      }),
-      this.transport.onPresence((state) => {
-        this.presence.applyRemoteState(state);
-      }),
-      this.transport.onPeerLeave((peerId) => {
-        this.presence.removePeer(peerId);
-      }),
-      this.transport.onConnectionChange((online) => {
-        if (!online) {
-          this.setStatus('reconnecting');
-        } else {
-          this.setStatus('syncing');
-          this.flushOfflineQueue();
-          this.setStatus('live');
-          this.presence.flushLocal();
+    const run = async (): Promise<TopoDocument> => {
+      this.setStatus('connecting');
+      for (const d of this.transportDisposables) d.dispose();
+      this.transportDisposables.length = 0;
+
+      // 注册传输层订阅
+      this.transportDisposables.push(
+        this.transport.onUpdate((update, fromClientId) => {
+          this.handleIncomingUpdate(update, fromClientId);
+        }),
+        this.transport.onPresence((state) => {
+          this.presence.applyRemoteState(state);
+        }),
+        this.transport.onPeerLeave((peerId) => {
+          this.presence.removePeer(peerId);
+        }),
+        this.transport.onConnectionChange((online) => {
+          if (!online) {
+            this.setStatus('reconnecting');
+          } else {
+            this.setStatus('syncing');
+            this.flushOfflineQueue();
+            this.setStatus('live');
+            this.presence.flushLocal();
+          }
+        })
+      );
+
+      try {
+        let initialUpdate: CrdtUpdate = { cells: [] };
+        if (local) {
+          initialUpdate = this.crdtDoc.importDocument(local, () => this.clock.tick());
         }
-      })
-    );
 
-    let initialUpdate: CrdtUpdate = { cells: [] };
-    if (local) {
-      initialUpdate = this.crdtDoc.importDocument(local, () => this.clock.tick());
-    }
+        this.setStatus('syncing');
+        const remoteState = await this.transport.connect(initialUpdate);
+        if (remoteState && remoteState.cells.length > 0) {
+          for (const cell of remoteState.cells) {
+            this.clock.receive(cell.hlc);
+          }
+          this.crdtDoc.mergeUpdate(remoteState);
+        }
 
-    this.setStatus('syncing');
-    const remoteState = await this.transport.connect(initialUpdate);
-    if (remoteState && remoteState.cells.length > 0) {
-      for (const cell of remoteState.cells) {
-        this.clock.receive(cell.hlc);
+        this.setStatus('live');
+        // 初始同步完成后检查并执行确定性自愈
+        this.healStructuralAnomalies();
+        return this.crdtDoc.toTopoDocument();
+      } catch (err) {
+        for (const d of this.transportDisposables) d.dispose();
+        this.transportDisposables.length = 0;
+        this.setStatus('offline');
+        throw err;
       }
-      this.crdtDoc.mergeUpdate(remoteState);
-    }
+    };
 
-    this.setStatus('live');
-    // 初始同步完成后检查并执行确定性自愈
-    this.healStructuralAnomalies();
-    return this.crdtDoc.toTopoDocument();
+    const promise = run().finally(() => {
+      if (this.connectPromise === promise) {
+        this.connectPromise = null;
+      }
+    });
+    this.connectPromise = promise;
+    return promise;
   }
 
   pushLocal(cs: ChangeSet): void {
@@ -302,10 +330,9 @@ export class YjsCollabAdapter implements CollabAdapter {
 
     const atomicOps = cs.ops.map((a) => a.op);
 
-    // 2. attrsPolicy === 'external' 写保护
-    const currentDoc = this.crdtDoc.toTopoDocument();
+    // 2. attrsPolicy === 'external' 写保护（直读单元格避免全量快照）
     if (
-      currentDoc.graph.attrsPolicy === 'external' &&
+      this.crdtDoc.getAttrsPolicy() === 'external' &&
       cs.origin !== 'external' &&
       cs.origin !== 'system' &&
       hasExternalAttrsMutation(atomicOps)
@@ -386,11 +413,14 @@ export class YjsCollabAdapter implements CollabAdapter {
     const beforeDoc = this.crdtDoc.toTopoDocument();
     const healOps: AtomicOp[] = [];
 
-    // 1. 悬空边检测与清理（T-COLLAB-01）
-    const nodeIds = new Set(beforeDoc.graph.nodes.map((n) => n.id));
+    // 1. 悬空边检测与清理（T-COLLAB-01；支持节点与分组作为端点）
+    const endpointIds = new Set<ElementId>([
+      ...beforeDoc.graph.nodes.map((n) => n.id),
+      ...beforeDoc.groups.map((g) => g.id),
+    ]);
     const danglingEdgeIds: ElementId[] = [];
     for (const edge of beforeDoc.graph.edges) {
-      if (!nodeIds.has(edge.source) || !nodeIds.has(edge.target)) {
+      if (!endpointIds.has(edge.source) || !endpointIds.has(edge.target)) {
         danglingEdgeIds.push(edge.id);
         healOps.push({ op: 'edge.remove', id: edge.id });
       }
@@ -443,6 +473,7 @@ export class YjsCollabAdapter implements CollabAdapter {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.presence.dispose?.();
     for (const d of this.transportDisposables) d.dispose();
     this.transportDisposables.length = 0;
     this.transport.disconnect();
@@ -491,6 +522,9 @@ export class YjsCollabAdapter implements CollabAdapter {
       top.createdAt = currentTime;
     } else {
       this.undoStack.push({ label, ops: clonedOps, createdAt: currentTime });
+      if (this.undoStack.length > this.maxUndoEntries) {
+        this.undoStack.splice(0, this.undoStack.length - this.maxUndoEntries);
+      }
     }
     this.captureStopped = false;
     this.redoStack = [];
@@ -523,6 +557,9 @@ export class YjsCollabAdapter implements CollabAdapter {
     }
 
     this.redoStack.push(entry);
+    if (this.redoStack.length > this.maxUndoEntries) {
+      this.redoStack.splice(0, this.redoStack.length - this.maxUndoEntries);
+    }
     return true;
   }
 
@@ -548,6 +585,9 @@ export class YjsCollabAdapter implements CollabAdapter {
     }
 
     this.undoStack.push(entry);
+    if (this.undoStack.length > this.maxUndoEntries) {
+      this.undoStack.splice(0, this.undoStack.length - this.maxUndoEntries);
+    }
     return true;
   }
 
@@ -632,12 +672,10 @@ function isSafeToApply(engine: TopoEngineInstance, op: AtomicOp): boolean {
     case 'node.remove':
     case 'node.update':
       return Boolean(engine.state.getNode(op.id));
-    case 'edge.add':
-      return (
-        !engine.state.getEdge(op.edge.id) &&
-        Boolean(engine.state.getNode(op.edge.source)) &&
-        Boolean(engine.state.getNode(op.edge.target))
-      );
+    case 'edge.add': {
+      const hasEndpoint = (id: ElementId) => Boolean(engine.state.getNode(id) || engine.state.getGroup(id));
+      return !engine.state.getEdge(op.edge.id) && hasEndpoint(op.edge.source) && hasEndpoint(op.edge.target);
+    }
     case 'edge.remove':
     case 'edge.update':
       return Boolean(engine.state.getEdge(op.id));

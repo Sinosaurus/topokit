@@ -11,11 +11,11 @@
     "noEmit": true,
     "baseUrl": "../..",
     "paths": {
-      "@nova-cbb/topo-core": ["packages/core/src/index.ts"],
-      "@nova-cbb/topo-scene": ["packages/scene/src/index.ts"],
-      "@nova-cbb/topo-canvas": ["packages/canvas/src/index.ts"],
-      "@nova-cbb/topo-adapter-kit": ["packages/adapter-kit/src/index.ts"],
-      "@nova-cbb/topo-export-png": ["packages/export-png/src/index.ts"]
+      "@kaiyang/core": ["packages/core/src/index.ts"],
+      "@kaiyang/scene": ["packages/scene/src/index.ts"],
+      "@kaiyang/canvas": ["packages/canvas/src/index.ts"],
+      "@kaiyang/adapter-kit": ["packages/adapter-kit/src/index.ts"],
+      "@kaiyang/export-png": ["packages/export-png/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts"]

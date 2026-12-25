@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import type { BuiltinLocaleId, TelemetrySnapshot } from '@nova-cbb/topo-core';
-import type { RendererPreference } from '@nova-cbb/topo-vue';
+import type { BuiltinLocaleId, TelemetrySnapshot } from '@kaiyang/core';
+import type { RendererPreference } from '@kaiyang/vue';
 import type { E2ECheckRow, StressBenchRow } from '../e2e-suite';
 
 const props = defineProps<{
@@ -84,7 +84,7 @@ defineExpose({ runE2E: handleRunBrowserE2E });
   <div v-if="showHelp" class="modal-mask" :class="{ 'is-light': light }" @click.self="emit('close-help')">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>TopoKit 交互与功能操作说明</h3>
+        <h3>Kaiyang 交互与功能操作说明</h3>
         <button type="button" @click="emit('close-help')">关闭 ✕</button>
       </div>
       <div class="modal-body">
@@ -153,6 +153,29 @@ defineExpose({ runE2E: handleRunBrowserE2E });
           <p>
             • <strong>AI 排版</strong>：演示内网私有部署 LLM 端点白名单校验、双向伪名脱敏、<code>AiLayoutPlan</code>
             本地语义校验与单步可撤销执行（详见 <code>docs/06-组件使用与交互操作说明.md</code>）。
+          </p>
+        </section>
+        <section>
+          <h4>5. 快捷键、剪贴板、旋转与分组绑定</h4>
+          <p>
+            • <strong>剪贴板与全选</strong>：<code>⌘/Ctrl+C</code> 复制、<code>⌘/Ctrl+X</code> 剪切、<code
+              >⌘/Ctrl+V</code
+            >
+            跨会话粘贴（持久化到 <code>localStorage</code>），<code>⌘/Ctrl+A</code> 全选。
+          </p>
+          <p>
+            • <strong>成组 / 解组 / 层级 / 缩放</strong>：<code>⌘/Ctrl+G</code> 成组、<code>⇧⌘/Ctrl+G</code> 解组、<code
+              >⌘/Ctrl+]/[</code
+            >
+            调层级、<code>⌘/Ctrl++/-/0/1</code> 缩放与自适应视口。
+          </p>
+          <p>
+            • <strong>节点旋转与端口</strong>：选中节点拖动上方旋转手柄（按住 <code>Shift</code> 以 15°
+            吸附）；端口支持直接拖拽连线与重连。
+          </p>
+          <p>
+            • <strong>分组包围盒绑定</strong>：右键点击已展开分组，在菜单中支持一键「按包围盒绑定 / 同步包围盒 /
+            解绑全部」。
           </p>
         </section>
       </div>

@@ -72,7 +72,8 @@ function rgbaToHex(rgba: readonly [number, number, number, number]): string {
       .toString(16)
       .padStart(2, '0')
       .toUpperCase();
-  return `#${toHex(rgba[0])}${toHex(rgba[1])}${toHex(rgba[2])}`;
+  const base = `#${toHex(rgba[0])}${toHex(rgba[1])}${toHex(rgba[2])}`;
+  return Math.round(rgba[3]) < 255 ? `${base}${toHex(rgba[3])}` : base;
 }
 
 function relativeLuminance(rgb: readonly [number, number, number, number]): number {
@@ -304,6 +305,7 @@ function resolveStyleValue(
 export function resolveElementStyle(input: {
   elementId: ElementId;
   kind: 'node' | 'edge' | 'group';
+  type?: string;
   templateDefaults: StyleProps;
   styleSheet: StyleSheetData;
   /** L2.5 DomainPack 默认编码规则（优先级高于模板默认值，低于文档级 encodings 同优先级后声明项） */
@@ -313,6 +315,9 @@ export function resolveElementStyle(input: {
   stateBits: number;
   theme: ResolvedTheme;
   overridePolicy: 'keep' | 'auto-contrast';
+  zoneKey?: string | null;
+  groupId?: ElementId | null;
+  groupAncestors?: ReadonlySet<ElementId>;
   filterFns?: FilterPredicateLookup;
 }): ResolvedElementStyle {
   const merged: Record<string, StyleValue> = {};
@@ -329,7 +334,7 @@ export function resolveElementStyle(input: {
   const hasPackEnc = Boolean(input.packEncodings && input.packEncodings.length > 0);
   const hasDocEnc = input.styleSheet.encodings.length > 0;
   if (hasPackEnc || hasDocEnc) {
-    const evalTarget = { id: input.elementId, type: input.kind, attrs: input.attrs };
+    const evalTarget = { id: input.elementId, type: input.type ?? input.kind, attrs: input.attrs };
     let combinedEncodings: readonly EncodingRule[];
     if (!hasPackEnc) {
       combinedEncodings = input.styleSheet.encodings;
@@ -342,12 +347,15 @@ export function resolveElementStyle(input: {
         ...input.styleSheet.encodings,
       ];
     }
+    const filterCtx = {
+      kind: input.kind,
+      zoneKey: input.zoneKey,
+      groupId: input.groupId,
+      groupAncestors: input.groupAncestors,
+      filterFns: input.filterFns,
+    };
     const applicableEncodings = combinedEncodings
-      .filter(
-        (r) =>
-          r.appliesTo === input.kind &&
-          (!r.when || evaluateFilterExpr(r.when, evalTarget, { kind: input.kind, filterFns: input.filterFns }))
-      )
+      .filter((r) => r.appliesTo === input.kind && (!r.when || evaluateFilterExpr(r.when, evalTarget, filterCtx)))
       .sort((a, b) => a.priority - b.priority);
 
     for (const rule of applicableEncodings) {

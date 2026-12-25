@@ -5,8 +5,8 @@ import {
   type Rect,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
-import { solveSnap, type HybridSpatialIndex } from '@nova-cbb/topo-scene';
+} from '@kaiyang/core';
+import { resolveNodeTemplateSize, rotatePointAround, solveSnap, type HybridSpatialIndex } from '@kaiyang/scene';
 import {
   canDetachFromActiveZone,
   collectGroupDescendantGroups,
@@ -47,27 +47,75 @@ export function updateActiveDragOnPointerMove(
   ix: InteractionMutableState,
   curWorld: Point,
   altKey: boolean,
-  deps: PointerDragMoveDeps
+  deps: PointerDragMoveDeps,
+  shiftKey = false
 ): boolean {
   const { cam, nodeSpatialIndex, getNodeSize, getStaticScene, requestRender } = deps;
+
+  if (ix.dragMode === 'rotate' && ix.rotatingState) {
+    const rs = ix.rotatingState;
+    const curAngle = (Math.atan2(curWorld.y - rs.center.y, curWorld.x - rs.center.x) * 180) / Math.PI;
+    let nextDeg = rs.startRotation + (curAngle - rs.startAngle);
+    if (shiftKey) {
+      nextDeg = Math.round(nextDeg / 15) * 15;
+    }
+    nextDeg = ((nextDeg % 360) + 360) % 360;
+    ix.rotatingState = { ...rs, previewRotation: Math.round(nextDeg * 10) / 10 };
+    requestRender();
+    return true;
+  }
 
   if (ix.dragMode === 'resize' && ix.resizingState) {
     const doc = engine.getDocument();
     const viewSettings = doc.views[doc.activeView]?.settings;
     const gridSnap = viewSettings?.snapToGrid ? (viewSettings.gridSize ?? 10) : undefined;
-    const minW = ix.resizingState.kind === 'node' ? MIN_NODE_W : MIN_GROUP_W;
-    const minH = ix.resizingState.kind === 'node' ? MIN_NODE_H : MIN_GROUP_H;
+    const isNode = ix.resizingState.kind === 'node';
+    const nodeRec = isNode ? engine.state.getNode(ix.resizingState.id) : undefined;
+    const tpl = nodeRec ? engine.plugins.getNodeTemplate(nodeRec.type) : undefined;
+    const baseSz = tpl ? resolveNodeTemplateSize(tpl) : null;
+    const minW = isNode
+      ? baseSz
+        ? Math.min(MIN_NODE_W, Math.max(36, Math.round(baseSz.width * 0.6)))
+        : MIN_NODE_W
+      : MIN_GROUP_W;
+    const minH = isNode
+      ? baseSz
+        ? Math.min(MIN_NODE_H, Math.max(36, Math.round(baseSz.height * 0.6)))
+        : MIN_NODE_H
+      : MIN_GROUP_H;
+    const sr = ix.resizingState.startRect;
+    const hi = ix.resizingState.handleIndex;
+    let nextRect = computeResizedRect(
+      sr,
+      hi,
+      curWorld.x - ix.downWorld.x,
+      curWorld.y - ix.downWorld.y,
+      minW,
+      minH,
+      gridSnap
+    );
+    if (isNode && tpl?.shape === 'circle') {
+      const minSide = Math.max(minW, minH);
+      const dw = Math.abs(nextRect.width - sr.width);
+      const dh = Math.abs(nextRect.height - sr.height);
+      const side = Math.max(minSide, dw >= dh ? nextRect.width : nextRect.height);
+      const left =
+        hi === 0 || hi === 6 || hi === 7
+          ? sr.x + sr.width - side
+          : hi === 1 || hi === 5
+            ? sr.x + (sr.width - side) * 0.5
+            : sr.x;
+      const top =
+        hi === 0 || hi === 1 || hi === 2
+          ? sr.y + sr.height - side
+          : hi === 3 || hi === 7
+            ? sr.y + (sr.height - side) * 0.5
+            : sr.y;
+      nextRect = { x: Math.round(left), y: Math.round(top), width: side, height: side };
+    }
     ix.resizingState = {
       ...ix.resizingState,
-      previewRect: computeResizedRect(
-        ix.resizingState.startRect,
-        ix.resizingState.handleIndex,
-        curWorld.x - ix.downWorld.x,
-        curWorld.y - ix.downWorld.y,
-        minW,
-        minH,
-        gridSnap
-      ),
+      previewRect: nextRect,
     };
     requestRender();
     return true;
@@ -269,33 +317,57 @@ export function updateActiveDragOnPointerMove(
     return true;
   }
 
+  const isPointNearNode = (pt: Point, n: { bounds: Rect; rotation?: number }, pad: number): boolean => {
+    const rot = n.rotation ?? 0;
+    const localPt =
+      rot && Math.abs(rot % 360) > 1e-6
+        ? rotatePointAround(pt, { x: n.bounds.x + n.bounds.width * 0.5, y: n.bounds.y + n.bounds.height * 0.5 }, -rot)
+        : pt;
+    return pointInsideRect(localPt, n.bounds, pad);
+  };
+
   if (ix.dragMode === 'connect' && ix.connectingState) {
     const { snap } = getStaticScene(engine);
     const pad = 14 / cam.zoom;
-    const cands = nodeSpatialIndex.search({
-      x: curWorld.x - pad,
-      y: curWorld.y - pad,
-      width: pad * 2,
-      height: pad * 2,
-    });
     let hoverNodeId: ElementId | null = null;
-    for (const it of cands) {
-      const n = snap.nodeById.get(it.id);
-      if (
-        n &&
-        !n.isCollapsedGroup &&
-        !n.isExternalStub &&
-        n.id !== ix.connectingState.sourceNodeId &&
-        pointInsideRect(curWorld, n.bounds, pad)
-      ) {
-        hoverNodeId = n.id;
-        break;
+    let hoverPortId: string | null = null;
+    // 优先吸附目标节点端口
+    let bestPortDist = pad;
+    for (const h of snap.handles) {
+      if (h.kind !== 'port' || !h.id || h.id === ix.connectingState.sourceNodeId || !h.primitiveId) continue;
+      const d = Math.hypot(curWorld.x - h.pos.x, curWorld.y - h.pos.y);
+      if (d <= bestPortDist) {
+        bestPortDist = d;
+        hoverNodeId = h.id;
+        hoverPortId = h.primitiveId;
       }
+    }
+    if (!hoverNodeId) {
+      const cands = nodeSpatialIndex.search({
+        x: curWorld.x - pad,
+        y: curWorld.y - pad,
+        width: pad * 2,
+        height: pad * 2,
+      });
+      for (const it of cands) {
+        const n = snap.nodeById.get(it.id);
+        if (n && !n.isExternalStub && n.id !== ix.connectingState.sourceNodeId && isPointNearNode(curWorld, n, pad)) {
+          hoverNodeId = n.id;
+          break;
+        }
+      }
+    }
+    if (!hoverNodeId) {
+      const hitGrp = snap.groups
+        .filter((g) => g.id !== ix.connectingState!.sourceNodeId && pointInsideRect(curWorld, g.frame, pad))
+        .sort((a, b) => a.frame.width * a.frame.height - b.frame.width * b.frame.height)[0];
+      if (hitGrp) hoverNodeId = hitGrp.id;
     }
     ix.connectingState = {
       ...ix.connectingState,
       previewWorld: curWorld,
       hoverNodeId,
+      hoverPortId,
     };
     requestRender();
     return true;
@@ -305,25 +377,45 @@ export function updateActiveDragOnPointerMove(
     const { snap } = getStaticScene(engine);
     const edgeRec = engine.state.getEdge(ix.draggingEndpoint.edgeId);
     const otherEndId = edgeRec ? (ix.draggingEndpoint.end === 'source' ? edgeRec.target : edgeRec.source) : null;
-    const pad = 10 / cam.zoom;
-    const cands = nodeSpatialIndex.search({
-      x: curWorld.x - pad,
-      y: curWorld.y - pad,
-      width: pad * 2,
-      height: pad * 2,
-    });
+    const pad = 12 / cam.zoom;
     let hoverNodeId: ElementId | null = null;
-    for (const it of cands) {
-      const n = snap.nodeById.get(it.id);
-      if (n && !n.isCollapsedGroup && n.id !== otherEndId && pointInsideRect(curWorld, n.bounds, pad)) {
-        hoverNodeId = n.id;
-        break;
+    let hoverPortId: string | null = null;
+    let bestPortDist = pad;
+    for (const h of snap.handles) {
+      if (h.kind !== 'port' || !h.id || h.id === otherEndId || !h.primitiveId) continue;
+      const d = Math.hypot(curWorld.x - h.pos.x, curWorld.y - h.pos.y);
+      if (d <= bestPortDist) {
+        bestPortDist = d;
+        hoverNodeId = h.id;
+        hoverPortId = h.primitiveId;
       }
+    }
+    if (!hoverNodeId) {
+      const cands = nodeSpatialIndex.search({
+        x: curWorld.x - pad,
+        y: curWorld.y - pad,
+        width: pad * 2,
+        height: pad * 2,
+      });
+      for (const it of cands) {
+        const n = snap.nodeById.get(it.id);
+        if (n && !n.isExternalStub && n.id !== otherEndId && isPointNearNode(curWorld, n, pad)) {
+          hoverNodeId = n.id;
+          break;
+        }
+      }
+    }
+    if (!hoverNodeId) {
+      const hitGrp = snap.groups
+        .filter((g) => g.id !== otherEndId && pointInsideRect(curWorld, g.frame, pad))
+        .sort((a, b) => a.frame.width * a.frame.height - b.frame.width * b.frame.height)[0];
+      if (hitGrp) hoverNodeId = hitGrp.id;
     }
     ix.draggingEndpoint = {
       ...ix.draggingEndpoint,
       previewWorld: curWorld,
       hoverNodeId,
+      hoverPortId,
     };
     requestRender();
     return true;
@@ -350,12 +442,15 @@ export function updateActiveDragOnPointerMove(
     const w = Math.abs(curWorld.x - ix.downWorld.x);
     const hRect = Math.abs(curWorld.y - ix.downWorld.y);
     ix.brushRect = { x, y, width: w, height: hRect };
-    const { doc, baseResolved } = getStaticScene(engine);
+    const { baseResolved } = getStaticScene(engine);
+    const candidates = nodeSpatialIndex.search(ix.brushRect);
     const hits: ElementId[] = [];
-    for (const n of doc.graph.nodes) {
-      const p = baseResolved[n.id];
+    for (let i = 0; i < candidates.length; i++) {
+      const it = candidates[i]!;
+      if (!it.pickable) continue;
+      const p = baseResolved[it.id];
       if (!p) continue;
-      if (p[0] >= x && p[0] <= x + w && p[1] >= y && p[1] <= y + hRect) hits.push(n.id);
+      if (p[0] >= x && p[0] <= x + w && p[1] >= y && p[1] <= y + hRect) hits.push(it.id);
     }
     engine.selection.set(hits);
     requestRender();

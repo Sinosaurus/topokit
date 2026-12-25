@@ -12,10 +12,10 @@ import {
   type TopoError,
   type TopoPluginDefinition,
   type VisualLensSpec,
-} from '@nova-cbb/topo-core';
-import { itNetPack } from '@nova-cbb/topo-preset-itnet';
-import { buildSceneFrameIR } from '@nova-cbb/topo-scene';
-import { exportDocumentToSvg } from '@nova-cbb/topo-export-svg';
+} from '@kaiyang/core';
+import { itNetPack } from '@kaiyang/preset-itnet';
+import { buildSceneFrameIR } from '@kaiyang/scene';
+import { exportDocumentToSvg } from '@kaiyang/export-svg';
 
 function makeTestDoc(): TopoDocument {
   const engine = createTopoEngine();

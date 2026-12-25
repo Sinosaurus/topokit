@@ -6,10 +6,10 @@ import {
   type TelemetrySnapshot,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@nova-cbb/topo-core';
-import type { TiledPngExportResult } from '@nova-cbb/topo-export-png';
-import { resolveNodeTemplateSize } from '@nova-cbb/topo-scene';
-import type { ActiveRenderBackend, InteractionMode, RendererPreference } from '@nova-cbb/topo-vue';
+} from '@kaiyang/core';
+import type { TiledPngExportResult } from '@kaiyang/export-png';
+import { resolveNodeTemplateSize } from '@kaiyang/scene';
+import type { ActiveRenderBackend, InteractionMode, RendererPreference } from '@kaiyang/vue';
 
 export interface E2EBridgeBindings {
   getEngine: () => TopoEngineInstance | null;
@@ -49,7 +49,7 @@ export interface PanZoomBenchmarkResult {
   avgFps: number;
 }
 
-export interface TopoKitE2EHandle {
+export interface KaiyangE2EHandle {
   getState(): {
     activeBackend: ActiveRenderBackend;
     locale: BuiltinLocaleId;
@@ -101,7 +101,7 @@ export interface TopoKitE2EHandle {
 
 declare global {
   interface Window {
-    __TOPOKIT_E2E__?: TopoKitE2EHandle;
+    __TOPOKIT_E2E__?: KaiyangE2EHandle;
   }
 }
 
@@ -217,7 +217,7 @@ function buildSyntheticStressDoc(nodeCount: number, edgeCount: number, seed = 42
 }
 
 export function installE2EBridge(bindings: E2EBridgeBindings): () => void {
-  const handle: TopoKitE2EHandle = {
+  const handle: KaiyangE2EHandle = {
     getState() {
       const eng = bindings.getEngine();
       const doc = eng?.getDocument();
