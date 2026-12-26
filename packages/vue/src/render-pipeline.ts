@@ -139,7 +139,8 @@ export function createRenderPipeline(deps: RenderPipelineDeps) {
   };
 
   const setActiveBackend = (next: ActiveRenderBackend, reason: string) => {
-    if (activeBackendMirror.value === next && reason !== 'init') return;
+    const forceEmit = reason === 'init' || reason === 'gl-canvas-missing' || reason === 'webgl2-unavailable';
+    if (activeBackendMirror.value === next && !forceEmit) return;
     activeBackendMirror.value = next;
     engineRef.value?.events.emit('backend:change', { kind: next, reason });
     emitBackendChange({ kind: next, reason });

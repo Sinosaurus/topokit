@@ -32,7 +32,32 @@ export interface BatchLayoutOptions {
 }
 
 /**
+ * 根据节点数量与单元格横/纵步距自动计算网格列数，使整体宽高尽可能接近 1:1（正方形）。
+ */
+export function computeBalancedGridColumns(count: number, cellWidth: number, cellHeight: number): number {
+  if (count <= 1) return 1;
+  const cw = Math.max(1, cellWidth);
+  const ch = Math.max(1, cellHeight);
+  const ideal = Math.sqrt(count * (ch / cw));
+  const lo = Math.max(1, Math.min(count, Math.floor(ideal)));
+  const hi = Math.max(1, Math.min(count, Math.ceil(ideal)));
+  if (lo === hi) return lo;
+
+  const score = (c: number): number => {
+    const r = Math.ceil(count / c);
+    const w = c * cw;
+    const h = r * ch;
+    return Math.max(w / h, h / w);
+  };
+  const loRatio = score(lo);
+  const hiRatio = score(hi);
+  // 宽高比接近时略微偏向更宽的排布（贴合宽屏视口）
+  return hiRatio <= loRatio + 1e-6 ? hi : lo;
+}
+
+/**
  * 确定性网格布局（同输入逐位一致 FF-08，支持硬锁定锚点保留 INV-LAYOUT-01）
+ * - 未显式指定 `columns` 时，自动结合节点数与 `cellWidth / cellHeight` 计算使整体宽高近似的列数。
  */
 export function runGridLayout(
   nodes: readonly SimpleLayoutNode[],
@@ -50,13 +75,16 @@ export function runGridLayout(
     if (ga !== gb) return ga < gb ? -1 : 1;
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
-  const count = sorted.length;
-  const cols = Math.max(1, opts?.columns ?? Math.ceil(Math.sqrt(Math.max(1, count))));
   const cw = opts?.cellWidth ?? 220;
   const ch = opts?.cellHeight ?? 130;
   const ox = opts?.origin?.x ?? 180;
   const oy = opts?.origin?.y ?? 140;
   const pins = opts?.hardPins;
+  const unpinnedCount = pins ? sorted.reduce((acc, n) => acc + (pins.has(n.id) ? 0 : 1), 0) : sorted.length;
+  const cols =
+    opts?.columns !== undefined
+      ? Math.max(1, Math.floor(opts.columns))
+      : computeBalancedGridColumns(unpinnedCount, cw, ch);
 
   const out: Record<ElementId, Vec2> = {};
   let slot = 0;

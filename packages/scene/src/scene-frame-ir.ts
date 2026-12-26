@@ -650,6 +650,9 @@ export function buildSceneFrameIR(
           slotIndex,
           slotCount: pairSiblings.length,
           orthoOffset: ov.orthoOffset ?? 0,
+          viaPoint: ov.bends?.[0]
+            ? resolveBendWorldPoint({ x: s[0], y: s[1] }, { x: t[0], y: t[1] }, ov.bends[0]).pt
+            : undefined,
         }
       );
       svgPath = buildOrthogonalSvgPath(ortho.points, ov.cornerRadius ?? 6);

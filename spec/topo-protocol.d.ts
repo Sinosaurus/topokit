@@ -1607,6 +1607,10 @@ export type AtomicOp =
       value: ViewState;
     }
   | {
+      op: 'view.remove';
+      view: ViewKey;
+    }
+  | {
       op: 'doc.activeView.set';
       value: ViewKey;
     }

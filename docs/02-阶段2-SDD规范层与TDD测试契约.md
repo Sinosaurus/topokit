@@ -1321,6 +1321,7 @@ export type AtomicOp =
   | { op: 'view.layoutSpec.set'; view: ViewKey; value: CompositeLayoutSpec }
   | { op: 'view.settings.set'; view: ViewKey; value: ViewSettings }
   | { op: 'view.create'; value: ViewState }
+  | { op: 'view.remove'; view: ViewKey }
   | { op: 'doc.activeView.set'; value: ViewKey }
   | { op: 'dimension.upsert'; value: ZoneDimensionDefinition }
   | { op: 'dimension.remove'; id: string }

@@ -17,8 +17,8 @@ import {
   type SemanticLodLevel,
 } from '@kaiyang/scene';
 import { EXTERNAL_STUB_PREFIX, withAlpha } from './geometry-helpers';
-import { drawArrowHead, drawRoundedPolyline, type resolveFlowPalette, trimEdgePath } from './canvas-primitives';
-import { drawEdgeOrderLabel, renderEdgeAnimationEffect, resolveEdgeAnimation } from './animation-helpers';
+import { drawRoundedPolyline, type resolveFlowPalette, trimEdgePath } from './canvas-primitives';
+import { drawEdgeOrderLabel, resolveEdgeAnimation } from './animation-helpers';
 import { collectEdgeLabels, drawEdgeLabels } from './edge-labels';
 import {
   computeAdaptiveEdgeAlpha,
@@ -26,7 +26,15 @@ import {
   type MacroConstellationFrame,
 } from './macro-constellation';
 import type { PickSnapshotResult } from './scene-builder';
-import { appendTriangleArrow, getOrCreateSnapshotEdgeCache, type BatchedC2dEdge } from './scene-edges-cache';
+import { getOrCreateSnapshotEdgeCache } from './scene-edges-cache';
+import {
+  drawFlowStyledEdge,
+  enqueueOrDrawEdgeArrows,
+  flushArrowTriBatches,
+  flushC2dEdgeBatches,
+  type ArrowTriBatch,
+  type C2dEdgeBatch,
+} from './scene-edges-pass';
 import type { DrawSceneOptions, DrillDownOptions, EdgeAnimationConfig, FlowAnimationState } from './canvas-types';
 import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from './webgl2-renderer';
 
@@ -141,16 +149,8 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
     }
     visibleEdges.push(e);
   }
-  const c2dBatches = glCollectors
-    ? null
-    : new Map<
-        string,
-        { color: string; width: number; alpha: number; dash: readonly number[]; items: BatchedC2dEdge[] }
-      >();
-  const arrowTriBatches = new Map<
-    string,
-    { color: string; alpha: number; items: Array<[number, number, number, number, number]> }
-  >();
+  const c2dBatches = glCollectors ? null : new Map<string, C2dEdgeBatch>();
+  const arrowTriBatches = new Map<string, ArrowTriBatch>();
   const macroDensityAlphaMul = macroFrame
     ? computeAdaptiveEdgeAlpha(visibleEdges.length, semLod, macroFrame.config.adaptiveEdgeAlpha)
     : 1;
@@ -586,82 +586,22 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
     // 特殊加粗流转连线：仅由 Canvas2D 单通道绘制，并对共线/二次贝塞尔做显式折线采样，避免浏览器 quadraticCurveTo + setLineDash 偏心错位
     if (isFlowStyled) {
       drewOnCanvas = true;
-      const drawPath = () => {
-        if (renderCurveKind === 1 && drawPts.length >= 6) {
-          const x0 = drawPts[0]!,
-            y0 = drawPts[1]!;
-          const cx = drawPts[2]!,
-            cy = drawPts[3]!;
-          const x2 = drawPts[4]!,
-            y2 = drawPts[5]!;
-          const chord = Math.hypot(x2 - x0, y2 - y0) || 1;
-          const dev = Math.abs((cx - x0) * (y2 - y0) - (cy - y0) * (x2 - x0)) / chord;
-          ctx.beginPath();
-          ctx.moveTo(x0, y0);
-          if (dev < 0.5) {
-            ctx.lineTo(x2, y2);
-          } else {
-            for (let s = 1; s <= 24; s++) {
-              const t = s / 24;
-              const m = 1 - t;
-              ctx.lineTo(m * m * x0 + 2 * m * t * cx + t * t * x2, m * m * y0 + 2 * m * t * cy + t * t * y2);
-            }
-          }
-        } else if (meta?.mode === 'orthogonal') {
-          const cr = doc.views[doc.activeView]?.edgeRoutes?.[e.id]?.cornerRadius ?? 6;
-          drawRoundedPolyline(ctx, drawPts, cr);
-        } else {
-          drawRoundedPolyline(ctx, drawPts, meta?.smooth ? 10 : 0);
-        }
-      };
-
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      const isGrowMode = Boolean(isFlowActive && resolvedEdgeAnim?.enabled && resolvedEdgeAnim.effect === 'grow');
-      if (isGrowMode) {
-        // grow 模式：底层绘制淡色引导虚线轨，由特效层逐步推进高亮主线流向目标节点
-        ctx.strokeStyle = edgeFlowColor;
-        ctx.globalAlpha = 0.2;
-        ctx.lineWidth = 2.2;
-        ctx.setLineDash([5, 5]);
-        drawPath();
-        ctx.stroke();
-        ctx.setLineDash([]);
-      } else {
-        // 1) 柔和外发光底轨
-        ctx.strokeStyle = edgeFlowColor;
-        ctx.globalAlpha = isFlowActive ? 0.28 : 0.16;
-        ctx.lineWidth = isFlowActive ? 8.4 : 5.6;
-        drawPath();
-        ctx.stroke();
-        // 2) 加粗核心主线
-        ctx.globalAlpha = isFlowActive ? 0.96 : 0.78;
-        ctx.lineWidth = isFlowActive ? 4.4 : 3.2;
-        drawPath();
-        ctx.stroke();
-      }
-      // 3) 动画特效层（dash-dot / dash / dot / comet / pulse / grow + 正向/反向/双向对流 + 多粒子）
-      if (resolvedEdgeAnim?.enabled) {
-        renderEdgeAnimationEffect(
-          ctx,
-          drawPts,
-          renderCurveKind,
-          resolvedEdgeAnim,
-          edgeFlowColor,
-          flowPhase,
-          drawPath,
-          isGrowMode
-            ? {
-                arrowTarget: showArrows ? edgeEval.arrowTarget : 'none',
-                arrowSource: showArrows ? edgeEval.arrowSource : 'none',
-                arrowSize: arrowSz,
-                arrowColor,
-              }
-            : undefined
-        );
-      }
-      ctx.restore();
+      drawFlowStyledEdge({
+        ctx,
+        edgeId: e.id,
+        doc,
+        drawPts,
+        renderCurveKind,
+        meta,
+        isFlowActive,
+        resolvedEdgeAnim,
+        edgeFlowColor,
+        flowPhase,
+        showArrows,
+        edgeEval,
+        arrowSz,
+        arrowColor,
+      });
     }
 
     const isGrowAnimActive = Boolean(isFlowActive && resolvedEdgeAnim?.enabled && resolvedEdgeAnim.effect === 'grow');
@@ -675,56 +615,19 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
     );
     if (showArrows && meta && !isDim && !isGrowAnimActive && !isArrowFlowReflow) {
       // 边端箭头仅贴节点外边界，不影响内部 overlay 抠除标记（避免 WebGL2 触发海量 destination-out）
-      const arrowAlpha = isFlowActive ? 1 : edgeAlpha;
-      const arrowBatchKey = `${arrowColor}|${arrowAlpha.toFixed(2)}`;
-      if (edgeEval.arrowTarget !== 'none') {
-        if (edgeEval.arrowTarget === 'triangle') {
-          let batch = arrowTriBatches.get(arrowBatchKey);
-          if (!batch) {
-            batch = { color: arrowColor, alpha: arrowAlpha, items: [] };
-            arrowTriBatches.set(arrowBatchKey, batch);
-          }
-          batch.items.push([meta.arrowFrom.x, meta.arrowFrom.y, meta.arrowTo.x, meta.arrowTo.y, arrowSz]);
-        } else {
-          drawArrowHead(
-            ctx,
-            meta.arrowFrom.x,
-            meta.arrowFrom.y,
-            meta.arrowTo.x,
-            meta.arrowTo.y,
-            arrowColor,
-            arrowSz,
-            edgeEval.arrowTarget
-          );
-        }
-      }
-      if (edgeEval.arrowSource !== 'none') {
-        if (edgeEval.arrowSource === 'triangle') {
-          let batch = arrowTriBatches.get(arrowBatchKey);
-          if (!batch) {
-            batch = { color: arrowColor, alpha: arrowAlpha, items: [] };
-            arrowTriBatches.set(arrowBatchKey, batch);
-          }
-          batch.items.push([
-            meta.sourceArrowFrom.x,
-            meta.sourceArrowFrom.y,
-            meta.sourceArrowTo.x,
-            meta.sourceArrowTo.y,
-            arrowSz,
-          ]);
-        } else {
-          drawArrowHead(
-            ctx,
-            meta.sourceArrowFrom.x,
-            meta.sourceArrowFrom.y,
-            meta.sourceArrowTo.x,
-            meta.sourceArrowTo.y,
-            arrowColor,
-            arrowSz,
-            edgeEval.arrowSource
-          );
-        }
-      }
+      enqueueOrDrawEdgeArrows({
+        ctx,
+        arrowTriBatches,
+        arrowColor,
+        arrowAlpha: isFlowActive ? 1 : edgeAlpha,
+        arrowSz,
+        arrowTarget: edgeEval.arrowTarget,
+        arrowSource: edgeEval.arrowSource,
+        arrowFrom: meta.arrowFrom,
+        arrowTo: meta.arrowTo,
+        sourceArrowFrom: meta.sourceArrowFrom,
+        sourceArrowTo: meta.sourceArrowTo,
+      });
     }
 
     const useDrawPtsForLabel =
@@ -767,58 +670,11 @@ export function renderSceneEdges(args: SceneEdgesRenderArgs): boolean {
 
   if (c2dBatches && c2dBatches.size > 0) {
     drewOnCanvas = true;
-    ctx.save();
-    let prevDashWasNonEmpty = false;
-    for (const batch of c2dBatches.values()) {
-      ctx.globalAlpha = batch.alpha;
-      ctx.strokeStyle = batch.color;
-      ctx.lineWidth = batch.width;
-      if (batch.dash.length > 0) {
-        ctx.setLineDash(batch.dash as number[]);
-        prevDashWasNonEmpty = true;
-      } else if (prevDashWasNonEmpty) {
-        ctx.setLineDash([]);
-        prevDashWasNonEmpty = false;
-      }
-      ctx.beginPath();
-      for (let i = 0; i < batch.items.length; i++) {
-        const it = batch.items[i]!;
-        const p = it.pts;
-        if (it.curveKind === 1 && p.length >= 6) {
-          ctx.moveTo(p[0]!, p[1]!);
-          if (semLod === 0) {
-            ctx.lineTo(p[4]!, p[5]!);
-          } else {
-            ctx.quadraticCurveTo(p[2]!, p[3]!, p[4]!, p[5]!);
-          }
-        } else if (p.length >= 4) {
-          ctx.moveTo(p[0]!, p[1]!);
-          const nPts = p.length >> 1;
-          for (let k = 1; k < nPts; k++) ctx.lineTo(p[k * 2]!, p[k * 2 + 1]!);
-        }
-        if ((i & 63) === 63 && i + 1 < batch.items.length) {
-          ctx.stroke();
-          ctx.beginPath();
-        }
-      }
-      ctx.stroke();
-    }
-    ctx.restore();
+    flushC2dEdgeBatches(ctx, c2dBatches, semLod);
   }
 
   if (arrowTriBatches.size > 0) {
-    ctx.save();
-    for (const batch of arrowTriBatches.values()) {
-      ctx.globalAlpha = batch.alpha;
-      ctx.fillStyle = batch.color;
-      ctx.beginPath();
-      for (let i = 0; i < batch.items.length; i++) {
-        const a = batch.items[i]!;
-        appendTriangleArrow(ctx, a[0], a[1], a[2], a[3], a[4]);
-      }
-      ctx.fill();
-    }
-    ctx.restore();
+    flushArrowTriBatches(ctx, arrowTriBatches);
   }
 
   runPluginRenderStage('afterEdges');

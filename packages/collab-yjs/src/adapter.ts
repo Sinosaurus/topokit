@@ -102,6 +102,7 @@ function computeImpactFromOps(ops: readonly AtomicOp[]): ChangeImpact {
         impact.geometryChanged = true;
         break;
       case 'view.create':
+      case 'view.remove':
       case 'doc.activeView.set':
       case 'groupUi.set':
       case 'view.layoutSpec.set':

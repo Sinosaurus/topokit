@@ -1,6 +1,7 @@
 // FF-02: @kaiyang/layout 统一出口（已按职责拆分为增量内核 / 批量算法 / 文档级编排）
 export { createMulberry32, rebaseAndApplyLayout, runIncrementalLayout } from './incremental-core';
 export {
+  computeBalancedGridColumns,
   runCircularLayout,
   runConcentricLayout,
   runForceLayout,

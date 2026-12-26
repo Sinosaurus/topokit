@@ -393,7 +393,7 @@ export interface PathfinderPluginApi {
 export function createPathfinderPlugin(): TopoPluginDefinition<void, PathfinderPluginApi> {
   return {
     name: '@kaiyang/plugin-pathfinder',
-    version: '1.0.0',
+    version: '1.0.0-beta.0',
     setup(ctx) {
       ctx.commands.register<{ seedNodeIds: ElementId[]; opts?: NHopOptions }, NHopResult | null>({
         id: 'pathfinder.nHop',

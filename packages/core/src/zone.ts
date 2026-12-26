@@ -279,7 +279,7 @@ function solve1DWithFixed(
   const x = x0.slice();
   if (constraints.length === 0) return { solved: x, violatedPairs: [] };
 
-  const maxIter = Math.max(48, constraints.length * 8);
+  const maxIter = Math.max(96, constraints.length * 24);
   for (let iter = 0; iter < maxIter; iter++) {
     let maxViolation = 0;
     for (const c of constraints) {
@@ -338,7 +338,8 @@ export function resolveZoneOverlapsVpsc(zones: ZoneInstance[], gap: number): Zon
 
   const makeYConstraint = (i: number, j: number, pairKey: string): AxisConstraint => {
     const reqDy = (zones[i]!.frame.height + zones[j]!.frame.height) * 0.5 + gap;
-    const dy = cy[j]! - cy[i]!;
+    const useOrigOrder = !fixed[i] && !fixed[j];
+    const dy = useOrigOrder ? origY[j]! - origY[i]! : cy[j]! - cy[i]!;
     const top = dy > 0 || (dy === 0 && i < j) ? i : j;
     const bottom = top === i ? j : i;
     return { pairKey, u: top, v: bottom, dist: reqDy };
@@ -346,7 +347,8 @@ export function resolveZoneOverlapsVpsc(zones: ZoneInstance[], gap: number): Zon
 
   const makeXConstraint = (i: number, j: number, pairKey: string): AxisConstraint => {
     const reqDx = (zones[i]!.frame.width + zones[j]!.frame.width) * 0.5 + gap;
-    const dx = cx[j]! - cx[i]!;
+    const useOrigOrder = !fixed[i] && !fixed[j];
+    const dx = useOrigOrder ? origX[j]! - origX[i]! : cx[j]! - cx[i]!;
     const left = dx > 0 || (dx === 0 && i < j) ? i : j;
     const right = left === i ? j : i;
     return { pairKey, u: left, v: right, dist: reqDx };
@@ -355,6 +357,7 @@ export function resolveZoneOverlapsVpsc(zones: ZoneInstance[], gap: number): Zon
   const maxRounds = Math.max(14, n * 4);
   for (let round = 0; round < maxRounds; round++) {
     let overlapCount = 0;
+    let addedConstraint = false;
 
     for (let i = 0; i < n; i++) {
       for (let j = i + 1; j < n; j++) {
@@ -374,8 +377,10 @@ export function resolveZoneOverlapsVpsc(zones: ZoneInstance[], gap: number): Zon
         const preferX = (penX <= penY && !blockedOnX.has(pairKey)) || blockedOnY.has(pairKey);
         if (preferX && !blockedOnX.has(pairKey)) {
           xConstraintMap.set(pairKey, makeXConstraint(i, j, pairKey));
+          addedConstraint = true;
         } else if (!blockedOnY.has(pairKey)) {
           yConstraintMap.set(pairKey, makeYConstraint(i, j, pairKey));
+          addedConstraint = true;
         }
       }
     }
@@ -414,6 +419,7 @@ export function resolveZoneOverlapsVpsc(zones: ZoneInstance[], gap: number): Zon
       }
     }
     if (migrated) continue;
+    if (!addedConstraint) break;
   }
 
   const offsets = new Map<string, Point>();

@@ -28,10 +28,15 @@ function buildUpdatePatch<T extends { id: string }>(beforeRec: T, afterRec: T): 
 export function diffDocumentsToAtomicOps(before: TopoDocument, after: TopoDocument): AtomicOp[] {
   const ops: AtomicOp[] = [];
 
-  // 1. 视图创建
+  // 1. 视图创建/删除
   for (const [vk, afterView] of Object.entries(after.views)) {
     if (!before.views[vk]) {
       ops.push({ op: 'view.create', value: clonePlain(afterView) });
+    }
+  }
+  for (const vk of Object.keys(before.views)) {
+    if (!after.views[vk]) {
+      ops.push({ op: 'view.remove', view: vk });
     }
   }
 

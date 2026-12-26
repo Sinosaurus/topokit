@@ -73,6 +73,31 @@ describe('Zone Projection & VPSC Anti-Overlap (T-ZONE-01~03 / PBT-ZONE)', () => 
     expect(separatedX || separatedY).toBe(true);
   });
 
+  it('separates coincident unlocked zones without forming constraint cycles (PBT regression)', () => {
+    const gap = 24;
+    const rects = [
+      { x: 0, y: 0, w: 80, h: 80 },
+      { x: 160, y: 0, w: 80, h: 95 },
+      { x: 119, y: 0, w: 136, h: 137 },
+      { x: 160, y: 0, w: 80, h: 80 },
+      { x: 160, y: 0, w: 80, h: 80 },
+      { x: 19, y: 16, w: 222, h: 108 },
+      { x: 136, y: 19, w: 101, h: 102 },
+    ];
+    const zones = rects.map((r, i) => makeZone(`z-${i}`, r.x, r.y, r.w, r.h, false));
+    resolveZoneOverlapsVpsc(zones, gap);
+
+    for (let i = 0; i < zones.length; i++) {
+      for (let j = i + 1; j < zones.length; j++) {
+        const a = zones[i]!.frame;
+        const b = zones[j]!.frame;
+        const sepX = a.x + a.width + gap <= b.x + 1e-3 || b.x + b.width + gap <= a.x + 1e-3;
+        const sepY = a.y + a.height + gap <= b.y + 1e-3 || b.y + b.height + gap <= a.y + 1e-3;
+        expect(sepX || sepY).toBe(true);
+      }
+    }
+  });
+
   it('PBT-ZONE: all unlocked zone pairs satisfy >= gap after VPSC solve', () => {
     fc.assert(
       fc.property(

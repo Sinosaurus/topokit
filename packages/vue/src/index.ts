@@ -8,45 +8,29 @@ import {
   type I18nProvider,
   type PluginCanvasToolHost,
   type Point,
-  type TelemetrySnapshot,
   type TopoDocument,
   type TopoEngineInstance,
 } from '@kaiyang/core';
-import type { TiledPngExportResult } from '@kaiyang/export-png';
+import { normalizeLodThresholds, resolveNodeTemplateSize, type LodThresholdConfig } from '@kaiyang/scene';
+import type { FrameworkAdapterBridge } from '@kaiyang/adapter-kit';
 import {
-  normalizeLodThresholds,
-  resolveNodeTemplateSize,
-  type LodThresholdConfig,
-  type RgbaFloat,
-} from '@kaiyang/scene';
-import { FrameworkAdapterBridge } from '@kaiyang/adapter-kit';
+  bindTopoViewEngineEvents,
+  createTopoViewBridge,
+  createTopoViewWindowListeners,
+  setupTopoViewContainerObservers,
+} from './topo-view-mount';
+import { createTopoViewCanvasToolHost, createTopoViewExposed } from './topo-view-exposed';
+import { createTopoViewSceneAdapters } from './topo-view-scene';
 import { defineComponent, markRaw, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
-import type { WebGL2EdgeInstance, WebGL2ShapeInstance } from '@kaiyang/canvas';
-import { isEditableEventTarget } from '@kaiyang/canvas';
-import {
-  createInteractionState,
-  TOPO_CTX_KEY,
-  type ActiveRenderBackend,
-  type DrawSceneOptions,
-  type ExportFullGraphPngOptions,
-  type RendererPreference,
-  type TopoCameraSnapshot,
-} from './types';
-import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc } from '@kaiyang/canvas';
-import { captureViewportRgbaSnapshot, exportTopologyFullGraphPng } from '@kaiyang/canvas';
-import { renderDragDynamicOverlay } from '@kaiyang/canvas';
-import { renderSceneOnContext } from '@kaiyang/canvas';
+import { createInteractionState, TOPO_CTX_KEY, type ActiveRenderBackend, type TopoCameraSnapshot } from './types';
+import { computeEffectivePositionsForDoc } from '@kaiyang/canvas';
 import { createPointerController } from './pointer-controller';
 import { createInputHandlers } from './input-handlers';
 import { createViewportController } from './viewport-controller';
 import { createRenderPipeline } from './render-pipeline';
 import { createEdgeAnimationController } from '@kaiyang/canvas';
 import { createDeleteConfirmController } from './delete-confirm-modal';
-import {
-  computeMacroLodState,
-  hasMacroConstellationCriticalPulse,
-  normalizeMacroConstellationConfig,
-} from '@kaiyang/canvas';
+import { hasMacroConstellationCriticalPulse } from '@kaiyang/canvas';
 import {
   createPropLensSyncer,
   dispatchContextMenuAtClientPoint,
@@ -58,7 +42,7 @@ import { createTopoViewProjectionController } from './topo-view-projection';
 import { applyDrillDownGroupChange, releaseTopoViewCaches, retainTopoViewCaches } from './topo-view-lifecycle';
 import { setupTopoViewWatchers } from './topo-view-watchers';
 import { createTopoViewActions } from './topo-view-actions';
-import { projectWorldToScreen, type ViewMode } from '@kaiyang/canvas';
+import { type ViewMode } from '@kaiyang/canvas';
 
 export type {
   ActiveRenderBackend,
@@ -196,48 +180,6 @@ export const TopoView = /* @__PURE__ */ defineComponent({
         ? (hoverTarget.value.id ?? null)
         : null;
 
-    const buildPickSnapshot = (
-      doc: TopoDocument,
-      positions: Record<string, [number, number]>,
-      previewDetachNodes = false
-    ) => {
-      const lodCfg = getEffectiveLodConfig();
-      const macroCfg = normalizeMacroConstellationConfig(props.macroConstellation);
-      const suppressGroupHandles = Boolean(
-        macroCfg &&
-        macroCfg.showClusterBubbles &&
-        !drillDownGroupIdRef.value &&
-        doc.groups.length > 1 &&
-        doc.graph.nodes.length >= macroCfg.minNodeCount &&
-        computeMacroLodState(cam.zoom, lodCfg, macroCfg).clusterMix > 0.12
-      );
-      return buildPickSnapshotForDoc(engineRef.value!, doc, positions, previewDetachNodes, {
-        dragMode: ix.dragMode,
-        dragDelta: ix.dragDelta,
-        draggingIds: ix.draggingIds,
-        draggingGroupIds: ix.draggingGroupIds,
-        draggingBend: ix.draggingBend,
-        draggingOrtho: ix.draggingOrtho,
-        draggingEndpoint: ix.draggingEndpoint,
-        resizingState: ix.resizingState,
-        rotatingState: ix.rotatingState,
-        preDragGroupFrames: ix.preDragGroupFrames,
-        selection: selectionMirror.value,
-        zoom: cam.zoom,
-        edgeAnchorMode: props.edgeAnchorMode,
-        parallelGap: props.parallelGap,
-        resizable: props.resizable,
-        rotatable: props.rotatable,
-        lodThresholds: lodCfg,
-        drillDownGroupId: drillDownGroupIdRef.value,
-        drillDownOptions: props.drillDownOptions,
-        connectable: props.connectable,
-        interactionMode: props.interactionMode,
-        hoverNodeId: getHoverNodeId(),
-        suppressGroupHandles,
-      });
-    };
-
     // eslint-disable-next-line prefer-const
     let viewportCtrl: ReturnType<typeof createViewportController>;
 
@@ -254,60 +196,47 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       emitAnimationsRemoved: (payload) => emit('animations-removed', payload),
     });
 
-    const drawSceneOnContext = (
-      ctx: CanvasRenderingContext2D,
-      opts: DrawSceneOptions,
-      glCollectors?: {
-        bgShapes: WebGL2ShapeInstance[];
-        edges: WebGL2EdgeInstance[];
-        fgShapes: WebGL2ShapeInstance[];
-        clearColor: RgbaFloat;
-      }
-    ): void =>
-      renderSceneOnContext(
-        ctx,
-        opts,
-        {
-          engine: engineRef.value,
-          getEffectiveLodConfig,
-          getI18n,
-          getStaticScene: viewportCtrl.getStaticScene,
-          computeEffectivePositions,
-          buildPickSnapshot,
-          selection: selectionMirror.value,
-          hoverTarget: hoverTarget.value,
-          highlightedIds: props.highlightedIds,
-          dimmedIds: props.dimmedIds,
-          edgeWidthScale: props.edgeWidthScale,
-          focusMode: props.focusMode,
-          macroConstellation: props.macroConstellation,
-          drillDownOptions: props.drillDownOptions,
-          flowAnimation: edgeAnimCtrl.getEffectiveFlowAnimation(),
-          nodeAnimations: props.nodeAnimations,
-          edgeAnimations: edgeAnimCtrl.getEffectiveEdgeAnimations(),
-          dragMode: ix.dragMode,
-          curDragWorld: ix.curDragWorld,
-          draggingIds: ix.draggingIds,
-          dropTargetGroupId: ix.dropTargetGroupId,
-          dropTargetZoneKey: ix.dropTargetZoneKey,
-          detachFromGroup: ix.detachFromGroup,
-          detachFromZone: ix.detachFromZone,
-          draggingEndpoint: ix.draggingEndpoint,
-          connectingState: ix.connectingState,
-          resizingState: ix.resizingState,
-          rotatingState: ix.rotatingState,
-          preDragZoneFrames: ix.preDragZoneFrames,
-          brushRect: ix.brushRect,
-          activeSnapGuides: ix.activeSnapGuides,
-          flowPhase: renderPipeline.getFlowPhase(),
-          setLastFixedHitBoxes: viewportCtrl.setLastFixedHitBoxes,
-          onImageLoaded: () => {
-            invalidateC2dCache();
-            requestRender();
-          },
+    const { buildPickSnapshot, drawSceneOnContext, drawDragDynamicOverlay, captureRgbaSnapshot, exportFullGraphPng } =
+      createTopoViewSceneAdapters({
+        engineRef,
+        containerRef,
+        selectionMirror,
+        hoverTarget,
+        drillDownGroupIdRef,
+        cam,
+        ix,
+        getEffectiveLodConfig,
+        getI18n,
+        getTelemetry,
+        getViewProjection,
+        getHoverNodeId,
+        computeEffectivePositions,
+        getEdgeAnchorMode: () => props.edgeAnchorMode,
+        getParallelGap: () => props.parallelGap,
+        getResizable: () => props.resizable,
+        getRotatable: () => props.rotatable,
+        getConnectable: () => props.connectable,
+        getInteractionMode: () => props.interactionMode,
+        getDrillDownOptions: () => props.drillDownOptions,
+        getMacroConstellation: () => props.macroConstellation,
+        getHighlightedIds: () => props.highlightedIds,
+        getDimmedIds: () => props.dimmedIds,
+        getEdgeWidthScale: () => props.edgeWidthScale,
+        getFocusMode: () => props.focusMode,
+        getNodeAnimations: () => props.nodeAnimations,
+        edgeAnimCtrl,
+        getViewportCtrl: () => viewportCtrl,
+        getFlowPhase: () => renderPipeline.getFlowPhase(),
+        onImageLoaded: () => {
+          invalidateC2dCache();
+          requestRender();
         },
-        glCollectors
-      );
+        onBeforeDragOverlay: () => {
+          if (slots.popover || slots.overlay) {
+            slotAnchorTick.value += 1;
+          }
+        },
+      });
 
     const syncPropLenses = createPropLensSyncer();
 
@@ -317,34 +246,6 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       const { positions } = computeEffectivePositions(eng.getDocument(), true);
       const pos = positions[id];
       return pos ? { x: pos[0], y: pos[1] } : null;
-    };
-
-    const drawDragDynamicOverlay = (ctx: CanvasRenderingContext2D, dpr: number): void => {
-      if (!engineRef.value) return;
-      if (slots.popover || slots.overlay) {
-        slotAnchorTick.value += 1;
-      }
-      renderDragDynamicOverlay(ctx, dpr, {
-        engine: engineRef.value,
-        cam,
-        edgeAnchorMode: props.edgeAnchorMode,
-        getI18n,
-        getEffectiveLodConfig,
-        getStaticScene: viewportCtrl.getStaticScene,
-        dragDelta: ix.dragDelta,
-        curDragWorld: ix.curDragWorld,
-        draggingIds: ix.draggingIds,
-        dragDynamicNodeSet: ix.dragDynamicNodeSet,
-        dragIncidentEdgeIds: ix.dragIncidentEdgeIds,
-        preDragPositions: ix.preDragPositions,
-        preDragGroupFrames: ix.preDragGroupFrames,
-        preDragZoneFrames: ix.preDragZoneFrames,
-        dropTargetGroupId: ix.dropTargetGroupId,
-        dropTargetZoneKey: ix.dropTargetZoneKey,
-        detachFromGroup: ix.detachFromGroup,
-        detachFromZone: ix.detachFromZone,
-        activeSnapGuides: ix.activeSnapGuides,
-      });
     };
 
     const renderPipeline = createRenderPipeline({
@@ -455,24 +356,6 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       fitView,
     });
 
-    const getRasterExportDeps = () => ({
-      getEngine: () => engineRef.value,
-      getContainer: () => containerRef.value,
-      getCamera: () => cam,
-      getI18n,
-      getTelemetry,
-      getViewProjection,
-      computeEffectivePositions,
-      buildPickSnapshot,
-      drawSceneOnContext,
-    });
-    const captureRgbaSnapshot = () => captureViewportRgbaSnapshot(getRasterExportDeps());
-    const exportFullGraphPng = (opts?: ExportFullGraphPngOptions): Promise<TiledPngExportResult | null> =>
-      exportTopologyFullGraphPng(getRasterExportDeps(), opts);
-
-    const getTelemetrySnapshot = (): TelemetrySnapshot => getTelemetry().snapshot();
-    const setRenderer = (pref: RendererPreference) => initOrSwitchBackend(pref, 'user-switch');
-
     const openContextMenuAt = (clientX: number, clientY: number) =>
       dispatchContextMenuAtClientPoint({
         clientX,
@@ -513,23 +396,15 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       emitDeleteCancel: (payload) => emit('delete-cancel', payload),
     });
 
-    const canvasToolHost: PluginCanvasToolHost = {
+    const canvasToolHost = createTopoViewCanvasToolHost({
+      engineRef,
+      cam,
       requestRender,
-      invalidateCache: invalidateC2dCache,
-      ensureAnimationLoop: ensureFlowLoop,
-      isReadonly: () => Boolean(engineRef.value?.isReadonly()),
-      clearTopologySelection: () => {
-        engineRef.value?.selection.clear();
-      },
-      getZoom: () => cam.zoom,
+      invalidateC2dCache,
+      ensureFlowLoop,
       toWorld,
-      projectWorldToScreen: (wx: number, wy: number, wz = 0) => {
-        const proj = getViewProjection();
-        return proj.active
-          ? projectWorldToScreen(proj, wx, wy, wz)
-          : { x: wx * cam.zoom + cam.tx, y: wy * cam.zoom + cam.ty };
-      },
-    };
+      getViewProjection,
+    });
     const getCanvasToolHost = (): PluginCanvasToolHost => canvasToolHost;
 
     const actions = createTopoViewActions({
@@ -539,67 +414,33 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       getStaticScene,
     });
 
-    expose({
-      get engine() {
-        return engineRef.value;
-      },
-      get telemetry() {
-        return getTelemetry();
-      },
-      get activeBackend() {
-        return activeBackendMirror.value;
-      },
-      get drillDownGroupId() {
-        return drillDownGroupIdRef.value;
-      },
-      get viewMode() {
-        return viewModeMirror.value;
-      },
-      setViewMode,
-      getViewProjection,
-      drillDownGroup: (groupId: ElementId | null) => setDrillDownGroup(groupId),
-      exitDrillDown: () => setDrillDownGroup(null),
-      setElementsVisible: (ids: readonly ElementId[], visible: boolean) =>
-        engineRef.value?.visibility.setVisible(ids, visible),
-      hideElements: (ids: readonly ElementId[]) => engineRef.value?.visibility.hide(ids),
-      showElements: (ids: readonly ElementId[]) => engineRef.value?.visibility.show(ids),
-      showAllElements: () => engineRef.value?.visibility.showAll(),
-      getHiddenElementIds: () => engineRef.value?.visibility.getHiddenIds() ?? { nodes: [], groups: [] },
-      removeAnimatedEdges: edgeAnimCtrl.removeAnimatedEdges,
-      clearAnimatedEdges: edgeAnimCtrl.clearAnimatedEdges,
-      setAnimatedEdges: edgeAnimCtrl.setAnimatedEdges,
-      getAnimatedEdgeIds: edgeAnimCtrl.getAnimatedEdgeIds,
-      requestDelete: deleteConfirmCtrl.requestDelete,
-      copy: actions.copy,
-      cut: actions.cut,
-      paste: actions.paste,
-      selectAll: actions.selectAll,
-      groupSelection: actions.groupSelection,
-      ungroupSelection: actions.ungroupSelection,
-      alignNodes: actions.alignNodes,
-      distributeNodes: actions.distributeNodes,
-      rotateNodes: actions.rotateNodes,
-      setNodePorts: actions.setNodePorts,
-      bindGroupByBounds: actions.bindGroupByBounds,
-      unbindAllGroupMembers: actions.unbindAllGroupMembers,
-      bringToFront: (ids?: readonly ElementId[]) => actions.setZOrder('front', ids),
-      sendToBack: (ids?: readonly ElementId[]) => actions.setZOrder('back', ids),
-      bringForward: (ids?: readonly ElementId[]) => actions.setZOrder('forward', ids),
-      sendBackward: (ids?: readonly ElementId[]) => actions.setZOrder('backward', ids),
-      worldToScreen,
-      screenToWorld,
-      fitView,
-      focusNode,
-      setCamera,
-      zoomToCenter,
-      getZoomBounds,
-      setRenderer,
-      openContextMenuAt,
-      getSceneMetrics,
-      getTelemetrySnapshot,
-      captureRgbaSnapshot,
-      exportFullGraphPng,
-    });
+    expose(
+      createTopoViewExposed({
+        engineRef,
+        getTelemetry,
+        activeBackendMirror,
+        drillDownGroupIdRef,
+        viewModeMirror,
+        setViewMode,
+        getViewProjection,
+        setDrillDownGroup,
+        edgeAnimCtrl,
+        deleteConfirmCtrl,
+        actions,
+        worldToScreen,
+        screenToWorld,
+        fitView,
+        focusNode,
+        setCamera,
+        zoomToCenter,
+        getZoomBounds,
+        initOrSwitchBackend,
+        openContextMenuAt,
+        getSceneMetrics,
+        captureRgbaSnapshot,
+        exportFullGraphPng,
+      })
+    );
     const emitViewportChange = () => {
       cameraMirror.value = { x: cam.tx, y: cam.ty, zoom: cam.zoom };
       emit('viewport-change', { x: cam.tx, y: cam.ty, zoom: cam.zoom, lodLevel: viewportCtrl.getLastSemanticLod() });
@@ -690,32 +531,16 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       onZOrder: (zAction) => actions.setZOrder(zAction),
     });
 
-    const onWindowKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' || e.key === ' ') {
-        const root = containerRef.value;
-        if (!root || !(e.target instanceof Node) || !root.contains(e.target)) return;
-        if (isEditableEventTarget(e.target)) return;
-        const el = e.target as HTMLElement | null;
-        if (el && (el.tagName === 'BUTTON' || el.tagName === 'A')) return;
-        if (!e.repeat) spacePanning.value = true;
-        e.preventDefault();
-      }
-    };
-
-    const onWindowKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space' || e.key === ' ') spacePanning.value = false;
-    };
-
-    const onWindowBlur = () => {
-      spacePanning.value = false;
-      if (ix.dragMode !== 'none' || ix.readonlyPanCandidate) cancelActiveDrag();
-    };
+    const windowListeners = createTopoViewWindowListeners({
+      containerRef,
+      spacePanning,
+      ix,
+      cancelActiveDrag,
+    });
 
     onMounted(() => {
       retainTopoViewCaches();
-      window.addEventListener('keydown', onWindowKeyDown);
-      window.addEventListener('keyup', onWindowKeyUp);
-      window.addEventListener('blur', onWindowBlur);
+      windowListeners.attach();
       const engine = markRaw(
         createTopoEngine({
           ...props.engineOptions,
@@ -725,74 +550,28 @@ export const TopoView = /* @__PURE__ */ defineComponent({
       );
       engineRef.value = engine;
 
-      engine.events.on('change', (cs) => {
-        invalidateStaticCache();
-        invalidateC2dCache();
-        if (drillDownGroupIdRef.value && !engine.visibility.isGroupVisible(drillDownGroupIdRef.value)) {
-          setDrillDownGroup(null);
-        }
-        if (slots.popover || slots.overlay) slotAnchorTick.value += 1;
-        ensureFlowLoop();
-        emit('change', cs);
-        requestRender();
-      });
-      engine.events.on('history:change', (hState) => {
-        canUndoMirror.value = hState.canUndo;
-        canRedoMirror.value = hState.canRedo;
-        emit('history-change', hState);
-      });
-      engine.events.on('selection:change', ({ ids }) => {
-        invalidateStaticCache();
-        invalidateC2dCache();
-        selectionMirror.value = ids;
-        const i18n = getI18n();
-        if (ids.length === 0) {
-          announceA11y(i18n.t('a11y.selectionEmpty'));
-        } else {
-          const labels = ids
-            .slice(0, 3)
-            .map(
-              (id) =>
-                engine.state.getNode(id)?.label ??
-                engine.state.getGroup(id)?.label ??
-                engine.state.getEdge(id)?.label ??
-                id
-            )
-            .join(', ');
-          announceA11y(i18n.t('a11y.selectionSummary', { count: ids.length, labels }));
-        }
-        requestRender();
-      });
-      engine.events.on('theme:change', ({ themeId }) => {
-        invalidateStaticCache();
-        invalidateC2dCache();
-        themeIdMirror.value = themeId;
-        requestRender();
-      });
-      engine.events.on('group:phase', ({ groupId, phase }) => {
-        invalidateStaticCache();
-        invalidateC2dCache();
-        const label = engine.state.getGroup(groupId)?.label ?? groupId;
-        if (phase === 'expanded') announceA11y(getI18n().t('a11y.groupExpanded', { label }));
-        else if (phase === 'collapsed') announceA11y(getI18n().t('a11y.groupCollapsed', { label }));
-        requestRender();
-      });
-      engine.events.on('viewport:change', (vp) => {
-        cameraMirror.value = { x: vp.x, y: vp.y, zoom: vp.zoom };
-        emit('viewport-change', vp);
-      });
-      engine.events.on('lens:change', ({ activeIds }) => {
-        activeLensIdsMirror.value = activeIds;
-        invalidateStaticCache();
-        invalidateC2dCache();
-        ensureFlowLoop();
-        requestRender();
-      });
-      engine.events.on('zone:dimension-change', () => {
-        invalidateStaticCache();
-        invalidateC2dCache();
-        fitView();
-        requestRender();
+      bindTopoViewEngineEvents({
+        engine,
+        drillDownGroupIdRef,
+        selectionMirror,
+        canUndoMirror,
+        canRedoMirror,
+        themeIdMirror,
+        cameraMirror,
+        activeLensIdsMirror,
+        slotAnchorTick,
+        hasPopoverOrOverlaySlot: () => Boolean(slots.popover || slots.overlay),
+        getI18n,
+        announceA11y,
+        invalidateStaticCache,
+        invalidateC2dCache,
+        setDrillDownGroup,
+        ensureFlowLoop,
+        fitView,
+        requestRender,
+        onChange: (cs) => emit('change', cs),
+        onHistoryChange: (hState) => emit('history-change', hState),
+        onViewportChange: (vp) => emit('viewport-change', vp),
       });
 
       i18nUnsub = getI18n().onChange(() => {
@@ -804,48 +583,29 @@ export const TopoView = /* @__PURE__ */ defineComponent({
         requestRender();
       });
 
-      bridge = new FrameworkAdapterBridge(engine, {
+      bridge = createTopoViewBridge({
+        engine,
+        props,
+        syncPropLenses,
+        initOrSwitchBackend,
         onSelectionEmit: (ids) => emit('update:selection', ids),
       });
-      bridge.syncProps({
-        document: props.document,
-        theme: props.theme,
-        zoneDimension: props.zoneDimension,
-        readonly: props.readonly,
-        selection: props.selection,
-      });
-      if (props.lenses !== undefined) {
-        syncPropLenses(engine, props.lenses);
-      }
-
-      initOrSwitchBackend(props.renderer, 'init');
 
       if (containerRef.value) {
-        if (typeof ResizeObserver !== 'undefined') {
-          resizeObs = new ResizeObserver((entries) => {
-            invalidateC2dCache();
-            const rect = entries[0]?.contentRect;
-            if (!initialSized && rect && rect.width > 0 && rect.height > 0) {
-              initialSized = true;
-              applyInitialViewport();
-            }
-            requestRender();
-          });
-          resizeObs.observe(containerRef.value);
-        } else {
-          windowResizeFallback = () => {
-            invalidateC2dCache();
-            requestRender();
-          };
-          window.addEventListener('resize', windowResizeFallback, { passive: true });
-        }
-
-        if (typeof IntersectionObserver !== 'undefined') {
-          intersectionObs = new IntersectionObserver((entries) => {
-            setElementVisible(entries.some((entry) => entry.isIntersecting));
-          });
-          intersectionObs.observe(containerRef.value);
-        }
+        const observers = setupTopoViewContainerObservers({
+          container: containerRef.value,
+          getInitialSized: () => initialSized,
+          setInitialSized: (next) => {
+            initialSized = next;
+          },
+          applyInitialViewport,
+          invalidateC2dCache,
+          requestRender,
+          setElementVisible,
+        });
+        resizeObs = observers.resizeObs;
+        intersectionObs = observers.intersectionObs;
+        windowResizeFallback = observers.windowResizeFallback;
       }
 
       if (containerRef.value && containerRef.value.clientWidth > 0) initialSized = true;
@@ -898,9 +658,7 @@ export const TopoView = /* @__PURE__ */ defineComponent({
 
     onBeforeUnmount(() => {
       viewProjCtrl.dispose();
-      window.removeEventListener('keydown', onWindowKeyDown);
-      window.removeEventListener('keyup', onWindowKeyUp);
-      window.removeEventListener('blur', onWindowBlur);
+      windowListeners.detach();
       resizeObs?.disconnect();
       if (windowResizeFallback) {
         window.removeEventListener('resize', windowResizeFallback);

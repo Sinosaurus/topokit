@@ -377,7 +377,18 @@ function applySingleOp(store: IndexedStore, op: AtomicOp, impact: ChangeImpact):
       impact.viewChanged = true;
       return {
         op,
-        inverse: prev ? { op: 'view.create', value: prev } : { op: 'doc.activeView.set', value: doc.activeView },
+        inverse: prev ? { op: 'view.create', value: prev } : { op: 'view.remove', view: op.value.viewKey },
+      };
+    }
+    case 'view.remove': {
+      const prev = doc.views[op.view] ? clonePlain(doc.views[op.view]!) : null;
+      if (prev) {
+        delete doc.views[op.view];
+        impact.viewChanged = true;
+      }
+      return {
+        op,
+        inverse: prev ? { op: 'view.create', value: prev } : { op: 'view.remove', view: op.view },
       };
     }
     case 'doc.activeView.set': {

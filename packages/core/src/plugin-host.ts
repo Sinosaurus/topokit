@@ -414,10 +414,15 @@ export class PluginHost {
   }
 
   registerCommand<TPayload = unknown, TResult = unknown>(def: PluginCommandDefinition<TPayload, TResult>): Disposable {
+    if (this.commands.has(def.id)) {
+      throw new Error(`E_PLUGIN_COMMAND: Command "${def.id}" is already registered`);
+    }
     this.commands.set(def.id, def);
     return {
       dispose: () => {
-        this.commands.delete(def.id);
+        if (this.commands.get(def.id) === def) {
+          this.commands.delete(def.id);
+        }
       },
     };
   }

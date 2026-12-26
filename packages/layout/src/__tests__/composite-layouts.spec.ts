@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeBalancedGridColumns,
   runCircularLayout,
   runConcentricLayout,
   runDocumentIncrementalLayout,
@@ -13,6 +14,27 @@ import {
 import { createItNetDemoDocument } from '@kaiyang/preset-itnet';
 
 describe('Composite, Layered, Grid, and Radial Deterministic Layouts (FF-08)', () => {
+  it('computes near-square default grid columns from node count and cell aspect ratio', () => {
+    expect(computeBalancedGridColumns(1, 220, 130)).toBe(1);
+    expect(computeBalancedGridColumns(360, 160, 128)).toBe(17);
+    expect(computeBalancedGridColumns(360, 208, 104)).toBe(14);
+    expect(computeBalancedGridColumns(100, 220, 130)).toBe(8);
+
+    const nodes = Array.from({ length: 100 }, (_, i) => ({ id: `n-${String(i).padStart(3, '0')}` }));
+    const pos = runGridLayout(nodes, { cellWidth: 220, cellHeight: 130 });
+    const xs = Object.values(pos).map((p) => p[0]);
+    const ys = Object.values(pos).map((p) => p[1]);
+    const spanW = Math.max(...xs) - Math.min(...xs) + 220;
+    const spanH = Math.max(...ys) - Math.min(...ys) + 130;
+    const aspect = Math.max(spanW / spanH, spanH / spanW);
+    expect(aspect).toBeLessThan(1.15);
+
+    // 显式指定 columns 时仍按用户配置生效
+    const fixed = runGridLayout(nodes, { columns: 5, cellWidth: 220, cellHeight: 130 });
+    const distinctCols = new Set(Object.values(fixed).map((p) => p[0]));
+    expect(distinctCols.size).toBe(5);
+  });
+
   it('places cyclic graphs in top-down Sugiyama layers without infinite loops and respects hard pins', () => {
     const nodes = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
     const edges = [

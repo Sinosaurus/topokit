@@ -79,24 +79,51 @@ export function routeOrthogonalEdge(
     const tx = tHorizontal ? targetCenter.x + (tdx >= 0 ? tw : -tw) : targetCenter.x + clamp(k * 12, -tw + 10, tw - 10);
     const ty = tHorizontal ? targetCenter.y + clamp(k * 10, -th + 8, th - 8) : targetCenter.y + (tdy >= 0 ? th : -th);
 
-    // 生成从 (sx, sy) 经 (vx, vy) 到 (tx, ty) 的严格正交点列（去除零长冗余点）
-    const rawPts: Point[] = [{ x: sx, y: sy }];
-    if (sHorizontal) {
-      rawPts.push({ x: vx, y: sy });
-      rawPts.push({ x: vx, y: vy });
+    // 生成从 (sx, sy) 经 (vx, vy) 到 (tx, ty) 的严格正交点列（避免原路折返毛刺）
+    const isSameHorizontalSpan =
+      sHorizontal && tHorizontal && Math.sign(vx - sourceCenter.x) !== Math.sign(vx - targetCenter.x);
+    const isSameVerticalSpan =
+      !sHorizontal && !tHorizontal && Math.sign(vy - sourceCenter.y) !== Math.sign(vy - targetCenter.y);
+    const rawPts: Point[] = [];
+    if (isSameHorizontalSpan && (Math.abs(vy - sourceCenter.y) > 0.5 || Math.abs(vy - targetCenter.y) > 0.5)) {
+      const sExitY = sourceCenter.y + (vy >= sourceCenter.y ? sh : -sh);
+      const tEntryY = targetCenter.y + (vy >= targetCenter.y ? th : -th);
+      const sExitX = sourceCenter.x + clamp(k * 12, -sw + 10, sw - 10);
+      const tEntryX = targetCenter.x + clamp(k * 12, -tw + 10, tw - 10);
+      rawPts.push(
+        { x: sExitX, y: sExitY },
+        { x: sExitX, y: vy },
+        { x: vx, y: vy },
+        { x: tEntryX, y: vy },
+        { x: tEntryX, y: tEntryY }
+      );
+    } else if (isSameVerticalSpan && (Math.abs(vx - sourceCenter.x) > 0.5 || Math.abs(vx - targetCenter.x) > 0.5)) {
+      const sExitX = sourceCenter.x + (vx >= sourceCenter.x ? sw : -sw);
+      const tEntryX = targetCenter.x + (vx >= targetCenter.x ? tw : -tw);
+      const sExitY = sourceCenter.y + clamp(k * 10, -sh + 8, sh - 8);
+      const tEntryY = targetCenter.y + clamp(k * 10, -th + 8, th - 8);
+      rawPts.push(
+        { x: sExitX, y: sExitY },
+        { x: vx, y: sExitY },
+        { x: vx, y: vy },
+        { x: vx, y: tEntryY },
+        { x: tEntryX, y: tEntryY }
+      );
     } else {
-      rawPts.push({ x: sx, y: vy });
-      rawPts.push({ x: vx, y: vy });
-    }
-    if (tHorizontal) {
-      rawPts.push({ x: vx, y: ty });
-      rawPts.push({ x: tx, y: ty });
-    } else {
-      rawPts.push({ x: tx, y: vy });
-      rawPts.push({ x: tx, y: ty });
+      rawPts.push({ x: sx, y: sy });
+      if (sHorizontal) {
+        rawPts.push({ x: vx, y: sy }, { x: vx, y: vy });
+      } else {
+        rawPts.push({ x: sx, y: vy }, { x: vx, y: vy });
+      }
+      if (tHorizontal) {
+        rawPts.push({ x: vx, y: ty }, { x: tx, y: ty });
+      } else {
+        rawPts.push({ x: tx, y: vy }, { x: tx, y: ty });
+      }
     }
 
-    // 清理重合与共线点，确保严格正交且无退化零段
+    // 清理重合与单调共线点，确保严格正交且保留用户指定的 viaPoint
     const dedup: Point[] = [];
     for (const pt of rawPts) {
       const prev = dedup[dedup.length - 1];
@@ -109,6 +136,8 @@ export function routeOrthogonalEdge(
       while (clean.length >= 2) {
         const p1 = clean[clean.length - 2]!;
         const p2 = clean[clean.length - 1]!;
+        const isVia = Math.abs(p2.x - vx) < 0.5 && Math.abs(p2.y - vy) < 0.5;
+        if (isVia) break;
         const sameX = Math.abs(p1.x - p2.x) < 0.5 && Math.abs(p2.x - pt.x) < 0.5;
         const sameY = Math.abs(p1.y - p2.y) < 0.5 && Math.abs(p2.y - pt.y) < 0.5;
         if (sameX || sameY) clean.pop();

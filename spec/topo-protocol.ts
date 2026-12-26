@@ -19,25 +19,43 @@ export type ISODateTime = string;
 
 export const VIEW_KEY_NONE = '__none__';
 
-export interface Point { x: number; y: number }
-export interface Size { width: number; height: number }
-export interface Rect { x: number; y: number; width: number; height: number }
+export interface Point {
+  x: number;
+  y: number;
+}
+export interface Size {
+  width: number;
+  height: number;
+}
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 /** 紧凑坐标元组（持久化用，减少 JSON 体积）：[x, y] */
 export type Vec2 = [number, number];
 
 /** 通用属性值：JSON 兼容，禁止函数、Date、循环引用 */
 export type AttrPrimitive = string | number | boolean | null;
 export type AttrValue = AttrPrimitive | AttrValue[] | { [key: string]: AttrValue };
-export interface Attrs { [key: string]: AttrValue }
+export interface Attrs {
+  [key: string]: AttrValue;
+}
 
-export interface Disposable { dispose(): void }
+export interface Disposable {
+  dispose(): void;
+}
 
-export type DeepReadonly<T> =
-  T extends (infer U)[] ? ReadonlyArray<DeepReadonly<U>> :
-  T extends Map<infer K, infer V> ? ReadonlyMap<K, DeepReadonly<V>> :
-  T extends Set<infer M> ? ReadonlySet<DeepReadonly<M>> :
-  T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } :
-  T;
+export type DeepReadonly<T> = T extends (infer U)[]
+  ? ReadonlyArray<DeepReadonly<U>>
+  : T extends Map<infer K, infer V>
+    ? ReadonlyMap<K, DeepReadonly<V>>
+    : T extends Set<infer M>
+      ? ReadonlySet<DeepReadonly<M>>
+      : T extends object
+        ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
+        : T;
 
 /** 混合逻辑时钟（HLC），用于协同排序与 LWW */
 export interface HlcTimestamp {
@@ -439,21 +457,56 @@ export interface ParallelEdgeSlot {
 }
 
 export type SemanticPaintToken =
-  | 'color.canvas.bg' | 'color.grid.minor' | 'color.grid.major'
-  | 'color.zone.bg' | 'color.zone.bg.active' | 'color.zone.border' | 'color.zone.title'
-  | 'color.group.bg' | 'color.group.border' | 'color.group.header' | 'color.group.collapsed'
-  | 'color.node.surface' | 'color.node.border' | 'color.node.icon' | 'color.node.track'
-  | 'color.edge.default' | 'color.edge.muted' | 'color.edge.arrow' | 'color.edge.label.bg'
-  | 'color.text.primary' | 'color.text.secondary' | 'color.text.inverse' | 'color.text.halo'
-  | 'color.level.critical' | 'color.level.major' | 'color.level.minor' | 'color.level.warning'
-  | 'color.level.info' | 'color.level.normal' | 'color.level.unknown'
-  | `color.categorical.${number}` | `color.sequential.${number}`
-  | 'color.state.hover' | 'color.state.selected' | 'color.state.highlight' | 'opacity.state.dimmed'
-  | 'color.accent' | 'color.snapline' | 'color.selection.box.fill' | 'color.selection.box.stroke'
-  | 'color.minimap.viewport' | 'color.presence.cursor'
-  | 'color.zone.dropTarget.stroke' | 'color.zone.dropTarget.fill'
-  | 'color.group.dropTarget.stroke' | 'color.group.dropTarget.fill'
-  | 'color.bar.track' | 'color.bar.normal' | 'color.bar.warning' | 'color.bar.critical';
+  | 'color.canvas.bg'
+  | 'color.grid.minor'
+  | 'color.grid.major'
+  | 'color.zone.bg'
+  | 'color.zone.bg.active'
+  | 'color.zone.border'
+  | 'color.zone.title'
+  | 'color.group.bg'
+  | 'color.group.border'
+  | 'color.group.header'
+  | 'color.group.collapsed'
+  | 'color.node.surface'
+  | 'color.node.border'
+  | 'color.node.icon'
+  | 'color.node.track'
+  | 'color.edge.default'
+  | 'color.edge.muted'
+  | 'color.edge.arrow'
+  | 'color.edge.label.bg'
+  | 'color.text.primary'
+  | 'color.text.secondary'
+  | 'color.text.inverse'
+  | 'color.text.halo'
+  | 'color.level.critical'
+  | 'color.level.major'
+  | 'color.level.minor'
+  | 'color.level.warning'
+  | 'color.level.info'
+  | 'color.level.normal'
+  | 'color.level.unknown'
+  | `color.categorical.${number}`
+  | `color.sequential.${number}`
+  | 'color.state.hover'
+  | 'color.state.selected'
+  | 'color.state.highlight'
+  | 'opacity.state.dimmed'
+  | 'color.accent'
+  | 'color.snapline'
+  | 'color.selection.box.fill'
+  | 'color.selection.box.stroke'
+  | 'color.minimap.viewport'
+  | 'color.presence.cursor'
+  | 'color.zone.dropTarget.stroke'
+  | 'color.zone.dropTarget.fill'
+  | 'color.group.dropTarget.stroke'
+  | 'color.group.dropTarget.fill'
+  | 'color.bar.track'
+  | 'color.bar.normal'
+  | 'color.bar.warning'
+  | 'color.bar.critical';
 
 export type ColorString = string;
 
@@ -480,14 +533,32 @@ export interface ThemeDefinition {
 }
 
 export type MetricToken =
-  | 'node.card.width' | 'node.card.height' | 'radius.node' | 'space.node.padding'
-  | 'edge.width.default' | 'edge.arrow.size' | 'edge.parallel.gap'
-  | 'zone.title.height' | 'group.header.height' | 'group.padding'
+  | 'node.card.width'
+  | 'node.card.height'
+  | 'radius.node'
+  | 'space.node.padding'
+  | 'edge.width.default'
+  | 'edge.arrow.size'
+  | 'edge.parallel.gap'
+  | 'zone.title.height'
+  | 'group.header.height'
+  | 'group.padding'
   | `custom.${string}`;
 
-export type FontToken = 'font.node.title' | 'font.node.caption' | 'font.zone.title' | 'font.group.title' | 'font.edge.label' | `font.custom.${string}`;
+export type FontToken =
+  | 'font.node.title'
+  | 'font.node.caption'
+  | 'font.zone.title'
+  | 'font.group.title'
+  | 'font.edge.label'
+  | `font.custom.${string}`;
 
-export interface FontSpec { family: string; weight: number; size: number; lineHeight: number }
+export interface FontSpec {
+  family: string;
+  weight: number;
+  size: number;
+  lineHeight: number;
+}
 
 /** 密度档：所有影响几何的值（换肤不可改变） */
 export interface DensityProfile {
@@ -514,9 +585,18 @@ export type StyleValue =
   | { literal: StyleScalar; adaptive?: { light?: StyleScalar; dark?: StyleScalar } };
 
 export type StyleProperty =
-  | 'fill' | 'stroke' | 'strokeWidth' | 'strokeDash' | 'opacity'
-  | 'textColor' | 'iconTint'
-  | 'edgeColor' | 'edgeWidth' | 'edgeDash' | 'arrowSource' | 'arrowTarget'
+  | 'fill'
+  | 'stroke'
+  | 'strokeWidth'
+  | 'strokeDash'
+  | 'opacity'
+  | 'textColor'
+  | 'iconTint'
+  | 'edgeColor'
+  | 'edgeWidth'
+  | 'edgeDash'
+  | 'arrowSource'
+  | 'arrowTarget'
   /** 指定模板图元的属性，如 'primitive.alarm.fill' */
   | `primitive.${string}.${string}`;
 
@@ -588,10 +668,17 @@ export const TEMPLATE_BUDGET = {
   defaultCustomPrimitiveCost: 2,
 } as const;
 
-export interface MetricRef { metric: MetricToken }
+export interface MetricRef {
+  metric: MetricToken;
+}
 
 /** 盒模型：数值为 wu；'50%' 为相对节点尺寸；负的 w/h 表示距右/下边的内缩量 */
-export interface BoxSpec { x: number | string; y: number | string; w: number | string; h: number | string }
+export interface BoxSpec {
+  x: number | string;
+  y: number | string;
+  w: number | string;
+  h: number | string;
+}
 
 export type BindingTransform =
   | { op: 'dict-map'; mapping: { [key: string]: AttrPrimitive }; default?: AttrPrimitive }
@@ -606,7 +693,14 @@ export type BindingTransform =
 export type Binding<T> =
   | T
   | { token: TokenName }
-  | { bind: AttrPath; transform?: BindingTransform; /** @deprecated 请使用 fn */ map?: string; fn?: string; args?: AttrValue[]; fallback?: T | { token: TokenName } }
+  | {
+      bind: AttrPath;
+      transform?: BindingTransform;
+      /** @deprecated 请使用 fn */ map?: string;
+      fn?: string;
+      args?: AttrValue[];
+      fallback?: T | { token: TokenName };
+    }
   | { template: string; fallback?: string };
 
 export interface LodRule {
@@ -621,14 +715,35 @@ export interface LodRule {
 export type BadgeSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | number;
 
 export type BadgeAnchor =
-  | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
-  | 'top-center' | 'bottom-center' | 'center'
-  | 'top' | 'bottom' | 'left' | 'right'
-  | 'left-top' | 'left-center' | 'left-bottom'
-  | 'right-top' | 'right-center' | 'right-bottom'
-  | 'outside-top' | 'outside-bottom' | 'outside-left' | 'outside-right'
-  | 'outside-top-left' | 'outside-top-right' | 'outside-bottom-left' | 'outside-bottom-right'
-  | 'outside-left-top' | 'outside-left-bottom' | 'outside-right-top' | 'outside-right-bottom';
+  | 'top-left'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-right'
+  | 'top-center'
+  | 'bottom-center'
+  | 'center'
+  | 'top'
+  | 'bottom'
+  | 'left'
+  | 'right'
+  | 'left-top'
+  | 'left-center'
+  | 'left-bottom'
+  | 'right-top'
+  | 'right-center'
+  | 'right-bottom'
+  | 'outside-top'
+  | 'outside-bottom'
+  | 'outside-left'
+  | 'outside-right'
+  | 'outside-top-left'
+  | 'outside-top-right'
+  | 'outside-bottom-left'
+  | 'outside-bottom-right'
+  | 'outside-left-top'
+  | 'outside-left-bottom'
+  | 'outside-right-top'
+  | 'outside-right-bottom';
 
 export type BadgePlacement = 'inside' | 'border' | 'outside';
 export type BadgeDirection = 'row' | 'column';
@@ -756,12 +871,68 @@ export interface BarThresholdSpec {
 }
 
 export type PrimitiveSpec =
-  | { kind: 'rect'; id: string; box: BoxSpec; radius?: Binding<number>; fill?: Binding<string>; stroke?: Binding<string>; strokeWidth?: Binding<number>; lod?: LodRule }
+  | {
+      kind: 'rect';
+      id: string;
+      box: BoxSpec;
+      radius?: Binding<number>;
+      fill?: Binding<string>;
+      stroke?: Binding<string>;
+      strokeWidth?: Binding<number>;
+      lod?: LodRule;
+    }
   | { kind: 'icon'; id: string; box: BoxSpec; icon: Binding<string>; tint?: Binding<string>; lod?: LodRule }
-  | { kind: 'text'; id: string; box: BoxSpec; text: Binding<string>; font: { token: FontToken }; color: Binding<string>; maxLines?: 1 | 2; overflow?: 'ellipsis' | 'clip'; align?: 'left' | 'center' | 'right'; lod?: LodRule }
-  | { kind: 'badge'; id: string; anchor: BadgeAnchor; placement?: BadgePlacement; direction?: BadgeDirection; gap?: number; shape?: BadgeShape; visible?: Binding<boolean>; text?: Binding<string>; image?: Binding<string>; imageFit?: Binding<BadgeImageFit>; imageTint?: Binding<string>; size?: Binding<BadgeSize>; fill: Binding<string>; textColor?: Binding<string>; offset?: Point; lod?: LodRule }
-  | { kind: 'bar'; id: string; box: BoxSpec; value: Binding<number>; max?: number; fill: Binding<string>; track?: Binding<string>; thresholds?: BarThresholdSpec; lod?: LodRule }
-  | { kind: 'custom'; id: string; primitive: string; cost?: number; box: BoxSpec; props: { [key: string]: Binding<AttrValue> }; lod?: LodRule };
+  | {
+      kind: 'text';
+      id: string;
+      box: BoxSpec;
+      text: Binding<string>;
+      font: { token: FontToken };
+      color: Binding<string>;
+      maxLines?: 1 | 2;
+      overflow?: 'ellipsis' | 'clip';
+      align?: 'left' | 'center' | 'right';
+      lod?: LodRule;
+    }
+  | {
+      kind: 'badge';
+      id: string;
+      anchor: BadgeAnchor;
+      placement?: BadgePlacement;
+      direction?: BadgeDirection;
+      gap?: number;
+      shape?: BadgeShape;
+      visible?: Binding<boolean>;
+      text?: Binding<string>;
+      image?: Binding<string>;
+      imageFit?: Binding<BadgeImageFit>;
+      imageTint?: Binding<string>;
+      size?: Binding<BadgeSize>;
+      fill: Binding<string>;
+      textColor?: Binding<string>;
+      offset?: Point;
+      lod?: LodRule;
+    }
+  | {
+      kind: 'bar';
+      id: string;
+      box: BoxSpec;
+      value: Binding<number>;
+      max?: number;
+      fill: Binding<string>;
+      track?: Binding<string>;
+      thresholds?: BarThresholdSpec;
+      lod?: LodRule;
+    }
+  | {
+      kind: 'custom';
+      id: string;
+      primitive: string;
+      cost?: number;
+      box: BoxSpec;
+      props: { [key: string]: Binding<AttrValue> };
+      lod?: LodRule;
+    };
 
 export interface LensBadgeAttachment {
   id: string;
@@ -824,8 +995,18 @@ export interface NodeTemplateDefinition {
 export interface EdgeTemplateDefinition {
   type: string;
   line: { width: Binding<number>; color: Binding<string>; dash?: Binding<string> };
-  arrow?: { source?: 'none' | 'triangle' | 'vee' | 'circle'; target?: 'none' | 'triangle' | 'vee' | 'circle'; size?: MetricRef | number };
-  label?: { text: Binding<string>; font: { token: FontToken }; color: Binding<string>; background?: Binding<string>; lod?: LodRule };
+  arrow?: {
+    source?: 'none' | 'triangle' | 'vee' | 'circle';
+    target?: 'none' | 'triangle' | 'vee' | 'circle';
+    size?: MetricRef | number;
+  };
+  label?: {
+    text: Binding<string>;
+    font: { token: FontToken };
+    color: Binding<string>;
+    background?: Binding<string>;
+    lod?: LodRule;
+  };
   states?: { [K in 'hover' | 'selected' | 'highlighted' | 'dimmed']?: StateModifier[] };
 }
 
@@ -893,7 +1074,15 @@ export interface LegendSpec {
   position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 }
 
-export type BuiltinLayout = 'grid' | 'force' | 'dagre' | 'elk-layered' | 'radial' | 'concentric' | 'circular' | 'preset';
+export type BuiltinLayout =
+  | 'grid'
+  | 'force'
+  | 'dagre'
+  | 'elk-layered'
+  | 'radial'
+  | 'concentric'
+  | 'circular'
+  | 'preset';
 /** 插件布局必须带命名空间 */
 export type LayoutAlgorithmName = BuiltinLayout | `${string}/${string}`;
 
@@ -918,7 +1107,13 @@ export interface IncrementalPolicy {
 export type LayoutConstraint =
   | { kind: 'align'; axis: 'x' | 'y'; nodes: ElementId[] }
   | { kind: 'order'; axis: 'x' | 'y'; nodes: ElementId[]; gap?: number }
-  | { kind: 'relative'; node: ElementId; of: ElementId; position: 'left' | 'right' | 'above' | 'below'; distance?: number }
+  | {
+      kind: 'relative';
+      node: ElementId;
+      of: ElementId;
+      position: 'left' | 'right' | 'above' | 'below';
+      distance?: number;
+    }
   | { kind: 'inside'; nodes: ElementId[]; rect: Rect }
   | { kind: 'separate'; a: ElementId[]; b: ElementId[]; minGap: number };
 
@@ -968,12 +1163,15 @@ export type AiSelector =
   | { kind: 'group'; groupId: ElementId; deep: boolean }
   | { kind: 'neighbors'; of: AiSelector; hops: number; direction: 'in' | 'out' | 'both' };
 
-export type AiTarget =
-  | { kind: 'root' }
-  | { kind: 'zone'; zoneKey: string }
-  | { kind: 'group'; groupId: ElementId };
+export type AiTarget = { kind: 'root' } | { kind: 'zone'; zoneKey: string } | { kind: 'group'; groupId: ElementId };
 
-export type AiOptimizeGoal = 'min-crossings' | 'min-edge-length' | 'align-grid' | 'compact' | 'symmetry' | 'hierarchy-top-down';
+export type AiOptimizeGoal =
+  | 'min-crossings'
+  | 'min-edge-length'
+  | 'align-grid'
+  | 'compact'
+  | 'symmetry'
+  | 'hierarchy-top-down';
 
 export type AiLayoutAction =
   | { op: 'switchDimension'; dimensionId: string }
@@ -983,7 +1181,12 @@ export type AiLayoutAction =
   | { op: 'align'; selector: AiSelector; axis: 'x' | 'y' }
   | { op: 'distribute'; selector: AiSelector; axis: 'x' | 'y'; gap?: number }
   | { op: 'order'; selector: AiSelector; axis: 'x' | 'y'; by: AttrPath; direction: 'asc' | 'desc' }
-  | { op: 'place'; selector: AiSelector; relation: 'left-of' | 'right-of' | 'above' | 'below' | 'center-of' | 'top-of-container' | 'bottom-of-container'; reference?: AiSelector }
+  | {
+      op: 'place';
+      selector: AiSelector;
+      relation: 'left-of' | 'right-of' | 'above' | 'below' | 'center-of' | 'top-of-container' | 'bottom-of-container';
+      reference?: AiSelector;
+    }
   | { op: 'pin' | 'unpin'; selector: AiSelector }
   | { op: 'optimize'; goals: AiOptimizeGoal[]; budgetMs?: number }
   | { op: 'highlight'; selector: AiSelector };
@@ -1005,13 +1208,13 @@ export interface AiPlanValidation {
 }
 
 export type AiValidationCode =
-  | 'V-AI-SCHEMA'        // 结构不符合 DSL Schema
-  | 'V-AI-REF'           // 引用的 ID / zoneKey / dimensionId 不存在
-  | 'V-AI-EMPTY'         // 选择器解析为空
-  | 'V-AI-LIMIT'         // 超出 AI_DSL_LIMITS
-  | 'V-AI-CONFLICT'      // 约束冲突（如 order/relative 成环）
-  | 'V-AI-PINNED'        // 试图移动硬锁定节点且未显式 unpin
-  | 'V-AI-SCOPE';        // 动作超出 scope
+  | 'V-AI-SCHEMA' // 结构不符合 DSL Schema
+  | 'V-AI-REF' // 引用的 ID / zoneKey / dimensionId 不存在
+  | 'V-AI-EMPTY' // 选择器解析为空
+  | 'V-AI-LIMIT' // 超出 AI_DSL_LIMITS
+  | 'V-AI-CONFLICT' // 约束冲突（如 order/relative 成环）
+  | 'V-AI-PINNED' // 试图移动硬锁定节点且未显式 unpin
+  | 'V-AI-SCOPE'; // 动作超出 scope
 
 export type ChangeOrigin = 'local' | 'remote' | 'history' | 'layout' | 'ai' | 'external' | 'system';
 
@@ -1035,6 +1238,7 @@ export type AtomicOp =
   | { op: 'view.layoutSpec.set'; view: ViewKey; value: CompositeLayoutSpec }
   | { op: 'view.settings.set'; view: ViewKey; value: ViewSettings }
   | { op: 'view.create'; value: ViewState }
+  | { op: 'view.remove'; view: ViewKey }
   | { op: 'doc.activeView.set'; value: ViewKey }
   | { op: 'dimension.upsert'; value: ZoneDimensionDefinition }
   | { op: 'dimension.remove'; id: string }
@@ -1118,22 +1322,54 @@ export interface CommandMap {
   'node.pin': { payload: { view?: ViewKey; ids: ElementId[]; pin: Omit<PinState, 'at'> | null }; result: void };
   'node.setPorts': { payload: { nodeId: ElementId; ports: PortRecord[] }; result: void };
   'node.rotate': { payload: { ids: ElementId[]; rotation: number; relative?: boolean }; result: void };
-  'node.align': { payload: { view?: ViewKey; ids: ElementId[]; type: AlignType; sizes?: { [nodeId: string]: Size } }; result: void };
-  'node.distribute': { payload: { view?: ViewKey; ids: ElementId[]; axis: 'horizontal' | 'vertical'; gap?: number; sizes?: { [nodeId: string]: Size } }; result: void };
-  'group.create': { payload: { label?: string; type?: string; members: ElementId[]; parentId?: ElementId | null }; result: ElementId };
+  'node.align': {
+    payload: { view?: ViewKey; ids: ElementId[]; type: AlignType; sizes?: { [nodeId: string]: Size } };
+    result: void;
+  };
+  'node.distribute': {
+    payload: {
+      view?: ViewKey;
+      ids: ElementId[];
+      axis: 'horizontal' | 'vertical';
+      gap?: number;
+      sizes?: { [nodeId: string]: Size };
+    };
+    result: void;
+  };
+  'group.create': {
+    payload: { label?: string; type?: string; members: ElementId[]; parentId?: ElementId | null };
+    result: ElementId;
+  };
   'group.addMembers': { payload: { groupId: ElementId; members: ElementId[] }; result: void };
   'group.removeMembers': { payload: { groupId: ElementId; members: ElementId[] }; result: void };
   'group.reparent': { payload: { groupId: ElementId; parentId: ElementId | null }; result: void };
   'group.dissolve': { payload: { groupId: ElementId; keepChildren: boolean }; result: void };
   'group.toggle': { payload: { groupId: ElementId; state: 'expanded' | 'collapsed' | 'auto' }; result: void };
-  'group.bindByBounds': { payload: { groupId: ElementId; bounds: Rect; mode?: 'bind' | 'unbind' | 'sync'; sizes?: { [nodeId: string]: Size } }; result: { added: ElementId[]; removed: ElementId[] } };
+  'group.bindByBounds': {
+    payload: {
+      groupId: ElementId;
+      bounds: Rect;
+      mode?: 'bind' | 'unbind' | 'sync';
+      sizes?: { [nodeId: string]: Size };
+    };
+    result: { added: ElementId[]; removed: ElementId[] };
+  };
   'edge.setRoute': { payload: { view?: ViewKey; edgeId: ElementId; route: EdgeRouteOverride | null }; result: void };
-  'edge.reconnect': { payload: { edgeId: ElementId; end: 'source' | 'target'; nodeId: ElementId; port?: string }; result: void };
+  'edge.reconnect': {
+    payload: { edgeId: ElementId; end: 'source' | 'target'; nodeId: ElementId; port?: string };
+    result: void;
+  };
   'style.setOverride': { payload: { ids: ElementId[]; props: StyleProps; merge: boolean }; result: void };
-  'style.assignClass': { payload: { ids: ElementId[]; classId: string; mode: 'add' | 'remove' | 'replace' }; result: void };
+  'style.assignClass': {
+    payload: { ids: ElementId[]; classId: string; mode: 'add' | 'remove' | 'replace' };
+    result: void;
+  };
   'zone.switchDimension': { payload: { dimensionId: string | null }; result: void };
   'zone.setFrame': { payload: { zoneKey: string; frame: Rect; locked?: boolean }; result: void };
-  'layout.run': { payload: { view?: ViewKey; mode: 'full' | 'incremental'; scope?: AiScope }; result: Promise<LayoutResultSummary> };
+  'layout.run': {
+    payload: { view?: ViewKey; mode: 'full' | 'incremental'; scope?: AiScope };
+    result: Promise<LayoutResultSummary>;
+  };
   'ai.applyPlan': { payload: { plan: AiLayoutPlan; preview: boolean }; result: Promise<AiPlanValidation> };
   'element.setZOrder': { payload: { ids: ElementId[]; action: ZOrderAction }; result: void };
   'element.setVisible': { payload: { ids: ElementId[]; visible: boolean }; result: void };
@@ -1284,7 +1520,23 @@ export interface LayoutResult {
   };
 }
 
-export type HitTargetKind = 'node' | 'edge' | 'edge-bend' | 'edge-endpoint' | 'edge-label' | 'group' | 'group-header' | 'group-toggle' | 'zone' | 'zone-title' | 'canvas' | 'overlay-handle' | 'resize-handle' | 'connect-handle' | 'rotate-handle' | 'port';
+export type HitTargetKind =
+  | 'node'
+  | 'edge'
+  | 'edge-bend'
+  | 'edge-endpoint'
+  | 'edge-label'
+  | 'group'
+  | 'group-header'
+  | 'group-toggle'
+  | 'zone'
+  | 'zone-title'
+  | 'canvas'
+  | 'overlay-handle'
+  | 'resize-handle'
+  | 'connect-handle'
+  | 'rotate-handle'
+  | 'port';
 
 export interface HitTarget {
   kind: HitTargetKind;
@@ -1305,7 +1557,15 @@ export interface TopoElementEvent {
 }
 
 export interface IntegrityIssue {
-  kind: 'dangling-edge' | 'group-cycle' | 'group-depth' | 'missing-template' | 'invalid-position' | 'unknown-zone' | 'zone-overlap-locked' | 'palette-overflow';
+  kind:
+    | 'dangling-edge'
+    | 'group-cycle'
+    | 'group-depth'
+    | 'missing-template'
+    | 'invalid-position'
+    | 'unknown-zone'
+    | 'zone-overlap-locked'
+    | 'palette-overflow';
   ids: ElementId[];
   resolution: 'filtered' | 'auto-fixed' | 'fallback' | 'reported';
   detail?: string;
@@ -1319,8 +1579,8 @@ export interface TopoError {
 }
 
 export type TopoErrorCode =
-  | 'E_SCHEMA'            // 文档未通过 JSON Schema
-  | 'E_SEMANTIC'          // 未通过语义校验（V-xx）
+  | 'E_SCHEMA' // 文档未通过 JSON Schema
+  | 'E_SEMANTIC' // 未通过语义校验（V-xx）
   | 'E_MIGRATION'
   | 'E_TX_ABORTED'
   | 'E_COMMAND_VETOED'
@@ -1333,10 +1593,15 @@ export type TopoErrorCode =
   | 'E_AI_INVALID_PLAN'
   | 'E_PLUGIN';
 
-export interface ViewportState { x: number; y: number; zoom: number; lodLevel: 0 | 1 | 2 | 3 }
+export interface ViewportState {
+  x: number;
+  y: number;
+  zoom: number;
+  lodLevel: 0 | 1 | 2 | 3;
+}
 
 export interface TopoEventMap {
-  'change': ChangeSet;
+  change: ChangeSet;
   'selection:change': { ids: ElementId[]; origin: ChangeOrigin };
   'viewport:change': ViewportState;
   'element:click': TopoElementEvent;
@@ -1354,7 +1619,7 @@ export interface TopoEventMap {
   'lens:change': { activeIds: string[] };
   'collab:status': { status: CollabStatus };
   'presence:change': { clients: ClientId[] };
-  'integrity': IntegrityIssue;
+  integrity: IntegrityIssue;
   'perf:warning': { kind: 'frame-budget' | 'hook-budget' | 'memory'; detail: string };
-  'error': TopoError;
+  error: TopoError;
 }

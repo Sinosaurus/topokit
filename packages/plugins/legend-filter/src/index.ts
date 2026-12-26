@@ -577,7 +577,7 @@ export interface LegendFilterPluginApi {
 export function createLegendFilterPlugin(): TopoPluginDefinition<void, LegendFilterPluginApi> {
   return {
     name: '@kaiyang/plugin-legend-filter',
-    version: '1.0.0',
+    version: '1.0.0-beta.0',
     setup(ctx) {
       ctx.commands.register<BuildDynamicLegendOptions | undefined, DynamicLegendItem[]>({
         id: 'legend.build',

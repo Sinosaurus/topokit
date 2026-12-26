@@ -189,26 +189,11 @@ export function resolveIrEdgeExtraLabels(
   t: readonly [number, number],
   quadCtrl: Point | null
 ): IrEdgeLabelItem[] | undefined {
-  const rawLabels = (edge.attrs as Record<string, unknown> | undefined)?.labels;
-  if (!Array.isArray(rawLabels) || rawLabels.length === 0) return undefined;
+  const attrs = edge.attrs as Record<string, unknown> | undefined;
   const resolvedList: IrEdgeLabelItem[] = [];
-  for (const entry of rawLabels) {
-    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
-    const obj = entry as Record<string, unknown>;
-    const txt = typeof obj.text === 'string' ? obj.text.trim() : '';
-    if (!txt) continue;
-    const rawPos = obj.position;
-    const u =
-      rawPos === 'start'
-        ? 0.16
-        : rawPos === 'end'
-          ? 0.84
-          : rawPos === 'center'
-            ? 0.5
-            : typeof rawPos === 'number' && Number.isFinite(rawPos)
-              ? Math.max(0.04, Math.min(0.96, rawPos))
-              : 0.5;
-    const pt: Point = quadCtrl
+
+  const evalPoint = (u: number, offsetY = 0): Point => {
+    const base = quadCtrl
       ? {
           x: (1 - u) * (1 - u) * s[0] + 2 * (1 - u) * u * quadCtrl.x + u * u * t[0],
           y: (1 - u) * (1 - u) * s[1] + 2 * (1 - u) * u * quadCtrl.y + u * u * t[1],
@@ -217,19 +202,53 @@ export function resolveIrEdgeExtraLabels(
           x: s[0] + (t[0] - s[0]) * u,
           y: s[1] + (t[1] - s[1]) * u,
         };
+    return offsetY ? { x: base.x, y: base.y + offsetY } : base;
+  };
+
+  const resolvePos = (rawPos: unknown, fallback: number): number =>
+    rawPos === 'start'
+      ? 0.16
+      : rawPos === 'end'
+        ? 0.84
+        : rawPos === 'center'
+          ? 0.5
+          : typeof rawPos === 'number' && Number.isFinite(rawPos)
+            ? Math.max(0.04, Math.min(0.96, rawPos))
+            : fallback;
+
+  const pushLabelObject = (entry: unknown, defaultPos: number, defaultOffsetY = 0): void => {
+    if (typeof entry === 'string') {
+      const txt = entry.trim();
+      if (txt) resolvedList.push({ text: txt, point: evalPoint(defaultPos, defaultOffsetY) });
+      return;
+    }
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return;
+    const obj = entry as Record<string, unknown>;
+    const txt = typeof obj.text === 'string' ? obj.text.trim() : '';
+    if (!txt) return;
+    const u = resolvePos(obj.position, defaultPos);
     const st =
       obj.style && typeof obj.style === 'object' && !Array.isArray(obj.style)
         ? (obj.style as Record<string, unknown>)
         : undefined;
     resolvedList.push({
       text: txt,
-      point: pt,
+      point: evalPoint(u, defaultOffsetY),
       color: typeof st?.color === 'string' ? st.color : undefined,
       background: typeof st?.background === 'string' ? st.background : undefined,
       borderColor: typeof st?.borderColor === 'string' ? st.borderColor : undefined,
       fontSize: typeof st?.fontSize === 'number' ? st.fontSize : undefined,
     });
+  };
+
+  const rawLabels = attrs?.labels;
+  if (Array.isArray(rawLabels)) {
+    for (const entry of rawLabels) pushLabelObject(entry, 0.5);
   }
+  pushLabelObject(attrs?.sourceLabel ?? attrs?.startLabel, 0.18);
+  pushLabelObject(attrs?.secondaryLabel ?? attrs?.subLabel, 0.5, 14);
+  pushLabelObject(attrs?.targetLabel ?? attrs?.endLabel, 0.82);
+
   return resolvedList.length > 0 ? resolvedList : undefined;
 }
 

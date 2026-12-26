@@ -111,12 +111,36 @@ export function solveSnap(movingRect: Rect, staticRects: readonly Rect[], opts: 
   if (bestGuideY) {
     nextY += bestDy;
     guides.push(bestGuideY);
-  } else if (opts.snapToGrid && (opts.gridSize ?? 0) > 0) {
-    const g = opts.gridSize!;
-    nextY = Math.round(nextY / g) * g;
+  } else {
+    // 4. Y 轴等距三元吸附（A — gap — B — gap — Moving）
+    let snappedSpacingY = false;
+    const sortedY = [...staticRects].sort((a, b) => a.y - b.y);
+    for (let i = 0; i + 1 < sortedY.length; i++) {
+      const a = sortedY[i]!;
+      const b = sortedY[i + 1]!;
+      const gapAB = b.y - (a.y + a.height);
+      if (gapAB < 4) continue;
+      const idealBottomY = b.y + b.height + gapAB;
+      const diff = idealBottomY - movingRect.y;
+      if (Math.abs(diff) <= tol) {
+        nextY += diff;
+        guides.push({
+          kind: 'spacing-y',
+          pos: nextX + movingRect.width * 0.5,
+          from: b.y + b.height,
+          to: idealBottomY,
+        });
+        snappedSpacingY = true;
+        break;
+      }
+    }
+    if (!snappedSpacingY && opts.snapToGrid && (opts.gridSize ?? 0) > 0) {
+      const g = opts.gridSize!;
+      nextY = Math.round(nextY / g) * g;
+    }
   }
 
-  // 4. 最高优先级：Zone 边界硬钳位（确保吸附不会越出锁定分区边界）
+  // 5. 最高优先级：Zone 边界硬钳位（确保吸附不会越出锁定分区边界）
   if (opts.clampBounds) {
     const cb = opts.clampBounds;
     const maxX = Math.max(cb.x, cb.x + cb.width - movingRect.width);

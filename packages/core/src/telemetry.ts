@@ -113,6 +113,7 @@ export class TelemetryCollector {
   }
 
   record(metric: TelemetryMetricName, durationMs: number): void {
+    if (!Number.isFinite(durationMs) || durationMs < 0) return;
     this.buffers[metric].push(durationMs);
     if (metric === 'frameMs' && durationMs > this.frameWarnMs) {
       this.emitWarning({

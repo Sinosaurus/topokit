@@ -28,7 +28,7 @@ export const ITNET_ICONS: readonly PluginIconDefinition[] = [
 export function createItNetPlugin(): TopoPluginDefinition<void, { icons: readonly PluginIconDefinition[] }> {
   return {
     name: '@kaiyang/preset-itnet:icons',
-    version: '1.0.0',
+    version: '1.0.0-beta.0',
     enforce: 'pre',
     setup(ctx) {
       for (const icon of ITNET_ICONS) ctx.icons.register(icon);
@@ -43,7 +43,7 @@ export function createItNetPlugin(): TopoPluginDefinition<void, { icons: readonl
  */
 export const itNetPack: DomainPackDefinition = {
   name: '@kaiyang/preset-itnet',
-  version: '1.0.0',
+  version: '1.0.0-beta.0',
   icons: ITNET_ICONS,
   plugins: [createItNetPlugin()],
   nodeTemplates: [

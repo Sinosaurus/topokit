@@ -444,8 +444,7 @@ export function layoutNodeBadges(bounds: Rect, items: readonly BadgeLayoutInput[
         let cursorOffset = 0;
         for (const it of list) {
           const halfW = it.width * 0.5;
-          const anchorOffsetX = geom.shiftFromEdgeX === 0 ? 0 : geom.shiftFromEdgeX * halfW;
-          const cx = geom.baseX + anchorOffsetX + geom.dirX * cursorOffset + (it.input.offset?.x ?? 0);
+          const cx = geom.baseX + geom.dirX * (cursorOffset + halfW) + (it.input.offset?.x ?? 0);
           const cy = geom.baseY + geom.shiftFromEdgeY * (it.height * 0.5) + (it.input.offset?.y ?? 0);
           results.push(buildPlacedResult(it, cx, cy));
           cursorOffset += it.width + it.gap;
@@ -466,12 +465,62 @@ export function layoutNodeBadges(bounds: Rect, items: readonly BadgeLayoutInput[
         let cursorOffset = 0;
         for (const it of list) {
           const halfH = it.height * 0.5;
-          const anchorOffsetY = geom.shiftFromEdgeY === 0 ? 0 : geom.shiftFromEdgeY * halfH;
           const cx = geom.baseX + geom.shiftFromEdgeX * (it.width * 0.5) + (it.input.offset?.x ?? 0);
-          const cy = geom.baseY + anchorOffsetY + geom.dirY * cursorOffset + (it.input.offset?.y ?? 0);
+          const cy = geom.baseY + geom.dirY * (cursorOffset + halfH) + (it.input.offset?.y ?? 0);
           results.push(buildPlacedResult(it, cx, cy));
           cursorOffset += it.height + it.gap;
         }
+      }
+    }
+  }
+
+  // 防跨 placement（如 inside 与 border）同锚点叠压：仅在实际发生 AABB 重叠时沿槽位主方向推开
+  const metaByPlaced = new Map<
+    PlacedBadgeResult,
+    { norm: string; dirX: number; dirY: number; direction: BadgeDirection; gap: number }
+  >();
+  let idx = 0;
+  for (const slotKey of orderedSlots) {
+    const list = groups.get(slotKey)!;
+    const norm = slotKey.slice(0, slotKey.indexOf('|'));
+    for (const it of list) {
+      const placed = results[idx++];
+      if (placed) {
+        metaByPlaced.set(placed, {
+          norm,
+          dirX: it.geom.dirX,
+          dirY: it.geom.dirY,
+          direction: it.direction,
+          gap: it.gap,
+        });
+      }
+    }
+  }
+  const boxesOverlap = (a: PlacedBadgeResult, b: PlacedBadgeResult): boolean => {
+    const ax0 = a.cx - a.width * 0.5;
+    const ay0 = a.cy - a.height * 0.5;
+    const bx0 = b.cx - b.width * 0.5;
+    const by0 = b.cy - b.height * 0.5;
+    return ax0 < bx0 + b.width && ax0 + a.width > bx0 && ay0 < by0 + b.height && ay0 + a.height > by0;
+  };
+  for (let i = 0; i < results.length; i++) {
+    const cur = results[i]!;
+    const meta = metaByPlaced.get(cur)!;
+    for (let j = 0; j < i; j++) {
+      const prev = results[j]!;
+      const prevMeta = metaByPlaced.get(prev)!;
+      if (prevMeta.norm !== meta.norm) continue;
+      if (!boxesOverlap(cur, prev)) continue;
+      if (meta.direction === 'row') {
+        const dir = meta.dirX === 0 ? -1 : meta.dirX;
+        const prevLeft = prev.cx - prev.width * 0.5;
+        const prevRight = prev.cx + prev.width * 0.5;
+        cur.cx = dir < 0 ? prevLeft - meta.gap - cur.width * 0.5 : prevRight + meta.gap + cur.width * 0.5;
+      } else {
+        const dir = meta.dirY === 0 ? 1 : meta.dirY;
+        const prevTop = prev.cy - prev.height * 0.5;
+        const prevBottom = prev.cy + prev.height * 0.5;
+        cur.cy = dir < 0 ? prevTop - meta.gap - cur.height * 0.5 : prevBottom + meta.gap + cur.height * 0.5;
       }
     }
   }

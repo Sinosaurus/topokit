@@ -16,7 +16,7 @@ import {
   type RgbaFloat,
   type SnapGuide,
 } from '@kaiyang/scene';
-import { drawRoundRectPath, resolveFlowPalette, truncateText } from './canvas-primitives';
+import { resolveFlowPalette } from './canvas-primitives';
 import type { PickSnapshotResult } from './scene-builder';
 import { EMPTY_GROUP_MAP, EMPTY_ID_SET, getOrCreateSnapshotNodeCache } from './scene-render-cache';
 import { drawCollapsedGroupNodeCard } from './scene-collapsed-group';
@@ -30,6 +30,13 @@ import {
 } from './macro-constellation';
 import { renderSceneOverlaysAndWatermark, renderZonesAndGroups } from './scene-overlays';
 import { renderSceneEdges } from './scene-edges';
+import {
+  applyBillboard25D,
+  computeFlowHighlightSets,
+  computeFocusModeDimSet,
+  drawExternalStubNodeCard,
+  renderCanvasToolOverlays,
+} from './scene-renderer-passes';
 import {
   applyGroundPlaneTransform,
   computeProjectedWorldBounds,
@@ -186,40 +193,12 @@ export function renderSceneOnContext(
     dimSet = mergedInitialDim;
   }
   if (deps.focusMode && opts.includeOverlays) {
-    const focusNodeSeeds = new Set<ElementId>();
-    const focusEdgeSeeds = new Set<ElementId>();
-    const hv = hoverTarget.value;
-    if (hv?.id) {
-      if (hv.kind === 'node') focusNodeSeeds.add(hv.id);
-      else if (hv.kind === 'edge' || hv.kind === 'edge-label') focusEdgeSeeds.add(hv.id);
-    }
-    if (focusNodeSeeds.size === 0 && focusEdgeSeeds.size === 0 && selectedSet.size > 0) {
-      for (const sid of selectedSet) {
-        if (snapshot.edgeEndpoints.has(sid)) focusEdgeSeeds.add(sid);
-        else focusNodeSeeds.add(sid);
-      }
-    }
-    if (focusNodeSeeds.size > 0 || focusEdgeSeeds.size > 0) {
-      const keepIds = new Set<ElementId>([...focusNodeSeeds, ...focusEdgeSeeds]);
-      for (const [eid, ep] of snapshot.edgeEndpoints) {
-        if (focusEdgeSeeds.has(eid)) {
-          keepIds.add(ep.source);
-          keepIds.add(ep.target);
-        } else if (focusNodeSeeds.has(ep.source) || focusNodeSeeds.has(ep.target)) {
-          keepIds.add(eid);
-          keepIds.add(ep.source);
-          keepIds.add(ep.target);
-        }
-      }
-      const mergedDim = new Set<ElementId>(dimSet);
-      for (const pn of snapshot.nodes) {
-        if (!keepIds.has(pn.id)) mergedDim.add(pn.id);
-      }
-      for (const pe of snapshot.edges) {
-        if (!keepIds.has(pe.id)) mergedDim.add(pe.id);
-      }
-      dimSet = mergedDim;
-    }
+    dimSet = computeFocusModeDimSet({
+      baseDimSet: dimSet,
+      hoverTarget: hoverTarget.value,
+      selectedSet,
+      snapshot,
+    });
   }
 
   const bgCss = rgbaTupleToCss(theme.colors.get('color.canvas.bg'), '#0B101B');
@@ -325,32 +304,11 @@ export function renderSceneOnContext(
   const flowAnim = opts.includeOverlays && props.flowAnimation?.active ? props.flowAnimation : null;
   const flowPalette = resolveFlowPalette(theme, flowAnim?.color);
   const flowColor = flowPalette.activeColor;
-  const flowActiveNodes = new Set<ElementId>();
-  const flowCompletedNodes = new Set<ElementId>();
-  const flowActiveEdges = new Set<ElementId>();
-  const flowCompletedEdges = new Set<ElementId>();
-  const flowStepBadgeByNode = new Map<ElementId, number>();
-  for (const [eid, lf] of lensState.edgeFlows) {
-    if (lf.enabled) flowActiveEdges.add(eid);
-  }
-  if (flowAnim) {
-    const isParallelFlow = flowAnim.mode === 'parallel' || flowAnim.currentStep < 0;
-    const activeStepSet =
-      Array.isArray(flowAnim.activeSteps) && flowAnim.activeSteps.length > 0 ? new Set(flowAnim.activeSteps) : null;
-    flowAnim.steps.forEach((st, idx) => {
-      st.nodeIds.forEach((nid) => {
-        if (!flowStepBadgeByNode.has(nid)) flowStepBadgeByNode.set(nid, idx + 1);
-      });
-      const stepActive = isParallelFlow || (activeStepSet ? activeStepSet.has(idx) : idx === flowAnim.currentStep);
-      if (stepActive) {
-        st.nodeIds.forEach((nid) => flowActiveNodes.add(nid));
-        st.edgeIds.forEach((eid) => flowActiveEdges.add(eid));
-      } else if (!activeStepSet && idx < flowAnim.currentStep) {
-        st.nodeIds.forEach((nid) => flowCompletedNodes.add(nid));
-        st.edgeIds.forEach((eid) => flowCompletedEdges.add(eid));
-      }
+  const { flowActiveNodes, flowCompletedNodes, flowActiveEdges, flowCompletedEdges, flowStepBadgeByNode } =
+    computeFlowHighlightSets({
+      lensEdgeFlows: lensState.edgeFlows,
+      flowAnim,
     });
-  }
 
   const hasBeforeEdgesLayers = engine.plugins.getRenderLayers('beforeEdges').length > 0;
   const hasAfterEdgesLayers = engine.plugins.getRenderLayers('afterEdges').length > 0;
@@ -544,26 +502,18 @@ export function renderSceneOnContext(
         })
       : snapshot.nodes;
 
-  const beginBillboard25D = (bounds: Rect, elevation: number, alphaMulForRim: number): boolean => {
-    if (!is25d || !viewProj || !viewProj.billboardNodes) return false;
-    const ncx = bounds.x + bounds.width * 0.5;
-    const ncy = bounds.y + bounds.height * 0.5;
-    const topScr = projectWorldToScreen(viewProj, ncx, ncy, elevation);
-    ctx.save();
-    ctx.setTransform(opts.dpr, 0, 0, opts.dpr, 0, 0);
-    ctx.translate(topScr.x, topScr.y);
-    ctx.scale(opts.zoom, opts.zoom);
-    ctx.translate(-ncx, -ncy);
-    // 2.5D 立牌底部立体厚度边
-    const rimH = Math.max(3, 6 * viewProj.sinP);
-    ctx.save();
-    ctx.globalAlpha = alphaMulForRim * (theme.colorScheme === 'light' ? 0.32 : 0.72);
-    ctx.fillStyle = theme.colorScheme === 'light' ? '#64748B' : '#020617';
-    drawRoundRectPath(ctx, { x: bounds.x, y: bounds.y + rimH, width: bounds.width, height: bounds.height }, 9);
-    ctx.fill();
-    ctx.restore();
-    return true;
-  };
+  const beginBillboard25D = (bounds: Rect, elevation: number, alphaMulForRim: number): boolean =>
+    applyBillboard25D({
+      ctx,
+      is25d,
+      viewProj,
+      dpr: opts.dpr,
+      zoom: opts.zoom,
+      isLightTheme: theme.colorScheme === 'light',
+      bounds,
+      elevation,
+      alphaMulForRim,
+    });
 
   for (const pn of renderNodeList) {
     if (excludeNodes && excludeNodes.has(pn.id)) continue;
@@ -575,47 +525,22 @@ export function renderSceneOnContext(
     const alphaMul = isDim ? 0.2 : 1;
 
     if (pn.isExternalStub) {
-      const isHoverStub = opts.includeOverlays && hoverTarget.value?.id === pn.id;
-      if (is25d && viewProj) {
-        drawNodeGroundShadow25D(
-          ctx,
-          b,
-          viewProj.nodeElevation,
-          viewProj,
-          accentCss,
-          theme.colorScheme === 'light',
-          alphaMul,
-          isSel || isHoverStub
-        );
-      }
-      const usedBb = beginBillboard25D(b, viewProj?.nodeElevation ?? 0, alphaMul);
-      ctx.save();
-      const stubAlpha = isHoverStub || isSel ? alphaMul : alphaMul * 0.78;
-      if (stubAlpha < 1) ctx.globalAlpha = stubAlpha;
-      ctx.fillStyle = isHoverStub ? 'rgba(14, 165, 233, 0.16)' : surfaceCss;
-      ctx.strokeStyle = isHoverStub || isSel ? accentCss : textSec;
-      ctx.lineWidth = isHoverStub || isSel ? 2 : 1.4;
-      ctx.setLineDash([5, 3]);
-      drawRoundRectPath(ctx, b, 10);
-      ctx.fill();
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      const tagText = `↗ ${i18n.t('canvas.externalStubTag')}`;
-      ctx.font = '600 9.5px system-ui, sans-serif';
-      const tagW = ctx.measureText(tagText).width + 10;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
-      drawRoundRectPath(ctx, { x: b.x + 8, y: b.y + 6, width: tagW, height: 15 }, 4);
-      ctx.fill();
-      ctx.fillStyle = accentCss;
-      ctx.fillText(tagText, b.x + 13, b.y + 16.5);
-
-      ctx.fillStyle = textPrim;
-      ctx.font = '600 11.5px system-ui, sans-serif';
-      const stubLabel = truncateText(ctx, pn.externalLabel ?? pn.externalTargetId ?? pn.id, b.width - 18, 'ellipsis');
-      ctx.fillText(stubLabel, b.x + 9, b.y + 35);
-      ctx.restore();
-      if (usedBb) ctx.restore();
+      drawExternalStubNodeCard({
+        ctx,
+        pn,
+        is25d,
+        viewProj,
+        isLightTheme: theme.colorScheme === 'light',
+        alphaMul,
+        isSel,
+        isHoverStub: Boolean(opts.includeOverlays && hoverTarget.value?.id === pn.id),
+        surfaceCss,
+        accentCss,
+        textPrim,
+        textSec,
+        i18n,
+        beginBillboard25D,
+      });
       continue;
     }
 
@@ -740,33 +665,19 @@ export function renderSceneOnContext(
   }
 
   // 4c. 通用画布工具插件矢量叠加层（如独立战术标绘插件等）
-  const canvasTools = engine.plugins.getCanvasTools();
-  if (canvasTools.length > 0) {
-    const toolFrame = {
-      zoom: opts.zoom,
-      dpr: opts.dpr,
-      width: cssW,
-      height: cssH,
-      flowPhase,
-      includeOverlays: opts.includeOverlays,
-      isLightTheme: theme.colorScheme === 'light',
-      is25D: is25d,
-      projectWorldToScreen:
-        is25d && viewProj ? (wx: number, wy: number, wz = 0) => projectWorldToScreen(viewProj, wx, wy, wz) : undefined,
-    };
-    for (let i = 0; i < canvasTools.length; i++) {
-      const tool = canvasTools[i]!;
-      if (!tool.renderCanvas) continue;
-      ctx.save();
-      try {
-        tool.renderCanvas(ctx, toolFrame);
-      } catch {
-        // 隔离画布工具插件渲染异常，防止影响主画布
-      } finally {
-        ctx.restore();
-      }
-    }
-  }
+  renderCanvasToolOverlays({
+    ctx,
+    engine,
+    zoom: opts.zoom,
+    dpr: opts.dpr,
+    width: cssW,
+    height: cssH,
+    flowPhase,
+    includeOverlays: opts.includeOverlays,
+    isLightTheme: theme.colorScheme === 'light',
+    is25d,
+    viewProj,
+  });
 
   runPluginRenderStage('afterNodes');
 
