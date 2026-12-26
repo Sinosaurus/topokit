@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/plugin-pathfinder",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Graph pathfinding and search plugin for Kaiyang: N-hop neighborhood extraction, Yen K-shortest paths, and multi-field node search.",
   "keywords": [
     "pathfinder",
@@ -9,7 +9,7 @@
     "topokit",
     "topology"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/plugins/pathfinder#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

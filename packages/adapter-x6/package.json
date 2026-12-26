@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/adapter-x6",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Standalone AntV X6 protocol & Graph API adapter for Kaiyang, including generic TopoProtocolAdapter contract for third-party graph protocols.",
   "keywords": [
     "adapter",
@@ -9,7 +9,7 @@
     "topokit",
     "topology"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/adapter-x6#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

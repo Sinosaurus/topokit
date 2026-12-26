@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/export-png",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Streaming tiled PNG exporter for large-scale Kaiyang graphs with pHYs DPI metadata and bounded memory footprint.",
   "keywords": [
     "export",
@@ -9,7 +9,7 @@
     "topokit",
     "topology"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/export-png#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

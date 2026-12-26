@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/preset-itnet",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Official IT network & operations domain pack for Kaiyang with device card templates, vector icons, security domain zones, and i18n.",
   "keywords": [
     "itnet",
@@ -10,7 +10,7 @@
     "topokit",
     "topology"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/presets/itnet#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

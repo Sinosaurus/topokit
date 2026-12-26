@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/vue",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Vue 3 enterprise topology view component (<TopoView>) with WebGL2/Canvas2D dual backend, full interactive gestures, and composables.",
   "keywords": [
     "canvas2d",
@@ -9,7 +9,7 @@
     "vue3",
     "webgl2"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/vue#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

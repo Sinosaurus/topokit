@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/plugin-tactical-plot",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Zero-DOM tactical plotting and interactive vector annotation plugin for Kaiyang: attack arrows, defense zones, flags, markers, freehand paths, chronological undo/redo, and SVG export.",
   "keywords": [
     "annotation",
@@ -10,7 +10,7 @@
     "topology",
     "wargaming"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/plugins/tactical-plot#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

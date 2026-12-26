@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/plugin-legend-filter",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Dynamic legend generator and ReDoS-safe topology filter plugin for Kaiyang.",
   "keywords": [
     "filter",
@@ -9,7 +9,7 @@
     "topokit",
     "topology"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/plugins/legend-filter#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

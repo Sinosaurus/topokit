@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/plugin-minimap",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Lightweight minimap viewport projection plugin for Kaiyang.",
   "keywords": [
     "minimap",
@@ -8,7 +8,7 @@
     "topokit",
     "topology"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/plugins/minimap#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

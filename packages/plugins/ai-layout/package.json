@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/plugin-ai-layout",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Intranet-safe AI layout plugin for Kaiyang with bidirectional data anonymization and deterministic AiLayoutPlan translation.",
   "keywords": [
     "ai-layout",
@@ -8,7 +8,7 @@
     "topokit",
     "topology"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/plugins/ai-layout#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

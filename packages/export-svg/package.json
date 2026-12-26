@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/export-svg",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Zero-DOM vector SVG exporter for Kaiyang documents with semantic layers, symbol reuse, and XSS-safe XML escaping.",
   "keywords": [
     "export",
@@ -9,7 +9,7 @@
     "topology",
     "vector"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/export-svg#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/collab-yjs",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Real-time CRDT collaboration adapter for Kaiyang built on Yjs with HLC conflict resolution, presence, and soft locks.",
   "keywords": [
     "collab",
@@ -9,7 +9,7 @@
     "topology",
     "yjs"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/collab-yjs#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

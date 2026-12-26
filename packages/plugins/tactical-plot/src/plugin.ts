@@ -88,7 +88,7 @@ export function createTacticalPlotPlugin(
 ): TopoPluginDefinition<void, TacticalPlotPluginApi> {
   return {
     name: TACTICAL_PLOT_PLUGIN_NAME,
-    version: '1.0.0-beta.0',
+    version: '1.0.0-beta.1',
     setup(ctx) {
       let plots: readonly TacticalPlotItem[] = options?.initialPlots ? cloneTacticalPlots(options.initialPlots) : [];
       let activeTool: TacticalPlotTool = null;

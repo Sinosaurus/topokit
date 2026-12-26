@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/scene",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Zero-framework topology geometry & scene graph engine: hybrid BVH hit testing, 4 edge routing modes, snaplines, and semantic LOD.",
   "keywords": [
     "bvh",
@@ -10,7 +10,7 @@
     "topokit",
     "topology"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/scene#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

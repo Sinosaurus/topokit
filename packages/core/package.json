@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/core",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Zero-DOM enterprise topology microkernel: document protocol, atomic transactions, undo/redo, theme/style engine, groups, zones, diff, and live metrics.",
   "keywords": [
     "core",
@@ -10,7 +10,7 @@
     "topology",
     "zero-dom"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/core#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/canvas",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Framework-agnostic Canvas2D/WebGL2 rendering engine, icon/sprite caches, 2.5D projection, macro constellation, drag geometry, and raster export for Kaiyang.",
   "keywords": [
     "canvas2d",
@@ -9,7 +9,7 @@
     "topology",
     "webgl2"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/canvas#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

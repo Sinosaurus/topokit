@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/adapter-kit",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Framework adapter bridge for Kaiyang providing shallow prop synchronization, controlled selection bridging, and WebGL context quota management.",
   "keywords": [
     "adapter",
@@ -8,7 +8,7 @@
     "topokit",
     "topology"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/adapter-kit#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },

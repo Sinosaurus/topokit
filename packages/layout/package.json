@@ -1,6 +1,6 @@
 {
   "name": "@kaiyangjs/layout",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Deterministic zero-DOM topology layout engine supporting 7 batch layouts, subgraph relayout, incremental anchoring, and layout rebase.",
   "keywords": [
     "dagre",
@@ -11,7 +11,7 @@
     "topology",
     "worker"
   ],
-  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/layout#readme",
+  "homepage": "https://sinosaurus.github.io/kaiyangjs/",
   "bugs": {
     "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
