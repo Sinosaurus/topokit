@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine, VIEW_KEY_NONE, type TopoDocument } from '@kaiyang/core';
+import { createTopoEngine, VIEW_KEY_NONE, type TopoDocument } from '@kaiyangjs/core';
 import {
   createX6GraphAdapter,
   createX6ViewAdapter,

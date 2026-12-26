@@ -1,4 +1,4 @@
-import { TOPO_PROTOCOL_VERSION, VIEW_KEY_NONE, clonePlain } from '@kaiyang/core';
+import { TOPO_PROTOCOL_VERSION, VIEW_KEY_NONE, clonePlain } from '@kaiyangjs/core';
 import type {
   AttrValue,
   Attrs,
@@ -24,7 +24,7 @@ import type {
   ViewState,
   ZoneDimensionDefinition,
   ZoneFrameState,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   decodeKeySegment,
   DEFAULT_LAYOUT_SPEC,

@@ -1,6 +1,6 @@
-# `@kaiyang/core` 引擎、事务命令与事件
+# `@kaiyangjs/core` 引擎、事务命令与事件
 
-`@kaiyang/core` 是 Kaiyang 的无头图引擎微内核，零 DOM 依赖。你可以直接通过 `<TopoView @ready="engine => ..." />` 获取实例，也可以在 Web Worker 或 Node.js 环境中调用 `createTopoEngine()` 独立运行。
+`@kaiyangjs/core` 是 Kaiyang 的无头图引擎微内核，零 DOM 依赖。你可以直接通过 `<TopoView @ready="engine => ..." />` 获取实例，也可以在 Web Worker 或 Node.js 环境中调用 `createTopoEngine()` 独立运行。
 
 ## 创建引擎：`createTopoEngine(options?)`
 
@@ -19,8 +19,8 @@ function createTopoEngine(options?: CreateEngineOptions): TopoEngineInstance;
 | `now`         | `() => number`                    | `Date.now`                                | 自定义时钟函数（常用于确定性单测）                            |
 
 ```ts
-import { createTopoEngine } from '@kaiyang/core';
-import { itNetPack, createItNetDemoDocument } from '@kaiyang/preset-itnet';
+import { createTopoEngine } from '@kaiyangjs/core';
+import { itNetPack, createItNetDemoDocument } from '@kaiyangjs/preset-itnet';
 
 const engine = createTopoEngine({
   theme: 'dark',
@@ -145,7 +145,7 @@ engine.execute('node.move', { ids: ['sw-core-01', 'sw-core-02'], delta: { x: 40,
 
 #### `'node.setPosition'`
 
-批量设置节点的绝对世界坐标（常用于应用 `@kaiyang/layout` 布局结果）。
+批量设置节点的绝对世界坐标（常用于应用 `@kaiyangjs/layout` 布局结果）。
 
 ```ts
 // Payload: { view?: string; positions: readonly { id: ElementId; value: [number, number] }[] }
@@ -273,10 +273,10 @@ const res = engine.execute('group.bindByBounds', {
 
 ## 跨会话剪贴板：`TopoClipboard`
 
-`@kaiyang/core` 导出零 DOM 的 `TopoClipboard`（配合可注入存储适配器，浏览器侧默认持久化到 `localStorage`），支持跨标签页复制、剪切与粘贴节点/内部连线/样式：
+`@kaiyangjs/core` 导出零 DOM 的 `TopoClipboard`（配合可注入存储适配器，浏览器侧默认持久化到 `localStorage`），支持跨标签页复制、剪切与粘贴节点/内部连线/样式：
 
 ```ts
-import { TopoClipboard } from '@kaiyang/core';
+import { TopoClipboard } from '@kaiyangjs/core';
 
 const clipboard = new TopoClipboard({ storageKey: 'my-topo-clipboard' });
 clipboard.copy(engine, ['sw-core-01', 'srv-01']);
@@ -565,7 +565,7 @@ export interface TopoPluginDefinition<TOptions = unknown, TApi = unknown> {
 
 ## 拓扑 Diff：`diffDocuments()`
 
-`@kaiyang/core` 内置纯函数版本对比工具与插件封装：
+`@kaiyangjs/core` 内置纯函数版本对比工具与插件封装：
 
 ```ts
 function diffDocuments(

@@ -1,4 +1,4 @@
-import type { EdgeLabelSpec, EdgeLabelStyle, Point } from '@kaiyang/core';
+import type { EdgeLabelSpec, EdgeLabelStyle, Point } from '@kaiyangjs/core';
 import { drawRoundRectPath } from './canvas-primitives';
 
 export interface ResolvedEdgeLabelItem {

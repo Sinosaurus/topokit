@@ -8,7 +8,7 @@ import {
   type NodeRecord,
   type TopoDocument,
   type ZoneDimensionDefinition,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } from '../doc-layout';
 import { createMulberry32, rebaseAndApplyLayout, runIncrementalLayout } from '../incremental-core';
 import {

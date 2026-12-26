@@ -6,7 +6,7 @@ import {
   type I18nProvider,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   computeNodePortsLayout,
   evaluateSceneNodeVisual,
@@ -16,7 +16,7 @@ import {
   type LodThresholdConfig,
   type PickableNode,
   type RgbaFloat,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 import {
   drawAggregatedCountBadge,
   drawBadgePrimitive,

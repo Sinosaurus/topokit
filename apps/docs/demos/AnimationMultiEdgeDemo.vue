@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue';
-import type { ElementId } from '@kaiyang/core';
+import type { ElementId } from '@kaiyangjs/core';
 import {
   TopoView,
   type EdgeAnimationConfig,
   type EdgeAnimationEffect,
   type FlowAnimationState,
   type FlowAnimationStep,
-} from '@kaiyang/vue';
-import { itNetPack } from '@kaiyang/preset-itnet';
+} from '@kaiyangjs/vue';
+import { itNetPack } from '@kaiyangjs/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 import { useDemoTheme } from './_theme-helper';
 

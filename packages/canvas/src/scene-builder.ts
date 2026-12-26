@@ -8,7 +8,7 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type ZoneInstance,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   computeGroupTitleLayout,
   computeNodePortsLayout,
@@ -25,7 +25,7 @@ import {
   type LodThresholdConfig,
   type PickableGroup,
   type PickableNode,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 import {
   buildResizeHandles,
   collectGroupDescendantGroups,

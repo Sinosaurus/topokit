@@ -1,23 +1,25 @@
-# @kaiyang/scene
+# @kaiyangjs/scene
 
-> 零框架依赖的拓扑几何与场景图引擎，提供混合 BVH 空间拾取、4 种连线路由（平行贝塞尔/直线/正交/手工拐点）、对齐吸附与 4 级语义 LOD。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+> Framework-free topology geometry and scene graph engine providing hybrid BVH spatial hit-testing, 4 edge routing modes (parallel Bezier, straight, orthogonal, manual waypoints), snap guides, and 4-level semantic LOD.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/scene
+pnpm add @kaiyangjs/scene
 ```
 
-## 基本用法
+## Basic Usage
 
 ```ts
-import { resolveSemanticLodLevel, solveSnap } from '@kaiyang/scene';
+import { resolveSemanticLodLevel, solveSnap } from '@kaiyangjs/scene';
 ```
 
-## 环境要求
+## Requirements
 
 - Node.js `>= 20.0.0`
-- 现代浏览器（Chrome `>= 90`）
+- Modern browsers (Chrome `>= 90`)
 
 ## License
 

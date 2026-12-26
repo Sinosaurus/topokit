@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine } from '@kaiyang/core';
-import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
-import { createTacticalPlotPlugin } from '@kaiyang/plugin-tactical-plot';
-import { escapeXml, exportDocumentToSvg } from '@kaiyang/export-svg';
+import { createTopoEngine } from '@kaiyangjs/core';
+import { createItNetDemoDocument, itNetPack } from '@kaiyangjs/preset-itnet';
+import { createTacticalPlotPlugin } from '@kaiyangjs/plugin-tactical-plot';
+import { escapeXml, exportDocumentToSvg } from '@kaiyangjs/export-svg';
 
-describe('@kaiyang/preset-itnet + @kaiyang/export-svg integration & XSS safety', () => {
+describe('@kaiyangjs/preset-itnet + @kaiyangjs/export-svg integration & XSS safety', () => {
   it('loads itNetPack and demo document cleanly, renders parallel Bezier curves, and escapes XSS payloads', () => {
     const engine = createTopoEngine({ domainPacks: [itNetPack] });
     const doc = createItNetDemoDocument();

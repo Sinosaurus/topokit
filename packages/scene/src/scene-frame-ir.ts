@@ -20,7 +20,7 @@ import {
   type StyleScalar,
   type TopoDocument,
   type ZoneInstance,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import { resolveNodeOverlayIconGeometry, resolveNodeUnderlayGeometry } from './node-decorations-ir';
 import { buildOrthogonalSvgPath, routeOrthogonalEdge } from './orthogonal-edge';
 import { resolveBendWorldPoint, routeParallelEdges } from './parallel-edge';

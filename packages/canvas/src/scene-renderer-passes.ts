@@ -1,5 +1,5 @@
-import type { ElementId, HitTarget, I18nProvider, Rect, TopoEngineInstance } from '@kaiyang/core';
-import type { PickableNode, ViewProjectionState } from '@kaiyang/scene';
+import type { ElementId, HitTarget, I18nProvider, Rect, TopoEngineInstance } from '@kaiyangjs/core';
+import type { PickableNode, ViewProjectionState } from '@kaiyangjs/scene';
 import { drawRoundRectPath, truncateText } from './canvas-primitives';
 import type { FlowAnimationState } from './canvas-types';
 import type { PickSnapshotResult } from './scene-builder';

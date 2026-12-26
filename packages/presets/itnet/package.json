@@ -1,5 +1,5 @@
 {
-  "name": "@kaiyang/preset-itnet",
+  "name": "@kaiyangjs/preset-itnet",
   "version": "1.0.0-beta.0",
   "description": "Official IT network & operations domain pack for Kaiyang with device card templates, vector icons, security domain zones, and i18n.",
   "keywords": [
@@ -10,20 +10,21 @@
     "topokit",
     "topology"
   ],
-  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/presets/itnet#readme",
+  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/presets/itnet#readme",
   "bugs": {
-    "url": "https://github.com/Sinosaurus/topokit/issues"
+    "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
   "author": "Nova CBB Team",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",
     "directory": "packages/presets/itnet"
   },
   "files": [
     "dist",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE"
   ],
   "type": "module",
@@ -41,7 +42,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@kaiyang/core": "workspace:*"
+    "@kaiyangjs/core": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

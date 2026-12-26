@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hitTest, type PickableSceneSnapshot } from '@kaiyang/scene';
+import { hitTest, type PickableSceneSnapshot } from '@kaiyangjs/scene';
 
 describe('hitTest: collapsed group toggleRect & group zIndex priority', () => {
   it('returns group-toggle when clicking the top-right expand icon of a collapsed group', () => {

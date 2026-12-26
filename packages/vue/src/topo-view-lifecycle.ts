@@ -1,9 +1,9 @@
 import type { ShallowRef } from 'vue';
-import type { ElementId, HitTarget, TopoEngineInstance } from '@kaiyang/core';
-import { clearCanvasImageCache } from '@kaiyang/canvas';
-import { clearIconSpriteCaches } from '@kaiyang/canvas';
-import { clearNodeDecorationCaches } from '@kaiyang/canvas';
-import { clearTintedIconCache } from '@kaiyang/canvas';
+import type { ElementId, HitTarget, TopoEngineInstance } from '@kaiyangjs/core';
+import { clearCanvasImageCache } from '@kaiyangjs/canvas';
+import { clearIconSpriteCaches } from '@kaiyangjs/canvas';
+import { clearNodeDecorationCaches } from '@kaiyangjs/canvas';
+import { clearTintedIconCache } from '@kaiyangjs/canvas';
 import type { ViewportFitOptions } from './types';
 
 let activeTopoViewInstances = 0;

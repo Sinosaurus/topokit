@@ -1,6 +1,6 @@
-# `@kaiyang/core` Headless Engine, Commands & Events
+# `@kaiyangjs/core` Headless Engine, Commands & Events
 
-`@kaiyang/core` is Kaiyang's zero-DOM graph microkernel. Obtain an instance via `<TopoView @ready="engine => ..." />` or instantiate it headlessly in Web Workers or Node.js with `createTopoEngine()`.
+`@kaiyangjs/core` is Kaiyang's zero-DOM graph microkernel. Obtain an instance via `<TopoView @ready="engine => ..." />` or instantiate it headlessly in Web Workers or Node.js with `createTopoEngine()`.
 
 ## Creating an Engine: `createTopoEngine(options?)`
 
@@ -60,7 +60,7 @@ All commands execute as an atomic transaction, push to undo history by default, 
 ## Cross-Session Clipboard (`TopoClipboard`)
 
 ```ts
-import { TopoClipboard } from '@kaiyang/core';
+import { TopoClipboard } from '@kaiyangjs/core';
 
 const clipboard = new TopoClipboard({ storageKey: 'my-topo-clipboard' });
 clipboard.copy(engine, ['sw-core-01', 'srv-01']);

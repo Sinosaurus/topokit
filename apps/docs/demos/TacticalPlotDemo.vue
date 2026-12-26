@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
-import type { TopoEngineInstance } from '@kaiyang/core';
-import { TopoView } from '@kaiyang/vue';
-import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
+import type { TopoEngineInstance } from '@kaiyangjs/core';
+import { TopoView } from '@kaiyangjs/vue';
+import { createItNetDemoDocument, itNetPack } from '@kaiyangjs/preset-itnet';
 import {
   createTacticalPlotPlugin,
   getDefaultTacticalLabel,
@@ -10,7 +10,7 @@ import {
   type TacticalFaction,
   type TacticalPlotPluginApi,
   type TacticalPlotTool,
-} from '@kaiyang/plugin-tactical-plot';
+} from '@kaiyangjs/plugin-tactical-plot';
 import { useDemoTheme } from './_theme-helper';
 
 const { topoTheme, topoLocale, isEn, L, localizeDoc } = useDemoTheme();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, projectVisibleGraph, VIEW_KEY_NONE } from '@kaiyang/core';
-import { itNetPack } from '@kaiyang/preset-itnet';
+import { createTopoEngine, projectVisibleGraph, VIEW_KEY_NONE } from '@kaiyangjs/core';
+import { itNetPack } from '@kaiyangjs/preset-itnet';
 import { createAdvancedFeaturesDemoDocument, createDemoDocumentById } from '../demo-scenarios';
 
 describe('playground demo-scenarios', () => {

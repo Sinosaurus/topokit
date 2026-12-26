@@ -1,5 +1,5 @@
-import { clonePlain } from '@kaiyang/core';
-import type { AtomicOp, TopoDocument } from '@kaiyang/core';
+import { clonePlain } from '@kaiyangjs/core';
+import type { AtomicOp, TopoDocument } from '@kaiyangjs/core';
 import { stableEqual } from './crdt-types';
 
 /**

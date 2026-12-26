@@ -1,11 +1,11 @@
-# AntV X6 适配器（`@kaiyang/adapter-x6`）
+# AntV X6 适配器（`@kaiyangjs/adapter-x6`）
 
-`@kaiyang/adapter-x6` 是 Kaiyang 官方提供的**独立 AntV X6 协议与 API 适配器包**，已与 `@kaiyang/core` 和 `@kaiyang/vue` 完全解耦。现有 [AntV X6](https://x6.antv.antgroup.com/zh/api/graph/graph/) 项目只需按需安装此包，即可用熟悉的 X6 数据协议、Graph API 与 Cell 代理驱动 Kaiyang，同时享有 WebGL2/Canvas2D 万级节点渲染、多维分区、Yjs 实时协同与流式导出能力。
+`@kaiyangjs/adapter-x6` 是 Kaiyang 官方提供的**独立 AntV X6 协议与 API 适配器包**，已与 `@kaiyangjs/core` 和 `@kaiyangjs/vue` 完全解耦。现有 [AntV X6](https://x6.antv.antgroup.com/zh/api/graph/graph/) 项目只需按需安装此包，即可用熟悉的 X6 数据协议、Graph API 与 Cell 代理驱动 Kaiyang，同时享有 WebGL2/Canvas2D 万级节点渲染、多维分区、Yjs 实时协同与流式导出能力。
 
 ## 安装
 
 ```bash
-pnpm add @kaiyang/adapter-x6
+pnpm add @kaiyangjs/adapter-x6
 ```
 
 ## 核心入口总览
@@ -25,8 +25,8 @@ pnpm add @kaiyang/adapter-x6
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue';
-import { TopoView } from '@kaiyang/vue';
-import { createX6ViewAdapter, type TopoX6ViewAdapter } from '@kaiyang/adapter-x6';
+import { TopoView } from '@kaiyangjs/vue';
+import { createX6ViewAdapter, type TopoX6ViewAdapter } from '@kaiyangjs/adapter-x6';
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 let graph: TopoX6ViewAdapter | null = null;
@@ -99,8 +99,8 @@ function onReady() {
 ### 2. 无头模式（Node / Worker）使用 `createX6GraphAdapter`
 
 ```ts
-import { createTopoEngine } from '@kaiyang/core';
-import { createX6GraphAdapter } from '@kaiyang/adapter-x6';
+import { createTopoEngine } from '@kaiyangjs/core';
+import { createX6GraphAdapter } from '@kaiyangjs/adapter-x6';
 
 const engine = createTopoEngine();
 const graph = createX6GraphAdapter(engine);

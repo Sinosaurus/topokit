@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import type { BuiltinLocaleId, TelemetrySnapshot } from '@kaiyang/core';
-import type { RendererPreference } from '@kaiyang/vue';
+import type { BuiltinLocaleId, TelemetrySnapshot } from '@kaiyangjs/core';
+import type { RendererPreference } from '@kaiyangjs/vue';
 import type { E2ECheckRow, StressBenchRow } from '../e2e-suite';
 
 const props = defineProps<{

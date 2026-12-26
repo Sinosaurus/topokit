@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, shallowRef, watch } from 'vue';
-import type { DomainPackDefinition, ElementId, TopoEngineInstance } from '@kaiyang/core';
-import { TopoView } from '@kaiyang/vue';
+import type { DomainPackDefinition, ElementId, TopoEngineInstance } from '@kaiyangjs/core';
+import { TopoView } from '@kaiyangjs/vue';
 import { createDemoDoc } from './_doc-helper';
 import { useDemoTheme } from './_theme-helper';
 

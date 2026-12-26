@@ -7,7 +7,7 @@ import type {
   ResolvedElementStyle,
   ResolvedLensBadge,
   ResolvedTheme,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   DEFAULT_METRIC_VALUES,
   FALLBACK_NODE_TEMPLATE,

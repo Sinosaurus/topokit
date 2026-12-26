@@ -1,5 +1,5 @@
-import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
-import type { EvaluatedEdgeVisual } from '@kaiyang/scene';
+import type { ElementId, TopoEngineInstance } from '@kaiyangjs/core';
+import type { EvaluatedEdgeVisual } from '@kaiyangjs/scene';
 import type { PickSnapshotResult } from './scene-builder';
 
 export interface CachedEdgeVisual {

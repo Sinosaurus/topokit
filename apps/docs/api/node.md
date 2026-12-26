@@ -118,7 +118,7 @@ node.attrs = {
 
 ### 语义状态角标与内置状态图标集（`childrenCount` / `markCount` / `statusIcons` / `statusColors`）
 
-节点或分组的 `attrs` 可直接声明语义化数量与状态字段，引擎会自动合成为标准角标并与自定义 `attrs.badges` 合并排布（支持通过 `@kaiyang/scene` 导出的 `BUILTIN_STATUS_ICON_SET` 与 `synthesizeSemanticBadges` 复用）：
+节点或分组的 `attrs` 可直接声明语义化数量与状态字段，引擎会自动合成为标准角标并与自定义 `attrs.badges` 合并排布（支持通过 `@kaiyangjs/scene` 导出的 `BUILTIN_STATUS_ICON_SET` 与 `synthesizeSemanticBadges` 复用）：
 
 | `attrs` 字段    | 类型       | 默认位置与样式说明                                                                                    |
 | :-------------- | :--------- | :---------------------------------------------------------------------------------------------------- |
@@ -198,10 +198,10 @@ engine.transaction('tint-svg-icon', (apply) => {
 });
 ```
 
-`@kaiyang/vue` 同时导出 3 个纯工具函数，便于在自定义渲染或业务预览中复用：
+`@kaiyangjs/vue` 同时导出 3 个纯工具函数，便于在自定义渲染或业务预览中复用：
 
 ```ts
-import { isSvgIconSource, recolorSvgMarkup, buildTintedSvgDataUri } from '@kaiyang/vue';
+import { isSvgIconSource, recolorSvgMarkup, buildTintedSvgDataUri } from '@kaiyangjs/vue';
 
 isSvgIconSource('<svg viewBox="0 0 24 24"><path d="M2 2h20v20H2z"/></svg>'); // true
 const coloredSvg = recolorSvgMarkup('<svg viewBox="0 0 24 24"><path fill="#000" d="M2 2h20"/></svg>', '#10b981');

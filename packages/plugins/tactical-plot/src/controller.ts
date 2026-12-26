@@ -1,4 +1,4 @@
-import { nextHistoryActionSeq, type AttrValue, type TopoDocument, type TopoEngineInstance } from '@kaiyang/core';
+import { nextHistoryActionSeq, type AttrValue, type TopoDocument, type TopoEngineInstance } from '@kaiyangjs/core';
 import {
   DEFAULT_TACTICAL_PLOT_EXTENSION_KEY,
   type TacticalFaction,

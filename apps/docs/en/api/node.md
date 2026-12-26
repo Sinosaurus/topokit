@@ -80,7 +80,7 @@ Declare `kind: 'badge'` primitives in templates or pass `attrs.badges` (see [Nod
 
 Icon primitives and badge images natively support inline `<svg>`, `data:image/svg+xml` Data URIs, and `.svg` URLs. Tint priority: `node.attrs.iconColor` / `iconTint` → `styles.overrides[id].iconTint` → `primitive.tint`.
 
-`@kaiyang/vue` also exports `isSvgIconSource`, `recolorSvgMarkup`, and `buildTintedSvgDataUri`.
+`@kaiyangjs/vue` also exports `isSvgIconSource`, `recolorSvgMarkup`, and `buildTintedSvgDataUri`.
 
 ## Node Animations (`NodeAnimationConfig`)
 

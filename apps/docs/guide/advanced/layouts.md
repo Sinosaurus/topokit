@@ -1,6 +1,6 @@
 # 布局算法与增量排布
 
-`@kaiyang/layout` 是一个零 DOM 的确定性布局引擎：在相同的图结构与 `layoutSeed` 下，无论在浏览器主线程、Web Worker 还是 Node.js 服务端运行，都会输出逐位一致的节点坐标。
+`@kaiyangjs/layout` 是一个零 DOM 的确定性布局引擎：在相同的图结构与 `layoutSeed` 下，无论在浏览器主线程、Web Worker 还是 Node.js 服务端运行，都会输出逐位一致的节点坐标。
 
 ## 内置批量布局算法
 
@@ -19,8 +19,8 @@
 ### 全图布局并封装为可撤销事务
 
 ```ts
-import { runDocumentLayout, type BuiltinLayoutAlgorithm } from '@kaiyang/layout';
-import type { TopoEngineInstance } from '@kaiyang/core';
+import { runDocumentLayout, type BuiltinLayoutAlgorithm } from '@kaiyangjs/layout';
+import type { TopoEngineInstance } from '@kaiyangjs/core';
 
 export function applyLayout(engine: TopoEngineInstance, algorithm: BuiltinLayoutAlgorithm) {
   const doc = engine.getDocument();
@@ -41,7 +41,7 @@ export function applyLayout(engine: TopoEngineInstance, algorithm: BuiltinLayout
 在大型拓扑中，用户往往只想重新排布框选中的一小块节点，而不想打乱整张图。使用 `runSubgraphLayout` 可以在选中节点原有的质心包围盒内就地重排，其余节点纹丝不动：
 
 ```ts
-import { runSubgraphLayout } from '@kaiyang/layout';
+import { runSubgraphLayout } from '@kaiyangjs/layout';
 
 const selectedIds = engine.selection.getIds();
 const doc = engine.getDocument();
@@ -64,7 +64,7 @@ engine.execute('node.setPosition', {
 - 新节点与既有节点 **0 重叠**。
 
 ```ts
-import { runDocumentIncrementalLayout } from '@kaiyang/layout';
+import { runDocumentIncrementalLayout } from '@kaiyangjs/layout';
 
 const doc = engine.getDocument();
 const deltaPositions = runDocumentIncrementalLayout(doc, {
@@ -82,10 +82,10 @@ engine.execute('node.setPosition', {
 
 对于数千节点的耗时布局，建议放在 Web Worker 中执行。如果在 Worker 计算期间用户手动拖走了某些节点，`rebaseAndApplyLayout` 会在回写结果时自动保留用户在等待期间移动或钉住的节点，避免“布局完成后节点突然弹回旧位置”的糟糕体验。
 
-## 内网私有大模型 AI 布局（`@kaiyang/plugin-ai-layout`）
+## 内网私有大模型 AI 布局（`@kaiyangjs/plugin-ai-layout`）
 
-如果你的业务希望用自然语言描述布局意图（例如“把防火墙放在最左侧，核心交换机居中，数据库靠右对齐”），可以引入 `@kaiyang/plugin-ai-layout`：
+如果你的业务希望用自然语言描述布局意图（例如“把防火墙放在最左侧，核心交换机居中，数据库靠右对齐”），可以引入 `@kaiyangjs/plugin-ai-layout`：
 
 - **外网硬熔断**：默认阻断一切公网 LLM 域名，仅放行内网私网段或显式白名单。
 - **双向伪名脱敏**：自动剥离 `password / token / secret`，并将节点名替换为 `N_0001` 发送给模型。
-- **不信任像素坐标**：模型只输出结构化的 `AiLayoutPlan` 意图，经本地校验后交由 `@kaiyang/layout` 确定性执行。
+- **不信任像素坐标**：模型只输出结构化的 `AiLayoutPlan` 意图，经本地校验后交由 `@kaiyangjs/layout` 确定性执行。

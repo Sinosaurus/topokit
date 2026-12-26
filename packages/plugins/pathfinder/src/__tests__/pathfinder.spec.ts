@@ -4,10 +4,10 @@ import {
   findKShortestPaths,
   planAutoPeekExpand,
   searchTopologyElements,
-} from '@kaiyang/plugin-pathfinder';
-import { createItNetDemoDocument } from '@kaiyang/preset-itnet';
+} from '@kaiyangjs/plugin-pathfinder';
+import { createItNetDemoDocument } from '@kaiyangjs/preset-itnet';
 
-describe('@kaiyang/plugin-pathfinder (N-Hop, Yen K-Shortest Paths, Auto-Peek Search)', () => {
+describe('@kaiyangjs/plugin-pathfinder (N-Hop, Yen K-Shortest Paths, Auto-Peek Search)', () => {
   it('extracts N-hop neighborhoods and finds distinct Yen K-shortest loopless paths', () => {
     const doc = createItNetDemoDocument();
 

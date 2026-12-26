@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { computeZoneProjection, resolveZoneOverlapsVpsc } from '@kaiyang/core';
-import type { ZoneDimensionDefinition, ZoneInstance } from '@kaiyang/core';
-import { createMinimalDocument } from '@kaiyang/testing';
+import { computeZoneProjection, resolveZoneOverlapsVpsc } from '@kaiyangjs/core';
+import type { ZoneDimensionDefinition, ZoneInstance } from '@kaiyangjs/core';
+import { createMinimalDocument } from '@kaiyangjs/testing';
 
 function makeZone(id: string, x: number, y: number, w: number, h: number, locked = false): ZoneInstance {
   return {

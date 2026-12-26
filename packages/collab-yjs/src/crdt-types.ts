@@ -7,7 +7,7 @@ import type {
   NodeRecord,
   ThemeReference,
   ViewSettings,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 
 /**
  * 扁平 CRDT LWW 单元格（无数组映射，天然满足交换律、结合律、幂等律）。

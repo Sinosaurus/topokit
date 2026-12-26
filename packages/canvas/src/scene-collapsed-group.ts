@@ -1,4 +1,4 @@
-import type { ElementId, TopoDocument } from '@kaiyang/core';
+import type { ElementId, TopoDocument } from '@kaiyangjs/core';
 import {
   layoutNodeBadges,
   normalizeAttrBadges,
@@ -7,7 +7,7 @@ import {
   synthesizeSemanticBadges,
   toBadgeLayoutInputs,
   type PickableNode,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 import { drawAggregatedCountBadge, drawBadgePrimitive, drawRoundRectPath, truncateText } from './canvas-primitives';
 import { collectGroupDescendantNodes, withAlpha } from './geometry-helpers';
 import {

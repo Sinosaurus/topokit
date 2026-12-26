@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ElementId } from '@kaiyang/core';
+import type { ElementId } from '@kaiyangjs/core';
 import UiIcon from '../UiIcon.vue';
 import type { ToolbarMenuId, UiEdgeStyle } from '../types';
 

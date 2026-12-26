@@ -11,20 +11,20 @@ Kaiyang follows a strict modular packaging strategy. Choose packages based on wh
 If you only need to render a topology with pan/zoom, click selection, live status highlights, and hover tooltips, install just the 4 core packages (no layout engine, collaboration, or heavy editor UI):
 
 ```bash
-pnpm add @kaiyang/core @kaiyang/scene @kaiyang/adapter-kit @kaiyang/vue
+pnpm add @kaiyangjs/core @kaiyangjs/scene @kaiyangjs/adapter-kit @kaiyangjs/vue
 ```
 
 To use the official IT network device cards and security-zone preset, add the domain pack:
 
 ```bash
-pnpm add @kaiyang/preset-itnet
+pnpm add @kaiyangjs/preset-itnet
 ```
 
 ::: tip Bundle Size Reference (Measured ESM + Gzip)
-- Core rendering pipeline (`@kaiyang/core` + `@kaiyang/scene` + `@kaiyang/adapter-kit` + `@kaiyang/vue`): ~**87.5 kB gzip**
-- `@kaiyang/preset-itnet`: ~**3.8 kB gzip**
-- `@kaiyang/layout`: ~**9.0 kB gzip** (only needed for client-side automatic layout)
-- `@kaiyang/export-svg` / `@kaiyang/export-png`: ~**2.8 kB** / **3.3 kB gzip** (recommended to lazy-load via dynamic `import()` on export click)
+- Core rendering pipeline (`@kaiyangjs/core` + `@kaiyangjs/scene` + `@kaiyangjs/adapter-kit` + `@kaiyangjs/vue`): ~**87.5 kB gzip**
+- `@kaiyangjs/preset-itnet`: ~**3.8 kB gzip**
+- `@kaiyangjs/layout`: ~**9.0 kB gzip** (only needed for client-side automatic layout)
+- `@kaiyangjs/export-svg` / `@kaiyangjs/export-png`: ~**2.8 kB** / **3.3 kB gzip** (recommended to lazy-load via dynamic `import()` on export click)
 :::
 
 ### Scenario B: Full Topology Editing & Analysis Workbench
@@ -32,9 +32,9 @@ pnpm add @kaiyang/preset-itnet
 Add layouts, legend filtering, pathfinding, minimap, export, or collaboration as needed:
 
 ```bash
-pnpm add @kaiyang/core @kaiyang/scene @kaiyang/adapter-kit @kaiyang/vue @kaiyang/preset-itnet \
-  @kaiyang/layout @kaiyang/plugin-pathfinder @kaiyang/plugin-legend-filter \
-  @kaiyang/export-svg @kaiyang/export-png
+pnpm add @kaiyangjs/core @kaiyangjs/scene @kaiyangjs/adapter-kit @kaiyangjs/vue @kaiyangjs/preset-itnet \
+  @kaiyangjs/layout @kaiyangjs/plugin-pathfinder @kaiyangjs/plugin-legend-filter \
+  @kaiyangjs/export-svg @kaiyangjs/export-png
 ```
 
 ## Your First Topology
@@ -52,8 +52,8 @@ Below is a live, interactive Vue 3 SFC example that loads the built-in IT networ
 When embedding a read-only topology (e.g., NOC dashboards or CMDB detail cards):
 
 1. Pass `:readonly="true"` to disable dragging, deletion, and edge editing automatically—left-drag pans the canvas directly.
-2. If your backend already supplies node coordinates in `views.__none__.positions`, you don't need `@kaiyang/layout` at all.
-3. Lazy-load `@kaiyang/export-svg` or `@kaiyang/export-png` inside button click handlers via `await import(...)` to keep your initial bundle lean.
+2. If your backend already supplies node coordinates in `views.__none__.positions`, you don't need `@kaiyangjs/layout` at all.
+3. Lazy-load `@kaiyangjs/export-svg` or `@kaiyangjs/export-png` inside button click handlers via `await import(...)` to keep your initial bundle lean.
 
 See [Minimal Topology & Read-Only Mode](/en/examples/basic-topology) for the full code.
 

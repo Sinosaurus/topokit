@@ -1,5 +1,5 @@
-import type { Point, Rect } from '@kaiyang/core';
-import { sampleEdgePointAtT } from '@kaiyang/scene';
+import type { Point, Rect } from '@kaiyangjs/core';
+import { sampleEdgePointAtT } from '@kaiyangjs/scene';
 import { drawArrowHead, drawCenteredFlowDashes, drawRoundRectPath } from './canvas-primitives';
 import { sampleEdgePointAndNormalAtT } from './edge-labels';
 import type { ResolvedEdgeAnimation, ResolvedEdgeOrderLabel, ResolvedNodeAnimation } from './animation-config';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, projectVisibleGraph, VIEW_KEY_NONE, type GroupRecord } from '@kaiyang/core';
-import { createMinimalDocument } from '@kaiyang/testing';
+import { createTopoEngine, projectVisibleGraph, VIEW_KEY_NONE, type GroupRecord } from '@kaiyangjs/core';
+import { createMinimalDocument } from '@kaiyangjs/testing';
 
 function makeGroup(id: string, parentId: string | null, label: string): GroupRecord {
   return {

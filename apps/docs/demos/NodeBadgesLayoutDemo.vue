@@ -8,9 +8,9 @@ import type {
   ElementId,
   NodeBadgeSpec,
   TopoEngineInstance,
-} from '@kaiyang/core';
-import { TopoView, type BadgeClickPayload, type NodeClickPayload } from '@kaiyang/vue';
-import { itNetPack } from '@kaiyang/preset-itnet';
+} from '@kaiyangjs/core';
+import { TopoView, type BadgeClickPayload, type NodeClickPayload } from '@kaiyangjs/vue';
+import { itNetPack } from '@kaiyangjs/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 
 const { topoTheme, topoLocale } = useDemoTheme();

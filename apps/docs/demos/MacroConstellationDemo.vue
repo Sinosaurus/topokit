@@ -11,9 +11,9 @@ import {
   type TopoDocument,
   type Vec2,
   type ViewportState,
-} from '@kaiyang/core';
-import { DEFAULT_LOD_THRESHOLDS, TopoView, type DrillDownExternalMode, type DrillDownOptions } from '@kaiyang/vue';
-import { itNetPack } from '@kaiyang/preset-itnet';
+} from '@kaiyangjs/core';
+import { DEFAULT_LOD_THRESHOLDS, TopoView, type DrillDownExternalMode, type DrillDownOptions } from '@kaiyangjs/vue';
+import { itNetPack } from '@kaiyangjs/preset-itnet';
 
 const { topoTheme, topoLocale } = useDemoTheme();
 

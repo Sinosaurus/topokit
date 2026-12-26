@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, type TopoDocument } from '@kaiyang/core';
-import { buildSceneFrameIR } from '@kaiyang/scene';
+import { createTopoEngine, type TopoDocument } from '@kaiyangjs/core';
+import { buildSceneFrameIR } from '@kaiyangjs/scene';
 import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc } from '../scene-builder';
 
 function createDoc(): TopoDocument {

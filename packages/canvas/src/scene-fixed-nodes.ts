@@ -1,5 +1,5 @@
-import type { ComposedLensState, ElementId, Rect, TopoEngineInstance } from '@kaiyang/core';
-import { resolveScreenSpaceSeparation, type PickableNode } from '@kaiyang/scene';
+import type { ComposedLensState, ElementId, Rect, TopoEngineInstance } from '@kaiyangjs/core';
+import { resolveScreenSpaceSeparation, type PickableNode } from '@kaiyangjs/scene';
 import { computeGrowProgress, resolveEdgeAnimation } from './animation-helpers';
 import type { resolveFlowPalette } from './canvas-primitives';
 import { drawEvaluatedSceneNode, type NodeRenderSharedContext } from './scene-node-primitives';

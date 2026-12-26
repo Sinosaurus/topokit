@@ -1,5 +1,5 @@
-import { clonePlain } from '@kaiyang/core';
-import type { ClientId, Disposable, ElementId, PresenceChannel, PresenceState, ViewKey } from '@kaiyang/core';
+import { clonePlain } from '@kaiyangjs/core';
+import type { ClientId, Disposable, ElementId, PresenceChannel, PresenceState, ViewKey } from '@kaiyangjs/core';
 
 export const DEFAULT_PRESENCE_THROTTLE_MS = 50;
 export const DEFAULT_LEASE_TTL_MS = 5000;

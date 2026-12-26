@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Vec2 } from '@kaiyang/core';
+import type { Vec2 } from '@kaiyangjs/core';
 import {
   runCircularLayout,
   runConcentricLayout,

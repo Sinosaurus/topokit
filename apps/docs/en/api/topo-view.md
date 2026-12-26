@@ -1,4 +1,4 @@
-# `@kaiyang/vue` Component & Composables
+# `@kaiyangjs/vue` Component & Composables
 
 Complete API reference for `<TopoView>` props, events, 8 workbench slots, exposed instance methods, and 8 Vue 3 `useTopo*` composables.
 

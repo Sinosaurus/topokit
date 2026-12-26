@@ -1,9 +1,9 @@
 import { watch, type ExtractPropTypes, type ShallowRef } from 'vue';
-import type { ElementId, I18nProvider, TopoDocument, TopoEngineInstance } from '@kaiyang/core';
-import type { FrameworkAdapterBridge } from '@kaiyang/adapter-kit';
-import { resolveSemanticLodLevel, type LodThresholdConfig } from '@kaiyang/scene';
+import type { ElementId, I18nProvider, TopoDocument, TopoEngineInstance } from '@kaiyangjs/core';
+import type { FrameworkAdapterBridge } from '@kaiyangjs/adapter-kit';
+import { resolveSemanticLodLevel, type LodThresholdConfig } from '@kaiyangjs/scene';
 import type { EdgeAnimationConfig, FlowAnimationState, RendererPreference } from './types';
-import type { View3DConfig, ViewMode } from '@kaiyang/canvas';
+import type { View3DConfig, ViewMode } from '@kaiyangjs/canvas';
 import type { createPropLensSyncer, topoViewProps } from './topo-view-vnode';
 
 type TopoViewProps = ExtractPropTypes<typeof topoViewProps>;

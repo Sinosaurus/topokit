@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { resolveScreenSpaceSeparation } from '@kaiyang/scene';
+import { resolveScreenSpaceSeparation } from '@kaiyangjs/scene';
 
-describe('Fixed-Size Node Screen-Space Anti-Overlap (@kaiyang/scene)', () => {
+describe('Fixed-Size Node Screen-Space Anti-Overlap (@kaiyangjs/scene)', () => {
   it('returns empty offsets when zoom >= 1 or boxes do not overlap', () => {
     const boxes = [
       { id: 'n1', cx: 0, cy: 0, width: 180, height: 76, order: 1 },

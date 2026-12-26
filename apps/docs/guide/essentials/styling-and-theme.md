@@ -41,7 +41,7 @@ engine.theme.apply('brand-ocean');
 类似于可视化语法中的视觉通道映射，你可以把节点的 `attrs.status`、`attrs.cpu` 等字段直接映射为边框色、填充色或线宽：
 
 ```ts
-import type { EncodingRule } from '@kaiyang/core';
+import type { EncodingRule } from '@kaiyangjs/core';
 
 const statusStrokeEncoding: EncodingRule = {
   id: 'node-status-stroke',
@@ -66,7 +66,7 @@ const statusStrokeEncoding: EncodingRule = {
 
 - **条件守卫 `when`**：仅当某个属性满足条件时生效。
 - **连续色阶 `sequential`**：把数值区间（如延迟 `0 ~ 200ms`、负载 `0 ~ 100%`）映射到渐变色带。
-- **自动联动动态图例**：使用 `@kaiyang/plugin-legend-filter` 时，系统会自动读取 `doc.styles.encodings` 生成带实时计数的图例项，无需手写两份配置。
+- **自动联动动态图例**：使用 `@kaiyangjs/plugin-legend-filter` 时，系统会自动读取 `doc.styles.encodings` 生成带实时计数的图例项，无需手写两份配置。
 
 ## 单元素样式覆盖与自动对比度保护
 
@@ -133,7 +133,7 @@ engine.execute('style.setOverride', {
 
 - **尺寸档位（`BadgeSize`）**：支持 `'xs' | 'sm' | 'md' | 'lg' | 'xl'`（对应半径 `6 / 7.5 / 9 / 12 / 15` 世界单位，默认 `'md'`）或自定义数值半径（自动约束在 `4 ~ 32`）。
 - **图片渲染（`image`）**：支持静态资源路径、图片地址、SVG Data URI 或位图，自动圆形裁剪并按 `cover` 比例绘制，内置 LRU 图片缓存（上限 256 项）；图片加载中或失败时自动回退显示 `text`。
-- **内置 `device-card` 快捷属性**：使用 `@kaiyang/preset-itnet` 时，可直接在节点 `attrs` 上配置：
+- **内置 `device-card` 快捷属性**：使用 `@kaiyangjs/preset-itnet` 时，可直接在节点 `attrs` 上配置：
   - 右上角告警角标：`alarmCount`、`alarmBadgeSize`、`alarmBadgeImage`
   - 左上角标签角标：`badgeImage`、`badgeText`、`badgeSize`、`badgeFill`
 

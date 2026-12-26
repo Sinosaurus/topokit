@@ -5,8 +5,8 @@ import {
   type Rect,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@kaiyang/core';
-import { resolveNodeTemplateSize, rotatePointAround, solveSnap, type HybridSpatialIndex } from '@kaiyang/scene';
+} from '@kaiyangjs/core';
+import { resolveNodeTemplateSize, rotatePointAround, solveSnap, type HybridSpatialIndex } from '@kaiyangjs/scene';
 import {
   canDetachFromActiveZone,
   collectGroupDescendantGroups,

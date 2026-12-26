@@ -1,10 +1,10 @@
-import type { ElementId, TopoDocument, TopoEngineInstance, ZoneInstance } from '@kaiyang/core';
+import type { ElementId, TopoDocument, TopoEngineInstance, ZoneInstance } from '@kaiyangjs/core';
 import {
   projectWorldToScreen,
   type LodThresholdConfig,
   type PickableNode,
   type ViewProjectionState,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 import { hitTestRenderedMacroOrb } from './macro-constellation-hits';
 import {
   classifyNodeEscapePriority,

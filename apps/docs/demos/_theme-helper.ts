@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, onMounted, ref, type ComputedRef } from 'vue';
-import type { TopoDocument } from '@kaiyang/core';
+import type { TopoDocument } from '@kaiyangjs/core';
 
 function readDomDark(): boolean {
   if (typeof document === 'undefined') return false;

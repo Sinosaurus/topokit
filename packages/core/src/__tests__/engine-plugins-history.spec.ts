@@ -10,7 +10,7 @@ import {
   type NodeTemplateDefinition,
   type TopoDocument,
   type TopoPluginDefinition,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 
 function makeMinimalDoc(): TopoDocument {
   return {

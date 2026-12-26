@@ -1,11 +1,11 @@
-# AntV X6 Adapter (`@kaiyang/adapter-x6`)
+# AntV X6 Adapter (`@kaiyangjs/adapter-x6`)
 
-`@kaiyang/adapter-x6` is Kaiyang's official **standalone AntV X6 protocol and API adapter**, completely decoupled from `@kaiyang/core` and `@kaiyang/vue`. Existing AntV X6 projects can install this package on demand to drive Kaiyang using familiar X6 JSON schemas, Graph APIs, and Cell proxies—while gaining WebGL2/Canvas2D 10k-node rendering, multi-dimensional zones, Yjs collaboration, and streaming export.
+`@kaiyangjs/adapter-x6` is Kaiyang's official **standalone AntV X6 protocol and API adapter**, completely decoupled from `@kaiyangjs/core` and `@kaiyangjs/vue`. Existing AntV X6 projects can install this package on demand to drive Kaiyang using familiar X6 JSON schemas, Graph APIs, and Cell proxies—while gaining WebGL2/Canvas2D 10k-node rendering, multi-dimensional zones, Yjs collaboration, and streaming export.
 
 ## Installation
 
 ```bash
-pnpm add @kaiyang/adapter-x6
+pnpm add @kaiyangjs/adapter-x6
 ```
 
 ## Core Exports
@@ -25,8 +25,8 @@ pnpm add @kaiyang/adapter-x6
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue';
-import { TopoView } from '@kaiyang/vue';
-import { createX6ViewAdapter, type TopoX6ViewAdapter } from '@kaiyang/adapter-x6';
+import { TopoView } from '@kaiyangjs/vue';
+import { createX6ViewAdapter, type TopoX6ViewAdapter } from '@kaiyangjs/adapter-x6';
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 let graph: TopoX6ViewAdapter | null = null;
@@ -99,8 +99,8 @@ function onReady() {
 ### 2. Headless Mode (Node / Worker) with `createX6GraphAdapter`
 
 ```ts
-import { createTopoEngine } from '@kaiyang/core';
-import { createX6GraphAdapter } from '@kaiyang/adapter-x6';
+import { createTopoEngine } from '@kaiyangjs/core';
+import { createX6GraphAdapter } from '@kaiyangjs/adapter-x6';
 
 const engine = createTopoEngine();
 const graph = createX6GraphAdapter(engine);

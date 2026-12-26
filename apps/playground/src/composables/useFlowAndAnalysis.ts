@@ -8,17 +8,17 @@ import {
   type TopoEngineInstance,
   type TopologyDiffResult,
   type VisualLensSpec,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   computeNHopNeighborhood,
   findKShortestPaths,
   planAutoPeekExpand,
   searchTopologyElements,
   type SearchHit,
-} from '@kaiyang/plugin-pathfinder';
-import { buildDynamicLegend, evaluateTopologyFilter } from '@kaiyang/plugin-legend-filter';
-import { getItNetEdgeTypeLabel, getItNetLegendLabels, getItNetStatusLabel } from '@kaiyang/preset-itnet';
-import type { FlowAnimationState, FlowAnimationStep } from '@kaiyang/vue';
+} from '@kaiyangjs/plugin-pathfinder';
+import { buildDynamicLegend, evaluateTopologyFilter } from '@kaiyangjs/plugin-legend-filter';
+import { getItNetEdgeTypeLabel, getItNetLegendLabels, getItNetStatusLabel } from '@kaiyangjs/preset-itnet';
+import type { FlowAnimationState, FlowAnimationStep } from '@kaiyangjs/vue';
 import type { TopoViewExposed } from '../types';
 
 const LEGEND_TOKEN_SWATCH: Record<string, string> = {

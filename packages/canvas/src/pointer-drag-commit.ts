@@ -6,14 +6,14 @@ import {
   type Point,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   projectWorldToNodeAnchor,
   resolveNodeTemplateSize,
   rotatePointAround,
   worldToBendRelative,
   type EdgeAnchorMode,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 import {
   collectGroupDescendantGroups,
   getActiveAttrZonePath,

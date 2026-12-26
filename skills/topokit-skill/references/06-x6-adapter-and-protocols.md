@@ -2,7 +2,7 @@
 
 所有外部图协议仅在加载与导出边界完成一次性转换；运行期的 60fps WebGL2/Canvas2D 渲染、空间拾取、语义 LOD、撤销栈与多人协同均直接运行在原生 `TopoDocument` 热路径上，零渲染期转换开销。
 
-## `@kaiyang/adapter-x6` 核心导出
+## `@kaiyangjs/adapter-x6` 核心导出
 
 - `fromX6JSON(x6Data, options?)` -> `TopoDocument`
 - `toX6JSON(doc)` -> `{ cells, nodes, edges }`
@@ -16,8 +16,8 @@
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue';
-import { TopoView } from '@kaiyang/vue';
-import { createX6ViewAdapter, type TopoX6ViewAdapter } from '@kaiyang/adapter-x6';
+import { TopoView } from '@kaiyangjs/vue';
+import { createX6ViewAdapter, type TopoX6ViewAdapter } from '@kaiyangjs/adapter-x6';
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 let graph: TopoX6ViewAdapter | null = null;
@@ -112,8 +112,8 @@ function onReady() {
 接入 AntV G6、Cytoscape、GoJS 或后端私有 CMDB JSON 时，只需实现 `TopoProtocolAdapter<TInput, TOutput, TOptions>`：
 
 ```ts
-import type { TopoDocument } from '@kaiyang/core';
-import { loadWithProtocolAdapter, exportWithProtocolAdapter, type TopoProtocolAdapter } from '@kaiyang/adapter-x6';
+import type { TopoDocument } from '@kaiyangjs/core';
+import { loadWithProtocolAdapter, exportWithProtocolAdapter, type TopoProtocolAdapter } from '@kaiyangjs/adapter-x6';
 
 export interface TopoProtocolAdapterContract<TInput, TOutput = TInput, TOptions = Record<string, unknown>> {
   readonly id: string;

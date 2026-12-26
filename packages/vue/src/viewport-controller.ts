@@ -8,7 +8,7 @@ import type {
   TopoDocument,
   TopoEngineInstance,
   ZoneInstance,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   hitTest,
   HybridSpatialIndex,
@@ -19,10 +19,10 @@ import {
   type PickableNode,
   type SemanticLodLevel,
   type SpatialItem,
-} from '@kaiyang/scene';
-import { evaluateEasing } from '@kaiyang/canvas';
-import { collectGroupDescendantNodes, pointInsideRect } from '@kaiyang/canvas';
-import { computeGroupWorldWidthsForEngine, type PickSnapshotResult } from '@kaiyang/canvas';
+} from '@kaiyangjs/scene';
+import { evaluateEasing } from '@kaiyangjs/canvas';
+import { collectGroupDescendantNodes, pointInsideRect } from '@kaiyangjs/canvas';
+import { computeGroupWorldWidthsForEngine, type PickSnapshotResult } from '@kaiyangjs/canvas';
 import type {
   DrillDownOptions,
   InteractionMode,
@@ -41,7 +41,7 @@ import {
   resolveZoomBounds,
   type ResolvedZoomBounds,
   type StaticSceneCacheKeyInput,
-} from '@kaiyang/canvas';
+} from '@kaiyangjs/canvas';
 
 export {
   buildStaticSceneCacheKey,
@@ -60,7 +60,7 @@ import {
   projectWorldToScreen,
   unprojectScreenToWorld,
   type ViewProjectionState,
-} from '@kaiyang/canvas';
+} from '@kaiyangjs/canvas';
 
 export interface ViewportControllerDeps {
   ix: InteractionMutableState;

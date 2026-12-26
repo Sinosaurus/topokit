@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, projectVisibleGraph, validateDocumentSemantic, type TopoDocument } from '@kaiyang/core';
-import { createMinimalDocument } from '@kaiyang/testing';
+import { createTopoEngine, projectVisibleGraph, validateDocumentSemantic, type TopoDocument } from '@kaiyangjs/core';
+import { createMinimalDocument } from '@kaiyangjs/testing';
 
 function makeGroupEdgeDoc(): TopoDocument {
   return createMinimalDocument({

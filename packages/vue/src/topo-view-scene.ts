@@ -7,9 +7,9 @@ import type {
   TopoDocument,
   TopoEngineInstance,
   ZoneInstance,
-} from '@kaiyang/core';
-import type { EdgeAnchorMode, LodThresholdConfig, RgbaFloat } from '@kaiyang/scene';
-import type { TiledPngExportResult } from '@kaiyang/export-png';
+} from '@kaiyangjs/core';
+import type { EdgeAnchorMode, LodThresholdConfig, RgbaFloat } from '@kaiyangjs/scene';
+import type { TiledPngExportResult } from '@kaiyangjs/export-png';
 import {
   buildPickSnapshotForDoc,
   captureViewportRgbaSnapshot,
@@ -21,7 +21,7 @@ import {
   type ViewProjectionState,
   type WebGL2EdgeInstance,
   type WebGL2ShapeInstance,
-} from '@kaiyang/canvas';
+} from '@kaiyangjs/canvas';
 import type {
   DrawSceneOptions,
   DrillDownOptions,
@@ -31,7 +31,7 @@ import type {
   MacroConstellationConfig,
   NodeAnimationConfig,
 } from './types';
-import type { createEdgeAnimationController } from '@kaiyang/canvas';
+import type { createEdgeAnimationController } from '@kaiyangjs/canvas';
 import type { createViewportController } from './viewport-controller';
 
 export interface TopoViewSceneAdaptersDeps {

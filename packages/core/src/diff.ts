@@ -370,7 +370,7 @@ export function createTopologyDiffPlugin(options?: {
   const defaultH = options?.defaultNodeHeight ?? 68;
 
   return {
-    name: '@kaiyang/plugin-diff',
+    name: '@kaiyangjs/plugin-diff',
     version: '1.0.0',
     setup(ctx) {
       let activeDiff: TopologyDiffResult | null = null;

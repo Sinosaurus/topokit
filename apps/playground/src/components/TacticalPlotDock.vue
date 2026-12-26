@@ -6,7 +6,7 @@ import {
   type TacticalMarkerIcon,
   type TacticalPlotItem,
   type TacticalPlotTool,
-} from '@kaiyang/plugin-tactical-plot';
+} from '@kaiyangjs/plugin-tactical-plot';
 
 const props = defineProps<{
   light: boolean;

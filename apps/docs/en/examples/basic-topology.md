@@ -10,7 +10,7 @@
 
 ## Key Highlights
 
-- **Minimal Bundle**: Only imports `@kaiyang/core`, `@kaiyang/scene`, `@kaiyang/adapter-kit`, and `@kaiyang/vue`.
+- **Minimal Bundle**: Only imports `@kaiyangjs/core`, `@kaiyangjs/scene`, `@kaiyangjs/adapter-kit`, and `@kaiyangjs/vue`.
 - **Read-Only Mode**: `:readonly="true"` disables editing gestures and turns left-drag into direct canvas panning.
 - **Data-Driven Styling**: Maps `attrs.status` to theme tokens via `styles.encodings`.
 - **Zero-Proxy References**: Stores `engineRef` and `selectedIds` in `shallowRef`.

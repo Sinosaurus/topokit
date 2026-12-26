@@ -1,10 +1,10 @@
-import type { Rect, ResolvedTheme, TopoEngineInstance } from '@kaiyang/core';
+import type { Rect, ResolvedTheme, TopoEngineInstance } from '@kaiyangjs/core';
 import {
   normalizeNodeOverlayIcon,
   normalizeNodeUnderlay,
   resolveNodeOverlayIconGeometry,
   resolveNodeUnderlayGeometry,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 import { createLruCache, type LruCache } from './canvas-image-cache';
 import { drawRoundRectPath, getOrLoadCanvasImage } from './canvas-primitives';
 

@@ -1,4 +1,4 @@
-import type { Point, Rect } from '@kaiyang/core';
+import type { Point, Rect } from '@kaiyangjs/core';
 import type { TacticalCanvas2DLike } from './render';
 import type { TacticalFactionTheme, TacticalPlotItem } from './types';
 

@@ -1,5 +1,5 @@
-import type { ElementId } from '@kaiyang/core';
-import { resolveSemanticLodLevel, type LodThresholdConfig, type SemanticLodLevel } from '@kaiyang/scene';
+import type { ElementId } from '@kaiyangjs/core';
+import { resolveSemanticLodLevel, type LodThresholdConfig, type SemanticLodLevel } from '@kaiyangjs/scene';
 import type { MacroConstellationConfig } from './canvas-types';
 
 export interface NormalizedMacroConstellationConfig {

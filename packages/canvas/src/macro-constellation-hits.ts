@@ -1,4 +1,4 @@
-import type { ElementId } from '@kaiyang/core';
+import type { ElementId } from '@kaiyangjs/core';
 import type { PickSnapshotResult } from './scene-builder';
 
 export interface RenderedMacroOrbHit {

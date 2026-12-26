@@ -6,7 +6,7 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type ZoneInstance,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   parseCssColorToRgbaFloat,
   resolveSemanticLodLevel,
@@ -15,7 +15,7 @@ import {
   type PickableNode,
   type RgbaFloat,
   type SnapGuide,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 import { resolveFlowPalette } from './canvas-primitives';
 import type { PickSnapshotResult } from './scene-builder';
 import { EMPTY_GROUP_MAP, EMPTY_ID_SET, getOrCreateSnapshotNodeCache } from './scene-render-cache';

@@ -8,14 +8,14 @@ import {
   type StyleScalar,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   evaluateEdgeTemplate,
   parseCssColorToRgbaFloat,
   type EvaluatedEdgeVisual,
   type RgbaFloat,
   type SemanticLodLevel,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 import { EXTERNAL_STUB_PREFIX, withAlpha } from './geometry-helpers';
 import { drawRoundedPolyline, type resolveFlowPalette, trimEdgePath } from './canvas-primitives';
 import { drawEdgeOrderLabel, resolveEdgeAnimation } from './animation-helpers';

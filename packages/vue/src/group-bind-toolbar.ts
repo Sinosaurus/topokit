@@ -1,4 +1,4 @@
-import type { ElementId, Point, Rect, TopoEngineInstance } from '@kaiyang/core';
+import type { ElementId, Point, Rect, TopoEngineInstance } from '@kaiyangjs/core';
 import { h, type VNode } from 'vue';
 
 export interface GroupBindToolbarParams {

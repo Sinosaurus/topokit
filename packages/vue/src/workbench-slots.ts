@@ -1,6 +1,6 @@
 import { h, type Slots, type VNodeChild } from 'vue';
-import type { ElementId, HitTarget, I18nProvider, Point, TopoEngineInstance } from '@kaiyang/core';
-import { resolveThemeTokenColor } from '@kaiyang/scene';
+import type { ElementId, HitTarget, I18nProvider, Point, TopoEngineInstance } from '@kaiyangjs/core';
+import { resolveThemeTokenColor } from '@kaiyangjs/scene';
 
 export interface BreadcrumbChainItem {
   readonly id: ElementId;

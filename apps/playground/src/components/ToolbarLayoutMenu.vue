@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ElementId, LayoutAlgorithmName } from '@kaiyang/core';
+import type { ElementId, LayoutAlgorithmName } from '@kaiyangjs/core';
 import UiIcon from '../UiIcon.vue';
 import { LAYOUT_OPTIONS, type ToolbarMenuId } from '../types';
 

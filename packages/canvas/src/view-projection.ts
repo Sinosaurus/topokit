@@ -1,4 +1,4 @@
-import type { Rect } from '@kaiyang/core';
+import type { Rect } from '@kaiyangjs/core';
 import {
   computeProjectedFitCamera,
   computeProjectedWorldBounds,
@@ -13,7 +13,7 @@ import {
   type View3DConfigInput,
   type ViewMode,
   type ViewProjectionState,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 import { drawRoundRectPath } from './canvas-primitives';
 
 export {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { VNode } from 'vue';
-import { createTopoEngine, VIEW_KEY_NONE, type TopoDocument } from '@kaiyang/core';
-import { buildPickSnapshotForDoc, type SceneDragViewState } from '@kaiyang/canvas';
+import { createTopoEngine, VIEW_KEY_NONE, type TopoDocument } from '@kaiyangjs/core';
+import { buildPickSnapshotForDoc, type SceneDragViewState } from '@kaiyangjs/canvas';
 import { renderDeleteConfirmModal } from '../delete-confirm-modal';
 import { renderGroupBindToolbar } from '../group-bind-toolbar';
 import { createTopoViewActions } from '../topo-view-actions';

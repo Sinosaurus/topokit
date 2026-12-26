@@ -9,8 +9,8 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type TopoPluginDefinition,
-} from '@kaiyang/core';
-import { TopoView } from '@kaiyang/vue';
+} from '@kaiyangjs/core';
+import { TopoView } from '@kaiyangjs/vue';
 
 const { topoTheme, topoLocale } = useDemoTheme();
 

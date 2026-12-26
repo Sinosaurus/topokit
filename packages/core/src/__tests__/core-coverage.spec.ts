@@ -21,7 +21,7 @@ import {
   validateDocumentSemantic,
   verifyDocumentRoundTrip,
   VIEW_KEY_NONE,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import type {
   AlignableItem,
   AlignType,
@@ -32,8 +32,8 @@ import type {
   TopoClipboardStorage,
   TopoDocument,
   VisualLensSpec,
-} from '@kaiyang/core';
-import { createMinimalDocument } from '@kaiyang/testing';
+} from '@kaiyangjs/core';
+import { createMinimalDocument } from '@kaiyangjs/testing';
 
 function makeGroup(id: string, parentId: string | null = null, overrides?: Partial<GroupRecord>): GroupRecord {
   return {

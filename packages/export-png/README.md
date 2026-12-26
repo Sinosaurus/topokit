@@ -1,23 +1,25 @@
-# @kaiyang/export-png
+# @kaiyangjs/export-png
 
-> 面向万级拓扑大图的流式分块 PNG 导出器，采用单 zlib 流编码与 pHYs DPI 元数据写入，防止高清大图导出 OOM。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+> Streamed tiled PNG exporter for 10k-node topology graphs using single zlib stream encoding and pHYs DPI metadata to prevent OOM during high-resolution exports.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/export-png
+pnpm add @kaiyangjs/export-png
 ```
 
-## 基本用法
+## Basic Usage
 
 ```ts
-import { encodeTiledRgbaToPng } from '@kaiyang/export-png';
+import { encodeTiledRgbaToPng } from '@kaiyangjs/export-png';
 ```
 
-## 环境要求
+## Requirements
 
 - Node.js `>= 20.0.0`
-- 现代浏览器（Chrome `>= 90`）
+- Modern browsers (Chrome `>= 90`)
 
 ## License
 

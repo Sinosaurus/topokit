@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
-import { clonePlain, diffDocuments, type ElementId, type TopoDocument, type TopoEngineInstance } from '@kaiyang/core';
-import { TopoView, type FlowAnimationState } from '@kaiyang/vue';
-import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
+import { clonePlain, diffDocuments, type ElementId, type TopoDocument, type TopoEngineInstance } from '@kaiyangjs/core';
+import { TopoView, type FlowAnimationState } from '@kaiyangjs/vue';
+import { createItNetDemoDocument, itNetPack } from '@kaiyangjs/preset-itnet';
 
 const { topoTheme, topoLocale, localizeDoc } = useDemoTheme();
 

@@ -1,23 +1,25 @@
-# @kaiyang/plugin-pathfinder
+# @kaiyangjs/plugin-pathfinder
 
-> 拓扑路径分析与搜索插件，支持 N 跳邻域提取、Yen K 最短路计算、多字段检索与折叠分组自动展开规划。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+> Topology pathfinding and search plugin supporting N-hop neighborhood extraction, Yen K-shortest paths, multi-field search, and automatic expansion of collapsed groups.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/plugin-pathfinder
+pnpm add @kaiyangjs/plugin-pathfinder
 ```
 
-## 基本用法
+## Basic Usage
 
 ```ts
-import { computeNHopNeighborhood, findKShortestPaths } from '@kaiyang/plugin-pathfinder';
+import { computeNHopNeighborhood, findKShortestPaths } from '@kaiyangjs/plugin-pathfinder';
 ```
 
-## 环境要求
+## Requirements
 
 - Node.js `>= 20.0.0`
-- 现代浏览器（Chrome `>= 90`）
+- Modern browsers (Chrome `>= 90`)
 
 ## License
 

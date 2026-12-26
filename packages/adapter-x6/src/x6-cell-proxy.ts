@@ -13,7 +13,7 @@ import type {
   Size,
   StyleProps,
   TopoEngineInstance,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   edgeRecordToX6,
   nodeRecordToX6,

@@ -1,4 +1,4 @@
-import { clonePlain, type ClientId, type Disposable, type PresenceState, type TopoDocument } from '@kaiyang/core';
+import { clonePlain, type ClientId, type Disposable, type PresenceState, type TopoDocument } from '@kaiyangjs/core';
 import { CrdtTopoDoc, type CrdtUpdate } from './crdt-doc';
 
 export type CollabRole = 'viewer' | 'editor' | 'admin';

@@ -8,7 +8,7 @@
 
 ## 核心知识点
 
-- **零依赖纯数学投影**：2D/2.5D 投影矩阵、逆投影反解与闭式 `computeProjectedFitCamera` 统一收敛于 `@kaiyang/scene`，保证渲染、命中测试、`fitView`、`focusNode` 与 RGBA 快照导出坐标完全一致。
+- **零依赖纯数学投影**：2D/2.5D 投影矩阵、逆投影反解与闭式 `computeProjectedFitCamera` 统一收敛于 `@kaiyangjs/scene`，保证渲染、命中测试、`fitView`、`focusNode` 与 RGBA 快照导出坐标完全一致。
 - **立体层次表现**：分组/分区自动渲染挤出地台厚度（`groupExtrusion`），节点按 `nodeElevation` 浮空并投射柔和地面阴影，跨组/高亮/流转连线抬升为 3D 飞线（`arcLift`）。
 - **立牌模式（`billboardNodes`）**：开启后节点卡片始终正对屏幕平面，避免倾斜拉伸导致文字模糊；同时采用空间索引 $O(\log N + k)$ 命中与手柄优先策略，拖拽/缩放/连线交互体验与 2D 一致。
 - **双模式自动调度**：进入 2.5D 时自动隐藏 WebGL2 画布并由高精度 Canvas2D 立体管线接管，切回 2D 自动恢复。

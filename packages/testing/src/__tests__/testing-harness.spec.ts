@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createSeededRandom, FakeClock, generateSyntheticTopology, RecordingRenderBackend } from '@kaiyang/testing';
+import { createSeededRandom, FakeClock, generateSyntheticTopology, RecordingRenderBackend } from '@kaiyangjs/testing';
 
-describe('@kaiyang/testing Infrastructure Harness (GREEN Baseline)', () => {
+describe('@kaiyangjs/testing Infrastructure Harness (GREEN Baseline)', () => {
   it('FakeClock advances deterministically', () => {
     const clock = new FakeClock(1000);
     expect(clock.now()).toBe(1000);

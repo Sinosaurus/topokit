@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine, type TopoDocument } from '@kaiyang/core';
-import { HybridSpatialIndex, rotatePointAround } from '@kaiyang/scene';
+import { createTopoEngine, type TopoDocument } from '@kaiyangjs/core';
+import { HybridSpatialIndex, rotatePointAround } from '@kaiyangjs/scene';
 import { createInteractionState, type InteractionMutableState } from '../canvas-types';
 import { commitActiveDragOnPointerUp } from '../pointer-drag-commit';
 import { updateActiveDragOnPointerMove } from '../pointer-drag-move';

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine, type TopoDocument } from '@kaiyang/core';
+import { createTopoEngine, type TopoDocument } from '@kaiyangjs/core';
 import { createEdgeAnimationController } from '../edge-animation-controller';
 import { buildPickSnapshotForDoc } from '../scene-builder';
 import { renderSceneEdges } from '../scene-edges';

@@ -11,8 +11,8 @@ import {
   type Point,
   type StyleValue,
   type TopoEngineInstance,
-} from '@kaiyang/core';
-import { runSubgraphLayout } from '@kaiyang/layout';
+} from '@kaiyangjs/core';
+import { runSubgraphLayout } from '@kaiyangjs/layout';
 import type { ContextMenuActionPayload, ContextMenuState, TopoViewExposed, UiEdgeStyle } from '../types';
 
 export interface ContextMenuActionsDeps {

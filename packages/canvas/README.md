@@ -1,23 +1,25 @@
-# @kaiyang/canvas
+# @kaiyangjs/canvas
 
-> 框架无关的 Canvas2D / WebGL2 拓扑渲染引擎，内置图标与精灵缓存、2.5D 立体投影、宏观星图、拖拽几何计算与光栅导出能力。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+> Framework-agnostic Canvas2D / WebGL2 topology rendering engine with icon and sprite caches, 2.5D isometric projection, Macro Constellation clustering, drag geometry, and raster export.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/canvas
+pnpm add @kaiyangjs/canvas
 ```
 
-## 基本用法
+## Basic Usage
 
 ```ts
-import { TopoWebGL2Renderer, renderSceneToCanvas } from '@kaiyang/canvas';
+import { TopoWebGL2Renderer, renderSceneToCanvas } from '@kaiyangjs/canvas';
 ```
 
-## 环境要求
+## Requirements
 
 - Node.js `>= 20.0.0`
-- 现代浏览器（Chrome `>= 90`）
+- Modern browsers (Chrome `>= 90`)
 
 ## License
 

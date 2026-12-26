@@ -1,15 +1,15 @@
 # Component, Events & Composables
 
-`@kaiyang/vue` provides the out-of-the-box `<TopoView>` component and a matching suite of `useTopo*` composables following idiomatic Vue 3 unidirectional data flow and `v-model` conventions.
+`@kaiyangjs/vue` provides the out-of-the-box `<TopoView>` component and a matching suite of `useTopo*` composables following idiomatic Vue 3 unidirectional data flow and `v-model` conventions.
 
 ## Basic `<TopoView>` Usage
 
 ```vue
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue';
-import type { ElementId, HitTarget, Point, TopoEngineInstance } from '@kaiyang/core';
-import { TopoView } from '@kaiyang/vue';
-import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
+import type { ElementId, HitTarget, Point, TopoEngineInstance } from '@kaiyangjs/core';
+import { TopoView } from '@kaiyangjs/vue';
+import { createItNetDemoDocument, itNetPack } from '@kaiyangjs/preset-itnet';
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
@@ -77,7 +77,7 @@ function resetCamera() {
 | `locale`                  | `'zh-CN' \| 'en-US' \| string`     | `'zh-CN'`   | Built-in canvas hints and accessibility announcement language                                          |
 | `autoGroupCollapseOnZoom` | `boolean`                          | `false`     | Automatically collapse groups on zoom-out per `expandPolicy`                                           |
 
-See [API Reference: @kaiyang/vue](/en/api/topo-view) for the complete prop and type definitions.
+See [API Reference: @kaiyangjs/vue](/en/api/topo-view) for the complete prop and type definitions.
 
 ## Events (Emits)
 
@@ -98,7 +98,7 @@ See [API Reference: @kaiyang/vue](/en/api/topo-view) for the complete prop and t
 ### Distinguishing Node Body vs. Badge Clicks
 
 ```ts
-import type { BadgeClickPayload, NodeClickPayload } from '@kaiyang/vue';
+import type { BadgeClickPayload, NodeClickPayload } from '@kaiyangjs/vue';
 
 // Option 1: inspect payload.part inside @node-click
 function onNodeClick(ev: NodeClickPayload) {
@@ -129,7 +129,7 @@ Inside `#overlay` child components, call built-in composables directly without p
 ```vue
 <!-- ZoomControls.vue -->
 <script setup lang="ts">
-import { useTopoViewport, useTopoHistory, useTopoTheme } from '@kaiyang/vue';
+import { useTopoViewport, useTopoHistory, useTopoTheme } from '@kaiyangjs/vue';
 
 const { zoom, fitView } = useTopoViewport();
 const { canUndo, canRedo, undo, redo } = useTopoHistory();

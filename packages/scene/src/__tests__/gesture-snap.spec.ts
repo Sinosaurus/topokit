@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GestureArbiter, solveSnap, type PointerInput } from '@kaiyang/scene';
+import { GestureArbiter, solveSnap, type PointerInput } from '@kaiyangjs/scene';
 
 function makePointer(x: number, y: number, overrides?: Partial<PointerInput>): PointerInput {
   return {

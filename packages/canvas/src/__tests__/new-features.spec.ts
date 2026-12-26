@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, type TopoDocument } from '@kaiyang/core';
+import { createTopoEngine, type TopoDocument } from '@kaiyangjs/core';
 import { buildPickSnapshotForDoc, collectEdgeLabels, resolveEdgeAnimation } from '../index';
 
 function makeMultiEdgeDoc(): TopoDocument {

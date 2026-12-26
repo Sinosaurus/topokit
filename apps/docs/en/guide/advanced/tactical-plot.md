@@ -1,6 +1,6 @@
 # Tactical Plotting & Vector Markup
 
-`@kaiyang/plugin-tactical-plot` is Kaiyang's official **zero-DOM, opt-in** vector tactical plotting plugin. Mounted through the microkernel `PluginHost.canvasTools` SPI, it renders directly inside the engine's Canvas2D, 2.5D isometric view, and headless SVG/PNG export pipelines—without stacking fragile HTML/SVG overlay layers on top of the topology.
+`@kaiyangjs/plugin-tactical-plot` is Kaiyang's official **zero-DOM, opt-in** vector tactical plotting plugin. Mounted through the microkernel `PluginHost.canvasTools` SPI, it renders directly inside the engine's Canvas2D, 2.5D isometric view, and headless SVG/PNG export pipelines—without stacking fragile HTML/SVG overlay layers on top of the topology.
 
 > Try it live in the [Tactical Plotting Example](/en/examples/tactical-plot) or click **Tactical Plot** in the Playground toolbar.
 
@@ -9,7 +9,7 @@
 Install the package on demand; applications that do not register the plugin pay zero bundle cost:
 
 ```bash
-pnpm add @kaiyang/plugin-tactical-plot
+pnpm add @kaiyangjs/plugin-tactical-plot
 ```
 
 Pass `createTacticalPlotPlugin()` into `engineOptions.plugins` and retrieve its typed control API in `@ready`:
@@ -19,7 +19,7 @@ import {
   createTacticalPlotPlugin,
   TACTICAL_PLOT_PLUGIN_NAME,
   type TacticalPlotPluginApi,
-} from '@kaiyang/plugin-tactical-plot';
+} from '@kaiyangjs/plugin-tactical-plot';
 
 const tacticalPlugin = createTacticalPlotPlugin({
   defaultFaction: 'red',
@@ -104,7 +104,7 @@ You can also call `api.saveToDocument()` or `api.loadFromDocument()` explicitly 
 
 ## Headless SVG & High-Res PNG Export
 
-Because the plugin registers a `renderSvg` hook on `canvasTools`, calling `exportSvg(engine)` or `exportPngTiled(engine)` from `@kaiyang/export` automatically embeds every tactical plot as crisp vector geometry alongside the topology graph.
+Because the plugin registers a `renderSvg` hook on `canvasTools`, calling `exportSvg(engine)` or `exportPngTiled(engine)` from `@kaiyangjs/export` automatically embeds every tactical plot as crisp vector geometry alongside the topology graph.
 
 ## Options & API Reference
 
@@ -135,4 +135,4 @@ Because the plugin registers a `renderSvg` hook on `canvasTools`, calling `expor
 | `undo()` / `redo()` / `canUndo()` / `canRedo()`                           | Step through tactical plot undo/redo history                                                                                                        |
 | `setPersistEnabled(enabled)` / `saveToDocument()` / `loadFromDocument()`  | Toggle persistence or sync with `TopoDocument` on demand                                                                                            |
 
-See also the [Extensions API Reference — `@kaiyang/plugin-tactical-plot`](/en/api/layout-and-plugins#kaiyang-plugin-tactical-plot).
+See also the [Extensions API Reference — `@kaiyangjs/plugin-tactical-plot`](/en/api/layout-and-plugins#kaiyangjs-plugin-tactical-plot).

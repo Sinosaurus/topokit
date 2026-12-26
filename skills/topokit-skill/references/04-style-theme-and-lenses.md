@@ -130,7 +130,7 @@ engine.lenses.restoreFromView();
 handle.dispose();
 ```
 
-## SVG 图标与角标着色工具函数（`@kaiyang/vue`）
+## SVG 图标与角标着色工具函数（`@kaiyangjs/vue`）
 
 ```ts
 import {
@@ -139,7 +139,7 @@ import {
   buildTintedSvgDataUri,
   resolveBadgeImageSource,
   extractAggregatedBadgeConfig,
-} from '@kaiyang/vue';
+} from '@kaiyangjs/vue';
 ```
 
 - 内联 `<svg>` 与 `data:image/svg+xml` 在内存中直接改写颜色（自动保留 `none`/`transparent`/`url(...)` 与 `currentColor`），无损矢量缩放。

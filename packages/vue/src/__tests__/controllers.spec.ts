@@ -7,9 +7,9 @@ import {
   type HitTarget,
   type I18nProvider,
   type TopoDocument,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import { createInputHandlers } from '../input-handlers';
-import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc, type SceneDragViewState } from '@kaiyang/canvas';
+import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc, type SceneDragViewState } from '@kaiyangjs/canvas';
 import { createViewportController } from '../viewport-controller';
 import { createInteractionState, type InteractionMutableState } from '../types';
 
@@ -28,7 +28,7 @@ function makeDoc(): TopoDocument {
   return doc;
 }
 
-describe('@kaiyang/vue viewport-controller & input-handlers', () => {
+describe('@kaiyangjs/vue viewport-controller & input-handlers', () => {
   it('viewport-controller converts screen/world coordinates, commits zoom, and fits view', () => {
     const engine = createTopoEngine();
     engine.load(makeDoc());

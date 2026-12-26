@@ -1,5 +1,5 @@
 import { h, ref, type VNode } from 'vue';
-import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
+import type { ElementId, TopoEngineInstance } from '@kaiyangjs/core';
 import type { ConfirmDeleteProp, DeleteConfirmConfig, DeleteConfirmPayload } from './types';
 
 export interface PendingDeleteDialogState {

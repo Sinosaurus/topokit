@@ -1,14 +1,14 @@
 # Multiplayer Collaboration & High-Res Export
 
-Enterprise topology workbenches often require real-time team editing and crisp exports for incident reports, executive slides, or architecture reviews. Kaiyang provides dedicated packages: `@kaiyang/collab-yjs`, `@kaiyang/export-svg`, and `@kaiyang/export-png`.
+Enterprise topology workbenches often require real-time team editing and crisp exports for incident reports, executive slides, or architecture reviews. Kaiyang provides dedicated packages: `@kaiyangjs/collab-yjs`, `@kaiyangjs/export-svg`, and `@kaiyangjs/export-png`.
 
-## Yjs CRDT Real-Time Collaboration (`@kaiyang/collab-yjs`)
+## Yjs CRDT Real-Time Collaboration (`@kaiyangjs/collab-yjs`)
 
-Built on Hybrid Logical Clocks (HLC) and field-level CRDT cells, `@kaiyang/collab-yjs` bidirectionally syncs engine transactions with remote peers while providing live presence cursors and soft edit lease locks:
+Built on Hybrid Logical Clocks (HLC) and field-level CRDT cells, `@kaiyangjs/collab-yjs` bidirectionally syncs engine transactions with remote peers while providing live presence cursors and soft edit lease locks:
 
 ```ts
-import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine, type CollabTransport } from '@kaiyang/collab-yjs';
-import type { TopoEngineInstance } from '@kaiyang/core';
+import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine, type CollabTransport } from '@kaiyangjs/collab-yjs';
+import type { TopoEngineInstance } from '@kaiyangjs/core';
 
 // Use InMemoryCollabHub for local testing/demos; swap in WebSocket / y-websocket in production
 const hub = new InMemoryCollabHub();
@@ -44,7 +44,7 @@ Key collaboration guarantees:
 - **Remote edits never pollute local undo**: synced remote transactions are tagged `origin: 'remote'`, so `Ctrl/Cmd+Z` only undoes your own edits.
 - **Lease locks & role enforcement**: `viewer` roles reject local mutations automatically; dragging a node broadcasts a short edit lease to minimize concurrent conflicts.
 
-## Vector SVG Export (`@kaiyang/export-svg`)
+## Vector SVG Export (`@kaiyangjs/export-svg`)
 
 Zero-DOM SVG exporter that runs identically in the browser or Node.js servers:
 
@@ -53,7 +53,7 @@ Zero-DOM SVG exporter that runs identically in the browser or Node.js servers:
 - Strict `escapeXml` sanitization on all titles, labels, and watermarks to prevent stored XSS.
 
 ```ts
-import { exportDocumentToSvg } from '@kaiyang/export-svg';
+import { exportDocumentToSvg } from '@kaiyangjs/export-svg';
 
 export function downloadSvg(engine: TopoEngineInstance) {
   const svgString = exportDocumentToSvg(engine.getDocument(), engine.theme.getCurrent(), {
@@ -72,11 +72,11 @@ export function downloadSvg(engine: TopoEngineInstance) {
 }
 ```
 
-## Tiled Streaming High-Res PNG Export (`@kaiyang/export-png`)
+## Tiled Streaming High-Res PNG Export (`@kaiyangjs/export-png`)
 
 Creating a single offscreen Canvas for a multi-thousand-node graph exceeding 8000×6000 px easily crashes browsers due to OOM or canvas dimension limits.
 
-`<TopoView>`'s built-in `exportFullGraphPng()` delegates to `@kaiyang/export-png`'s **horizontal strip + column tile streaming encoder**:
+`<TopoView>`'s built-in `exportFullGraphPng()` delegates to `@kaiyangjs/export-png`'s **horizontal strip + column tile streaming encoder**:
 
 - Peak memory stays bounded to a single horizontal strip (512 px tall by default);
 - Streams all tiles into a continuous RFC 1950 zlib stream with standard `pHYs` print DPI metadata;

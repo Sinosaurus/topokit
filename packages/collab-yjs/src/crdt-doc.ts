@@ -1,4 +1,4 @@
-import { clonePlain } from '@kaiyang/core';
+import { clonePlain } from '@kaiyangjs/core';
 import type {
   AtomicOp,
   Attrs,
@@ -9,7 +9,7 @@ import type {
   TopoDocument,
   Vec2,
   ViewState,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import { compareHlc } from './hlc';
 import { materializeTopoDocument } from './crdt-materialize';
 import {

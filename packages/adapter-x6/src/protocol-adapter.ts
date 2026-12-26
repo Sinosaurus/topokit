@@ -1,4 +1,4 @@
-import type { TopoDocument, TopoEngineInstance } from '@kaiyang/core';
+import type { TopoDocument, TopoEngineInstance } from '@kaiyangjs/core';
 import {
   fromX6JSON,
   toX6JSON,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createI18nProvider, TelemetryCollector, type PerfWarningPayload } from '@kaiyang/core';
+import { createI18nProvider, TelemetryCollector, type PerfWarningPayload } from '@kaiyangjs/core';
 
-describe('i18n Provider & Observability Telemetry (@kaiyang/core)', () => {
+describe('i18n Provider & Observability Telemetry (@kaiyangjs/core)', () => {
   it('switches locales, interpolates parameters, and notifies subscribers', () => {
     const i18n = createI18nProvider('zh-CN');
     const seen: string[] = [];

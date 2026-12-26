@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { ref, shallowRef } from 'vue';
-import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
-import { runDocumentLayout } from '@kaiyang/layout';
-import { TopoView } from '@kaiyang/vue';
-import { itNetPack } from '@kaiyang/preset-itnet';
+import type { ElementId, TopoEngineInstance } from '@kaiyangjs/core';
+import { runDocumentLayout } from '@kaiyangjs/layout';
+import { TopoView } from '@kaiyangjs/vue';
+import { itNetPack } from '@kaiyangjs/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 
 const { topoTheme, topoLocale } = useDemoTheme();

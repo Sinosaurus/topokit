@@ -1,4 +1,4 @@
-import type { Point, Rect } from '@kaiyang/core';
+import type { Point, Rect } from '@kaiyangjs/core';
 
 export type ViewMode = '2d' | '2.5d';
 

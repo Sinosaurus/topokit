@@ -5,7 +5,7 @@ import {
   type GroupRecord,
   type HlcTimestamp,
   type TopoDocument,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import { decodeKeySegment, encodeKeySegment, stableEqual } from '../crdt-types';
 import { diffDocumentsToAtomicOps } from '../doc-diff';
 import { compareHlc, createHlcClock } from '../hlc';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine } from '@kaiyang/core';
+import { createTopoEngine } from '@kaiyangjs/core';
 import {
   DEFAULT_LOD_THRESHOLDS,
   extractNodeSizeOverride,

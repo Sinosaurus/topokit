@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
-import type { TopoEngineInstance } from '@kaiyang/core';
-import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine } from '@kaiyang/collab-yjs';
-import { TopoView } from '@kaiyang/vue';
-import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
+import type { TopoEngineInstance } from '@kaiyangjs/core';
+import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine } from '@kaiyangjs/collab-yjs';
+import { TopoView } from '@kaiyangjs/vue';
+import { createItNetDemoDocument, itNetPack } from '@kaiyangjs/preset-itnet';
 
 const { topoTheme, topoLocale, localizeDoc } = useDemoTheme();
 
@@ -51,7 +51,7 @@ async function onRightReady(engine: TopoEngineInstance) {
 async function handleExportSvg() {
   const engine = leftEngine.value;
   if (!engine) return;
-  const { exportDocumentToSvg } = await import('@kaiyang/export-svg');
+  const { exportDocumentToSvg } = await import('@kaiyangjs/export-svg');
   const svg = exportDocumentToSvg(engine.getDocument(), engine.theme.getCurrent(), {
     padding: 48,
     collapsedGroups: engine.groups.getCollapsedIds(),

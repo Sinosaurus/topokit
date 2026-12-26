@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine } from '@kaiyang/core';
-import { FrameworkAdapterBridge, GpuContextManager, type ManagedGpuInstance } from '@kaiyang/adapter-kit';
-import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
+import { createTopoEngine } from '@kaiyangjs/core';
+import { FrameworkAdapterBridge, GpuContextManager, type ManagedGpuInstance } from '@kaiyangjs/adapter-kit';
+import { createItNetDemoDocument, itNetPack } from '@kaiyangjs/preset-itnet';
 
 describe('FrameworkAdapterBridge prop diffing & selection anti-loop', () => {
   it('syncs document, theme, zoneDimension, readonly, and prevents v-model:selection echo loops', () => {

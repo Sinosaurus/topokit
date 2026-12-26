@@ -1,5 +1,5 @@
 {
-  "name": "@kaiyang/export-svg",
+  "name": "@kaiyangjs/export-svg",
   "version": "1.0.0-beta.0",
   "description": "Zero-DOM vector SVG exporter for Kaiyang documents with semantic layers, symbol reuse, and XSS-safe XML escaping.",
   "keywords": [
@@ -9,20 +9,21 @@
     "topology",
     "vector"
   ],
-  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/export-svg#readme",
+  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/export-svg#readme",
   "bugs": {
-    "url": "https://github.com/Sinosaurus/topokit/issues"
+    "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
   "author": "Nova CBB Team",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",
     "directory": "packages/export-svg"
   },
   "files": [
     "dist",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE"
   ],
   "type": "module",
@@ -40,8 +41,8 @@
     "access": "public"
   },
   "dependencies": {
-    "@kaiyang/core": "workspace:*",
-    "@kaiyang/scene": "workspace:*"
+    "@kaiyangjs/core": "workspace:*",
+    "@kaiyangjs/scene": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

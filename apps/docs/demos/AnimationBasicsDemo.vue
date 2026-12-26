@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
-import type { ElementId } from '@kaiyang/core';
+import type { ElementId } from '@kaiyangjs/core';
 import {
   TopoView,
   type EdgeAnimationDirection,
@@ -9,8 +9,8 @@ import {
   type FlowAnimationState,
   type NodeAnimationConfig,
   type NodeAnimationEffect,
-} from '@kaiyang/vue';
-import { itNetPack } from '@kaiyang/preset-itnet';
+} from '@kaiyangjs/vue';
+import { itNetPack } from '@kaiyangjs/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 
 const { topoTheme, topoLocale } = useDemoTheme();

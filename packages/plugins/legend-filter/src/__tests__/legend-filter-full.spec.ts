@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, type TopoDocument } from '@kaiyang/core';
-import { createMinimalDocument } from '@kaiyang/testing';
+import { createTopoEngine, type TopoDocument } from '@kaiyangjs/core';
+import { createMinimalDocument } from '@kaiyangjs/testing';
 import {
   assertSafeRegex,
   buildDynamicLegend,

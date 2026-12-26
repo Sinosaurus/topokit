@@ -1,5 +1,5 @@
-import type { ElementId, HitTarget } from '@kaiyang/core';
-import { projectWorldToScreen } from '@kaiyang/scene';
+import type { ElementId, HitTarget } from '@kaiyangjs/core';
+import { projectWorldToScreen } from '@kaiyangjs/scene';
 import { drawRoundRectPath, truncateText } from './canvas-primitives';
 import {
   clearMacroRenderedHits,

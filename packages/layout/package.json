@@ -1,5 +1,5 @@
 {
-  "name": "@kaiyang/layout",
+  "name": "@kaiyangjs/layout",
   "version": "1.0.0-beta.0",
   "description": "Deterministic zero-DOM topology layout engine supporting 7 batch layouts, subgraph relayout, incremental anchoring, and layout rebase.",
   "keywords": [
@@ -11,20 +11,21 @@
     "topology",
     "worker"
   ],
-  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/layout#readme",
+  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/layout#readme",
   "bugs": {
-    "url": "https://github.com/Sinosaurus/topokit/issues"
+    "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
   "author": "Nova CBB Team",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",
     "directory": "packages/layout"
   },
   "files": [
     "dist",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE"
   ],
   "type": "module",
@@ -43,10 +44,10 @@
   },
   "dependencies": {},
   "peerDependencies": {
-    "@kaiyang/core": "workspace:*"
+    "@kaiyangjs/core": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@kaiyang/core": {
+    "@kaiyangjs/core": {
       "optional": true
     }
   },

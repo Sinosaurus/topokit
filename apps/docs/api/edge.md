@@ -219,10 +219,10 @@ export interface FlowAnimationState {
 
 ### 批量去除与管理动画线
 
-通过 `<TopoView>` 实例方法或 `@kaiyang/vue` 导出的无头辅助函数，可一键批量去除指定动画线或清空全图动画线（单事务提交、支持撤销）：
+通过 `<TopoView>` 实例方法或 `@kaiyangjs/vue` 导出的无头辅助函数，可一键批量去除指定动画线或清空全图动画线（单事务提交、支持撤销）：
 
 ```ts
-import { removeEdgeAnimationsFromEngine, setEdgeAnimationsOnEngine } from '@kaiyang/vue';
+import { removeEdgeAnimationsFromEngine, setEdgeAnimationsOnEngine } from '@kaiyangjs/vue';
 
 // 组件实例方法（同时清理文档 attrs、prop edgeAnimations 与 flowAnimation）
 const currentAnimated = topoRef.value?.getAnimatedEdgeIds(); // ['e1', 'e2', 'e3']

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine } from '@kaiyang/core';
+import { createTopoEngine } from '@kaiyangjs/core';
 import {
   createItNetDemoDocument,
   createItNetPlugin,

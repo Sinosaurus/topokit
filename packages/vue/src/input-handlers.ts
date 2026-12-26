@@ -7,18 +7,18 @@ import type {
   Point,
   TopoDocument,
   TopoEngineInstance,
-} from '@kaiyang/core';
-import { worldToBendRelative, type LodThresholdConfig } from '@kaiyang/scene';
-import { EXTERNAL_STUB_PREFIX, isEditableEventTarget, isOnGroupBorder, RESIZE_CURSORS } from '@kaiyang/canvas';
+} from '@kaiyangjs/core';
+import { worldToBendRelative, type LodThresholdConfig } from '@kaiyangjs/scene';
+import { EXTERNAL_STUB_PREFIX, isEditableEventTarget, isOnGroupBorder, RESIZE_CURSORS } from '@kaiyangjs/canvas';
 import {
   computeMacroLodState,
   hitTestMacroClusterBubble,
   hitTestMacroEscapeNode,
   normalizeMacroConstellationConfig,
-} from '@kaiyang/canvas';
-import type { PickSnapshotResult } from '@kaiyang/canvas';
+} from '@kaiyangjs/canvas';
+import type { PickSnapshotResult } from '@kaiyangjs/canvas';
 import type { InteractionMode, InteractionMutableState, MacroConstellationConfig, WheelMode } from './types';
-import { computeZoomCameraTarget, screenDeltaToCameraDelta, type ViewProjectionState } from '@kaiyang/canvas';
+import { computeZoomCameraTarget, screenDeltaToCameraDelta, type ViewProjectionState } from '@kaiyangjs/canvas';
 import { resolveShortcutAction, type KeyboardBindKeyMap } from './keyboard-shortcuts';
 
 export interface InputHandlersDeps {

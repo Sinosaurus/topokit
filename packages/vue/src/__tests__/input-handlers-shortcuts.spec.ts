@@ -1,7 +1,7 @@
 import { ref, shallowRef } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine, VIEW_KEY_NONE, type HitTarget, type I18nProvider, type TopoDocument } from '@kaiyang/core';
-import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc, type SceneDragViewState } from '@kaiyang/canvas';
+import { createTopoEngine, VIEW_KEY_NONE, type HitTarget, type I18nProvider, type TopoDocument } from '@kaiyangjs/core';
+import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc, type SceneDragViewState } from '@kaiyangjs/canvas';
 import { createInputHandlers } from '../input-handlers';
 import {
   DEFAULT_SHORTCUT_BINDINGS,

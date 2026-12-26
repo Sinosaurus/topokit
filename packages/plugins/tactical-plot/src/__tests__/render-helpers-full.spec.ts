@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Point } from '@kaiyang/core';
+import type { Point } from '@kaiyangjs/core';
 import { computeAttackArrowOutline, evalQuadBezier } from '../render-helpers';
 import { renderTacticalPlots, type TacticalCanvas2DLike } from '../render';
 import type { TacticalPlotItem } from '../types';

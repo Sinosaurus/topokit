@@ -10,7 +10,7 @@ import {
   type IntegrityIssue,
   type NodeRecord,
   type TopoDocument,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import { CrdtTopoDoc, InMemoryCollabHub, YjsCollabAdapter, createHlcClock, type CrdtCell } from '../index';
 import { compareHlc } from '../hlc';
 import { decodeKeySegment, encodeKeySegment } from '../crdt-types';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
+import type { ElementId, TopoEngineInstance } from '@kaiyangjs/core';
 import UiIcon from '../UiIcon.vue';
 
 const props = defineProps<{

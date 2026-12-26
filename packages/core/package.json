@@ -1,5 +1,5 @@
 {
-  "name": "@kaiyang/core",
+  "name": "@kaiyangjs/core",
   "version": "1.0.0-beta.0",
   "description": "Zero-DOM enterprise topology microkernel: document protocol, atomic transactions, undo/redo, theme/style engine, groups, zones, diff, and live metrics.",
   "keywords": [
@@ -10,20 +10,21 @@
     "topology",
     "zero-dom"
   ],
-  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/core#readme",
+  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/core#readme",
   "bugs": {
-    "url": "https://github.com/Sinosaurus/topokit/issues"
+    "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
   "author": "Nova CBB Team",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",
     "directory": "packages/core"
   },
   "files": [
     "dist",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE"
   ],
   "type": "module",

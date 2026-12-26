@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, type AiLayoutPlan, VIEW_KEY_NONE } from '@kaiyang/core';
-import { createMinimalDocument } from '@kaiyang/testing';
+import { createTopoEngine, type AiLayoutPlan, VIEW_KEY_NONE } from '@kaiyangjs/core';
+import { createMinimalDocument } from '@kaiyangjs/testing';
 import {
   createTopologyAnonymizer,
   executeAiLayoutPlan,

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine } from '@kaiyang/core';
+import { createTopoEngine } from '@kaiyangjs/core';
 import {
   colorWithAlpha,
   computeAttackArrowControlPoint,
@@ -57,7 +57,7 @@ function createMockCtx(): TacticalCanvas2DLike {
   };
 }
 
-describe('@kaiyang/plugin-tactical-plot geometry, hollow hit-test & rendering', () => {
+describe('@kaiyangjs/plugin-tactical-plot geometry, hollow hit-test & rendering', () => {
   const attackArrow: TacticalPlotItem = {
     id: 'p-attack',
     kind: 'attack-arrow',
@@ -213,7 +213,7 @@ describe('@kaiyang/plugin-tactical-plot geometry, hollow hit-test & rendering', 
   });
 });
 
-describe('@kaiyang/plugin-tactical-plot SPI, lock protection & chronological undo/redo', () => {
+describe('@kaiyangjs/plugin-tactical-plot SPI, lock protection & chronological undo/redo', () => {
   it('mounts via PluginHost.canvasTools, protects locked plots from Delete, and interleaves Undo/Redo chronologically with engine.history', () => {
     const engine = createTopoEngine({
       plugins: [createTacticalPlotPlugin({ persistToDoc: false })],

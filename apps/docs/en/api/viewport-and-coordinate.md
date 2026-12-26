@@ -77,7 +77,7 @@ topoRef.value?.fitView({ animate: true, durationMs: 360 });
 Inside `<TopoView>` slots, use the injected helpers from `useTopoViewport()`:
 
 ```ts
-import { useTopoViewport } from '@kaiyang/vue';
+import { useTopoViewport } from '@kaiyangjs/vue';
 const { zoom, camera, worldToScreen, screenToWorld, fitView } = useTopoViewport();
 
 const screenPt = worldToScreen({ x: 320, y: 180 });
@@ -107,4 +107,4 @@ Stored in `doc.views[viewKey].settings`:
 | `gridSize`      | `number`  | `20`    | Grid spacing in world units (`wu`)             |
 | `autoPinOnDrag` | `boolean` | `false` | Auto-apply `'hard'` pin after manual node drag |
 
-Grid and guide colors are controlled by semantic theme tokens: `color.canvas.bg`, `color.grid.minor`, `color.grid.major`, and `color.snapline`. Customize LOD thresholds via `<TopoView :lod-config="..." />` (`DEFAULT_LOD_THRESHOLDS` in `@kaiyang/scene`).
+Grid and guide colors are controlled by semantic theme tokens: `color.canvas.bg`, `color.grid.minor`, `color.grid.major`, and `color.snapline`. Customize LOD thresholds via `<TopoView :lod-config="..." />` (`DEFAULT_LOD_THRESHOLDS` in `@kaiyangjs/scene`).

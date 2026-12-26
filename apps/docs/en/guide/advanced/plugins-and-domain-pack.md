@@ -1,13 +1,13 @@
 # Plugin Microkernel & Domain Packs
 
-`@kaiyang/core` stays 100% domain-agnostic (enforced by CI fitness checks preventing business-term leakage). All domain-specific node cards, vector icons, commands, custom render layers, and validators are injected through **Domain Packs** and the **PluginHost** microkernel.
+`@kaiyangjs/core` stays 100% domain-agnostic (enforced by CI fitness checks preventing business-term leakage). All domain-specific node cards, vector icons, commands, custom render layers, and validators are injected through **Domain Packs** and the **PluginHost** microkernel.
 
 ## Writing a Custom Plugin
 
 A plugin is a plain `TopoPluginDefinition` object that registers extension points in `setup(ctx)`. If `setup` throws, `PluginHost` automatically rolls back all resources registered by that plugin so the engine stays clean.
 
 ```ts
-import type { TopoPluginDefinition } from '@kaiyang/core';
+import type { TopoPluginDefinition } from '@kaiyangjs/core';
 
 export function createCloudIconsPlugin(): TopoPluginDefinition {
   return {
@@ -52,7 +52,7 @@ export function createCloudIconsPlugin(): TopoPluginDefinition {
 Node templates use declarative primitives (`rect` / `icon` / `text` / `bar` / `badge`) with built-in LOD fallbacks, rendering identically across Canvas2D, WebGL2, and SVG export:
 
 ```ts
-import type { DomainPackDefinition } from '@kaiyang/core';
+import type { DomainPackDefinition } from '@kaiyangjs/core';
 
 export const cloudDomainPack: DomainPackDefinition = {
   name: '@my-org/preset-cloud',
@@ -124,10 +124,10 @@ Pass it via `<TopoView :engine-options="{ domainPacks: [cloudDomainPack] }" />`.
 
 ## Official Plugins & Presets
 
-| Package                         | Factory                      | Capabilities                                                                                          |
-| :------------------------------ | :--------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `@kaiyang/preset-itnet`         | `itNetPack`                  | IT device cards, vector icons, security/subnet/device-type zones, status encodings & i18n dictionary  |
-| `@kaiyang/plugin-pathfinder`    | `createPathfinderPlugin()`   | N-hop neighborhood, Yen's K-shortest acyclic paths, multi-field search & auto-expand collapsed groups |
-| `@kaiyang/plugin-legend-filter` | `createLegendFilterPlugin()` | Dynamic legend counts, ReDoS-safe regex filter, neighborhood-preserving dim/hide                      |
-| `@kaiyang/plugin-minimap`       | —                            | World bounding-box projection & interactive camera viewport sync                                      |
-| `@kaiyang/plugin-ai-layout`     | —                            | Intranet LLM endpoint guard, bidirectional pseudonymization & deterministic AI layout execution       |
+| Package                           | Factory                      | Capabilities                                                                                          |
+| :-------------------------------- | :--------------------------- | :---------------------------------------------------------------------------------------------------- |
+| `@kaiyangjs/preset-itnet`         | `itNetPack`                  | IT device cards, vector icons, security/subnet/device-type zones, status encodings & i18n dictionary  |
+| `@kaiyangjs/plugin-pathfinder`    | `createPathfinderPlugin()`   | N-hop neighborhood, Yen's K-shortest acyclic paths, multi-field search & auto-expand collapsed groups |
+| `@kaiyangjs/plugin-legend-filter` | `createLegendFilterPlugin()` | Dynamic legend counts, ReDoS-safe regex filter, neighborhood-preserving dim/hide                      |
+| `@kaiyangjs/plugin-minimap`       | —                            | World bounding-box projection & interactive camera viewport sync                                      |
+| `@kaiyangjs/plugin-ai-layout`     | —                            | Intranet LLM endpoint guard, bidirectional pseudonymization & deterministic AI layout execution       |

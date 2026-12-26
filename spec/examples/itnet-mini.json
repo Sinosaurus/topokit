@@ -7,7 +7,7 @@
     "createdAt": "2026-12-06T10:00:00Z",
     "updatedAt": "2026-12-06T10:30:00Z",
     "generator": "topokit/1.0.0",
-    "domainPacks": [{ "name": "@kaiyang/preset-itnet", "version": "1.0.0" }],
+    "domainPacks": [{ "name": "@kaiyangjs/preset-itnet", "version": "1.0.0" }],
     "revision": 12
   },
   "graph": {

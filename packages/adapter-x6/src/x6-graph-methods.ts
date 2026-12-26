@@ -9,7 +9,7 @@ import type {
   TopoDocument,
   TopoEngineInstance,
   TopoEventMap,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   fromX6JSON,
   isX6EdgeMetadata,

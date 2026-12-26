@@ -1,26 +1,28 @@
-# `@kaiyang/adapter-x6`
+# `@kaiyangjs/adapter-x6`
 
-Kaiyang 独立的 **AntV X6 协议与 Graph API 适配器**，提供零侵入的 X6 协议双向转换、同名 Graph API 门面、轻量 Cell/Node/Edge 实例代理以及通用协议接入契约 `TopoProtocolAdapter`。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+Standalone **AntV X6 protocol and Graph API adapter** for Kaiyang, providing non-intrusive bidirectional X6 JSON conversion, a compatible Graph API facade, lightweight Cell/Node/Edge proxy instances, and the generic `TopoProtocolAdapter` integration contract.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/adapter-x6 @kaiyang/core
+pnpm add @kaiyangjs/adapter-x6 @kaiyangjs/core
 ```
 
-## 快速使用
+## Quick Start
 
 ```ts
-import { createTopoEngine } from '@kaiyang/core';
-import { createX6GraphAdapter, fromX6JSON, toX6JSON } from '@kaiyang/adapter-x6';
+import { createTopoEngine } from '@kaiyangjs/core';
+import { createX6GraphAdapter, fromX6JSON, toX6JSON } from '@kaiyangjs/adapter-x6';
 
 const engine = createTopoEngine();
 const graph = createX6GraphAdapter(engine);
 
 graph.fromJSON({
   nodes: [
-    { id: 'n1', shape: 'router', x: 120, y: 200, width: 140, height: 60, label: '核心路由' },
-    { id: 'n2', shape: 'switch', x: 420, y: 200, width: 140, height: 60, label: '汇聚交换' },
+    { id: 'n1', shape: 'router', x: 120, y: 200, width: 140, height: 60, label: 'Core Router' },
+    { id: 'n2', shape: 'switch', x: 420, y: 200, width: 140, height: 60, label: 'Dist Switch' },
   ],
   edges: [{ id: 'e1', source: 'n1', target: 'n2', router: 'manhattan' }],
 });
@@ -31,4 +33,13 @@ node?.attr('body/stroke', '#38bdf8').position(160, 220);
 const exported = graph.toJSON();
 ```
 
-如需在 `<TopoView ref="topoRef" />` 上同时使用 X6 视口方法（`zoomToFit`、`clientToLocal`、`centerCell` 等），可使用 `createX6ViewAdapter(topoRef.value)`。
+To also use X6 viewport methods (`zoomToFit`, `clientToLocal`, `centerCell`, etc.) on `<TopoView ref="topoRef" />`, wrap the instance with `createX6ViewAdapter(topoRef.value)`.
+
+## Requirements
+
+- Node.js `>= 20.0.0`
+- Modern browsers (Chrome `>= 90`)
+
+## License
+
+[MIT](./LICENSE) © 2026 Nova CBB Team

@@ -1,23 +1,25 @@
-# @kaiyang/plugin-ai-layout
+# @kaiyangjs/plugin-ai-layout
 
-> 内网安全 AI 辅助布局插件，内置双向脱敏、外网硬熔断与确定性 AiLayoutPlan 坐标转译。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+> Intranet-safe AI-assisted layout plugin featuring bidirectional anonymization, external network circuit breaking, and deterministic AiLayoutPlan coordinate translation.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/plugin-ai-layout
+pnpm add @kaiyangjs/plugin-ai-layout
 ```
 
-## 基本用法
+## Basic Usage
 
 ```ts
-import { createAiLayoutPlugin } from '@kaiyang/plugin-ai-layout';
+import { createAiLayoutPlugin } from '@kaiyangjs/plugin-ai-layout';
 ```
 
-## 环境要求
+## Requirements
 
 - Node.js `>= 20.0.0`
-- 现代浏览器（Chrome `>= 90`）
+- Modern browsers (Chrome `>= 90`)
 
 ## License
 

@@ -1,4 +1,4 @@
-// FF-01 & FF-02: 检查依赖方向、零框架/DOM依赖、@kaiyang/layout 仅 type-only 引用 @kaiyang/core
+// FF-01 & FF-02: 检查依赖方向、零框架/DOM依赖、@kaiyangjs/layout 仅 type-only 引用 @kaiyangjs/core
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
@@ -37,9 +37,9 @@ for (const pkg of ['core', 'scene', 'layout', 'canvas']) {
       if (FORBIDDEN_PACKAGES.some((fp) => target === fp || target.startsWith(`${fp}/`))) {
         violations.push(`[FF-01] ${rel}: forbidden import "${target}"`);
       }
-      // FF-02: @kaiyang/layout 对 @kaiyang/core 只允许 import type
-      if (pkg === 'layout' && target === '@kaiyang/core' && !isTypeOnly) {
-        violations.push(`[FF-02] ${rel}: @kaiyang/layout must use "import type" when importing @kaiyang/core`);
+      // FF-02: @kaiyangjs/layout 对 @kaiyangjs/core 只允许 import type
+      if (pkg === 'layout' && target === '@kaiyangjs/core' && !isTypeOnly) {
+        violations.push(`[FF-02] ${rel}: @kaiyangjs/layout must use "import type" when importing @kaiyangjs/core`);
       }
     }
 

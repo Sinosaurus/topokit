@@ -26,7 +26,7 @@ hero:
 
 features:
   - title: Progressive Modular Architecture
-    details: 16 independent ESM packages with strict layering. Read-only dashboards only need @kaiyang/core + @kaiyang/scene + @kaiyang/adapter-kit + @kaiyang/vue; layouts, exporters, collaboration, and plugins load strictly on demand.
+    details: 16 independent ESM packages with strict layering. Read-only dashboards only need @kaiyangjs/core + @kaiyangjs/scene + @kaiyangjs/adapter-kit + @kaiyangjs/vue; layouts, exporters, collaboration, and plugins load strictly on demand.
   - title: WebGL2 + Canvas2D Dual Renderer
     details: Built-in hybrid BVH spatial index and 4-level semantic LOD automatically switch large graphs to instanced WebGL2 rendering, with seamless Canvas2D fallback when GPU context is unavailable.
   - title: Orthogonal Business Zones & Nested Groups
@@ -67,9 +67,9 @@ Provide a declarative `TopoDocument` and mount `<TopoView>` to get pan, zoom, se
 ```vue
 <script setup lang="ts">
 import { shallowRef } from 'vue';
-import type { ElementId } from '@kaiyang/core';
-import { TopoView } from '@kaiyang/vue';
-import { itNetPack, createItNetDemoDocument } from '@kaiyang/preset-itnet';
+import type { ElementId } from '@kaiyangjs/core';
+import { TopoView } from '@kaiyangjs/vue';
+import { itNetPack, createItNetDemoDocument } from '@kaiyangjs/preset-itnet';
 
 const doc = createItNetDemoDocument();
 const selection = shallowRef<readonly ElementId[]>([]);

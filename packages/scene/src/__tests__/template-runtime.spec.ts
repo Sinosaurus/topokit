@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, type NodeTemplateDefinition, type EdgeTemplateDefinition } from '@kaiyang/core';
+import { createTopoEngine, type NodeTemplateDefinition, type EdgeTemplateDefinition } from '@kaiyangjs/core';
 import {
   BADGE_SIZE_RADIUS,
   evaluateEdgeTemplate,
@@ -7,7 +7,7 @@ import {
   resolveBadgeRadius,
   resolveNodeBadgeHitBoxes,
   resolveTemplateBox,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 
 const SAMPLE_NODE_TEMPLATE: NodeTemplateDefinition = {
   type: 'metric-card',
@@ -73,7 +73,7 @@ const SAMPLE_EDGE_TEMPLATE: EdgeTemplateDefinition = {
   arrow: { target: 'vee', size: 8 },
 };
 
-describe('Declarative Node & Edge Template Runtime (@kaiyang/scene)', () => {
+describe('Declarative Node & Edge Template Runtime (@kaiyangjs/scene)', () => {
   it('resolves percentage and negative inset BoxSpec coordinates accurately', () => {
     const full = resolveTemplateBox({ x: 0, y: 0, w: '100%', h: '100%' }, 100, 200, 164, 64);
     expect(full).toEqual({ x: 100, y: 200, width: 164, height: 64 });

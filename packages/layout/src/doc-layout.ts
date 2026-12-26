@@ -1,5 +1,5 @@
-// FF-02: @kaiyang/layout 对 @kaiyang/core 只允许 import type
-import type { Attrs, ElementId, LayoutRequest, NodeRecord, Point, TopoDocument, Vec2 } from '@kaiyang/core';
+// FF-02: @kaiyangjs/layout 对 @kaiyangjs/core 只允许 import type
+import type { Attrs, ElementId, LayoutRequest, NodeRecord, Point, TopoDocument, Vec2 } from '@kaiyangjs/core';
 import { runIncrementalLayout } from './incremental-core';
 import {
   runCircularLayout,

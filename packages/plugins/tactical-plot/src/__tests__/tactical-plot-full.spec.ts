@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine, type Point } from '@kaiyang/core';
+import { createTopoEngine, type Point } from '@kaiyangjs/core';
 import {
   colorWithAlpha,
   computeAttackArrowControlPoint,

@@ -16,7 +16,7 @@ import {
   type Rect,
   type ResolvedTheme,
   type TokenName,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 
 export type RgbaFloat = readonly [number, number, number, number];
 

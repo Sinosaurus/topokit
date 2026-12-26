@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, shallowRef, watch } from 'vue';
-import type { ElementId, ThemeDefinition, TopoEngineInstance } from '@kaiyang/core';
-import { TopoView } from '@kaiyang/vue';
-import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
+import type { ElementId, ThemeDefinition, TopoEngineInstance } from '@kaiyangjs/core';
+import { TopoView } from '@kaiyangjs/vue';
+import { createItNetDemoDocument, itNetPack } from '@kaiyangjs/preset-itnet';
 import { useDemoTheme } from './_theme-helper';
 
 const doc = localizeDoc(createItNetDemoDocument());

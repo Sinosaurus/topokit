@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { resolveBendWorldPoint, routeParallelEdges } from '@kaiyang/scene';
-import type { EdgeRecord } from '@kaiyang/core';
+import { resolveBendWorldPoint, routeParallelEdges } from '@kaiyangjs/scene';
+import type { EdgeRecord } from '@kaiyangjs/core';
 
 describe('Parallel Edge Routing & Bend Relative Coordinates (T-EDGE-01~03 / PBT-EDGE)', () => {
   it('T-EDGE-01: separates bidirectional parallel edges symmetrically with calibrated 2x control point offset', () => {

@@ -1,4 +1,4 @@
-import type { Attrs, NodeBadgeSpec } from '@kaiyang/core';
+import type { Attrs, NodeBadgeSpec } from '@kaiyangjs/core';
 import type { BadgeLayoutInput } from './badge-layout';
 import { parseCssColorToRgbaFloat, resolveBadgeRadius } from './template-primitives';
 

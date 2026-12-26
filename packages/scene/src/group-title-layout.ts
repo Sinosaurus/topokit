@@ -1,4 +1,4 @@
-import type { Attrs, Rect } from '@kaiyang/core';
+import type { Attrs, Rect } from '@kaiyangjs/core';
 
 export type GroupTitlePosition = 'top' | 'bottom' | 'left' | 'right';
 export type GroupTitleWritingMode = 'horizontal-tb' | 'vertical-lr';

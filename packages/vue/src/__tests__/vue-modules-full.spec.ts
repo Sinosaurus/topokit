@@ -11,8 +11,8 @@ import {
   type Rect,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@kaiyang/core';
-import { C2D_AFFINE_CACHE_MIN_NODES, resolveViewProjection, type ViewMode } from '@kaiyang/canvas';
+} from '@kaiyangjs/core';
+import { C2D_AFFINE_CACHE_MIN_NODES, resolveViewProjection, type ViewMode } from '@kaiyangjs/canvas';
 import {
   useTopoBackend,
   useTopoContext,

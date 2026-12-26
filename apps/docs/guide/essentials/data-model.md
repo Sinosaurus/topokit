@@ -17,7 +17,7 @@ Kaiyang 使用一份可序列化、带版本号的声明式 JSON 结构 —— `
 你可以直接手写或由后端接口组装如下 JSON 传入 `<TopoView :document="doc">`：
 
 ```ts
-import { TOPO_PROTOCOL_VERSION, type TopoDocument } from '@kaiyang/core';
+import { TOPO_PROTOCOL_VERSION, type TopoDocument } from '@kaiyangjs/core';
 
 export const minimalDoc: TopoDocument = {
   protocolVersion: TOPO_PROTOCOL_VERSION,
@@ -160,10 +160,10 @@ export const minimalDoc: TopoDocument = {
 
 ## 语义校验与序列化
 
-在加载外部 JSON 前，你可以直接调用 `@kaiyang/core` 提供的校验与规范化序列化工具：
+在加载外部 JSON 前，你可以直接调用 `@kaiyangjs/core` 提供的校验与规范化序列化工具：
 
 ```ts
-import { validateDocumentSemantic, serializeDocumentCanonical, deserializeDocument } from '@kaiyang/core';
+import { validateDocumentSemantic, serializeDocumentCanonical, deserializeDocument } from '@kaiyangjs/core';
 
 const check = validateDocumentSemantic(minimalDoc);
 if (!check.ok) {

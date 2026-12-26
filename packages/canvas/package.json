@@ -1,5 +1,5 @@
 {
-  "name": "@kaiyang/canvas",
+  "name": "@kaiyangjs/canvas",
   "version": "1.0.0-beta.0",
   "description": "Framework-agnostic Canvas2D/WebGL2 rendering engine, icon/sprite caches, 2.5D projection, macro constellation, drag geometry, and raster export for Kaiyang.",
   "keywords": [
@@ -9,20 +9,21 @@
     "topology",
     "webgl2"
   ],
-  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/canvas#readme",
+  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/canvas#readme",
   "bugs": {
-    "url": "https://github.com/Sinosaurus/topokit/issues"
+    "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
   "author": "Nova CBB Team",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",
     "directory": "packages/canvas"
   },
   "files": [
     "dist",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE"
   ],
   "type": "module",
@@ -40,9 +41,9 @@
     "access": "public"
   },
   "dependencies": {
-    "@kaiyang/core": "workspace:*",
-    "@kaiyang/export-png": "workspace:*",
-    "@kaiyang/scene": "workspace:*"
+    "@kaiyangjs/core": "workspace:*",
+    "@kaiyangjs/export-png": "workspace:*",
+    "@kaiyangjs/scene": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

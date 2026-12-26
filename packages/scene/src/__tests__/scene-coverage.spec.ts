@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTheme } from '@kaiyang/core';
-import type { PortRecord, ThemeDefinition } from '@kaiyang/core';
+import { resolveTheme } from '@kaiyangjs/core';
+import type { PortRecord, ThemeDefinition } from '@kaiyangjs/core';
 import { computeGroupTitleLayout, parseGroupTitleStyle, wrapGroupTitleText } from '../group-title-layout';
 import {
   buildRoundedPolygonSvgPath,

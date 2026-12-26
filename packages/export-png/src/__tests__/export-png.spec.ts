@@ -6,7 +6,7 @@ import {
   exportTiledTopologyToPng,
   MAX_PNG_DIMENSION,
   planFullGraphExportBounds,
-} from '@kaiyang/export-png';
+} from '@kaiyangjs/export-png';
 
 function extractIdatBytes(png: Uint8Array): { idatCount: number; zlibStream: Uint8Array } {
   let offset = 8;
@@ -77,7 +77,7 @@ function inflateStoredZlibStream(z: Uint8Array): Uint8Array {
   return out;
 }
 
-describe('@kaiyang/export-png single-zlib-stream multi-IDAT encoder', () => {
+describe('@kaiyangjs/export-png single-zlib-stream multi-IDAT encoder', () => {
   it('encodes multi-IDAT streaming scanlines into a valid RFC-1950 zlib PNG and rejects >32767px', () => {
     const w = 160;
     const h = 120;

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ref, shallowRef } from 'vue';
-import { DEFAULT_LOD_THRESHOLDS, HybridSpatialIndex } from '@kaiyang/scene';
+import { DEFAULT_LOD_THRESHOLDS, HybridSpatialIndex } from '@kaiyangjs/scene';
 import {
   classifyNodeEscapePriority,
   clearMacroRenderedHits,
@@ -20,7 +20,7 @@ import {
   recordMacroRenderedHits,
   renderMacroConstellationOverlay,
   ScreenSpaceCollisionGrid,
-} from '@kaiyang/canvas';
+} from '@kaiyangjs/canvas';
 import { createInputHandlers } from '../input-handlers';
 import { createPointerController } from '../pointer-controller';
 import { createInteractionState } from '../types';

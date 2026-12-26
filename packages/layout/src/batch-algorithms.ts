@@ -1,5 +1,5 @@
-// FF-02: @kaiyang/layout 对 @kaiyang/core 只允许 import type
-import type { ElementId, LayoutAlgorithmName, Point, Vec2 } from '@kaiyang/core';
+// FF-02: @kaiyangjs/layout 对 @kaiyangjs/core 只允许 import type
+import type { ElementId, LayoutAlgorithmName, Point, Vec2 } from '@kaiyangjs/core';
 import { createMulberry32 } from './incremental-core';
 
 export interface SimpleLayoutEdge {

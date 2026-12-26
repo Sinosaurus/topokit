@@ -6,7 +6,7 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type ZoneInstance,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   computeGroupTitleLayout,
   DEFAULT_FONT_SPECS,
@@ -19,7 +19,7 @@ import {
   type RgbaFloat,
   type SemanticLodLevel,
   type SnapGuide,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 import { drawBadgePrimitive, drawRoundRectPath, type resolveFlowPalette } from './canvas-primitives';
 import { drawInteractionDragOverlays } from './scene-drag-overlays';
 import { drawExtrudedSlabBase25D, projectWorldToScreen } from './view-projection';

@@ -8,7 +8,7 @@ import {
   type GroupRecord,
   type NodeRecord,
   type TopoDocument,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   CrdtTopoDoc,
   InMemoryCollabHub,

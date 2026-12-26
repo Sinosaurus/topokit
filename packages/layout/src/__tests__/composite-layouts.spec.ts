@@ -10,8 +10,8 @@ import {
   runLayeredLayout,
   runRadialLayout,
   runSubgraphLayout,
-} from '@kaiyang/layout';
-import { createItNetDemoDocument } from '@kaiyang/preset-itnet';
+} from '@kaiyangjs/layout';
+import { createItNetDemoDocument } from '@kaiyangjs/preset-itnet';
 
 describe('Composite, Layered, Grid, and Radial Deterministic Layouts (FF-08)', () => {
   it('computes near-square default grid columns from node count and cell aspect ratio', () => {

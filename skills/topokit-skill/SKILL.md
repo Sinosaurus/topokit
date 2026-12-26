@@ -1,6 +1,6 @@
 ---
 name: topokit-skill
-description: 使用 Kaiyang（@kaiyang/* v1.0.0-beta.0，Vue 3 + WebGL2/Canvas2D）构建、集成、迁移与排查企业级拓扑可视化。每当用户需要创建拓扑图、配置 <TopoView>、编写 TopoDocument JSON、调用 engine.execute 命令、自定义节点模板或呈现镜头（lenses）、配置节点/连线/流转动画与序号标签、SVG/图片图标与角标/聚合徽章、类地图缩放层级范围、2.5D 立体视图、宏观星图 LOD、分组/分区、战术标绘、Yjs 协同、SVG/PNG 导出，或通过 @kaiyang/adapter-x6 从 AntV X6 迁移时使用。
+description: 使用 Kaiyang（@kaiyangjs/* v1.0.0-beta.0，Vue 3 + WebGL2/Canvas2D）构建、集成、迁移与排查企业级拓扑可视化。每当用户需要创建拓扑图、配置 <TopoView>、编写 TopoDocument JSON、调用 engine.execute 命令、自定义节点模板或呈现镜头（lenses）、配置节点/连线/流转动画与序号标签、SVG/图片图标与角标/聚合徽章、类地图缩放层级范围、2.5D 立体视图、宏观星图 LOD、分组/分区、战术标绘、Yjs 协同、SVG/PNG 导出，或通过 @kaiyangjs/adapter-x6 从 AntV X6 迁移时使用。
 metadata:
   skill_version: '1.1.0'
   topokit_version: '1.0.0-beta.0'
@@ -12,10 +12,10 @@ metadata:
 
 # Kaiyang 开发技能（v1.0.0-beta.0）
 
-> 版本标识：`skill@1.1.0` | `Kaiyang@1.0.0-beta.0`（`@kaiyang/*`）| `protocolVersion: 1.0.0` | `commit: 3ee322f` | `更新日期: 2026-12-23`
+> 版本标识：`skill@1.1.0` | `Kaiyang@1.0.0-beta.0`（`@kaiyangjs/*`）| `protocolVersion: 1.0.0` | `commit: 3ee322f` | `更新日期: 2026-12-23`
 > 机器可读版本清单见 `VERSION.json`。由于 Kaiyang 是完全自研的企业级拓扑引擎、不存在于大模型预训练知识中，编写代码前请务必先查阅下方对应的参考手册，切勿猜测命令名、Payload 字段或 Props 签名。
 
-Kaiyang 是一套基于 Vue 3 + TypeScript 的企业级拓扑引擎，包含零 DOM 微内核（`@kaiyang/core`）、WebGL2/Canvas2D 双后端渲染组件（`@kaiyang/vue`）、确定性布局引擎、插件生态、CRDT 实时协同、流式 SVG/PNG 导出以及 AntV X6 独立协议适配器。
+Kaiyang 是一套基于 Vue 3 + TypeScript 的企业级拓扑引擎，包含零 DOM 微内核（`@kaiyangjs/core`）、WebGL2/Canvas2D 双后端渲染组件（`@kaiyangjs/vue`）、确定性布局引擎、插件生态、CRDT 实时协同、流式 SVG/PNG 导出以及 AntV X6 独立协议适配器。
 
 ## 适用场景
 
@@ -24,30 +24,30 @@ Kaiyang 是一套基于 Vue 3 + TypeScript 的企业级拓扑引擎，包含零 
 - 调用无头引擎 API（`createTopoEngine`、`engine.execute`、`engine.transaction`、`engine.liveMetrics`、`engine.lenses`、`engine.visibility`、`engine.plugins`、`diffDocuments`）。
 - 配置进阶视觉能力：节点 SVG/图片图标动态着色、图片/SVG 角标与聚合徽章、5 种节点动效、6 种连线动效（含序号标签与批量去除）、删除前二次确认弹框、类地图缩放层级范围、2.5D 等轴测立体视图、宏观星图 LOD。
 - 编写自定义 `NodeTemplateDefinition`、`ThemeDefinition`、`VisualLensSpec`、`TopoPluginDefinition` 或自定义协议适配器 `TopoProtocolAdapter`。
-- 集成 `@kaiyang/adapter-x6`、`@kaiyang/layout`、`@kaiyang/preset-itnet`、路径分析、图例过滤、鹰眼缩略图、私有 AI 布局、战术标绘、Yjs 协同或 SVG/PNG 导出。
+- 集成 `@kaiyangjs/adapter-x6`、`@kaiyangjs/layout`、`@kaiyangjs/preset-itnet`、路径分析、图例过滤、鹰眼缩略图、私有 AI 布局、战术标绘、Yjs 协同或 SVG/PNG 导出。
 
 ## 完整参考手册导航（按需读取）
 
 编写代码前，请仅加载当前任务所需的参考文件以节省上下文：
 
-- `VERSION.json` - 全量 15 个 `@kaiyang/*` 子包的精确版本映射、运行环境要求与升级同步检查清单。
+- `VERSION.json` - 全量 15 个 `@kaiyangjs/*` 子包的精确版本映射、运行环境要求与升级同步检查清单。
 - `references/01-document-and-protocol.md` - 完整 `TopoDocument` v1.0.0 文档骨架、`NodeRecord`、`EdgeRecord`、`PortRecord`、`GroupRecord`、`ExpandPolicy`、`ZoneDimensionDefinition`、`NodeTemplateDefinition`、`BindingTransform`、`NodeBadgeSpec`、`AggregatedBadgeConfig` 与全部 31 种 `AtomicOp`。
 - `references/02-engine-core-api.md` - `createTopoEngine`、生命周期方法、全部 19 个 `engine.execute()` 命令与精确 Payload、`engine.transaction()`、全部 21 个 `TopoEventMap` 事件、全部 11 大子系统（`state`、`selection`、`history`、`theme`、`viewport`、`groups`、`zones`、`liveMetrics`、`lenses`、`visibility`、`plugins` 11 个扩展点）与 `diffDocuments()`。
 - `references/03-vue-component-and-slots.md` - `<TopoView>` 全部 32 个 Props、全部 19 个 Emits、全部 8 个工作台具名插槽及作用域参数、全部 Expose 实例方法、全部 8 个 `useTopo*` Composables，以及 `ViewportFitOptions`、`ZoomRangeConfig`、`View3DConfig`、`MacroConstellationConfig`、`DeleteConfirmConfig`、`EdgeAnimationConfig`、`NodeAnimationConfig`、`FlowAnimationState` 完整类型定义。
 - `references/04-style-theme-and-lenses.md` - L1 到 L6 样式优先级、`StyleValue`（`{ token }` 与 `{ literal, adaptive }`）、`StyleProps`、`primitive.<id>.<prop>`、4 种 `EncodingRule` 编码器、`ThemeDefinition` 与常用语义 Paint Tokens、`VisualLensSpec`（`nodeRules`/`edgeRules`）与 SVG 着色工具函数。
-- `references/05-layout-and-plugins.md` - `@kaiyang/layout`（`runDocumentLayout`、`runSubgraphLayout`、`runDocumentIncrementalLayout`）、`@kaiyang/preset-itnet`（`itNetPack`、`createItNetDemoDocument`）、`pathfinder`、`legend-filter`、`minimap`、`ai-layout` 与 `tactical-plot`。
-- `references/06-x6-adapter-and-protocols.md` - `@kaiyang/adapter-x6`（`fromX6JSON`、`toX6JSON`、`createX6GraphAdapter`、`createX6ViewAdapter`、Cell/Node/Edge 轻量代理、双向字段映射表）与自定义 `TopoProtocolAdapter` 模板。
-- `references/07-collab-export-and-recipes.md` - `@kaiyang/collab-yjs`、`@kaiyang/export-svg`、`@kaiyang/export-png` 以及端到端 Vue 3 生产级综合示例。
+- `references/05-layout-and-plugins.md` - `@kaiyangjs/layout`（`runDocumentLayout`、`runSubgraphLayout`、`runDocumentIncrementalLayout`）、`@kaiyangjs/preset-itnet`（`itNetPack`、`createItNetDemoDocument`）、`pathfinder`、`legend-filter`、`minimap`、`ai-layout` 与 `tactical-plot`。
+- `references/06-x6-adapter-and-protocols.md` - `@kaiyangjs/adapter-x6`（`fromX6JSON`、`toX6JSON`、`createX6GraphAdapter`、`createX6ViewAdapter`、Cell/Node/Edge 轻量代理、双向字段映射表）与自定义 `TopoProtocolAdapter` 模板。
+- `references/07-collab-export-and-recipes.md` - `@kaiyangjs/collab-yjs`、`@kaiyangjs/export-svg`、`@kaiyangjs/export-png` 以及端到端 Vue 3 生产级综合示例。
 
 ## 全量 15 包按需安装矩阵（均为 v1.0.0-beta.0）
 
-- **基础核心 + Vue 3 视图**：`@kaiyang/core`、`@kaiyang/vue`（peer 依赖 `vue >= 3.4`）。
-- **IT 网络运维领域包**：`@kaiyang/preset-itnet`（导出 `itNetPack`、`createItNetDemoDocument`）。
-- **确定性布局引擎**：`@kaiyang/layout`（支持 `dagre`、`elk-layered`、`grid`、`force`、`circular`、`concentric`、`radial`）。
-- **外部协议与 AntV X6 迁移**：`@kaiyang/adapter-x6`。
-- **生态插件**：`@kaiyang/plugin-pathfinder`、`@kaiyang/plugin-legend-filter`、`@kaiyang/plugin-minimap`、`@kaiyang/plugin-ai-layout`、`@kaiyang/plugin-tactical-plot`。
-- **多人协同与导出**：`@kaiyang/collab-yjs`、`@kaiyang/export-svg`、`@kaiyang/export-png`。
-- **底层共享包**：`@kaiyang/scene`、`@kaiyang/adapter-kit`。
+- **基础核心 + Vue 3 视图**：`@kaiyangjs/core`、`@kaiyangjs/vue`（peer 依赖 `vue >= 3.4`）。
+- **IT 网络运维领域包**：`@kaiyangjs/preset-itnet`（导出 `itNetPack`、`createItNetDemoDocument`）。
+- **确定性布局引擎**：`@kaiyangjs/layout`（支持 `dagre`、`elk-layered`、`grid`、`force`、`circular`、`concentric`、`radial`）。
+- **外部协议与 AntV X6 迁移**：`@kaiyangjs/adapter-x6`。
+- **生态插件**：`@kaiyangjs/plugin-pathfinder`、`@kaiyangjs/plugin-legend-filter`、`@kaiyangjs/plugin-minimap`、`@kaiyangjs/plugin-ai-layout`、`@kaiyangjs/plugin-tactical-plot`。
+- **多人协同与导出**：`@kaiyangjs/collab-yjs`、`@kaiyangjs/export-svg`、`@kaiyangjs/export-png`。
+- **底层共享包**：`@kaiyangjs/scene`、`@kaiyangjs/adapter-kit`。
 
 ## 标准开发工作流
 
@@ -73,4 +73,4 @@ Kaiyang 是一套基于 Vue 3 + TypeScript 的企业级拓扑引擎，包含零 
   - `createX6ViewAdapter(topoRef.value)` 只接收 1 个参数（即 `<TopoView>` 实例引用）。
 - **优先使用 `lenses` 替代 `highlightedIds`/`dimmedIds`**：镜头支持按 `priority` 多专题正交叠加，不会与插件高亮互相覆盖。
 - **自定义 HTML/Vue UI 必须放在插槽中**：Kaiyang 画布内部 100% 零 DOM，所有工具栏、提示框、气泡与悬浮面板请使用 `<TopoView>` 的 8 大具名插槽（`tooltip`、`breadcrumb`、`toolbar`、`legend`、`minimap`、`inspector`、`popover`、`overlay`）。
-- **版本对应校验**：后续宿主项目升级 `@kaiyang/*` 时，先对比 `VERSION.json` 中的 `topokitVersion` 与 `protocolVersion`，再按升级清单同步更新本技能。
+- **版本对应校验**：后续宿主项目升级 `@kaiyangjs/*` 时，先对比 `VERSION.json` 中的 `topokitVersion` 与 `protocolVersion`，再按升级清单同步更新本技能。

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useDemoTheme } from './_theme-helper';
 import { computed, ref, shallowRef } from 'vue';
-import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
-import { computeNHopNeighborhood, findKShortestPaths, type ShortestPathEntry } from '@kaiyang/plugin-pathfinder';
-import { buildDynamicLegend, evaluateTopologyFilter, type DynamicLegendItem } from '@kaiyang/plugin-legend-filter';
-import { TopoView } from '@kaiyang/vue';
-import { createItNetDemoDocument, getItNetLegendLabels, itNetPack } from '@kaiyang/preset-itnet';
+import type { ElementId, TopoEngineInstance } from '@kaiyangjs/core';
+import { computeNHopNeighborhood, findKShortestPaths, type ShortestPathEntry } from '@kaiyangjs/plugin-pathfinder';
+import { buildDynamicLegend, evaluateTopologyFilter, type DynamicLegendItem } from '@kaiyangjs/plugin-legend-filter';
+import { TopoView } from '@kaiyangjs/vue';
+import { createItNetDemoDocument, getItNetLegendLabels, itNetPack } from '@kaiyangjs/preset-itnet';
 
 const { topoTheme, topoLocale, localizeDoc } = useDemoTheme();
 

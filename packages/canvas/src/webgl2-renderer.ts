@@ -1,4 +1,4 @@
-import type { RgbaFloat } from '@kaiyang/scene';
+import type { RgbaFloat } from '@kaiyangjs/scene';
 
 export interface WebGL2Camera {
   tx: number;

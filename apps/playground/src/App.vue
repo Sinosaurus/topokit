@@ -6,10 +6,10 @@ import {
   type ElementId,
   type TelemetrySnapshot,
   type TopoEngineInstance,
-} from '@kaiyang/core';
-import { createPathfinderPlugin } from '@kaiyang/plugin-pathfinder';
-import { createLegendFilterPlugin } from '@kaiyang/plugin-legend-filter';
-import { itNetPack } from '@kaiyang/preset-itnet';
+} from '@kaiyangjs/core';
+import { createPathfinderPlugin } from '@kaiyangjs/plugin-pathfinder';
+import { createLegendFilterPlugin } from '@kaiyangjs/plugin-legend-filter';
+import { itNetPack } from '@kaiyangjs/preset-itnet';
 import { DEMO_SCENARIOS, createDemoDocumentById, type DemoScenarioId } from './demo-scenarios';
 import { iconLabelBelowPack } from './macro-constellation-scenario';
 import {
@@ -25,7 +25,7 @@ import {
   type View3DConfig,
   type ViewMode,
   type WheelMode,
-} from '@kaiyang/vue';
+} from '@kaiyangjs/vue';
 import ContextMenu from './ContextMenu.vue';
 import UiIcon from './UiIcon.vue';
 import HelpAndBenchModals from './components/HelpAndBenchModals.vue';

@@ -9,10 +9,10 @@ import {
   type TelemetrySnapshot,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@kaiyang/core';
-import { itNetPack } from '@kaiyang/preset-itnet';
-import { BUILTIN_STATUS_ICON_SET } from '@kaiyang/scene';
-import { TACTICAL_PLOT_PLUGIN_NAME, type TacticalPlotPluginApi } from '@kaiyang/plugin-tactical-plot';
+} from '@kaiyangjs/core';
+import { itNetPack } from '@kaiyangjs/preset-itnet';
+import { BUILTIN_STATUS_ICON_SET } from '@kaiyangjs/scene';
+import { TACTICAL_PLOT_PLUGIN_NAME, type TacticalPlotPluginApi } from '@kaiyangjs/plugin-tactical-plot';
 import { createV3CapabilitiesDemoDocument } from '../v3-capabilities-scenario';
 import {
   createMacroConstellationDemoDocument,

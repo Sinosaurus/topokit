@@ -7,8 +7,8 @@ import {
   type Rect,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@kaiyang/core';
-import { DEFAULT_LOD_THRESHOLDS, resolveViewProjection, type SnapGuide } from '@kaiyang/scene';
+} from '@kaiyangjs/core';
+import { DEFAULT_LOD_THRESHOLDS, resolveViewProjection, type SnapGuide } from '@kaiyangjs/scene';
 import { resolveFlowPalette } from '../canvas-primitives';
 import { buildPickSnapshotForDoc } from '../scene-builder';
 import { drawCollapsedGroupNodeCard } from '../scene-collapsed-group';

@@ -1,5 +1,5 @@
-import { VIEW_KEY_NONE, type EdgeRecord, type NodeRecord, type TopoDocument } from '@kaiyang/core';
-import { createItNetDemoDocument } from '@kaiyang/preset-itnet';
+import { VIEW_KEY_NONE, type EdgeRecord, type NodeRecord, type TopoDocument } from '@kaiyangjs/core';
+import { createItNetDemoDocument } from '@kaiyangjs/preset-itnet';
 import {
   createMacroConstellationDemoDocument,
   createMacroConstellationIconDemoDocument,

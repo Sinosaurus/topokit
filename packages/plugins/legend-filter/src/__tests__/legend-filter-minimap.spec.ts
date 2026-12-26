@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildDynamicLegend, evaluateTopologyFilter } from '@kaiyang/plugin-legend-filter';
-import { computeMinimapProjection, minimapPointToCamera } from '@kaiyang/plugin-minimap';
-import { createItNetDemoDocument } from '@kaiyang/preset-itnet';
+import { buildDynamicLegend, evaluateTopologyFilter } from '@kaiyangjs/plugin-legend-filter';
+import { computeMinimapProjection, minimapPointToCamera } from '@kaiyangjs/plugin-minimap';
+import { createItNetDemoDocument } from '@kaiyangjs/preset-itnet';
 
-describe('@kaiyang/plugin-legend-filter & @kaiyang/plugin-minimap', () => {
+describe('@kaiyangjs/plugin-legend-filter & @kaiyangjs/plugin-minimap', () => {
   it('aggregates live legend counts and dims filtered node categories & incident edges', () => {
     const doc = createItNetDemoDocument();
     const legend = buildDynamicLegend(doc);

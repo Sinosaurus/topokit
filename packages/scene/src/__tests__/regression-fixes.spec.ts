@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, type NodeTemplateDefinition, type TopoDocument } from '@kaiyang/core';
+import { createTopoEngine, type NodeTemplateDefinition, type TopoDocument } from '@kaiyangjs/core';
 import {
   clipPointToNodeBoundary,
   parseCssColorToRgbaFloat,

@@ -1,4 +1,4 @@
-import type { Point, Size } from '@kaiyang/core';
+import type { Point, Size } from '@kaiyangjs/core';
 
 export interface OrthogonalRouteOptions {
   sourceSize?: Size;

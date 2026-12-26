@@ -9,9 +9,9 @@ export {
   type NormalizedKeyCombo,
   type TopoShortcutAction,
 } from './keyboard-shortcuts';
-export { removeEdgeAnimationsFromEngine, setEdgeAnimationsOnEngine } from '@kaiyang/canvas';
-export { isSvgIconSource, recolorSvgMarkup, buildTintedSvgDataUri } from '@kaiyang/canvas';
-export { resolveBadgeImageSource, extractAggregatedBadgeConfig } from '@kaiyang/canvas';
+export { removeEdgeAnimationsFromEngine, setEdgeAnimationsOnEngine } from '@kaiyangjs/canvas';
+export { isSvgIconSource, recolorSvgMarkup, buildTintedSvgDataUri } from '@kaiyangjs/canvas';
+export { resolveBadgeImageSource, extractAggregatedBadgeConfig } from '@kaiyangjs/canvas';
 export {
   DEFAULT_FIT_MAX_ZOOM,
   DEFAULT_MAX_ZOOM,
@@ -37,7 +37,7 @@ export {
   resolveSemanticLodLevel,
   type LodThresholdConfig,
   type SemanticLodLevel,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 export {
   computeAdaptiveEdgeAlpha,
   computeBundledControlPoint,
@@ -46,7 +46,7 @@ export {
   ScreenSpaceCollisionGrid,
   type MacroConstellationFrame,
   type MacroLodState,
-} from '@kaiyang/canvas';
+} from '@kaiyangjs/canvas';
 export {
   DEFAULT_VIEW_3D_CONFIG,
   computeProjectedFitCamera,
@@ -60,4 +60,4 @@ export {
   type View3DConfigInput,
   type ViewMode,
   type ViewProjectionState,
-} from '@kaiyang/canvas';
+} from '@kaiyangjs/canvas';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, type TopoDocument } from '@kaiyang/core';
+import { createTopoEngine, type TopoDocument } from '@kaiyangjs/core';
 import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc } from '../scene-builder';
 import { MAX_STUBS_PER_SIDE } from '../drill-down-stubs';
 import { EXTERNAL_STUB_PREFIX } from '../geometry-helpers';

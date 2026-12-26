@@ -9,13 +9,13 @@ import type {
   TopoDocument,
   TopoEngineInstance,
   ZoneInstance,
-} from '@kaiyang/core';
-import type { EdgeAnchorMode, HybridSpatialIndex, LodThresholdConfig } from '@kaiyang/scene';
-import { collectGroupDescendantNodes, EXTERNAL_STUB_PREFIX, isOnGroupBorder } from '@kaiyang/canvas';
+} from '@kaiyangjs/core';
+import type { EdgeAnchorMode, HybridSpatialIndex, LodThresholdConfig } from '@kaiyangjs/scene';
+import { collectGroupDescendantNodes, EXTERNAL_STUB_PREFIX, isOnGroupBorder } from '@kaiyangjs/canvas';
 import { resolvePointerHoverHit, tryHandleMacroPointerDown, tryStartHandleInteraction } from './pointer-hit-dispatch';
-import { commitActiveDragOnPointerUp } from '@kaiyang/canvas';
-import { updateActiveDragOnPointerMove } from '@kaiyang/canvas';
-import type { PickSnapshotResult } from '@kaiyang/canvas';
+import { commitActiveDragOnPointerUp } from '@kaiyangjs/canvas';
+import { updateActiveDragOnPointerMove } from '@kaiyangjs/canvas';
+import type { PickSnapshotResult } from '@kaiyangjs/canvas';
 import type {
   BadgeClickPayload,
   EdgeCreatePayload,
@@ -24,7 +24,7 @@ import type {
   MacroConstellationConfig,
   NodeClickPayload,
 } from './types';
-import { screenDeltaToCameraDelta, unprojectScreenToWorld, type ViewProjectionState } from '@kaiyang/canvas';
+import { screenDeltaToCameraDelta, unprojectScreenToWorld, type ViewProjectionState } from '@kaiyangjs/canvas';
 
 export interface PointerControllerDeps {
   ix: InteractionMutableState;

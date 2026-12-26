@@ -1,5 +1,5 @@
 {
-  "name": "@kaiyang/vue",
+  "name": "@kaiyangjs/vue",
   "version": "1.0.0-beta.0",
   "description": "Vue 3 enterprise topology view component (<TopoView>) with WebGL2/Canvas2D dual backend, full interactive gestures, and composables.",
   "keywords": [
@@ -9,20 +9,21 @@
     "vue3",
     "webgl2"
   ],
-  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/vue#readme",
+  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/vue#readme",
   "bugs": {
-    "url": "https://github.com/Sinosaurus/topokit/issues"
+    "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
   "author": "Nova CBB Team",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",
     "directory": "packages/vue"
   },
   "files": [
     "dist",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE"
   ],
   "type": "module",
@@ -40,11 +41,11 @@
     "access": "public"
   },
   "dependencies": {
-    "@kaiyang/adapter-kit": "workspace:*",
-    "@kaiyang/canvas": "workspace:*",
-    "@kaiyang/core": "workspace:*",
-    "@kaiyang/export-png": "workspace:*",
-    "@kaiyang/scene": "workspace:*"
+    "@kaiyangjs/adapter-kit": "workspace:*",
+    "@kaiyangjs/canvas": "workspace:*",
+    "@kaiyangjs/core": "workspace:*",
+    "@kaiyangjs/export-png": "workspace:*",
+    "@kaiyangjs/scene": "workspace:*"
   },
   "devDependencies": {
     "vue": "^3.5.13"

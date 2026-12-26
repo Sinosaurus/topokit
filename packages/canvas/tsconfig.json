@@ -11,9 +11,9 @@
     "noEmit": true,
     "baseUrl": "../..",
     "paths": {
-      "@kaiyang/core": ["packages/core/src/index.ts"],
-      "@kaiyang/scene": ["packages/scene/src/index.ts"],
-      "@kaiyang/export-png": ["packages/export-png/src/index.ts"]
+      "@kaiyangjs/core": ["packages/core/src/index.ts"],
+      "@kaiyangjs/scene": ["packages/scene/src/index.ts"],
+      "@kaiyangjs/export-png": ["packages/export-png/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts"]

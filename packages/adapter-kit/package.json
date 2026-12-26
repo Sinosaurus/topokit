@@ -1,5 +1,5 @@
 {
-  "name": "@kaiyang/adapter-kit",
+  "name": "@kaiyangjs/adapter-kit",
   "version": "1.0.0-beta.0",
   "description": "Framework adapter bridge for Kaiyang providing shallow prop synchronization, controlled selection bridging, and WebGL context quota management.",
   "keywords": [
@@ -8,20 +8,21 @@
     "topokit",
     "topology"
   ],
-  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/adapter-kit#readme",
+  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/adapter-kit#readme",
   "bugs": {
-    "url": "https://github.com/Sinosaurus/topokit/issues"
+    "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
   "author": "Nova CBB Team",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",
     "directory": "packages/adapter-kit"
   },
   "files": [
     "dist",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE"
   ],
   "type": "module",
@@ -39,7 +40,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@kaiyang/core": "workspace:*"
+    "@kaiyangjs/core": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

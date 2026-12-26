@@ -1,23 +1,25 @@
-# @kaiyang/collab-yjs
+# @kaiyangjs/collab-yjs
 
-> 基于 Yjs CRDT 的实时多人协同适配器，支持 HLC 冲突消解、在线光标 Presence 与元素软锁，远端变更不污染本地撤销栈。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+> Real-time multiplayer collaboration adapter built on Yjs CRDT with HLC conflict resolution, presence cursors, and element soft locks, keeping remote updates out of the local undo stack.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/collab-yjs
+pnpm add @kaiyangjs/collab-yjs
 ```
 
-## 基本用法
+## Basic Usage
 
 ```ts
-import { YjsCollabAdapter, attachCollabToEngine } from '@kaiyang/collab-yjs';
+import { YjsCollabAdapter, attachCollabToEngine } from '@kaiyangjs/collab-yjs';
 ```
 
-## 环境要求
+## Requirements
 
 - Node.js `>= 20.0.0`
-- 现代浏览器（Chrome `>= 90`）
+- Modern browsers (Chrome `>= 90`)
 
 ## License
 

@@ -5,9 +5,9 @@ import type {
   LayoutAlgorithmName,
   TelemetrySnapshot,
   TopoEngineInstance,
-} from '@kaiyang/core';
-import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } from '@kaiyang/layout';
-import { createTopologyAnonymizer, executeAiLayoutPlan, validatePrivateLlmEndpoint } from '@kaiyang/plugin-ai-layout';
+} from '@kaiyangjs/core';
+import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } from '@kaiyangjs/layout';
+import { createTopologyAnonymizer, executeAiLayoutPlan, validatePrivateLlmEndpoint } from '@kaiyangjs/plugin-ai-layout';
 import { LAYOUT_OPTIONS, type TopoViewExposed, type UiEdgeStyle } from '../types';
 
 export interface GraphOperationsDeps {
@@ -390,7 +390,7 @@ export function useGraphOperations(deps: GraphOperationsDeps) {
   async function handleExportSvg() {
     const eng = engineInstance.value;
     if (!eng) return;
-    const { exportDocumentToSvg } = await import('@kaiyang/export-svg');
+    const { exportDocumentToSvg } = await import('@kaiyangjs/export-svg');
     const svg = exportDocumentToSvg(eng.getDocument(), eng.theme.getCurrent(), {
       engine: eng,
       collapsedGroups: eng.groups.getCollapsedIds(),

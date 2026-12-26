@@ -1,11 +1,11 @@
 # 07. 多人协同、SVG/PNG 导出与生产级综合示例（Kaiyang 1.0.0-beta.0）
 
-## 1. CRDT 多人实时协同（`@kaiyang/collab-yjs`）
+## 1. CRDT 多人实时协同（`@kaiyangjs/collab-yjs`）
 
 远端增量自动标记 `origin: 'remote'`，不会污染本地用户的撤销栈。
 
 ```ts
-import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine } from '@kaiyang/collab-yjs';
+import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine } from '@kaiyangjs/collab-yjs';
 
 const hub = new InMemoryCollabHub();
 const adapter = new YjsCollabAdapter({
@@ -27,12 +27,12 @@ detach();
 adapter.dispose();
 ```
 
-## 2. 矢量 SVG 导出（`@kaiyang/export-svg`）
+## 2. 矢量 SVG 导出（`@kaiyangjs/export-svg`）
 
 零 DOM 依赖（支持 Node.js 服务端与浏览器），四层语义 `<g>`、`<defs>` 符号复用与防 XSS 转义：
 
 ```ts
-import { exportDocumentToSvg } from '@kaiyang/export-svg';
+import { exportDocumentToSvg } from '@kaiyangjs/export-svg';
 
 const svgString = exportDocumentToSvg(engine.getDocument(), engine.theme.getCurrent(), {
   padding: 40,
@@ -41,7 +41,7 @@ const svgString = exportDocumentToSvg(engine.getDocument(), engine.theme.getCurr
 });
 ```
 
-## 3. 流式高清 PNG 导出（`@kaiyang/export-png` & `<TopoView>`）
+## 3. 流式高清 PNG 导出（`@kaiyangjs/export-png` & `<TopoView>`）
 
 在 Vue 3 中推荐直接调用 `topoRef.value?.exportFullGraphPng(opts)`，采用水平条带 + 列切片流式编码导出整张拓扑图，避免万级大图 OOM：
 
@@ -67,9 +67,9 @@ if (res) {
 ```vue
 <script setup lang="ts">
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
-import { TopoView, type EdgeAnimationConfig, type ViewMode } from '@kaiyang/vue';
-import type { TopoEngineInstance } from '@kaiyang/core';
-import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
+import { TopoView, type EdgeAnimationConfig, type ViewMode } from '@kaiyangjs/vue';
+import type { TopoEngineInstance } from '@kaiyangjs/core';
+import { createItNetDemoDocument, itNetPack } from '@kaiyangjs/preset-itnet';
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const engineRef = shallowRef<TopoEngineInstance | null>(null);

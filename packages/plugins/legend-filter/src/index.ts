@@ -6,7 +6,7 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type TopoPluginDefinition,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 
 export interface DynamicLegendItem {
   readonly key: string;
@@ -576,7 +576,7 @@ export interface LegendFilterPluginApi {
 /** 标准微内核插件封装：向 PluginHost 注册动态图例与筛选命令 */
 export function createLegendFilterPlugin(): TopoPluginDefinition<void, LegendFilterPluginApi> {
   return {
-    name: '@kaiyang/plugin-legend-filter',
+    name: '@kaiyangjs/plugin-legend-filter',
     version: '1.0.0-beta.0',
     setup(ctx) {
       ctx.commands.register<BuildDynamicLegendOptions | undefined, DynamicLegendItem[]>({

@@ -6,7 +6,7 @@ import type {
   Point,
   Rect,
   ResolvedTheme,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import { resolveThemeTokenColor } from './template-primitives';
 
 const UNDERLAY_SHAPES = new Set<NodeUnderlayShape>([

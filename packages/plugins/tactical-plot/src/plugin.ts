@@ -1,4 +1,10 @@
-import type { Disposable, Point, PluginCanvasToolHost, TopoEngineInstance, TopoPluginDefinition } from '@kaiyang/core';
+import type {
+  Disposable,
+  Point,
+  PluginCanvasToolHost,
+  TopoEngineInstance,
+  TopoPluginDefinition,
+} from '@kaiyangjs/core';
 import { cloneTacticalPlots, createTacticalPlotController } from './controller';
 import {
   getTacticalPlotsWorldBounds,

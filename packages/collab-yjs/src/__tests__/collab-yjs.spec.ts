@@ -6,7 +6,7 @@ import {
   serializeDocumentCanonical,
   type IntegrityIssue,
   type TopoDocument,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   CrdtTopoDoc,
   InMemoryCollabHub,
@@ -91,7 +91,7 @@ function makeBaseDoc(attrsPolicy: 'collab' | 'external' = 'collab'): TopoDocumen
   };
 }
 
-describe('@kaiyang/collab-yjs', () => {
+describe('@kaiyangjs/collab-yjs', () => {
   it('HLC 时钟保持严格全序与单调推进', () => {
     let t = 1000;
     const clockA = createHlcClock('client-a', () => t);

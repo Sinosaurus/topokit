@@ -1,7 +1,7 @@
 /**
  * 工作区包清单的唯一来源（Single Source of Truth）。
  *
- * 通过 pnpm-workspace.yaml + 各包 package.json 自动发现 @kaiyang/* 库包，
+ * 通过 pnpm-workspace.yaml + 各包 package.json 自动发现 @kaiyangjs/* 库包，
  * 供构建 / 发布检查 / vitest / vite / vitepress / REPL 等统一复用，新增包无需再改多处清单。
  * 仅依赖 Node 内置模块，可被 .mjs 脚本与 *.config.ts 直接 import。
  */
@@ -10,7 +10,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const PACKAGE_SCOPE = '@kaiyang/';
+export const PACKAGE_SCOPE = '@kaiyangjs/';
 
 function readJson(file) {
   return JSON.parse(readFileSync(file, 'utf8'));
@@ -112,6 +112,6 @@ export function sourceAliases({ includePrivate = true, includeDom = true } = {})
 /** 包名 -> 在线 REPL bundle URL（/repl-libs/topo-*.js） */
 export function replImportMap() {
   return Object.fromEntries(
-    listPublishablePackages().map((p) => [p.name, `/repl-libs/${p.name.replace('@kaiyang/', '')}.js`])
+    listPublishablePackages().map((p) => [p.name, `/repl-libs/${p.name.replace('@kaiyangjs/', '')}.js`])
   );
 }

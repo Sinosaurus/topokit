@@ -11,7 +11,7 @@ import type {
   Point,
   Rect,
   VisualLensSpec,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import type { ResolvedNodeOverlayIconGeometry, ResolvedNodeUnderlayGeometry } from './node-decorations-ir';
 import type {
   BindingMapperLookup,

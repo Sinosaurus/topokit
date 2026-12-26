@@ -1,5 +1,5 @@
 {
-  "name": "@kaiyang/plugin-ai-layout",
+  "name": "@kaiyangjs/plugin-ai-layout",
   "version": "1.0.0-beta.0",
   "description": "Intranet-safe AI layout plugin for Kaiyang with bidirectional data anonymization and deterministic AiLayoutPlan translation.",
   "keywords": [
@@ -8,20 +8,21 @@
     "topokit",
     "topology"
   ],
-  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/plugins/ai-layout#readme",
+  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/plugins/ai-layout#readme",
   "bugs": {
-    "url": "https://github.com/Sinosaurus/topokit/issues"
+    "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
   "author": "Nova CBB Team",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",
     "directory": "packages/plugins/ai-layout"
   },
   "files": [
     "dist",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE"
   ],
   "type": "module",
@@ -39,8 +40,8 @@
     "access": "public"
   },
   "dependencies": {
-    "@kaiyang/core": "workspace:*",
-    "@kaiyang/layout": "workspace:*"
+    "@kaiyangjs/core": "workspace:*",
+    "@kaiyangjs/layout": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

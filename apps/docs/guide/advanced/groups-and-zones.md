@@ -56,10 +56,10 @@ expandPolicy: {
 
 ## 业务分区（Zone）与多维视角切换
 
-在文档的 `zoneDimensions` 或领域包（如 `@kaiyang/preset-itnet`）中定义分区维度后，只需切换 `<TopoView :zone-dimension="...">` 即可在多个业务视角间无缝切换：
+在文档的 `zoneDimensions` 或领域包（如 `@kaiyangjs/preset-itnet`）中定义分区维度后，只需切换 `<TopoView :zone-dimension="...">` 即可在多个业务视角间无缝切换：
 
 ```ts
-import type { ZoneDimensionDefinition } from '@kaiyang/core';
+import type { ZoneDimensionDefinition } from '@kaiyangjs/core';
 
 const securityDomainDimension: ZoneDimensionDefinition = {
   id: 'securityDomain',

@@ -6,9 +6,9 @@ import {
   type PluginIconDefinition,
   type TopoDocument,
   VIEW_KEY_NONE,
-} from '@kaiyang/core';
-import { createMinimalDocument } from '@kaiyang/testing';
-import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
+} from '@kaiyangjs/core';
+import { createMinimalDocument } from '@kaiyangjs/testing';
+import { createItNetDemoDocument, itNetPack } from '@kaiyangjs/preset-itnet';
 import { escapeXml, exportDocumentToSvg } from '../index';
 
 function buildBaseDoc(overrides?: Partial<TopoDocument>): TopoDocument {

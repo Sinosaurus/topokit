@@ -1,5 +1,5 @@
-import { TOPO_PROTOCOL_VERSION, VIEW_KEY_NONE } from '@kaiyang/core';
-import type { EdgeRecord, NodeRecord, TopoDocument, ViewKey } from '@kaiyang/core';
+import { TOPO_PROTOCOL_VERSION, VIEW_KEY_NONE } from '@kaiyangjs/core';
+import type { EdgeRecord, NodeRecord, TopoDocument, ViewKey } from '@kaiyangjs/core';
 
 /** 可控虚拟时钟：消除测试中的 setTimeout / Date.now 不确定性 */
 export class FakeClock {

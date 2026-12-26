@@ -1,13 +1,13 @@
 import { effectScope, nextTick, reactive, ref, shallowRef } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine, TelemetryCollector, VIEW_KEY_NONE, type TopoDocument } from '@kaiyang/core';
+import { createTopoEngine, TelemetryCollector, VIEW_KEY_NONE, type TopoDocument } from '@kaiyangjs/core';
 import {
   buildPickSnapshotForDoc,
   computeEffectivePositionsForDoc,
   projectWorldToScreen,
   resolveViewProjection,
   type SceneDragViewState,
-} from '@kaiyang/canvas';
+} from '@kaiyangjs/canvas';
 import { setupTopoViewWatchers } from '../topo-view-watchers';
 import { clampZoom, createViewportController, resolveZoomBounds } from '../viewport-controller';
 import { createInteractionState } from '../types';

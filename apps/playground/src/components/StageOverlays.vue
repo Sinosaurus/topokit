@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { ElementId, TelemetrySnapshot } from '@kaiyang/core';
-import type { MinimapProjection } from '@kaiyang/plugin-minimap';
-import type { DrillDownOptions } from '@kaiyang/vue';
+import type { ElementId, TelemetrySnapshot } from '@kaiyangjs/core';
+import type { MinimapProjection } from '@kaiyangjs/plugin-minimap';
+import type { DrillDownOptions } from '@kaiyangjs/vue';
 import UiIcon from '../UiIcon.vue';
 
 export interface LegendDisplayItem {

@@ -1,6 +1,6 @@
 # 红蓝战术标绘与态势标注
 
-`@kaiyang/plugin-tactical-plot` 是开阳（Kaiyang）官方提供的**零 DOM、按需加载**矢量战术标绘插件。它通过内核 `PluginHost.canvasTools` SPI 注入画布渲染与指针交互管线，无需在拓扑图上叠放额外的 HTML/SVG 图层，即可在 2D、2.5D 视角以及无头 SVG / 高清 PNG 导出中保持像素级一致。
+`@kaiyangjs/plugin-tactical-plot` 是开阳（Kaiyang）官方提供的**零 DOM、按需加载**矢量战术标绘插件。它通过内核 `PluginHost.canvasTools` SPI 注入画布渲染与指针交互管线，无需在拓扑图上叠放额外的 HTML/SVG 图层，即可在 2D、2.5D 视角以及无头 SVG / 高清 PNG 导出中保持像素级一致。
 
 > 在线交互体验请查看 [战术标绘与矢量态势标注示例](/examples/tactical-plot) 或在演练场顶部工具栏点击「红蓝标绘」。
 
@@ -9,7 +9,7 @@
 战术标绘作为独立扩展包按需安装，未注册时不向基础包引入任何体积开销：
 
 ```bash
-pnpm add @kaiyang/plugin-tactical-plot
+pnpm add @kaiyangjs/plugin-tactical-plot
 ```
 
 在初始化 `TopoView`（或无头 `createTopoEngine`）时，将 `createTacticalPlotPlugin()` 传入 `engineOptions.plugins`，并在 `@ready` 回调中通过 `engine.plugins.getApi` 获取控制句柄：
@@ -19,7 +19,7 @@ import {
   createTacticalPlotPlugin,
   TACTICAL_PLOT_PLUGIN_NAME,
   type TacticalPlotPluginApi,
-} from '@kaiyang/plugin-tactical-plot';
+} from '@kaiyangjs/plugin-tactical-plot';
 
 const tacticalPlugin = createTacticalPlotPlugin({
   defaultFaction: 'red',
@@ -105,7 +105,7 @@ function onReady(engine: TopoEngineInstance) {
 
 ## 矢量 SVG 与高清 PNG 导出
 
-因为 `@kaiyang/plugin-tactical-plot` 实现了 `canvasTools.renderSvg` 钩子，调用 `@kaiyang/export` 的 `exportSvg(engine)` 或 `exportPngTiled(engine)` 时，所有标绘（含突击箭头、虚线防区、战旗、点标与标注文字）都会自动以原生矢量路径随拓扑图一并导出，无需任何额外截图拼接代码。
+因为 `@kaiyangjs/plugin-tactical-plot` 实现了 `canvasTools.renderSvg` 钩子，调用 `@kaiyangjs/export` 的 `exportSvg(engine)` 或 `exportPngTiled(engine)` 时，所有标绘（含突击箭头、虚线防区、战旗、点标与标注文字）都会自动以原生矢量路径随拓扑图一并导出，无需任何额外截图拼接代码。
 
 ## 核心配置与 API 速查
 
@@ -136,4 +136,4 @@ function onReady(engine: TopoEngineInstance) {
 | `undo()` / `redo()` / `canUndo()` / `canRedo()`                           | 执行标绘撤销与重做                                                                                                             |
 | `setPersistEnabled(enabled)` / `saveToDocument()` / `loadFromDocument()`  | 切换持久化策略或手动与 `TopoDocument` 同步                                                                                     |
 
-更多底层类型定义请参考 [扩展生态 API — `@kaiyang/plugin-tactical-plot`](/api/layout-and-plugins#kaiyang-plugin-tactical-plot-战术标绘插件)。
+更多底层类型定义请参考 [扩展生态 API — `@kaiyangjs/plugin-tactical-plot`](/api/layout-and-plugins#kaiyangjs-plugin-tactical-plot-战术标绘插件)。

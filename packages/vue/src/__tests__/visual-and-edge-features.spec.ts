@@ -1,9 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine, TOPO_PROTOCOL_VERSION, type TopoDocument } from '@kaiyang/core';
-import { normalizeNodeOverlayIcon, normalizeNodeUnderlay } from '@kaiyang/canvas';
-import { collectEdgeLabels, drawEdgeLabels, normalizeUprightAngle, sampleEdgePointAndNormalAtT } from '@kaiyang/canvas';
-import { computeGrowProgress, samplePartialEdgePolyline } from '@kaiyang/canvas';
-import { commitActiveDragOnPointerUp } from '@kaiyang/canvas';
+import { createTopoEngine, TOPO_PROTOCOL_VERSION, type TopoDocument } from '@kaiyangjs/core';
+import { normalizeNodeOverlayIcon, normalizeNodeUnderlay } from '@kaiyangjs/canvas';
+import {
+  collectEdgeLabels,
+  drawEdgeLabels,
+  normalizeUprightAngle,
+  sampleEdgePointAndNormalAtT,
+} from '@kaiyangjs/canvas';
+import { computeGrowProgress, samplePartialEdgePolyline } from '@kaiyangjs/canvas';
+import { commitActiveDragOnPointerUp } from '@kaiyangjs/canvas';
 import { createInteractionState } from '../types';
 
 function makeTwoNodeDoc(): TopoDocument {

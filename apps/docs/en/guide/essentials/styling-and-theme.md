@@ -41,7 +41,7 @@ Custom themes may only override visual tokens (`color.*`, `font.*`). **Metric/di
 Map business fields like `attrs.status` or `attrs.cpu` directly to visual channels such as stroke, fill, or width:
 
 ```ts
-import type { EncodingRule } from '@kaiyang/core';
+import type { EncodingRule } from '@kaiyangjs/core';
 
 const statusStrokeEncoding: EncodingRule = {
   id: 'node-status-stroke',
@@ -66,7 +66,7 @@ In addition to `categorical` mappings, encodings support:
 
 - **Guard predicate `when`**: apply only when a condition matches.
 - **Continuous ramp `sequential`**: map numeric ranges (e.g., latency `0 ~ 200ms`, CPU `0 ~ 100%`) onto color scales.
-- **Automatic Dynamic Legend Sync**: `@kaiyang/plugin-legend-filter` reads `doc.styles.encodings` directly to generate live-counted legend filters with zero duplication.
+- **Automatic Dynamic Legend Sync**: `@kaiyangjs/plugin-legend-filter` reads `doc.styles.encodings` directly to generate live-counted legend filters with zero duplication.
 
 ## Per-Element Overrides & Auto-Contrast Protection
 
@@ -130,7 +130,7 @@ engine.execute('style.setOverride', {
 
 - **Size presets (`BadgeSize`)**: `'xs' | 'sm' | 'md' | 'lg' | 'xl'` (radii `6 / 7.5 / 9 / 12 / 15` world units, default `'md'`) or custom numeric radius (`4 ~ 32`).
 - **Image rendering (`image`)**: Supports static paths, URLs, SVG Data URIs, and bitmaps, circularly clipped with `cover` fit and a 256-entry LRU cache; falls back to `text` while loading or on error.
-- **Built-in `device-card` shortcuts** (`@kaiyang/preset-itnet`):
+- **Built-in `device-card` shortcuts** (`@kaiyangjs/preset-itnet`):
   - Top-right alarm badge: `alarmCount`, `alarmBadgeSize`, `alarmBadgeImage`
   - Top-left tag badge: `badgeImage`, `badgeText`, `badgeSize`, `badgeFill`
 

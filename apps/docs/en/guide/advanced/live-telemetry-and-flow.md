@@ -39,7 +39,7 @@ Drive multi-stage path animations (e.g., root-cause propagation or packet hops f
 
 ```ts
 import { ref } from 'vue';
-import type { FlowAnimationState } from '@kaiyang/vue';
+import type { FlowAnimationState } from '@kaiyangjs/vue';
 
 const flowState = ref<FlowAnimationState | null>({
   active: true,
@@ -74,10 +74,10 @@ When enabled, the canvas renders:
 
 ## Structural Topology Diff (`diffDocuments`)
 
-Compare baseline and current topology snapshots before/after deployments or drift checks using `@kaiyang/core`:
+Compare baseline and current topology snapshots before/after deployments or drift checks using `@kaiyangjs/core`:
 
 ```ts
-import { diffDocuments, createTopologyDiffPlugin } from '@kaiyang/core';
+import { diffDocuments, createTopologyDiffPlugin } from '@kaiyangjs/core';
 
 const result = diffDocuments(baselineDoc, currentDoc, {
   includeGeometry: false,

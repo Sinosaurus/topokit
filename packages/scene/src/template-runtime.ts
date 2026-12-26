@@ -6,7 +6,7 @@ import type {
   ResolvedElementStyle,
   ResolvedLensBadge,
   ResolvedTheme,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import { layoutNodeBadges, normalizeAttrBadges, type BadgeLayoutInput } from './badge-layout';
 import { synthesizeSemanticBadges } from './status-badges';
 import {

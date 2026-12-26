@@ -1,4 +1,4 @@
-import type { ElementId, Point } from '@kaiyang/core';
+import type { ElementId, Point } from '@kaiyangjs/core';
 import type {
   EdgeAnimationConfig,
   EdgeAnimationDirection,

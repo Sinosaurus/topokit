@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildOrthogonalSvgPath, hitTest, routeOrthogonalEdge, type PickableSceneSnapshot } from '@kaiyang/scene';
+import { buildOrthogonalSvgPath, hitTest, routeOrthogonalEdge, type PickableSceneSnapshot } from '@kaiyangjs/scene';
 
 function assertAllSegmentsOrthogonal(pts: Float32Array): void {
   expect(pts.length).toBeGreaterThanOrEqual(8);

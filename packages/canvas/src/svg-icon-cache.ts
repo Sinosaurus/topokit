@@ -1,4 +1,4 @@
-import type { Rect } from '@kaiyang/core';
+import type { Rect } from '@kaiyangjs/core';
 import { createLruCache, disposeOffscreenCanvas, getOrLoadCanvasImage } from './canvas-image-cache';
 
 const SVG_URL_RE = /\.svg(?:[?#].*)?$/i;

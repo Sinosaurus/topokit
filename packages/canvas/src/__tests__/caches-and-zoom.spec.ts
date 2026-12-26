@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine, type TopoDocument } from '@kaiyang/core';
+import { createTopoEngine, type TopoDocument } from '@kaiyangjs/core';
 import { createLruCache } from '../canvas-image-cache';
 import { trimEdgePath } from '../canvas-primitives';
 import {

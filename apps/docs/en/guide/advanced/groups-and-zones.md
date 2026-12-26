@@ -56,10 +56,10 @@ expandPolicy: {
 
 ## Business Zones & Multi-Perspective Views
 
-Define dimensions in `zoneDimensions` (or via `@kaiyang/preset-itnet`) and switch perspectives reactively with `<TopoView :zone-dimension="...">`:
+Define dimensions in `zoneDimensions` (or via `@kaiyangjs/preset-itnet`) and switch perspectives reactively with `<TopoView :zone-dimension="...">`:
 
 ```ts
-import type { ZoneDimensionDefinition } from '@kaiyang/core';
+import type { ZoneDimensionDefinition } from '@kaiyangjs/core';
 
 const securityDomainDimension: ZoneDimensionDefinition = {
   id: 'securityDomain',

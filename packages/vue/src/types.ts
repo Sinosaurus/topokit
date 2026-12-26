@@ -1,8 +1,8 @@
 import type { InjectionKey, ShallowRef } from 'vue';
-import type { ElementId, HitTarget, Point, TopoEngineInstance } from '@kaiyang/core';
-import type { ActiveRenderBackend, TopoCameraSnapshot, ViewportFitOptions } from '@kaiyang/canvas';
+import type { ElementId, HitTarget, Point, TopoEngineInstance } from '@kaiyangjs/core';
+import type { ActiveRenderBackend, TopoCameraSnapshot, ViewportFitOptions } from '@kaiyangjs/canvas';
 
-export * from '@kaiyang/canvas';
+export * from '@kaiyangjs/canvas';
 
 export interface TopoProvidedContext {
   engine: ShallowRef<TopoEngineInstance | null>;

@@ -1,4 +1,4 @@
-import { createI18nProvider, type BuiltinLocaleId } from '@kaiyang/core';
+import { createI18nProvider, type BuiltinLocaleId } from '@kaiyangjs/core';
 
 export const PLAYGROUND_ZH_MESSAGES: Record<string, string> = {
   'search.placeholder': '搜索设备名 / IP / 分组...',

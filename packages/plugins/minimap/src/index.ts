@@ -1,4 +1,4 @@
-import type { ElementId, Point, Rect } from '@kaiyang/core';
+import type { ElementId, Point, Rect } from '@kaiyangjs/core';
 
 export interface MinimapInput {
   minimapWidth: number;

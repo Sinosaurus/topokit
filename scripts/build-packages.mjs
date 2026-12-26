@@ -74,7 +74,7 @@ const TSC_BIN = resolve(ROOT_DIR, 'node_modules/.bin/tsc');
 
 /**
  * 严格按拓扑依赖顺序构建全部可发布子包（由 scripts/workspace-packages.mjs 自动发现与拓扑排序）。
- * @kaiyang/testing 为内部测试与压测基座（private: true），不纳入对外发包列表。
+ * @kaiyangjs/testing 为内部测试与压测基座（private: true），不纳入对外发包列表。
  */
 export const PUBLISHABLE_PACKAGES = listPublishablePackages();
 
@@ -125,7 +125,7 @@ function isExternalImport(id) {
   if (id.startsWith('node:')) return true;
   if (id === 'vue' || id.startsWith('vue/')) return true;
   if (id === 'yjs' || id.startsWith('yjs/')) return true;
-  if (id.startsWith('@kaiyang/')) return true;
+  if (id.startsWith('@kaiyangjs/')) return true;
   return false;
 }
 

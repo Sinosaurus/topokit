@@ -75,8 +75,8 @@ for (const relDir of PUBLISHABLE_DIRS) {
   if (!dotExport || dotExport.import !== './dist/index.js' || dotExport.types !== './dist/index.d.ts') {
     errors.push(`${pkg.name}: "exports['.']" must point to ./dist/index.js and ./dist/index.d.ts`);
   }
-  if (pkg.dependencies?.['@kaiyang/testing']) {
-    errors.push(`${pkg.name}: publishable package must not depend on private @kaiyang/testing`);
+  if (pkg.dependencies?.['@kaiyangjs/testing']) {
+    errors.push(`${pkg.name}: publishable package must not depend on private @kaiyangjs/testing`);
   }
 
   const jsEntry = resolve(distDir, 'index.js');

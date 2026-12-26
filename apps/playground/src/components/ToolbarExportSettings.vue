@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { BuiltinLocaleId } from '@kaiyang/core';
-import type { ActiveRenderBackend, LodThresholdConfig, RendererPreference, WheelMode } from '@kaiyang/vue';
+import type { BuiltinLocaleId } from '@kaiyangjs/core';
+import type { ActiveRenderBackend, LodThresholdConfig, RendererPreference, WheelMode } from '@kaiyangjs/vue';
 import UiIcon from '../UiIcon.vue';
 import type { ToolbarMenuId } from '../types';
 

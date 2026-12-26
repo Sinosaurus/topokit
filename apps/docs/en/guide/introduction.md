@@ -8,7 +8,7 @@ Traditional graph libraries tend to fall into one of two traps: either they focu
 
 Kaiyang is engineered around four core principles:
 
-- **Domain-Agnostic Zero-DOM Microkernel**: `@kaiyang/core`, `@kaiyang/scene`, and `@kaiyang/layout` have zero browser DOM dependencies. They run identically in Web Workers or Node.js 20+ for offline layouts and server-side export.
+- **Domain-Agnostic Zero-DOM Microkernel**: `@kaiyangjs/core`, `@kaiyangjs/scene`, and `@kaiyangjs/layout` have zero browser DOM dependencies. They run identically in Web Workers or Node.js 20+ for offline layouts and server-side export.
 - **Progressive Modular Packaging**: Split into **16 independent ESM packages**. Read-only views only import the core rendering pipeline; layouts, legend filtering, pathfinding, high-res export, and Yjs collaboration are strictly opt-in.
 - **Document & View Separation**: A single graph structure (`graph.nodes` / `graph.edges`) can maintain multiple independent views (freeform view, security-zone view, subnet-zone view). Switching views never corrupts manually fine-tuned coordinates.
 - **Deterministic & High Performance**: Ships with a hybrid BVH spatial index, 4-level semantic LOD, automatic WebGL2 / Canvas2D switching, and bit-for-bit deterministic layouts under a fixed `layoutSeed`.
@@ -25,7 +25,7 @@ Kaiyang is engineered around four core principles:
 | **Native Vue 3 Integration** | Native `<TopoView>` + `useTopo*` + `shallowRef` zero-proxy optimization                                                  | Requires custom container lifecycle wrapper    | Extended via Vue node rendering             |
 | **Zones vs. Nested Groups**  | Natively orthogonal: attribute-projected Zones (VPSC anti-overlap) + nested collapsible Groups with cross-zone fragments | Combo grouping                                 | Parent-child node nesting                   |
 | **High-Frequency Telemetry** | Built-in `LiveMetricsChannel`, 2Hz+ updates completely bypass the undo stack                                             | Manual partial redraw control                  | High full-redraw cost on DOM/SVG nodes      |
-| **Real-Time Collaboration**  | Official `@kaiyang/collab-yjs` (HLC conflict resolution + lease locks)                                                   | DIY integration                                | DIY integration                             |
+| **Real-Time Collaboration**  | Official `@kaiyangjs/collab-yjs` (HLC conflict resolution + lease locks)                                                 | DIY integration                                | DIY integration                             |
 
 ## Browser & Runtime Requirements
 

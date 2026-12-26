@@ -8,7 +8,7 @@ import {
   resolveEdgeAnimation,
   resolveNodeAnimation,
   samplePartialEdgePolyline,
-} from '@kaiyang/canvas';
+} from '@kaiyangjs/canvas';
 
 describe('animation-helpers', () => {
   it('normalizes shorthand and object edge animation configs', () => {

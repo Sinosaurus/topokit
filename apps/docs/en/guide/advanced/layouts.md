@@ -1,6 +1,6 @@
 # Layouts & Incremental Placement
 
-`@kaiyang/layout` is a zero-DOM deterministic layout engine: given the same graph and `layoutSeed`, it produces bit-for-bit identical coordinates whether running on the browser main thread, in a Web Worker, or in Node.js.
+`@kaiyangjs/layout` is a zero-DOM deterministic layout engine: given the same graph and `layoutSeed`, it produces bit-for-bit identical coordinates whether running on the browser main thread, in a Web Worker, or in Node.js.
 
 ## Built-in Batch Layouts
 
@@ -19,8 +19,8 @@
 ### Applying a Layout as an Undoable Transaction
 
 ```ts
-import { runDocumentLayout, type BuiltinLayoutAlgorithm } from '@kaiyang/layout';
-import type { TopoEngineInstance } from '@kaiyang/core';
+import { runDocumentLayout, type BuiltinLayoutAlgorithm } from '@kaiyangjs/layout';
+import type { TopoEngineInstance } from '@kaiyangjs/core';
 
 export function applyLayout(engine: TopoEngineInstance, algorithm: BuiltinLayoutAlgorithm) {
   const doc = engine.getDocument();
@@ -41,7 +41,7 @@ export function applyLayout(engine: TopoEngineInstance, algorithm: BuiltinLayout
 Re-arrange only a marquee-selected subset of nodes in place within their existing bounding centroid while keeping every other node untouched:
 
 ```ts
-import { runSubgraphLayout } from '@kaiyang/layout';
+import { runSubgraphLayout } from '@kaiyangjs/layout';
 
 const selectedIds = engine.selection.getIds();
 const doc = engine.getDocument();
@@ -64,7 +64,7 @@ When new devices are discovered live, running a full relayout destroys the user'
 - **0 overlap** between newly placed and existing nodes.
 
 ```ts
-import { runDocumentIncrementalLayout } from '@kaiyang/layout';
+import { runDocumentIncrementalLayout } from '@kaiyangjs/layout';
 
 const doc = engine.getDocument();
 const deltaPositions = runDocumentIncrementalLayout(doc, {
@@ -82,10 +82,10 @@ engine.execute('node.setPosition', {
 
 For multi-thousand-node layouts running in a Web Worker, if the user drags or pins nodes while the Worker is still computing, `rebaseAndApplyLayout` preserves those concurrent user edits when applying results so nodes never snap back unexpectedly.
 
-## Private Intranet AI Layout (`@kaiyang/plugin-ai-layout`)
+## Private Intranet AI Layout (`@kaiyangjs/plugin-ai-layout`)
 
 Describe layout intent in natural language (e.g., _"Place firewalls on the far left, core switches centered, databases aligned right"_) with enterprise security guarantees:
 
 - **Public-network circuit breaker**: blocks public LLM endpoints by default, allowing only private/intranet subnets or explicit allowlists.
 - **Bidirectional pseudonymization**: strips `password / token / secret` fields and aliases node labels to `N_0001` before calling the model.
-- **Structured intent, never raw pixels**: the LLM outputs a validated `AiLayoutPlan` executed deterministically by `@kaiyang/layout`.
+- **Structured intent, never raw pixels**: the LLM outputs a validated `AiLayoutPlan` executed deterministically by `@kaiyangjs/layout`.

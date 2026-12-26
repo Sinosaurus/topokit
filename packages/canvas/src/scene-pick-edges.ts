@@ -5,7 +5,7 @@ import type {
   projectVisibleGraph,
   TopoDocument,
   TopoEngineInstance,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   projectWorldToNodeAnchor,
   resolveBendWorldPoint,
@@ -18,7 +18,7 @@ import {
   type HitHandle,
   type PickableEdge,
   type PickableNode,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 import type { DraggingBendState, DraggingEndpointState, DraggingOrthoState, RenderedEdgeMeta } from './canvas-types';
 
 export interface BuildScenePickEdgesParams {

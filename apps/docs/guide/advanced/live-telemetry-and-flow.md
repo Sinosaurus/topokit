@@ -39,7 +39,7 @@ engine.liveMetrics.clearAll();
 
 ```ts
 import { ref } from 'vue';
-import type { FlowAnimationState } from '@kaiyang/vue';
+import type { FlowAnimationState } from '@kaiyangjs/vue';
 
 const flowState = ref<FlowAnimationState | null>({
   active: true,
@@ -74,10 +74,10 @@ const flowState = ref<FlowAnimationState | null>({
 
 ## 拓扑版本 Diff（`diffDocuments`）
 
-发布变更前后、或定时巡检发现网络拓扑漂移时，可以直接使用 `@kaiyang/core` 内置的结构化 Diff 能力：
+发布变更前后、或定时巡检发现网络拓扑漂移时，可以直接使用 `@kaiyangjs/core` 内置的结构化 Diff 能力：
 
 ```ts
-import { diffDocuments, createTopologyDiffPlugin } from '@kaiyang/core';
+import { diffDocuments, createTopologyDiffPlugin } from '@kaiyangjs/core';
 
 const result = diffDocuments(baselineDoc, currentDoc, {
   includeGeometry: false,

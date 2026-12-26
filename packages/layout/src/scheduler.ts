@@ -6,7 +6,7 @@ import type {
   LayoutResult,
   TopoDocument,
   Vec2,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import type { BatchLayoutOptions } from './batch-algorithms';
 import { runDocumentLayout } from './doc-layout';
 import { rebaseAndApplyLayout, runIncrementalLayout } from './incremental-core';

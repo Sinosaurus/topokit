@@ -9,10 +9,10 @@ import {
   type ElementId,
   type PresenceState,
   type TopoEngineInstance,
-} from '@kaiyang/core';
-import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine, type CollabRole } from '@kaiyang/collab-yjs';
-import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
-import { TopoView, type RendererPreference } from '@kaiyang/vue';
+} from '@kaiyangjs/core';
+import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine, type CollabRole } from '@kaiyangjs/collab-yjs';
+import { createItNetDemoDocument, itNetPack } from '@kaiyangjs/preset-itnet';
+import { TopoView, type RendererPreference } from '@kaiyangjs/vue';
 
 interface TopoViewExposed {
   fitView?: () => void;
@@ -533,7 +533,7 @@ onBeforeUnmount(() => {
     <header class="collab-bar">
       <div class="collab-title">
         <span class="pulse-dot"></span>
-        <strong>@kaiyang/collab-yjs 双画布多人协同演示</strong>
+        <strong>@kaiyangjs/collab-yjs 双画布多人协同演示</strong>
         <span class="converge-pill" :class="isConverged ? 'ok' : 'diff'">
           {{ isConverged ? 'CRDT 状态逐位一致 ✓' : '离线分叉中（重连后自动收敛）' }}
         </span>

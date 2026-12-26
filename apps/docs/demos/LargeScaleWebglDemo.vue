@@ -9,9 +9,9 @@ import {
   type TopoEngineInstance,
   type Vec2,
   type ViewportState,
-} from '@kaiyang/core';
-import { TopoView, type ActiveRenderBackend, type RendererPreference } from '@kaiyang/vue';
-import { itNetPack } from '@kaiyang/preset-itnet';
+} from '@kaiyangjs/core';
+import { TopoView, type ActiveRenderBackend, type RendererPreference } from '@kaiyangjs/vue';
+import { itNetPack } from '@kaiyangjs/preset-itnet';
 
 const { topoTheme, topoLocale } = useDemoTheme();
 

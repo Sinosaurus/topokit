@@ -1,13 +1,13 @@
 # 插件微内核与领域包扩展
 
-`@kaiyang/core` 严格保持 100% 业务无关（CI 门禁强制检查无 IT/业务词汇泄漏）。所有业务特定的节点卡片、矢量图标、快捷键命令、自定义画布绘制层与校验规则，都通过 **Domain Pack（领域包）** 与 **PluginHost（微内核插件宿主）** 注入。
+`@kaiyangjs/core` 严格保持 100% 业务无关（CI 门禁强制检查无 IT/业务词汇泄漏）。所有业务特定的节点卡片、矢量图标、快捷键命令、自定义画布绘制层与校验规则，都通过 **Domain Pack（领域包）** 与 **PluginHost（微内核插件宿主）** 注入。
 
 ## 编写一个自定义插件
 
 每个插件是一个实现 `TopoPluginDefinition` 的纯对象，通过 `setup(ctx)` 注册扩展点。如果 `setup` 抛出异常，PluginHost 会自动回滚该插件已注册的所有资源，确保引擎状态不被破坏。
 
 ```ts
-import type { TopoPluginDefinition } from '@kaiyang/core';
+import type { TopoPluginDefinition } from '@kaiyangjs/core';
 
 export function createCloudIconsPlugin(): TopoPluginDefinition {
   return {
@@ -52,7 +52,7 @@ export function createCloudIconsPlugin(): TopoPluginDefinition {
 Kaiyang 的节点模板使用声明式图元描述（`rect` / `icon` / `text` / `bar` / `badge`），同时支持内置 LOD 降级策略，在 Canvas2D、WebGL2 与 SVG 导出中保持一致外观：
 
 ```ts
-import type { DomainPackDefinition } from '@kaiyang/core';
+import type { DomainPackDefinition } from '@kaiyangjs/core';
 
 export const cloudDomainPack: DomainPackDefinition = {
   name: '@my-org/preset-cloud',
@@ -124,10 +124,10 @@ export const cloudDomainPack: DomainPackDefinition = {
 
 ## 官方插件一览
 
-| 插件包                          | 工厂函数                     | 能力                                                                |
-| :------------------------------ | :--------------------------- | :------------------------------------------------------------------ |
-| `@kaiyang/preset-itnet`         | `itNetPack`                  | IT 设备卡片、矢量图标、安全域/网段/设备类型分区、状态染色与双语词典 |
-| `@kaiyang/plugin-pathfinder`    | `createPathfinderPlugin()`   | N 跳邻域、Yen's K 最短无环路径、多字段搜索与折叠分组自动展开        |
-| `@kaiyang/plugin-legend-filter` | `createLegendFilterPlugin()` | 动态图例计数、安全正则过滤（防 ReDoS）、邻域保留置灰/隐藏           |
-| `@kaiyang/plugin-minimap`       | —                            | 世界包围盒投影与缩略图反向相机联动                                  |
-| `@kaiyang/plugin-ai-layout`     | —                            | 内网私有模型端点守卫、双向脱敏与确定性 AI 布局计划执行              |
+| 插件包                            | 工厂函数                     | 能力                                                                |
+| :-------------------------------- | :--------------------------- | :------------------------------------------------------------------ |
+| `@kaiyangjs/preset-itnet`         | `itNetPack`                  | IT 设备卡片、矢量图标、安全域/网段/设备类型分区、状态染色与双语词典 |
+| `@kaiyangjs/plugin-pathfinder`    | `createPathfinderPlugin()`   | N 跳邻域、Yen's K 最短无环路径、多字段搜索与折叠分组自动展开        |
+| `@kaiyangjs/plugin-legend-filter` | `createLegendFilterPlugin()` | 动态图例计数、安全正则过滤（防 ReDoS）、邻域保留置灰/隐藏           |
+| `@kaiyangjs/plugin-minimap`       | —                            | 世界包围盒投影与缩略图反向相机联动                                  |
+| `@kaiyangjs/plugin-ai-layout`     | —                            | 内网私有模型端点守卫、双向脱敏与确定性 AI 布局计划执行              |

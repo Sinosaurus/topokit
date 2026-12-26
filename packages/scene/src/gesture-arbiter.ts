@@ -1,4 +1,4 @@
-import type { HitTarget, HitTargetKind, Point } from '@kaiyang/core';
+import type { HitTarget, HitTargetKind, Point } from '@kaiyangjs/core';
 
 export interface PointerInput {
   screen: Point;

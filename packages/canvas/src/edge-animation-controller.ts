@@ -1,4 +1,4 @@
-import { clonePlain, type ElementId, type TopoEngineInstance } from '@kaiyang/core';
+import { clonePlain, type ElementId, type TopoEngineInstance } from '@kaiyangjs/core';
 import type { EdgeAnimationConfig, FlowAnimationState } from './canvas-types';
 import { normalizeEdgeAnimationConfig } from './animation-helpers';
 

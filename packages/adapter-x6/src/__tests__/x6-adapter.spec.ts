@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine, VIEW_KEY_NONE } from '@kaiyang/core';
+import { createTopoEngine, VIEW_KEY_NONE } from '@kaiyangjs/core';
 import {
   createX6GraphAdapter,
   createX6ViewAdapter,
@@ -11,7 +11,7 @@ import {
   type X6GraphData,
 } from '../index';
 
-describe('@kaiyang/adapter-x6 独立协议与 Graph 适配器', () => {
+describe('@kaiyangjs/adapter-x6 独立协议与 Graph 适配器', () => {
   it('支持 X6 节点与边协议双向转换（fromX6JSON / toX6JSON / x6ProtocolAdapter）', () => {
     const x6Data: X6GraphData = {
       nodes: [

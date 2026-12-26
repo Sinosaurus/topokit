@@ -10,9 +10,9 @@ import {
   type Point,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@kaiyang/core';
-import { normalizeLodThresholds, resolveNodeTemplateSize, type LodThresholdConfig } from '@kaiyang/scene';
-import type { FrameworkAdapterBridge } from '@kaiyang/adapter-kit';
+} from '@kaiyangjs/core';
+import { normalizeLodThresholds, resolveNodeTemplateSize, type LodThresholdConfig } from '@kaiyangjs/scene';
+import type { FrameworkAdapterBridge } from '@kaiyangjs/adapter-kit';
 import {
   bindTopoViewEngineEvents,
   createTopoViewBridge,
@@ -23,14 +23,14 @@ import { createTopoViewCanvasToolHost, createTopoViewExposed } from './topo-view
 import { createTopoViewSceneAdapters } from './topo-view-scene';
 import { defineComponent, markRaw, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { createInteractionState, TOPO_CTX_KEY, type ActiveRenderBackend, type TopoCameraSnapshot } from './types';
-import { computeEffectivePositionsForDoc } from '@kaiyang/canvas';
+import { computeEffectivePositionsForDoc } from '@kaiyangjs/canvas';
 import { createPointerController } from './pointer-controller';
 import { createInputHandlers } from './input-handlers';
 import { createViewportController } from './viewport-controller';
 import { createRenderPipeline } from './render-pipeline';
-import { createEdgeAnimationController } from '@kaiyang/canvas';
+import { createEdgeAnimationController } from '@kaiyangjs/canvas';
 import { createDeleteConfirmController } from './delete-confirm-modal';
-import { hasMacroConstellationCriticalPulse } from '@kaiyang/canvas';
+import { hasMacroConstellationCriticalPulse } from '@kaiyangjs/canvas';
 import {
   createPropLensSyncer,
   dispatchContextMenuAtClientPoint,
@@ -42,7 +42,7 @@ import { createTopoViewProjectionController } from './topo-view-projection';
 import { applyDrillDownGroupChange, releaseTopoViewCaches, retainTopoViewCaches } from './topo-view-lifecycle';
 import { setupTopoViewWatchers } from './topo-view-watchers';
 import { createTopoViewActions } from './topo-view-actions';
-import { type ViewMode } from '@kaiyang/canvas';
+import { type ViewMode } from '@kaiyangjs/canvas';
 
 export type {
   ActiveRenderBackend,

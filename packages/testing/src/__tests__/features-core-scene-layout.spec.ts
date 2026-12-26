@@ -14,7 +14,7 @@ import {
   type TopoPluginDefinition,
   type ZoneDimensionDefinition,
   type ZoneInstance,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   buildSceneFrameIR,
   computeGroupTitleLayout,
@@ -26,8 +26,8 @@ import {
   solveSnap,
   synthesizeSemanticBadges,
   toBadgeLayoutInputs,
-} from '@kaiyang/scene';
-import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } from '@kaiyang/layout';
+} from '@kaiyangjs/scene';
+import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } from '@kaiyangjs/layout';
 
 function createBaseEngine() {
   let tick = 1_700_000_000_000;

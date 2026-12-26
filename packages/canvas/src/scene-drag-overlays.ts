@@ -1,5 +1,5 @@
-import { type ElementId, type I18nProvider, type Rect, type TopoEngineInstance } from '@kaiyang/core';
-import { resolveNodePortPoint, type SnapGuide } from '@kaiyang/scene';
+import { type ElementId, type I18nProvider, type Rect, type TopoEngineInstance } from '@kaiyangjs/core';
+import { resolveNodePortPoint, type SnapGuide } from '@kaiyangjs/scene';
 import { drawRoundRectPath } from './canvas-primitives';
 import { projectWorldToScreen, type ViewProjectionState } from './view-projection';
 import type { PickSnapshotResult } from './scene-builder';

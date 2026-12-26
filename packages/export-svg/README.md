@@ -1,23 +1,25 @@
-# @kaiyang/export-svg
+# @kaiyangjs/export-svg
 
-> 零 DOM 矢量 SVG 导出器，支持四层语义分组、<defs> 符号复用与 XML 防 XSS 转义，可用于浏览器端与 Node 服务端导出。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+> Zero-DOM vector SVG exporter supporting 4-layer semantic grouping, <defs> symbol reuse, and XSS-safe XML escaping for both browser and Node.js server-side exports.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/export-svg
+pnpm add @kaiyangjs/export-svg
 ```
 
-## 基本用法
+## Basic Usage
 
 ```ts
-import { exportDocumentToSvg } from '@kaiyang/export-svg';
+import { exportDocumentToSvg } from '@kaiyangjs/export-svg';
 ```
 
-## 环境要求
+## Requirements
 
 - Node.js `>= 20.0.0`
-- 现代浏览器（Chrome `>= 90`）
+- Modern browsers (Chrome `>= 90`)
 
 ## License
 

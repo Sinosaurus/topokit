@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeMinimapProjection, minimapPointToCamera } from '../index';
 
-describe('@kaiyang/plugin-minimap edge cases & inverse transform', () => {
+describe('@kaiyangjs/plugin-minimap edge cases & inverse transform', () => {
   it('falls back to viewport bounds when nodes and zones are empty even with includeViewportInBounds=false', () => {
     const proj = computeMinimapProjection({
       minimapWidth: 220,

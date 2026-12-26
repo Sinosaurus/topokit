@@ -1,5 +1,5 @@
 {
-  "name": "@kaiyang/plugin-legend-filter",
+  "name": "@kaiyangjs/plugin-legend-filter",
   "version": "1.0.0-beta.0",
   "description": "Dynamic legend generator and ReDoS-safe topology filter plugin for Kaiyang.",
   "keywords": [
@@ -9,20 +9,21 @@
     "topokit",
     "topology"
   ],
-  "homepage": "https://github.com/Sinosaurus/topokit/tree/main/packages/plugins/legend-filter#readme",
+  "homepage": "https://github.com/Sinosaurus/kaiyangjs/tree/main/packages/plugins/legend-filter#readme",
   "bugs": {
-    "url": "https://github.com/Sinosaurus/topokit/issues"
+    "url": "https://github.com/Sinosaurus/kaiyangjs/issues"
   },
   "license": "MIT",
   "author": "Nova CBB Team",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Sinosaurus/topokit.git",
+    "url": "git+https://github.com/Sinosaurus/kaiyangjs.git",
     "directory": "packages/plugins/legend-filter"
   },
   "files": [
     "dist",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE"
   ],
   "type": "module",
@@ -40,7 +41,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@kaiyang/core": "workspace:*"
+    "@kaiyangjs/core": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

@@ -1,5 +1,5 @@
-import type { ElementId, Point, TopoDocument } from '@kaiyang/core';
-import type { EvaluatedEdgeVisual, SemanticLodLevel } from '@kaiyang/scene';
+import type { ElementId, Point, TopoDocument } from '@kaiyangjs/core';
+import type { EvaluatedEdgeVisual, SemanticLodLevel } from '@kaiyangjs/scene';
 import { renderEdgeAnimationEffect, type ResolvedEdgeAnimation } from './animation-helpers';
 import { drawArrowHead, drawRoundedPolyline } from './canvas-primitives';
 import { appendTriangleArrow, type BatchedC2dEdge } from './scene-edges-cache';

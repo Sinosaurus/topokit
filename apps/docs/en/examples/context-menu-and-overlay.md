@@ -12,4 +12,4 @@
 
 - **Context-Aware Menu**: Inspect `target.kind` (`node` / `edge` / `group` / `canvas`) in `@contextmenu` to show only valid actions.
 - **`#overlay` Slot**: Defaults to `pointer-events: none`; enable `pointer-events: auto` on HUD widgets.
-- **Zero-DOM Minimap**: Uses `@kaiyang/plugin-minimap` (`computeMinimapProjection` & `minimapPointToCamera`).
+- **Zero-DOM Minimap**: Uses `@kaiyangjs/plugin-minimap` (`computeMinimapProjection` & `minimapPointToCamera`).

@@ -4,7 +4,7 @@
  *
  * 用法示例：
  *   pnpm run site:build                                    # 默认根路径 /（文档 /，演练场 /playground/）
- *   SITE_BASE=/topokit/ pnpm run site:build                # 子路径部署（文档 /topokit/，演练场 /topokit/playground/）
+ *   SITE_BASE=/kaiyangjs/ pnpm run site:build                # 子路径部署（文档 /kaiyangjs/，演练场 /kaiyangjs/playground/）
  *   SITE_BASE=/topo/ OUT_DIR=dist-site pnpm run site:build # 自定义输出目录
  */
 import { execSync } from 'node:child_process';

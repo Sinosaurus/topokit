@@ -1,6 +1,6 @@
-import type { ElementId, LayoutAlgorithmName, TelemetrySnapshot, ZoneInstance } from '@kaiyang/core';
-import type { TiledPngExportResult } from '@kaiyang/export-png';
-import type { ActiveRenderBackend, RendererPreference } from '@kaiyang/vue';
+import type { ElementId, LayoutAlgorithmName, TelemetrySnapshot, ZoneInstance } from '@kaiyangjs/core';
+import type { TiledPngExportResult } from '@kaiyangjs/export-png';
+import type { ActiveRenderBackend, RendererPreference } from '@kaiyangjs/vue';
 import type { UiIconName } from './UiIcon.vue';
 
 export type UiEdgeStyle = 'auto-curve' | 'straight' | 'orthogonal' | 'sharp-polyline';

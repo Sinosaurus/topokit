@@ -8,8 +8,8 @@ import {
   type Rect,
   type TopoClipboardEngineLike,
   type TopoEngineInstance,
-} from '@kaiyang/core';
-import type { PickSnapshotResult } from '@kaiyang/canvas';
+} from '@kaiyangjs/core';
+import type { PickSnapshotResult } from '@kaiyangjs/canvas';
 
 export interface TopoViewActionsDeps {
   getEngine: () => TopoEngineInstance | null;

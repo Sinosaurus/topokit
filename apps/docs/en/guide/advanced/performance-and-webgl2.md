@@ -8,7 +8,7 @@ Kaiyang layers spatial indexing, instanced GPU rendering, semantic LOD, and offs
 
 - **Instanced WebGL2 Backend**: Batches zone backgrounds, node card shapes, and edges into GPU Instanced Buffers for single-pass drawing, dramatically cutting CPU draw-call overhead at 10k+ primitives while keeping crisp text and vector icons on an overlay pass.
 - **Canvas2D Fallback**: If WebGL2 is unavailable or `webglcontextlost` exceeds retry quotas, Kaiyang seamlessly falls back to Canvas2D and emits `@backend-change` with zero visual interruption.
-- **Multi-Instance GPU Quota Protection**: `@kaiyang/adapter-kit` coordinates WebGL context quotas across multiple `<TopoView>` instances on the same page to prevent browser context eviction.
+- **Multi-Instance GPU Quota Protection**: `@kaiyangjs/adapter-kit` coordinates WebGL context quotas across multiple `<TopoView>` instances on the same page to prevent browser context eviction.
 
 ```vue
 <!-- Auto strategy (recommended) -->

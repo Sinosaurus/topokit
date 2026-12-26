@@ -6,7 +6,7 @@ import type {
   TopoDocument,
   TopoEngineInstance,
   ViewportState,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   DEFAULT_LOD_THRESHOLDS,
   normalizeLodThresholds,
@@ -18,7 +18,7 @@ import {
   type LodThresholdConfig,
   type NodeClickPayload,
   type RendererPreference,
-} from '@kaiyang/vue';
+} from '@kaiyangjs/vue';
 import { DEMO_SCENARIOS, createDemoDocumentById, type DemoScenarioId } from '../demo-scenarios';
 import { installE2EBridge } from '../e2e-bridge';
 import { createPlaygroundI18n } from '../i18n';

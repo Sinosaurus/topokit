@@ -1,5 +1,5 @@
-import type { ElementId, TopoDocument, TopoEngineInstance } from '@kaiyang/core';
-import type { EvaluatedNodeVisual, SemanticLodLevel } from '@kaiyang/scene';
+import type { ElementId, TopoDocument, TopoEngineInstance } from '@kaiyangjs/core';
+import type { EvaluatedNodeVisual, SemanticLodLevel } from '@kaiyangjs/scene';
 import type { PickSnapshotResult } from './scene-builder';
 
 export const EMPTY_ID_SET: ReadonlySet<ElementId> = new Set<ElementId>();

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue';
-import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
-import { TopoView, type EdgeCreatePayload } from '@kaiyang/vue';
-import { itNetPack } from '@kaiyang/preset-itnet';
+import type { ElementId, TopoEngineInstance } from '@kaiyangjs/core';
+import { TopoView, type EdgeCreatePayload } from '@kaiyangjs/vue';
+import { itNetPack } from '@kaiyangjs/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 import { useDemoTheme } from './_theme-helper';
 

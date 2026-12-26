@@ -1,23 +1,25 @@
-# @kaiyang/plugin-minimap
+# @kaiyangjs/plugin-minimap
 
-> 轻量无侵入式鹰眼缩略图插件，提供全图边界到视口矩形的实时投影与快速漫游导航。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+> Lightweight, non-intrusive minimap plugin providing real-time projection from full graph bounds to viewport rectangles for rapid navigation.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/plugin-minimap
+pnpm add @kaiyangjs/plugin-minimap
 ```
 
-## 基本用法
+## Basic Usage
 
 ```ts
-import { computeMinimapViewport } from '@kaiyang/plugin-minimap';
+import { computeMinimapViewport } from '@kaiyangjs/plugin-minimap';
 ```
 
-## 环境要求
+## Requirements
 
 - Node.js `>= 20.0.0`
-- 现代浏览器（Chrome `>= 90`）
+- Modern browsers (Chrome `>= 90`)
 
 ## License
 

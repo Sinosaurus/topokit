@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { validateDocumentSemantic } from '@kaiyang/core';
-import { createMinimalDocument } from '@kaiyang/testing';
+import { validateDocumentSemantic } from '@kaiyangjs/core';
+import { createMinimalDocument } from '@kaiyangjs/testing';
 
 describe('Document Semantic Validation (V-01 ~ V-12)', () => {
   it('V-01: rejects duplicate IDs across nodes, edges, and groups namespace', () => {

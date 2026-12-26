@@ -1,11 +1,11 @@
 {
-  "name": "@kaiyang/testing",
+  "name": "@kaiyangjs/testing",
   "version": "1.0.0-beta.0",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
-    "@kaiyang/core": "workspace:*"
+    "@kaiyangjs/core": "workspace:*"
   }
 }

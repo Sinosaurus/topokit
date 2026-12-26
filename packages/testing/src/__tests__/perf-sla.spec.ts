@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createHighlightLens, createTopoEngine, VIEW_KEY_NONE } from '@kaiyang/core';
-import { evaluateNodeTemplate, FALLBACK_NODE_TEMPLATE, HybridSpatialIndex } from '@kaiyang/scene';
-import { exportTiledTopologyToPng } from '@kaiyang/export-png';
+import { createHighlightLens, createTopoEngine, VIEW_KEY_NONE } from '@kaiyangjs/core';
+import { evaluateNodeTemplate, FALLBACK_NODE_TEMPLATE, HybridSpatialIndex } from '@kaiyangjs/scene';
+import { exportTiledTopologyToPng } from '@kaiyangjs/export-png';
 import { createSeededRandom, generateSyntheticTopology } from '../index';
 
 function nowMs(): number {

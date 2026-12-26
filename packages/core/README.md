@@ -1,25 +1,27 @@
-# @kaiyang/core
+# @kaiyangjs/core
 
-> 零 DOM 企业级拓扑引擎微内核，提供文档协议、32 种原子事务、撤销重做、主题样式引擎、分组与分区投影、Diff 对比及 LiveMetrics 旁路遥测。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+> Zero-DOM enterprise topology engine microkernel providing document schema, 32 atomic transactions, undo/redo, theme styling engine, group/zone projections, diffing, and LiveMetrics telemetry bypass.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/core
+pnpm add @kaiyangjs/core
 ```
 
-## 基本用法
+## Basic Usage
 
 ```ts
-import { createTopoEngine } from '@kaiyang/core';
+import { createTopoEngine } from '@kaiyangjs/core';
 
 const engine = createTopoEngine({ theme: 'dark' });
 ```
 
-## 环境要求
+## Requirements
 
 - Node.js `>= 20.0.0`
-- 现代浏览器（Chrome `>= 90`）
+- Modern browsers (Chrome `>= 90`)
 
 ## License
 

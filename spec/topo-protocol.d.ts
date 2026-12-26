@@ -2011,7 +2011,7 @@ export interface CollabUndoManager {
   /** 结束当前合并窗口 */
   stopCapturing(): void;
 }
-/** Core 只依赖此接口；@kaiyang/collab-yjs 提供实现 */
+/** Core 只依赖此接口；@kaiyangjs/collab-yjs 提供实现 */
 export interface CollabAdapter extends Disposable {
   readonly clientId: ClientId;
   readonly status: CollabStatus;

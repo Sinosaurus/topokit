@@ -11,7 +11,7 @@ import type {
   TopoDocument,
   TopoEngineInstance,
   VisualLensSpec,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   buildRoundedPolygonSvgPath,
   buildSceneFrameIR,
@@ -20,7 +20,7 @@ import {
   type ResolvedNodeOverlayIconGeometry,
   type ResolvedNodeUnderlayGeometry,
   type ResolvedPrimitive,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 
 /**
  * 阶段 3 §6.3 / 阶段 4 §2.2.2：严格 XML 实体转义与控制字符剥离（防存储型 SVG XSS）

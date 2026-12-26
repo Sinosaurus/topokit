@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, VIEW_KEY_NONE, type ChangeSet, type LayoutRequest } from '@kaiyang/core';
-import { createMinimalDocument } from '@kaiyang/testing';
+import { createTopoEngine, VIEW_KEY_NONE, type ChangeSet, type LayoutRequest } from '@kaiyangjs/core';
+import { createMinimalDocument } from '@kaiyangjs/testing';
 import { AsyncLayoutScheduler } from '../scheduler';
 import { runIncrementalLayout } from '../index';
 

@@ -1,5 +1,5 @@
-import type { ElementId, Point, Rect, TopoDocument, TopoEngineInstance } from '@kaiyang/core';
-import { pointInRect, type HitHandle, type RgbaFloat } from '@kaiyang/scene';
+import type { ElementId, Point, Rect, TopoDocument, TopoEngineInstance } from '@kaiyangjs/core';
+import { pointInRect, type HitHandle, type RgbaFloat } from '@kaiyangjs/scene';
 
 export const DETACH_MARGIN = 4;
 export const C2D_AFFINE_CACHE_MIN_NODES = 150;
@@ -156,7 +156,7 @@ export function canDetachFromActiveZone(doc: TopoDocument): boolean {
   return Boolean(dim && dim.resolver.resolver === 'attr-value' && dim.unmatched === 'outside');
 }
 
-import { clonePlain } from '@kaiyang/core';
+import { clonePlain } from '@kaiyangjs/core';
 
 /** 属性路径写入（优先使用 structuredClone，自动兼容老版本与 Vue Proxy） */
 export function setAttrByPath(attrs: Record<string, unknown>, path: string, value: unknown): Record<string, unknown> {

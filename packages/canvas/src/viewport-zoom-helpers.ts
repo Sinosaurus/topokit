@@ -1,5 +1,5 @@
-import type { ElementId } from '@kaiyang/core';
-import type { EdgeAnchorMode } from '@kaiyang/scene';
+import type { ElementId } from '@kaiyangjs/core';
+import type { EdgeAnchorMode } from '@kaiyangjs/scene';
 import type { InteractionMode, ZoomRangeConfig } from './canvas-types';
 
 export const DEFAULT_MIN_ZOOM = 0.08;

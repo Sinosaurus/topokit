@@ -1,5 +1,5 @@
-import type { BadgeImageFit, BadgeShape, Rect, ResolvedTheme, TopoEngineInstance } from '@kaiyang/core';
-import { rgbaTupleToCss as sceneRgbaTupleToCss } from '@kaiyang/scene';
+import type { BadgeImageFit, BadgeShape, Rect, ResolvedTheme, TopoEngineInstance } from '@kaiyangjs/core';
+import { rgbaTupleToCss as sceneRgbaTupleToCss } from '@kaiyangjs/scene';
 import {
   createLruCache,
   disposeOffscreenCanvas,

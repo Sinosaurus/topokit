@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine } from '@kaiyang/core';
-import { FrameworkAdapterBridge, GpuContextManager, type ManagedGpuInstance } from '@kaiyang/adapter-kit';
-import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
+import { createTopoEngine } from '@kaiyangjs/core';
+import { FrameworkAdapterBridge, GpuContextManager, type ManagedGpuInstance } from '@kaiyangjs/adapter-kit';
+import { createItNetDemoDocument, itNetPack } from '@kaiyangjs/preset-itnet';
 
 describe('FrameworkAdapterBridge lifecycle & prop sync', () => {
   it('skips redundant engine.load() when the same document reference is synced repeatedly', () => {

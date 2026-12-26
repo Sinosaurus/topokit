@@ -5,9 +5,9 @@ import {
   type GroupRecord,
   type NodeRecord,
   type TopoDocument,
-} from '@kaiyang/core';
-import { computeBalancedGridColumns } from '@kaiyang/layout';
-import { createItNetDemoDocument } from '@kaiyang/preset-itnet';
+} from '@kaiyangjs/core';
+import { computeBalancedGridColumns } from '@kaiyangjs/layout';
+import { createItNetDemoDocument } from '@kaiyangjs/preset-itnet';
 
 export const iconLabelBelowPack: DomainPackDefinition = {
   name: 'playground:icon-label-below-pack',

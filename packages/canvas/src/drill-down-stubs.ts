@@ -1,5 +1,5 @@
-import type { ElementId, TopoEngineInstance, projectVisibleGraph } from '@kaiyang/core';
-import type { PickableNode } from '@kaiyang/scene';
+import type { ElementId, TopoEngineInstance, projectVisibleGraph } from '@kaiyangjs/core';
+import type { PickableNode } from '@kaiyangjs/scene';
 import type { DrillDownOptions } from './canvas-types';
 import { EXTERNAL_STUB_PREFIX } from './geometry-helpers';
 

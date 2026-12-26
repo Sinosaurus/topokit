@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
-import type { BuiltinLocaleId } from '@kaiyang/core';
+import type { BuiltinLocaleId } from '@kaiyangjs/core';
 import { createPlaygroundI18n } from './i18n';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
 import type { ContextMenuState } from './types';

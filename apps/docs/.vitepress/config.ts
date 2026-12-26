@@ -110,9 +110,9 @@ export default defineConfig<ThemeConfig>({
           {
             text: '生态包',
             items: [
-              { text: '@kaiyang/vue 组件层', link: '/api/topo-view' },
-              { text: '@kaiyang/core 引擎内核', link: '/api/engine-core' },
-              { text: '@kaiyang/adapter-x6 X6 适配器', link: '/protocols/antv-x6' },
+              { text: '@kaiyangjs/vue 组件层', link: '/api/topo-view' },
+              { text: '@kaiyangjs/core 引擎内核', link: '/api/engine-core' },
+              { text: '@kaiyangjs/adapter-x6 X6 适配器', link: '/protocols/antv-x6' },
               { text: '全量 16 包按需矩阵', link: '/api/' },
             ],
           },
@@ -234,7 +234,7 @@ export default defineConfig<ThemeConfig>({
               text: '外部协议接入',
               items: [
                 { text: '协议接入架构与自定义 Adapter', link: '/protocols/' },
-                { text: 'AntV X6 适配器 (@kaiyang/adapter-x6)', link: '/protocols/antv-x6' },
+                { text: 'AntV X6 适配器 (@kaiyangjs/adapter-x6)', link: '/protocols/antv-x6' },
               ],
             },
           ],
@@ -305,9 +305,9 @@ export default defineConfig<ThemeConfig>({
           {
             text: 'Packages',
             items: [
-              { text: '@kaiyang/vue Component', link: '/en/api/topo-view' },
-              { text: '@kaiyang/core Microkernel', link: '/en/api/engine-core' },
-              { text: '@kaiyang/adapter-x6 X6 Adapter', link: '/en/protocols/antv-x6' },
+              { text: '@kaiyangjs/vue Component', link: '/en/api/topo-view' },
+              { text: '@kaiyangjs/core Microkernel', link: '/en/api/engine-core' },
+              { text: '@kaiyangjs/adapter-x6 X6 Adapter', link: '/en/protocols/antv-x6' },
               { text: 'All 16 Modular Packages', link: '/en/api/' },
             ],
           },
@@ -429,7 +429,7 @@ export default defineConfig<ThemeConfig>({
               text: 'External Protocols',
               items: [
                 { text: 'Protocol Architecture & Custom Adapters', link: '/en/protocols/' },
-                { text: 'AntV X6 Adapter (@kaiyang/adapter-x6)', link: '/en/protocols/antv-x6' },
+                { text: 'AntV X6 Adapter (@kaiyangjs/adapter-x6)', link: '/en/protocols/antv-x6' },
               ],
             },
           ],
@@ -487,6 +487,6 @@ export default defineConfig<ThemeConfig>({
     search: {
       provider: 'local',
     },
-    socialLinks: [{ icon: 'github', link: 'https://github.com/Sinosaurus/topokit' }],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/Sinosaurus/kaiyangjs' }],
   },
 });

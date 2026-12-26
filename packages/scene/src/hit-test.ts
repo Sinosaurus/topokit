@@ -1,4 +1,4 @@
-import type { ElementId, HitTarget, HitTargetKind, Point, Rect } from '@kaiyang/core';
+import type { ElementId, HitTarget, HitTargetKind, Point, Rect } from '@kaiyangjs/core';
 import { rotatePointAround } from './port-layout';
 
 export interface HitHandle {

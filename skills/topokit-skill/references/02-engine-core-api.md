@@ -1,12 +1,12 @@
-# 02. `@kaiyang/core` 无头引擎内核全量 API（Kaiyang 1.0.0-beta.0）
+# 02. `@kaiyangjs/core` 无头引擎内核全量 API（Kaiyang 1.0.0-beta.0）
 
 零 DOM 依赖微内核，可在浏览器主线程、Web Worker 与 Node.js 服务端一致运行。
 
 ## 创建引擎：`createTopoEngine(options?)`
 
 ```ts
-import { createTopoEngine } from '@kaiyang/core';
-import { itNetPack, createItNetDemoDocument } from '@kaiyang/preset-itnet';
+import { createTopoEngine } from '@kaiyangjs/core';
+import { itNetPack, createItNetDemoDocument } from '@kaiyangjs/preset-itnet';
 
 const engine = createTopoEngine({
   id: 'topo-engine-1', // 默认 'topo-engine-1'
@@ -118,7 +118,7 @@ engine.transaction('add-service', (apply) => {
 ## 拓扑文档版本对比：`diffDocuments()`
 
 ```ts
-import { diffDocuments } from '@kaiyang/core';
+import { diffDocuments } from '@kaiyangjs/core';
 
 const diff = diffDocuments(baseDoc, targetDoc, {
   includeGeometry: false,

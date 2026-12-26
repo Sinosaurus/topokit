@@ -7,7 +7,7 @@ import {
   type Rect,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   evaluateEdgeTemplate,
   evaluateNodeTemplate,
@@ -17,7 +17,7 @@ import {
   type EdgeAnchorMode,
   type LodThresholdConfig,
   type SnapGuide,
-} from '@kaiyang/scene';
+} from '@kaiyangjs/scene';
 import {
   drawArrowHead,
   drawBadgePrimitive,

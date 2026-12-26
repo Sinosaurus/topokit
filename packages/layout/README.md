@@ -1,25 +1,27 @@
-# @kaiyang/layout
+# @kaiyangjs/layout
 
-> 零 DOM 确定性拓扑布局引擎，内置 7 种批量布局算法、框选子图重排、无重叠增量加点锚定与布局 Rebase，可直接运行于 Web Worker。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+> Zero-DOM deterministic topology layout engine featuring 7 batch layout algorithms, marquee subgraph relayout, overlap-free incremental node anchoring, and layout rebase—ready for Web Workers.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/layout
+pnpm add @kaiyangjs/layout
 ```
 
-## 基本用法
+## Basic Usage
 
 ```ts
-import { runDocumentLayout } from '@kaiyang/layout';
+import { runDocumentLayout } from '@kaiyangjs/layout';
 
 const result = runDocumentLayout(doc, { algorithm: 'dagre' });
 ```
 
-## 环境要求
+## Requirements
 
 - Node.js `>= 20.0.0`
-- 现代浏览器（Chrome `>= 90`）
+- Modern browsers (Chrome `>= 90`)
 
 ## License
 

@@ -1,23 +1,25 @@
-# @kaiyang/plugin-legend-filter
+# @kaiyangjs/plugin-legend-filter
 
-> 动态图例计数与安全正则过滤插件，基于文档样式编码自动生成图例项，并执行 O(|V|+|E|) 实时过滤。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+> Dynamic legend counting and ReDoS-safe regex filtering plugin that derives legend items from document styling and runs real-time O(|V|+|E|) filtering.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/plugin-legend-filter
+pnpm add @kaiyangjs/plugin-legend-filter
 ```
 
-## 基本用法
+## Basic Usage
 
 ```ts
-import { buildDynamicLegend, evaluateTopologyFilter } from '@kaiyang/plugin-legend-filter';
+import { buildDynamicLegend, evaluateTopologyFilter } from '@kaiyangjs/plugin-legend-filter';
 ```
 
-## 环境要求
+## Requirements
 
 - Node.js `>= 20.0.0`
-- 现代浏览器（Chrome `>= 90`）
+- Modern browsers (Chrome `>= 90`)
 
 ## License
 

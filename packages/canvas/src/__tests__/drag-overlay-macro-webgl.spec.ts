@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTopoEngine, type I18nProvider, type TopoDocument, type TopoEngineInstance } from '@kaiyang/core';
-import { DEFAULT_LOD_THRESHOLDS, type SnapGuide } from '@kaiyang/scene';
+import { createTopoEngine, type I18nProvider, type TopoDocument, type TopoEngineInstance } from '@kaiyangjs/core';
+import { DEFAULT_LOD_THRESHOLDS, type SnapGuide } from '@kaiyangjs/scene';
 import {
   clearCanvasImageCache,
   createLruCache,

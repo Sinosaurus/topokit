@@ -1,4 +1,4 @@
-import type { ElementId, Point, TopoEngineInstance } from '@kaiyang/core';
+import type { ElementId, Point, TopoEngineInstance } from '@kaiyangjs/core';
 import { createX6GraphAdapter, type X6GraphAdapter } from './protocol-adapter';
 
 export interface X6ZoomOptions {

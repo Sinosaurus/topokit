@@ -15,7 +15,7 @@ import {
   type StyleProps,
   type TopoDocument,
   type Vec2,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 
 function createEmptyDocument(): TopoDocument {
   const now = new Date().toISOString();

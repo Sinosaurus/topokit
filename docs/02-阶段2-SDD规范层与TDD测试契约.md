@@ -1526,7 +1526,7 @@ export interface CollabUndoManager {
   stopCapturing(): void;
 }
 
-/** Core 只依赖此接口；@kaiyang/collab-yjs 提供实现 */
+/** Core 只依赖此接口；@kaiyangjs/collab-yjs 提供实现 */
 export interface CollabAdapter extends Disposable {
   readonly clientId: ClientId;
   readonly status: CollabStatus;
@@ -2101,7 +2101,7 @@ stateDiagram-v2
 
 ### 5.2 自动化压测方案（`apps/bench`）
 
-1. **确定性基准数据集生成器（`@kaiyang/testing`）**：
+1. **确定性基准数据集生成器（`@kaiyangjs/testing`）**：
    - 使用固定种子的拓扑生成器构造 `bench-10k-itnet`：10,000 节点（包含 15 个分区、3 层嵌套分组 200 个）、10,000 边（30% 为 2~5 重平行边，10% 带拐点），约 3,000 个不同中文字符的标签。
 2. **双环境自动化运行器**：
    - **环境 1（GPU 基准）**：无头 Chrome（开启硬件加速或固定 GPU Runner）+ Puppeteer + CDP `Performance` / `Tracing`。

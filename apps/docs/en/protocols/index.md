@@ -1,6 +1,6 @@
 # External Protocol Integration & Custom Adapters
 
-Kaiyang keeps its core (`@kaiyang/core`) and view layer (`@kaiyang/vue`) protocol-pure. Any third-party graph format or proprietary backend JSON integrates via a **standalone Adapter package** at the data boundary:
+Kaiyang keeps its core (`@kaiyangjs/core`) and view layer (`@kaiyangjs/vue`) protocol-pure. Any third-party graph format or proprietary backend JSON integrates via a **standalone Adapter package** at the data boundary:
 
 - **Zero runtime conversion overhead**: External data converts once on load into native `TopoDocument`; all 60fps WebGL2/Canvas2D rendering, spatial picking, pan/zoom, semantic LOD, undo history, and collaboration run on Kaiyang's native hot path.
 - **Opt-in & zero bundle bloat**: Projects that don't use an external format bundle zero adapter code.
@@ -28,7 +28,7 @@ flowchart TD
 
 ## Universal Protocol Contract (`TopoProtocolAdapter`)
 
-`@kaiyang/adapter-x6` exports the generic `TopoProtocolAdapter` interface and helper utilities:
+`@kaiyangjs/adapter-x6` exports the generic `TopoProtocolAdapter` interface and helper utilities:
 
 ```ts
 export interface TopoProtocolAdapter<TInput = unknown, TOutput = TInput, TOptions = Record<string, unknown>> {
@@ -48,8 +48,8 @@ export interface TopoProtocolAdapter<TInput = unknown, TOutput = TInput, TOption
 ### Generic Load & Export Helpers
 
 ```ts
-import { createTopoEngine } from '@kaiyang/core';
-import { x6ProtocolAdapter, loadWithProtocolAdapter, exportWithProtocolAdapter } from '@kaiyang/adapter-x6';
+import { createTopoEngine } from '@kaiyangjs/core';
+import { x6ProtocolAdapter, loadWithProtocolAdapter, exportWithProtocolAdapter } from '@kaiyangjs/adapter-x6';
 
 const engine = createTopoEngine();
 
@@ -65,8 +65,8 @@ const exported = exportWithProtocolAdapter(engine, x6ProtocolAdapter);
 Implement `fromProtocol` and `toProtocol` as pure functions to connect any custom JSON format to `<TopoView>` and `TopoEngineInstance`:
 
 ```ts
-import { TOPO_PROTOCOL_VERSION, type TopoDocument } from '@kaiyang/core';
-import type { TopoProtocolAdapter } from '@kaiyang/adapter-x6';
+import { TOPO_PROTOCOL_VERSION, type TopoDocument } from '@kaiyangjs/core';
+import type { TopoProtocolAdapter } from '@kaiyangjs/adapter-x6';
 
 interface CustomGraphData {
   nodes: Array<{ id: string; name: string; x: number; y: number; category?: string }>;
@@ -164,7 +164,7 @@ export const customProtocolAdapter: TopoProtocolAdapter<CustomGraphData> = {
 Use `canHandle` to route legacy X6 data, custom JSON, and native Kaiyang documents through a single entry point:
 
 ```ts
-import { x6ProtocolAdapter, loadWithProtocolAdapter } from '@kaiyang/adapter-x6';
+import { x6ProtocolAdapter, loadWithProtocolAdapter } from '@kaiyangjs/adapter-x6';
 import { customProtocolAdapter } from './custom-adapter';
 
 const adapters = [x6ProtocolAdapter, customProtocolAdapter];
@@ -182,7 +182,7 @@ export function loadAnyTopology(engine: TopoEngineInstance, payload: unknown) {
 
 ## Official & Recommended Adapters
 
-| Protocol / Source                            | Package / Approach                             | Notes                                                                                                                                                |
-| :------------------------------------------- | :--------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **AntV X6**                                  | [`@kaiyang/adapter-x6`](/en/protocols/antv-x6) | Official standalone adapter: bidirectional X6 JSON conversion, `createX6GraphAdapter`, `createX6ViewAdapter`, and lightweight Cell/Node/Edge proxies |
-| **AntV G6 / Cytoscape / GoJS / Custom JSON** | Implement `TopoProtocolAdapter`                | ~50 lines following the template above for zero-intrusion access to Kaiyang rendering, layouts, and collaboration                                    |
+| Protocol / Source                            | Package / Approach                               | Notes                                                                                                                                                |
+| :------------------------------------------- | :----------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **AntV X6**                                  | [`@kaiyangjs/adapter-x6`](/en/protocols/antv-x6) | Official standalone adapter: bidirectional X6 JSON conversion, `createX6GraphAdapter`, `createX6ViewAdapter`, and lightweight Cell/Node/Edge proxies |
+| **AntV G6 / Cytoscape / GoJS / Custom JSON** | Implement `TopoProtocolAdapter`                  | ~50 lines following the template above for zero-intrusion access to Kaiyang rendering, layouts, and collaboration                                    |

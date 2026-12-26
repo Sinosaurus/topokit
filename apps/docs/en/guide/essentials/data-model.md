@@ -17,7 +17,7 @@ The payoff is immediate: **switching from the Freeform View (`__none__`) to a Se
 Pass a hand-crafted or backend-generated `TopoDocument` directly to `<TopoView :document="doc">`:
 
 ```ts
-import { TOPO_PROTOCOL_VERSION, type TopoDocument } from '@kaiyang/core';
+import { TOPO_PROTOCOL_VERSION, type TopoDocument } from '@kaiyangjs/core';
 
 export const minimalDoc: TopoDocument = {
   protocolVersion: TOPO_PROTOCOL_VERSION,
@@ -160,10 +160,10 @@ Keep serialized `attrs` per node under **8 KB**; payloads exceeding **64 KB** ar
 
 ## Semantic Validation & Canonical Serialization
 
-Before loading external JSON, validate and serialize it with `@kaiyang/core`:
+Before loading external JSON, validate and serialize it with `@kaiyangjs/core`:
 
 ```ts
-import { validateDocumentSemantic, serializeDocumentCanonical, deserializeDocument } from '@kaiyang/core';
+import { validateDocumentSemantic, serializeDocumentCanonical, deserializeDocument } from '@kaiyangjs/core';
 
 const check = validateDocumentSemantic(minimalDoc);
 if (!check.ok) {

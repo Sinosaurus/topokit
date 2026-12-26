@@ -6,7 +6,7 @@ import {
   type TopoDocument,
   type TopoEngineInstance,
   type TopoPluginDefinition,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 
 export interface NHopOptions {
   maxHops?: number;
@@ -392,7 +392,7 @@ export interface PathfinderPluginApi {
 /** 标准微内核插件封装：向 PluginHost 注册路径检索命令与对外 API */
 export function createPathfinderPlugin(): TopoPluginDefinition<void, PathfinderPluginApi> {
   return {
-    name: '@kaiyang/plugin-pathfinder',
+    name: '@kaiyangjs/plugin-pathfinder',
     version: '1.0.0-beta.0',
     setup(ctx) {
       ctx.commands.register<{ seedNodeIds: ElementId[]; opts?: NHopOptions }, NHopResult | null>({

@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine, resolveTheme, VIEW_KEY_NONE, type ThemeDefinition, type TopoDocument } from '@kaiyang/core';
+import {
+  createTopoEngine,
+  resolveTheme,
+  VIEW_KEY_NONE,
+  type ThemeDefinition,
+  type TopoDocument,
+} from '@kaiyangjs/core';
 import {
   buildOrthogonalSvgPath,
   buildSceneFrameIR,

@@ -8,9 +8,9 @@ import {
   projectVisibleGraph,
   serializeDocumentCanonical,
   VIEW_KEY_NONE,
-} from '@kaiyang/core';
-import type { AlignableItem, AlignType, AtomicOp, GroupRecord, TopoDocument } from '@kaiyang/core';
-import { createMinimalDocument } from '@kaiyang/testing';
+} from '@kaiyangjs/core';
+import type { AlignableItem, AlignType, AtomicOp, GroupRecord, TopoDocument } from '@kaiyangjs/core';
+import { createMinimalDocument } from '@kaiyangjs/testing';
 
 function makeGroup(id: string, parentId: string | null = null, visible?: boolean): GroupRecord {
   return {

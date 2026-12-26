@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, type EdgeRecord, type NodeRecord, type TopoDocument } from '@kaiyang/core';
-import { createMinimalDocument } from '@kaiyang/testing';
+import { createTopoEngine, type EdgeRecord, type NodeRecord, type TopoDocument } from '@kaiyangjs/core';
+import { createMinimalDocument } from '@kaiyangjs/testing';
 import {
   computeNHopNeighborhood,
   createPathfinderPlugin,

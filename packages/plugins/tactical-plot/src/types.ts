@@ -1,6 +1,6 @@
-import type { Point } from '@kaiyang/core';
+import type { Point } from '@kaiyangjs/core';
 
-export const TACTICAL_PLOT_PLUGIN_NAME = '@kaiyang/plugin-tactical-plot';
+export const TACTICAL_PLOT_PLUGIN_NAME = '@kaiyangjs/plugin-tactical-plot';
 export const DEFAULT_TACTICAL_PLOT_EXTENSION_KEY = 'tactical-plots';
 
 export type TacticalFaction = 'red' | 'blue' | 'amber' | 'neutral';

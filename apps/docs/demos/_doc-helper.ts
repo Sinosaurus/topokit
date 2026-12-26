@@ -6,7 +6,7 @@ import {
   type StyleSheetData,
   type TopoDocument,
   type ViewState,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import { translateDemoText } from './_demo-i18n';
 
 function isEnDocs(): boolean {

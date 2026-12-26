@@ -6,9 +6,9 @@ import type {
   TopoEngineInstance,
   ViewportState,
   VisualLensSpec,
-} from '@kaiyang/core';
-import { FrameworkAdapterBridge } from '@kaiyang/adapter-kit';
-import { isEditableEventTarget } from '@kaiyang/canvas';
+} from '@kaiyangjs/core';
+import { FrameworkAdapterBridge } from '@kaiyangjs/adapter-kit';
+import { isEditableEventTarget } from '@kaiyangjs/canvas';
 import type { ActiveRenderBackend, InteractionMutableState, RendererPreference } from './types';
 
 export interface BindTopoViewEngineEventsDeps {

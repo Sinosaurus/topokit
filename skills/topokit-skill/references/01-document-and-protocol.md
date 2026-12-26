@@ -5,7 +5,7 @@
 所有传入 `engine.load(doc)` 或 `<TopoView :document="doc" />` 的文档都必须通过语义校验 `validateDocumentSemantic`。以下为可直接复用的最小完整文档：
 
 ```ts
-import type { TopoDocument } from '@kaiyang/core';
+import type { TopoDocument } from '@kaiyangjs/core';
 
 export const minimalDoc: TopoDocument = {
   protocolVersion: '1.0.0',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, validateDocumentSemantic } from '@kaiyang/core';
+import { createTopoEngine, validateDocumentSemantic } from '@kaiyangjs/core';
 import {
   createItNetDemoDocument,
   createItNetPlugin,
@@ -12,9 +12,9 @@ import {
   itNetPack,
 } from '../index';
 
-describe('@kaiyang/preset-itnet full contract', () => {
+describe('@kaiyangjs/preset-itnet full contract', () => {
   it('registers all 4 ITNet vector icons via createItNetPlugin and exposes pack metadata', () => {
-    expect(itNetPack.name).toBe('@kaiyang/preset-itnet');
+    expect(itNetPack.name).toBe('@kaiyangjs/preset-itnet');
     expect(itNetPack.icons).toBe(ITNET_ICONS);
     expect(ITNET_ICONS.map((i) => i.name)).toEqual(['router', 'firewall', 'switch', 'server']);
     for (const icon of ITNET_ICONS) {

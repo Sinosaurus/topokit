@@ -11,12 +11,12 @@ import { ROOT_DIR } from './workspace-packages.mjs';
 const EXTERNAL_DEPS = [
   'vue',
   'yjs',
-  '@kaiyang/core',
-  '@kaiyang/scene',
-  '@kaiyang/canvas',
-  '@kaiyang/layout',
-  '@kaiyang/adapter-kit',
-  '@kaiyang/export-png',
+  '@kaiyangjs/core',
+  '@kaiyangjs/scene',
+  '@kaiyangjs/canvas',
+  '@kaiyangjs/layout',
+  '@kaiyangjs/adapter-kit',
+  '@kaiyangjs/export-png',
 ];
 
 const CASES = [

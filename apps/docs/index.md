@@ -26,7 +26,7 @@ hero:
 
 features:
   - title: 渐进式按需加载
-    details: 16 个独立 ESM 包严格分层。纯展示场景只需 @kaiyang/core + @kaiyang/scene + @kaiyang/canvas + @kaiyang/vue（核心按需组合），布局、导出、协同与插件全部按需引入。
+    details: 16 个独立 ESM 包严格分层。纯展示场景只需 @kaiyangjs/core + @kaiyangjs/scene + @kaiyangjs/canvas + @kaiyangjs/vue（核心按需组合），布局、导出、协同与插件全部按需引入。
   - title: WebGL2 + Canvas2D 双后端
     details: 内置混合 BVH 空间索引与 4 级语义 LOD，大规模拓扑自动切换 WebGL2 实例化渲染，环境受限时无感回退 Canvas2D。
   - title: 业务分区与嵌套分组正交
@@ -67,9 +67,9 @@ import { withBase } from 'vitepress';
 ```vue
 <script setup lang="ts">
 import { shallowRef } from 'vue';
-import type { ElementId } from '@kaiyang/core';
-import { TopoView } from '@kaiyang/vue';
-import { itNetPack, createItNetDemoDocument } from '@kaiyang/preset-itnet';
+import type { ElementId } from '@kaiyangjs/core';
+import { TopoView } from '@kaiyangjs/vue';
+import { itNetPack, createItNetDemoDocument } from '@kaiyangjs/preset-itnet';
 
 const doc = createItNetDemoDocument();
 const selection = shallowRef<readonly ElementId[]>([]);

@@ -28,7 +28,7 @@
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue';
-import { TopoView, type EdgeAnimationConfig } from '@kaiyang/vue';
+import { TopoView, type EdgeAnimationConfig } from '@kaiyangjs/vue';
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const edgeAnimations = ref<Record<string, EdgeAnimationConfig>>({

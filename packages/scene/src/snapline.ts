@@ -1,4 +1,4 @@
-import type { Point, Rect } from '@kaiyang/core';
+import type { Point, Rect } from '@kaiyangjs/core';
 
 export interface SnapGuide {
   kind: 'align-x' | 'align-y' | 'spacing-x' | 'spacing-y';

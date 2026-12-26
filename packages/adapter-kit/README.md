@@ -1,23 +1,25 @@
-# @kaiyang/adapter-kit
+# @kaiyangjs/adapter-kit
 
-> Kaiyang 框架适配桥接层，提供 Props 浅比较同步、受控选区防循环回写与多画布 WebGL 上下文配额管理。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+> Framework adapter bridge for Kaiyang providing shallow prop synchronization, controlled selection loop prevention, and multi-canvas WebGL context quota management.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/adapter-kit
+pnpm add @kaiyangjs/adapter-kit
 ```
 
-## 基本用法
+## Basic Usage
 
 ```ts
-import { FrameworkAdapterBridge } from '@kaiyang/adapter-kit';
+import { FrameworkAdapterBridge } from '@kaiyangjs/adapter-kit';
 ```
 
-## 环境要求
+## Requirements
 
 - Node.js `>= 20.0.0`
-- 现代浏览器（Chrome `>= 90`）
+- Modern browsers (Chrome `>= 90`)
 
 ## License
 

@@ -10,9 +10,9 @@ import {
   type I18nProvider,
   type Point,
   type TopoDocument,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import { createPointerController } from '../pointer-controller';
-import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc, getNodeBoxSize } from '@kaiyang/canvas';
+import { buildPickSnapshotForDoc, computeEffectivePositionsForDoc, getNodeBoxSize } from '@kaiyangjs/canvas';
 import {
   buildStaticSceneCacheKey,
   createViewportController,

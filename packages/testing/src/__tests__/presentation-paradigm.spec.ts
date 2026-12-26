@@ -12,10 +12,10 @@ import {
   type TopoError,
   type TopoPluginDefinition,
   type VisualLensSpec,
-} from '@kaiyang/core';
-import { itNetPack } from '@kaiyang/preset-itnet';
-import { buildSceneFrameIR } from '@kaiyang/scene';
-import { exportDocumentToSvg } from '@kaiyang/export-svg';
+} from '@kaiyangjs/core';
+import { itNetPack } from '@kaiyangjs/preset-itnet';
+import { buildSceneFrameIR } from '@kaiyangjs/scene';
+import { exportDocumentToSvg } from '@kaiyangjs/export-svg';
 
 function makeTestDoc(): TopoDocument {
   const engine = createTopoEngine();

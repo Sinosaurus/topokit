@@ -8,7 +8,7 @@
 
 ## 核心知识点
 
-- **最小依赖组合**：仅引入 `@kaiyang/core`、`@kaiyang/scene`、`@kaiyang/adapter-kit`、`@kaiyang/vue`（不引入 `@kaiyang/layout`、导出器或协同包）。
+- **最小依赖组合**：仅引入 `@kaiyangjs/core`、`@kaiyangjs/scene`、`@kaiyangjs/adapter-kit`、`@kaiyangjs/vue`（不引入 `@kaiyangjs/layout`、导出器或协同包）。
 - **只读模式**：通过 `:readonly="true"` 自动屏蔽编辑手势，左键任意处拖动即可平滑平移画布。
 - **数据驱动染色**：在 `styles.encodings` 中声明 `attrs.status` 到主题 Token 的映射，告警节点自动高亮边框。
 - **零代理引用**：使用 `shallowRef` 持有 `engineRef` 与 `selectedIds`，避免 Vue 深度 Proxy 开销。

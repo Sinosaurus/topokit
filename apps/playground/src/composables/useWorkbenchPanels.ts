@@ -4,9 +4,9 @@ import {
   type ElementId,
   type TopoEngineInstance,
   type TopoPluginDefinition,
-} from '@kaiyang/core';
-import { computeMinimapProjection, minimapPointToCamera } from '@kaiyang/plugin-minimap';
-import { getItNetEdgeTypeLabel, getItNetStatusLabel } from '@kaiyang/preset-itnet';
+} from '@kaiyangjs/core';
+import { computeMinimapProjection, minimapPointToCamera } from '@kaiyangjs/plugin-minimap';
+import { getItNetEdgeTypeLabel, getItNetStatusLabel } from '@kaiyangjs/preset-itnet';
 import type { CommandPaletteItem, TopoViewExposed } from '../types';
 
 export const MINIMAP_W = 200;

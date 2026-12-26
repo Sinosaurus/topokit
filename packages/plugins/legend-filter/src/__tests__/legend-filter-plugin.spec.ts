@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, VIEW_KEY_NONE, type TopoDocument } from '@kaiyang/core';
+import { createTopoEngine, VIEW_KEY_NONE, type TopoDocument } from '@kaiyangjs/core';
 import { compileNodeFilterClauses, createLegendFilterPlugin, evaluateTopologyFilter } from '../index';
 
 function makeFilterDoc(): TopoDocument {

@@ -115,7 +115,7 @@ Kaiyang 区分三套坐标系：
 
 ```ts
 // 方式 1：在子组件或插槽内通过 Composable 直接获取
-import { useTopoViewport } from '@kaiyang/vue';
+import { useTopoViewport } from '@kaiyangjs/vue';
 const { zoom, camera, worldToScreen, screenToWorld, fitView } = useTopoViewport();
 
 const screenPt = worldToScreen({ x: 320, y: 180 });
@@ -169,7 +169,7 @@ function screenToWorld(screen: { x: number; y: number }, cam: { tx: number; ty: 
 通过 `<TopoView :lod-config="..." />` 可定制 4 档语义细节层级切换阈值：
 
 ```ts
-import { DEFAULT_LOD_THRESHOLDS, resolveSemanticLodLevel } from '@kaiyang/scene';
+import { DEFAULT_LOD_THRESHOLDS, resolveSemanticLodLevel } from '@kaiyangjs/scene';
 ```
 
 - **Level 0（点态）**：极低缩放倍率，仅绘制节点色点与主干边，保障万级节点流畅帧率。

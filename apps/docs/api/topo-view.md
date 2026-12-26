@@ -1,6 +1,6 @@
-# `@kaiyang/vue` 组件与 Composables
+# `@kaiyangjs/vue` 组件与 Composables
 
-`@kaiyang/vue` 提供核心画布组件 `<TopoView>`、8 大工作台具名插槽以及 8 个用于内部插槽或子组件的响应式 Composable 函数。本页参照 AntV X6 / G6 的 API 参考格式，完整列出每个属性、事件、插槽、实例方法与 Composable 的签名与用法。
+`@kaiyangjs/vue` 提供核心画布组件 `<TopoView>`、8 大工作台具名插槽以及 8 个用于内部插槽或子组件的响应式 Composable 函数。本页参照 AntV X6 / G6 的 API 参考格式，完整列出每个属性、事件、插槽、实例方法与 Composable 的签名与用法。
 
 ## `<TopoView>` Props
 
@@ -46,7 +46,7 @@
 | `parallelGap`             | `number`                                                                   | `24`              | 同对节点间多条平行边的展开间距（世界单位 `wu`）                                                                                                   |
 | `showGroupBindToolbar`    | `boolean`                                                                  | `true`            | 选中节点进入/离开分组包围盒时是否自动展示悬浮的「绑定/解绑分组」快捷工具条                                                                        |
 
-> 提示：红蓝对抗战术标绘已拆分为独立零 DOM 插件包 `@kaiyang/plugin-tactical-plot`，通过 `engineOptions.plugins: [createTacticalPlotPlugin(...)]` 按需挂载至画布工具 SPI（支持矢量 SVG/PNG 导出、锁定点击穿透与按序撤销）。
+> 提示：红蓝对抗战术标绘已拆分为独立零 DOM 插件包 `@kaiyangjs/plugin-tactical-plot`，通过 `engineOptions.plugins: [createTacticalPlotPlugin(...)]` 按需挂载至画布工具 SPI（支持矢量 SVG/PNG 导出、锁定点击穿透与按序撤销）。
 
 ### 宏观星图配置（`MacroConstellationConfig`）
 
@@ -110,7 +110,7 @@ export interface View3DConfig {
 }
 ```
 
-| 常量 / 函数（`@kaiyang/scene` 与 `@kaiyang/vue` 共享）            | 说明                                                                                                                        |
+| 常量 / 函数（`@kaiyangjs/scene` 与 `@kaiyangjs/vue` 共享）        | 说明                                                                                                                        |
 | :---------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
 | `DEFAULT_VIEW_3D_CONFIG`                                          | 默认 2.5D 配置（`pitch: 46`、`yaw: -22`、`nodeElevation: 14`、`groupExtrusion: 12`、`arcLift: 52`、`billboardNodes: true`） |
 | `resolveViewProjection(cam, width, height, cfg)`                  | 计算地面仿射投影矩阵、抬升偏移与状态                                                                                        |
@@ -408,7 +408,7 @@ requestDelete(ids?: readonly ElementId[]): Promise<boolean>
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue';
-import { TopoView, type DeleteConfirmPayload } from '@kaiyang/vue';
+import { TopoView, type DeleteConfirmPayload } from '@kaiyangjs/vue';
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 
@@ -555,7 +555,7 @@ captureRgbaSnapshot(): { width: number; height: number; rgba: Uint8Array } | nul
 
 ### `exportFullGraphPng(opts?)`
 
-使用 `@kaiyang/export-png` 的水平条带 + 列切片流式编码器导出整张拓扑图的高清 PNG 二进制数据（不限当前视口，不会 OOM）。
+使用 `@kaiyangjs/export-png` 的水平条带 + 列切片流式编码器导出整张拓扑图的高清 PNG 二进制数据（不限当前视口，不会 OOM）。
 
 ```ts
 exportFullGraphPng(opts?: ExportFullGraphPngOptions): Promise<TiledPngExportResult | null>
@@ -675,7 +675,7 @@ function useTopoBackend(): ShallowRef<'webgl2' | 'canvas2d'>;
 ```vue
 <!-- 在 #overlay 插槽内的自定义工具栏组件中 -->
 <script setup lang="ts">
-import { useTopoHistory, useTopoViewport, useTopoTheme } from '@kaiyang/vue';
+import { useTopoHistory, useTopoViewport, useTopoTheme } from '@kaiyangjs/vue';
 
 const { canUndo, canRedo, undo, redo } = useTopoHistory();
 const { zoom, fitView } = useTopoViewport();

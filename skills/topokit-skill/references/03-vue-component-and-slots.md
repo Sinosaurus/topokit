@@ -1,4 +1,4 @@
-# 03. `@kaiyang/vue` 组件、插槽、Composables 与核心交互特性（Kaiyang 1.0.0-beta.0）
+# 03. `@kaiyangjs/vue` 组件、插槽、Composables 与核心交互特性（Kaiyang 1.0.0-beta.0）
 
 ## `<TopoView>` 全部 32 个 Props
 
@@ -84,7 +84,7 @@
 
 ## 全部 8 个 Vue 3 Composables（用于 `<TopoView>` 内部插槽或子组件）
 
-从 `@kaiyang/vue` 导入：
+从 `@kaiyangjs/vue` 导入：
 
 - `useTopoContext()` -> `{ engine, selection, canUndo, canRedo, zoom, camera, hoverTarget, activeLensIds, drillDownGroupId, themeId, backend, worldToScreen, screenToWorld, fitView }`
 - `useTopoEngine()` -> `ShallowRef<TopoEngineInstance | null>`
@@ -155,7 +155,7 @@ export interface FlowAnimationState {
 }
 ```
 
-`@kaiyang/vue` 同时导出无头动画管理函数（单事务可撤销）：
+`@kaiyangjs/vue` 同时导出无头动画管理函数（单事务可撤销）：
 
 - `setEdgeAnimationsOnEngine(engine, configs)`
 - `removeEdgeAnimationsFromEngine(engine, edgeIds?)`（省略第二参数则清空全部动画线）

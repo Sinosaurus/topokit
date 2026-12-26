@@ -1,21 +1,32 @@
-# `@kaiyang/plugin-tactical-plot`
+# `@kaiyangjs/plugin-tactical-plot`
 
-面向 Kaiyang 微内核的零 DOM 交互式战术标绘与矢量态势标注插件包。通过 `PluginHost.canvasTools` 标准 SPI 零侵入挂载至画布渲染、指针交互、按时序交错撤销/重做及 SVG/PNG 导出管线。
+English | [简体中文](./README.zh-CN.md)
 
-## 核心能力
+Zero-DOM interactive tactical plotting and vector annotation plugin for the Kaiyang microkernel. Attaches non-intrusively via the standard `PluginHost.canvasTools` SPI to the rendering, pointer interaction, time-interleaved undo/redo, and SVG/PNG export pipelines.
 
-- **8 类矢量态势图元**：突击弯曲箭头（`attack-arrow`）、直线箭头（`arrow`）、椭圆防区（`ellipse`）、防线矩形（`rect`）、飘扬战旗（`flag`）、战术点标（`marker`：靶心/盾牌/突破/指挥）、自由画笔（`freehand`）与文字牌（`text`）。
-- **空心区域防遮挡与锁定穿透**：`ellipse` / `rect` 采用外框带与标签胶囊命中，绝不屏蔽防区内部拓扑节点与连线的点击、拖拽与双击；`locked: true` 时自动放行底层拓扑交互并拦截 `Delete` 误删。
-- **双模式历史与时序交错撤销**：支持纯瞬态画布图层（不污染 `TopoDocument`，通过全局操作序号与 `engine.history` 按真实时间序交错响应 `Cmd/Ctrl+Z`）或一键开启 `TopoDocument.extensions` 持久化。
-- **零 DOM Canvas2D + 无头矢量 SVG 双端输出**：完整接入 `@kaiyang/export-svg` 与全图 PNG 条带光栅化导出。
+## Key Capabilities
 
-## 快速接入
+- **8 Vector Markup Shapes**: Curved attack arrow (`attack-arrow`), straight arrow (`arrow`), ellipse zone (`ellipse`), defense rectangle (`rect`), waving flag (`flag`), tactical marker (`marker`: target/shield/breach/command), freehand stroke (`freehand`), and text callout (`text`).
+- **Hollow Hit-Testing & Lock Pass-Through**: `ellipse` and `rect` hit-test only on their border bands and label pills so underlying nodes and edges remain clickable, draggable, and double-clickable. Setting `locked: true` passes pointer events through to the topology and blocks accidental `Delete`.
+- **Dual History Modes & Interleaved Undo/Redo**: Run as a transient canvas layer (zero `TopoDocument` pollution, interleaved with `engine.history` by chronological sequence on `Cmd/Ctrl+Z`) or opt into `TopoDocument.extensions` persistence.
+- **Dual Zero-DOM Canvas2D & Headless SVG Output**: Fully integrated with `@kaiyangjs/export-svg` and full-graph tiled PNG raster export.
+
+## Quick Start
 
 ```ts
-import { createTopoEngine } from '@kaiyang/core';
-import { createTacticalPlotPlugin, TACTICAL_PLOT_PLUGIN_NAME } from '@kaiyang/plugin-tactical-plot';
+import { createTopoEngine } from '@kaiyangjs/core';
+import { createTacticalPlotPlugin, TACTICAL_PLOT_PLUGIN_NAME } from '@kaiyangjs/plugin-tactical-plot';
 
 const tacticalPlugin = createTacticalPlotPlugin({ persistToDoc: false });
 const engine = createTopoEngine({ plugins: [tacticalPlugin] });
 const api = engine.plugins.getApi(TACTICAL_PLOT_PLUGIN_NAME);
 ```
+
+## Requirements
+
+- Node.js `>= 20.0.0`
+- Modern browsers (Chrome `>= 90`)
+
+## License
+
+[MIT](./LICENSE) © 2026 Nova CBB Team

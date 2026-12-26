@@ -1,5 +1,5 @@
-// FF-02: @kaiyang/layout 对 @kaiyang/core 只允许 import type
-import type { AtomicOp, ChangeSet, ElementId, EngineStateReadonly, LayoutRequest, LayoutResult } from '@kaiyang/core';
+// FF-02: @kaiyangjs/layout 对 @kaiyangjs/core 只允许 import type
+import type { AtomicOp, ChangeSet, ElementId, EngineStateReadonly, LayoutRequest, LayoutResult } from '@kaiyangjs/core';
 
 /**
  * INV-LAYOUT-03 / FF-08：跨环境逐位一致的确定性 PRNG（Mulberry32）

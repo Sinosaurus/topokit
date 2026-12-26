@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeMinimapProjection, minimapPointToCamera } from '../index';
 
-describe('@kaiyang/plugin-minimap', () => {
+describe('@kaiyangjs/plugin-minimap', () => {
   const sampleNodes = [
     { id: 'n1', x: 0, y: 0 },
     { id: 'n2', x: 400, y: 200 },

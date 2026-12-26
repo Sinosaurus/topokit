@@ -1,4 +1,4 @@
-import type { ElementId } from '@kaiyang/core';
+import type { ElementId } from '@kaiyangjs/core';
 import { drawRoundRectPath, truncateText } from './canvas-primitives';
 import type { RenderedMacroEscapeHit } from './macro-constellation-hits';
 import { compactEscapeLabel, hexOrCssWithAlpha } from './macro-constellation-paint';

@@ -1,4 +1,4 @@
-import type { Rect } from '@kaiyang/core';
+import type { Rect } from '@kaiyangjs/core';
 
 export const MAX_PNG_DIMENSION = 32767;
 export const DEFAULT_MAX_TOTAL_PIXELS = 64 * 1024 * 1024; // 64 MP 默认安全预算

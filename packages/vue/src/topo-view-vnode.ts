@@ -12,9 +12,9 @@ import type {
   TopoEngineInstance,
   ViewportState,
   VisualLensSpec,
-} from '@kaiyang/core';
-import type { EdgeAnchorMode, LodThresholdConfig } from '@kaiyang/scene';
-import type { Rect } from '@kaiyang/core';
+} from '@kaiyangjs/core';
+import type { EdgeAnchorMode, LodThresholdConfig } from '@kaiyangjs/scene';
+import type { Rect } from '@kaiyangjs/core';
 import { h, type PropType, type Ref, type Slots } from 'vue';
 import { renderDeleteConfirmModal, type PendingDeleteDialogState } from './delete-confirm-modal';
 import { renderGroupBindToolbar } from './group-bind-toolbar';
@@ -99,12 +99,12 @@ export const topoViewProps = {
   defaultZoom: { type: Number as PropType<number | undefined>, default: undefined },
   /** 视图显示模式：'2d'（默认平面）| '2.5d'（等轴测倾斜立体效果） */
   viewMode: {
-    type: String as PropType<import('@kaiyang/canvas').ViewMode>,
+    type: String as PropType<import('@kaiyangjs/canvas').ViewMode>,
     default: '2d',
   },
   /** 2.5D 视图参数（俯仰角 pitch、偏航角 yaw、节点浮空高度、地台厚度、3D 飞线弧高、立牌模式） */
   view3dConfig: {
-    type: Object as PropType<Partial<import('@kaiyang/canvas').View3DConfig> | null>,
+    type: Object as PropType<Partial<import('@kaiyangjs/canvas').View3DConfig> | null>,
     default: undefined,
   },
   /** 可配置键盘快捷键映射（按动作名覆盖默认组合键） */
@@ -139,8 +139,8 @@ export const topoViewEmits = {
   'node-click': (_payload: NodeClickPayload) => true,
   'badge-click': (_payload: BadgeClickPayload) => true,
   'edge-create': (_payload: EdgeCreatePayload) => true,
-  'update:viewMode': (_mode: import('@kaiyang/canvas').ViewMode) => true,
-  'view-mode-change': (_mode: import('@kaiyang/canvas').ViewMode) => true,
+  'update:viewMode': (_mode: import('@kaiyangjs/canvas').ViewMode) => true,
+  'view-mode-change': (_mode: import('@kaiyangjs/canvas').ViewMode) => true,
 };
 
 export interface RenderTopoViewRootParams {

@@ -1,23 +1,25 @@
-# @kaiyang/preset-itnet
+# @kaiyangjs/preset-itnet
 
-> 官方 IT 网络与运维领域包，内置设备卡片模板、矢量设备图标、安全域/网段/设备类型三维度分区与中英双语词典。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+> Official IT networking and operations domain preset with device card templates, vector icons, security zone / subnet / device-type projections, and bilingual dictionaries.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/preset-itnet
+pnpm add @kaiyangjs/preset-itnet
 ```
 
-## 基本用法
+## Basic Usage
 
 ```ts
-import { itNetPack, createItNetDemoDocument } from '@kaiyang/preset-itnet';
+import { itNetPack, createItNetDemoDocument } from '@kaiyangjs/preset-itnet';
 ```
 
-## 环境要求
+## Requirements
 
 - Node.js `>= 20.0.0`
-- 现代浏览器（Chrome `>= 90`）
+- Modern browsers (Chrome `>= 90`)
 
 ## License
 

@@ -1,6 +1,6 @@
 # 战术标绘与矢量态势标注
 
-`@kaiyang/plugin-tactical-plot` 是基于内核 `PluginHost.canvasTools` 打造的独立、零 DOM 矢量标绘插件。它无需在拓扑画布外层叠放额外的 HTML/SVG 覆盖层，直接融入引擎的 Canvas2D、2.5D 视图与无头 SVG/PNG 导出管线。
+`@kaiyangjs/plugin-tactical-plot` 是基于内核 `PluginHost.canvasTools` 打造的独立、零 DOM 矢量标绘插件。它无需在拓扑画布外层叠放额外的 HTML/SVG 覆盖层，直接融入引擎的 Canvas2D、2.5D 视图与无头 SVG/PNG 导出管线。
 
 ## 在线演示
 
@@ -18,6 +18,6 @@
 
 1. **8 类战术图元 + 4 阵营配色**：突击箭头（渐变曲柄）、直线箭头、防区椭圆、防线矩形、战旗、4 种点标（`target` / `shield` / `breach` / `hq`）、自由画笔与文字标注牌。
 2. **瞬态与持久化双模式**：默认 `persistToDoc: false` 仅作画布瞬态图层并支持与引擎交错撤销；开启 `persistToDoc: true` 后自动同步到 `TopoDocument.extensions['tactical-plots']`。
-3. **无头矢量导出**：调用 `@kaiyang/export` 的 `exportSvg` / `exportPngTiled` 时，标绘会自动随拓扑图一起导出。
+3. **无头矢量导出**：调用 `@kaiyangjs/export` 的 `exportSvg` / `exportPngTiled` 时，标绘会自动随拓扑图一起导出。
 
-> 完整配置项与交互说明请阅读 [深入指南：红蓝战术标绘与态势标注](/guide/advanced/tactical-plot) 与 [扩展生态 API — `@kaiyang/plugin-tactical-plot`](/api/layout-and-plugins#kaiyang-plugin-tactical-plot-战术标绘插件)。
+> 完整配置项与交互说明请阅读 [深入指南：红蓝战术标绘与态势标注](/guide/advanced/tactical-plot) 与 [扩展生态 API — `@kaiyangjs/plugin-tactical-plot`](/api/layout-and-plugins#kaiyangjs-plugin-tactical-plot-战术标绘插件)。

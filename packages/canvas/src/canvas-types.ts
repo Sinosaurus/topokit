@@ -1,5 +1,5 @@
-import type { BadgeImageFit, BadgeShape, ElementId, HitTarget, Point, Rect } from '@kaiyang/core';
-import type { OrthogonalRouteResult } from '@kaiyang/scene';
+import type { BadgeImageFit, BadgeShape, ElementId, HitTarget, Point, Rect } from '@kaiyangjs/core';
+import type { OrthogonalRouteResult } from '@kaiyangjs/scene';
 
 export interface NodeClickPayload {
   nodeId: ElementId;
@@ -309,7 +309,7 @@ export interface ConnectingEdgeState {
 }
 
 export interface EdgeCreatePayload {
-  edge: import('@kaiyang/core').EdgeRecord;
+  edge: import('@kaiyangjs/core').EdgeRecord;
   sourceNodeId: ElementId;
   targetNodeId: ElementId;
 }
@@ -387,7 +387,7 @@ export interface InteractionMutableState {
   resizingState: ResizingState | null;
   rotatingState: RotatingState | null;
   brushRect: Rect | null;
-  activeSnapGuides: import('@kaiyang/scene').SnapGuide[];
+  activeSnapGuides: import('@kaiyangjs/scene').SnapGuide[];
   dragStaticValid: boolean;
   dragDynamicNodeSet: Set<ElementId> | null;
   dragIncidentEdgeIds: Set<ElementId> | null;

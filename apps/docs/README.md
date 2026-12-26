@@ -1,23 +1,25 @@
-# Kaiyang 文档站点
+# Kaiyang Documentation Site
 
-本站基于 **VitePress** 与 [`vitepress-theme-nova`](https://github.com/Sinosaurus/vitepress-theme-nova) 构建。
+English | [简体中文](./README.zh-CN.md)
 
-## 本地启动
+Built with **VitePress** and [`vitepress-theme-nova`](https://github.com/Sinosaurus/vitepress-theme-nova).
 
-在仓库根目录安装依赖后运行：
+## Local Development
+
+Install dependencies from the repository root and run:
 
 ```bash
-# 安装文档站点依赖（包含 vitepress 与 vitepress-theme-nova）
+# Install documentation dependencies (including vitepress and vitepress-theme-nova)
 pnpm install
 
-# 启动本地开发服务器
+# Start the local dev server
 pnpm run docs:dev
 
-# 构建静态站点
+# Build the static site
 pnpm run docs:build
 
-# 预览构建产物
+# Preview the production build
 pnpm run docs:preview
 ```
 
-> 若网络环境需要镜像或 SSH 拉取 GitHub 依赖，可将 `apps/docs/package.json` 中的 `vitepress-theme-nova` 改为本地路径或内部 npm 源版本号。
+> If your network requires a mirror or SSH access to fetch GitHub dependencies, replace `vitepress-theme-nova` in `apps/docs/package.json` with a local path or an internal npm registry version.

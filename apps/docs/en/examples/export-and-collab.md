@@ -1,6 +1,6 @@
 # High-Res PNG/SVG Export & Dual-Screen Collab
 
-Demonstrates zero-DOM vector SVG export (`@kaiyang/export-svg`), tiled streaming high-res PNG export (`@kaiyang/export-png`), and dual-screen Yjs CRDT live collaboration (`@kaiyang/collab-yjs`).
+Demonstrates zero-DOM vector SVG export (`@kaiyangjs/export-svg`), tiled streaming high-res PNG export (`@kaiyangjs/export-png`), and dual-screen Yjs CRDT live collaboration (`@kaiyangjs/collab-yjs`).
 
 <demo
   vue="ExportCollabDemo.vue"

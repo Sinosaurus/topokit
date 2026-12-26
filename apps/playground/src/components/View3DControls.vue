@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { DEFAULT_VIEW_3D_CONFIG, type View3DConfig } from '@kaiyang/vue';
+import { DEFAULT_VIEW_3D_CONFIG, type View3DConfig } from '@kaiyangjs/vue';
 
 const props = defineProps<{
   config: View3DConfig;

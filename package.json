@@ -33,11 +33,11 @@
     "test:e2e:browser:full": "node scripts/run-e2e-browser.mjs",
     "bench:gpu": "node scripts/run-e2e-browser.mjs --hardware-gl",
     "ci:gate": "pnpm run test:ff && pnpm run typecheck:dom && pnpm run test && pnpm run build:packages && pnpm run check:publish && pnpm run check:treeshaking && pnpm run playground:build && pnpm run docs:build && pnpm run test:e2e:browser",
-    "playground": "pnpm --filter @kaiyang/playground dev",
-    "playground:build": "pnpm --filter @kaiyang/playground build",
-    "docs:dev": "pnpm --filter @kaiyang/docs dev",
-    "docs:build": "pnpm --filter @kaiyang/docs build",
-    "docs:preview": "pnpm --filter @kaiyang/docs preview",
+    "playground": "pnpm --filter @kaiyangjs/playground dev",
+    "playground:build": "pnpm --filter @kaiyangjs/playground build",
+    "docs:dev": "pnpm --filter @kaiyangjs/docs dev",
+    "docs:build": "pnpm --filter @kaiyangjs/docs build",
+    "docs:preview": "pnpm --filter @kaiyangjs/docs preview",
     "site:build": "node scripts/build-site.mjs"
   },
   "devDependencies": {

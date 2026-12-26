@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue';
-import { clonePlain, type ElementId, type TopoEngineInstance } from '@kaiyang/core';
-import { TopoView } from '@kaiyang/vue';
-import { itNetPack } from '@kaiyang/preset-itnet';
+import { clonePlain, type ElementId, type TopoEngineInstance } from '@kaiyangjs/core';
+import { TopoView } from '@kaiyangjs/vue';
+import { itNetPack } from '@kaiyangjs/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 import { useDemoTheme } from './_theme-helper';
 

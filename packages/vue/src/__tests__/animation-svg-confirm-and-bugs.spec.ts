@@ -1,22 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTopoEngine, TOPO_PROTOCOL_VERSION, type GroupFrameState, type TopoDocument } from '@kaiyang/core';
-import { DEFAULT_LOD_THRESHOLDS, evaluateNodeTemplate, hitTest } from '@kaiyang/scene';
-import { normalizeEdgeOrderLabel, resolveEdgeAnimation } from '@kaiyang/canvas';
+import { createTopoEngine, TOPO_PROTOCOL_VERSION, type GroupFrameState, type TopoDocument } from '@kaiyangjs/core';
+import { DEFAULT_LOD_THRESHOLDS, evaluateNodeTemplate, hitTest } from '@kaiyangjs/scene';
+import { normalizeEdgeOrderLabel, resolveEdgeAnimation } from '@kaiyangjs/canvas';
 import {
   createEdgeAnimationController,
   removeEdgeAnimationsFromEngine,
   setEdgeAnimationsOnEngine,
-} from '@kaiyang/canvas';
+} from '@kaiyangjs/canvas';
 import {
   buildDeleteConfirmPayload,
   createDeleteConfirmController,
   formatDefaultDeleteMessage,
   renderDeleteConfirmModal,
 } from '../delete-confirm-modal';
-import { buildTintedSvgDataUri, extractSvgMarkup, isSvgIconSource, recolorSvgMarkup } from '@kaiyang/canvas';
-import { resolveCollapsedGroupCenter } from '@kaiyang/canvas';
-import { buildPickSnapshotForDoc } from '@kaiyang/canvas';
-import { commitActiveDragOnPointerUp } from '@kaiyang/canvas';
+import { buildTintedSvgDataUri, extractSvgMarkup, isSvgIconSource, recolorSvgMarkup } from '@kaiyangjs/canvas';
+import { resolveCollapsedGroupCenter } from '@kaiyangjs/canvas';
+import { buildPickSnapshotForDoc } from '@kaiyangjs/canvas';
+import { commitActiveDragOnPointerUp } from '@kaiyangjs/canvas';
 import { createInteractionState, type FlowAnimationState } from '../types';
 
 function makeBaseDoc(overrides?: {

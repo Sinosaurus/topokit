@@ -6,10 +6,10 @@ import {
   type TelemetrySnapshot,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@kaiyang/core';
-import type { TiledPngExportResult } from '@kaiyang/export-png';
-import { resolveNodeTemplateSize } from '@kaiyang/scene';
-import type { ActiveRenderBackend, InteractionMode, RendererPreference } from '@kaiyang/vue';
+} from '@kaiyangjs/core';
+import type { TiledPngExportResult } from '@kaiyangjs/export-png';
+import { resolveNodeTemplateSize } from '@kaiyangjs/scene';
+import type { ActiveRenderBackend, InteractionMode, RendererPreference } from '@kaiyangjs/vue';
 
 export interface E2EBridgeBindings {
   getEngine: () => TopoEngineInstance | null;

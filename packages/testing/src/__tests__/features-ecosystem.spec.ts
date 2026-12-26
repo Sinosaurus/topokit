@@ -7,27 +7,27 @@ import {
   type ChangeSet,
   type ElementId,
   type TopoDocument,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   computeNHopNeighborhood,
   findKShortestPaths,
   planAutoPeekExpand,
   searchTopologyElements,
-} from '@kaiyang/plugin-pathfinder';
+} from '@kaiyangjs/plugin-pathfinder';
 import {
   SafeRegexFilterExecutor,
   assertSafeRegex,
   buildDynamicLegend,
   compileNodeFilterClauses,
   evaluateTopologyFilter,
-} from '@kaiyang/plugin-legend-filter';
-import { computeMinimapProjection, minimapPointToCamera } from '@kaiyang/plugin-minimap';
+} from '@kaiyangjs/plugin-legend-filter';
+import { computeMinimapProjection, minimapPointToCamera } from '@kaiyangjs/plugin-minimap';
 import {
   createTopologyAnonymizer,
   executeAiLayoutPlan,
   validateAiLayoutPlan,
   validatePrivateLlmEndpoint,
-} from '@kaiyang/plugin-ai-layout';
+} from '@kaiyangjs/plugin-ai-layout';
 import {
   TACTICAL_PLOT_PLUGIN_NAME,
   createTacticalPlotPlugin,
@@ -38,7 +38,7 @@ import {
   type TacticalCanvas2DLike,
   type TacticalPlotItem,
   type TacticalPlotPluginApi,
-} from '@kaiyang/plugin-tactical-plot';
+} from '@kaiyangjs/plugin-tactical-plot';
 import {
   drawRoundRectPath,
   drawTacticalFlag,
@@ -56,16 +56,16 @@ import {
   type CrdtCell,
   type YDocLike,
   type YMapLike,
-} from '@kaiyang/collab-yjs';
+} from '@kaiyangjs/collab-yjs';
 import { materializeTopoDocument } from '../../../collab-yjs/src/crdt-materialize';
-import { exportDocumentToSvg } from '@kaiyang/export-svg';
+import { exportDocumentToSvg } from '@kaiyangjs/export-svg';
 import {
   dpiToPixelsPerMeter,
   encodeScanlinesToPng,
   exportTiledTopologyToPng,
   planFullGraphExportBounds,
-} from '@kaiyang/export-png';
-import { createX6GraphAdapter, fromX6JSON, toX6JSON } from '@kaiyang/adapter-x6';
+} from '@kaiyangjs/export-png';
+import { createX6GraphAdapter, fromX6JSON, toX6JSON } from '@kaiyangjs/adapter-x6';
 import {
   createItNetDemoDocument,
   getItNetDeviceTypeLabel,
@@ -73,8 +73,8 @@ import {
   getItNetLegendLabels,
   getItNetStatusLabel,
   itNetPack,
-} from '@kaiyang/preset-itnet';
-import { FrameworkAdapterBridge, GpuContextManager, type ManagedGpuInstance } from '@kaiyang/adapter-kit';
+} from '@kaiyangjs/preset-itnet';
+import { FrameworkAdapterBridge, GpuContextManager, type ManagedGpuInstance } from '@kaiyangjs/adapter-kit';
 import { FakeClock, createMinimalDocument } from '../index';
 
 function makeCanvasRecorder() {

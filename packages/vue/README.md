@@ -1,23 +1,25 @@
-# @kaiyang/vue
+# @kaiyangjs/vue
 
-> Vue 3 企业级拓扑渲染组件（<TopoView>）与 7 个 useTopo* Composables，内置 WebGL2 / Canvas2D 双后端自动切换与完整交互手势。
+English | [简体中文](./README.zh-CN.md)
 
-## 安装
+> Enterprise Vue 3 topology component (<TopoView>) and 7 useTopo* composables with automatic WebGL2 / Canvas2D backend switching and full interactive gestures.
+
+## Installation
 
 ```bash
-pnpm add @kaiyang/vue
+pnpm add @kaiyangjs/vue
 ```
 
-## 基本用法
+## Basic Usage
 
 ```ts
-import { TopoView, useTopoEngine } from '@kaiyang/vue';
+import { TopoView, useTopoEngine } from '@kaiyangjs/vue';
 ```
 
-## 环境要求
+## Requirements
 
 - Node.js `>= 20.0.0`
-- 现代浏览器（Chrome `>= 90`）
+- Modern browsers (Chrome `>= 90`)
 
 ## License
 

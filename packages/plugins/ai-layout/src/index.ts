@@ -10,8 +10,8 @@ import {
   type ElementId,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@kaiyang/core';
-import { runDocumentLayout } from '@kaiyang/layout';
+} from '@kaiyangjs/core';
+import { runDocumentLayout } from '@kaiyangjs/layout';
 
 export interface PrivateLlmSecurityPolicy {
   /** 默认必须为 false：严禁将内网拓扑数据发往公网商业大模型 API */

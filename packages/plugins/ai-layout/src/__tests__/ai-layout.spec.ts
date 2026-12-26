@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, type AiLayoutPlan } from '@kaiyang/core';
+import { createTopoEngine, type AiLayoutPlan } from '@kaiyangjs/core';
 import {
   createTopologyAnonymizer,
   executeAiLayoutPlan,
   validateAiLayoutPlan,
   validatePrivateLlmEndpoint,
-} from '@kaiyang/plugin-ai-layout';
-import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
+} from '@kaiyangjs/plugin-ai-layout';
+import { createItNetDemoDocument, itNetPack } from '@kaiyangjs/preset-itnet';
 
-describe('@kaiyang/plugin-ai-layout intranet security guard, anonymizer & DSL executor', () => {
+describe('@kaiyangjs/plugin-ai-layout intranet security guard, anonymizer & DSL executor', () => {
   it('blocks external commercial LLM endpoints by default and allows intranet / whitelisted hosts', () => {
     expect(() => validatePrivateLlmEndpoint('https://api.openai.com/v1/chat/completions')).toThrow(
       /E_SECURITY_EXTERNAL_LLM_BLOCKED/

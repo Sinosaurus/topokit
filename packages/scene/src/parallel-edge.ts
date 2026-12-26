@@ -1,4 +1,4 @@
-import type { BendPoint, EdgeRecord, EdgeRouteOverride, ElementId, ParallelEdgeSlot, Point } from '@kaiyang/core';
+import type { BendPoint, EdgeRecord, EdgeRouteOverride, ElementId, ParallelEdgeSlot, Point } from '@kaiyangjs/core';
 
 export interface RoutedParallelEdge extends ParallelEdgeSlot {
   /** 二次贝塞尔控制点世界坐标（已做 2x 弓高校准） */

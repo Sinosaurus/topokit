@@ -1,15 +1,15 @@
 import type { ShallowRef } from 'vue';
-import type { ElementId, PluginCanvasToolHost, Point, TelemetryCollector, TopoEngineInstance } from '@kaiyang/core';
-import type { TiledPngExportResult } from '@kaiyang/export-png';
+import type { ElementId, PluginCanvasToolHost, Point, TelemetryCollector, TopoEngineInstance } from '@kaiyangjs/core';
+import type { TiledPngExportResult } from '@kaiyangjs/export-png';
 import {
   projectWorldToScreen,
   type captureViewportRgbaSnapshot,
   type ViewMode,
   type ViewProjectionState,
-} from '@kaiyang/canvas';
+} from '@kaiyangjs/canvas';
 import type { ActiveRenderBackend, ExportFullGraphPngOptions, RendererPreference } from './types';
 import type { createTopoViewActions } from './topo-view-actions';
-import type { createEdgeAnimationController } from '@kaiyang/canvas';
+import type { createEdgeAnimationController } from '@kaiyangjs/canvas';
 import type { createDeleteConfirmController } from './delete-confirm-modal';
 import type { createViewportController } from './viewport-controller';
 import type { createTopoViewProjectionController } from './topo-view-projection';

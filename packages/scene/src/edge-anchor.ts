@@ -1,4 +1,4 @@
-import type { Point, Size } from '@kaiyang/core';
+import type { Point, Size } from '@kaiyangjs/core';
 import { rotatePointAround } from './port-layout';
 
 export type AnchorShape = 'rect' | 'round-rect' | 'circle' | 'diamond' | 'hexagon';

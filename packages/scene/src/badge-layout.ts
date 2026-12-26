@@ -7,7 +7,7 @@ import type {
   NodeBadgeSpec,
   Point,
   Rect,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import type { RgbaFloat } from './template-runtime';
 
 export interface BadgeLayoutInput {

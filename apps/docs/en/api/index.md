@@ -1,10 +1,10 @@
 # API Overview & Lifecycle
 
-Kaiyang cleanly separates its **headless graph microkernel (`@kaiyang/core`)**, **Vue 3 view component (`@kaiyang/vue`)**, and **modular algorithm/plugin ecosystem**. Use this page as a global API map covering instantiation, document loading, runtime mutations, and teardown.
+Kaiyang cleanly separates its **headless graph microkernel (`@kaiyangjs/core`)**, **Vue 3 view component (`@kaiyangjs/vue`)**, and **modular algorithm/plugin ecosystem**. Use this page as a global API map covering instantiation, document loading, runtime mutations, and teardown.
 
 ## External Protocols & AntV X6 Adapter
 
-External graph formats are decoupled from the core via **`@kaiyang/adapter-x6`** (providing `x6ProtocolAdapter`, `createX6GraphAdapter`, `createX6ViewAdapter`, and lightweight Cell/Node/Edge proxies) and the generic `TopoProtocolAdapter` contract. See [External Protocols](/en/protocols/) and [AntV X6 Adapter](/en/protocols/antv-x6).
+External graph formats are decoupled from the core via **`@kaiyangjs/adapter-x6`** (providing `x6ProtocolAdapter`, `createX6GraphAdapter`, `createX6ViewAdapter`, and lightweight Cell/Node/Edge proxies) and the generic `TopoProtocolAdapter` contract. See [External Protocols](/en/protocols/) and [AntV X6 Adapter](/en/protocols/antv-x6).
 
 | Capability                      | Compatible Methods                                                                                                                                                                                                                                                                                              | Reference                                                 |
 | :------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------- |
@@ -31,7 +31,7 @@ Every topology instance—whether mounted via `<TopoView>` or created headlessly
 | **2. Document Load & Validation**   | `engine.load(doc)` or `<TopoView :document="doc">`                                  | Deep-clone document, merge domain-pack rules, validate acyclic groups & semantics (`validateDocumentSemantic`), reset history & selection | `history:change`                                                                                                          |
 | **3. Canvas Mount & Ready**         | `<TopoView>` mounted                                                                | Initialize WebGL2 / Canvas2D pipeline, start `ResizeObserver` / `IntersectionObserver`, run initial `fitView()`                           | `@ready(engine)`, `@backend-change`                                                                                       |
 | **4. Runtime Updates & Telemetry**  | `engine.execute(...)` / `engine.transaction(...)` / `engine.liveMetrics.patch(...)` | Commit validated transactions to snapshot & undo stack with incremental redraw; `liveMetrics` bypasses history & revision                 | `change`, `history:change`, `selection:change`, `viewport:change`, `group:phase`, `zone:dimension-change`, `theme:change` |
-| **5. Extensions, Collab & Export**  | `@kaiyang/layout`, `plugin-*`, `collab-yjs`, `export-*`                             | Commit layout positions via `node.setPosition`; merge remote CRDT deltas as `origin: 'remote'`; stream SVG/PNG export                     | `collab:status`, `presence:change`, `layout:progress`, `layout:done`                                                      |
+| **5. Extensions, Collab & Export**  | `@kaiyangjs/layout`, `plugin-*`, `collab-yjs`, `export-*`                           | Commit layout positions via `node.setPosition`; merge remote CRDT deltas as `origin: 'remote'`; stream SVG/PNG export                     | `collab:status`, `presence:change`, `layout:progress`, `layout:done`                                                      |
 | **6. Disposal & Cleanup**           | `<TopoView>` `onBeforeUnmount` or `engine.dispose()`                                | Unbind listeners & observers; release WebGL2 context & caches; dispose plugins in reverse order; clear `events` & `history`               | `plugin.dispose()`                                                                                                        |
 
 ::: tip When is it safe to call Engine APIs?
@@ -53,21 +53,21 @@ In Vue components, wait for `<TopoView @ready="onReady" />` before calling `engi
 
 ## All 16 Modular Packages
 
-| Package                             | Role                       | Typical Use                                                                                         | Notes                              |
-| :---------------------------------- | :------------------------- | :-------------------------------------------------------------------------------------------------- | :--------------------------------- |
-| **`@kaiyang/core`**                 | Engine Microkernel         | Document protocol, transactions, undo stack, styling, groups/zones, Diff, LiveMetrics, i18n         | Zero-DOM (Browser / Worker / Node) |
-| **`@kaiyang/scene`**                | Geometry & Scene Graph     | Parallel/orthogonal/bend routing, BVH spatial index, semantic LOD, primitives                       | Framework-agnostic pure TS         |
-| **`@kaiyang/canvas`**               | Dual-Backend Renderer      | WebGL2 instanced & Canvas2D renderers, hit-testing, overlays, animations                            | DOM / Canvas rendering layer       |
-| **`@kaiyang/adapter-kit`**          | Framework Bridge           | Shallow-diff props sync, controlled selection, GL quota management                                  | Shared by Vue/React adapters       |
-| **`@kaiyang/adapter-x6`**           | AntV X6 Adapter            | Bidirectional X6 JSON conversion, Graph/View adapters & `TopoProtocolAdapter`                       | Zero-Vue, opt-in                   |
-| **`@kaiyang/vue`**                  | Vue 3 Component            | `<TopoView>`, full gestures, keyboard shortcuts, `useTopo*` composables                             | Peer dep: `vue >= 3.3`             |
-| **`@kaiyang/layout`**               | Deterministic Layouts      | `dagre`, `elk-layered`, `grid`, `force`, `circular`, `concentric`, `radial`, subgraph & incremental | Zero-DOM, Web Worker ready         |
-| **`@kaiyang/preset-itnet`**         | IT Ops Domain Pack         | Device cards, SVG icons, security/subnet/type zones & i18n dictionary                               | Out-of-the-box IT preset           |
-| **`@kaiyang/plugin-pathfinder`**    | Pathfinding & Search       | N-hop neighborhood, Yen's K-shortest paths, multi-field search, auto-expand plan                    | Pure functions + plugin            |
-| **`@kaiyang/plugin-legend-filter`** | Dynamic Legend & Filter    | Auto-counted legends from encodings, ReDoS-safe regex filter                                        | $O(                                | V   | +   | E   | )$ live filtering |
-| **`@kaiyang/plugin-minimap`**       | Minimap Plugin             | World bounds projection & click/drag camera sync                                                    | Lightweight overlay                |
-| **`@kaiyang/plugin-ai-layout`**     | Private Intranet AI Layout | Bidirectional pseudonymization, public-net circuit breaker, `AiLayoutPlan`                          | Zero public data leakage           |
-| **`@kaiyang/plugin-tactical-plot`** | Tactical Plotting Plugin   | 8 vector markup primitives, hollow hit-testing, lock pass-through, SVG/PNG export                   | Zero-DOM via `canvasTools`         |
-| **`@kaiyang/collab-yjs`**           | CRDT Collaboration         | `InMemoryCollabHub`, `YjsCollabAdapter`, live presence & soft locks                                 | Remote edits bypass local undo     |
-| **`@kaiyang/export-svg`**           | Vector SVG Export          | 4 semantic `<g>` layers, shared `<defs>`, `escapeXml` XSS protection                                | Zero-DOM (Node server ready)       |
-| **`@kaiyang/export-png`**           | Streaming PNG Export       | Horizontal strip + tile single zlib stream, `pHYs` DPI, dimension clamping                          | Prevents OOM on giant graphs       |
+| Package                               | Role                       | Typical Use                                                                                         | Notes                              |
+| :------------------------------------ | :------------------------- | :-------------------------------------------------------------------------------------------------- | :--------------------------------- |
+| **`@kaiyangjs/core`**                 | Engine Microkernel         | Document protocol, transactions, undo stack, styling, groups/zones, Diff, LiveMetrics, i18n         | Zero-DOM (Browser / Worker / Node) |
+| **`@kaiyangjs/scene`**                | Geometry & Scene Graph     | Parallel/orthogonal/bend routing, BVH spatial index, semantic LOD, primitives                       | Framework-agnostic pure TS         |
+| **`@kaiyangjs/canvas`**               | Dual-Backend Renderer      | WebGL2 instanced & Canvas2D renderers, hit-testing, overlays, animations                            | DOM / Canvas rendering layer       |
+| **`@kaiyangjs/adapter-kit`**          | Framework Bridge           | Shallow-diff props sync, controlled selection, GL quota management                                  | Shared by Vue/React adapters       |
+| **`@kaiyangjs/adapter-x6`**           | AntV X6 Adapter            | Bidirectional X6 JSON conversion, Graph/View adapters & `TopoProtocolAdapter`                       | Zero-Vue, opt-in                   |
+| **`@kaiyangjs/vue`**                  | Vue 3 Component            | `<TopoView>`, full gestures, keyboard shortcuts, `useTopo*` composables                             | Peer dep: `vue >= 3.3`             |
+| **`@kaiyangjs/layout`**               | Deterministic Layouts      | `dagre`, `elk-layered`, `grid`, `force`, `circular`, `concentric`, `radial`, subgraph & incremental | Zero-DOM, Web Worker ready         |
+| **`@kaiyangjs/preset-itnet`**         | IT Ops Domain Pack         | Device cards, SVG icons, security/subnet/type zones & i18n dictionary                               | Out-of-the-box IT preset           |
+| **`@kaiyangjs/plugin-pathfinder`**    | Pathfinding & Search       | N-hop neighborhood, Yen's K-shortest paths, multi-field search, auto-expand plan                    | Pure functions + plugin            |
+| **`@kaiyangjs/plugin-legend-filter`** | Dynamic Legend & Filter    | Auto-counted legends from encodings, ReDoS-safe regex filter                                        | $O(                                | V   | +   | E   | )$ live filtering |
+| **`@kaiyangjs/plugin-minimap`**       | Minimap Plugin             | World bounds projection & click/drag camera sync                                                    | Lightweight overlay                |
+| **`@kaiyangjs/plugin-ai-layout`**     | Private Intranet AI Layout | Bidirectional pseudonymization, public-net circuit breaker, `AiLayoutPlan`                          | Zero public data leakage           |
+| **`@kaiyangjs/plugin-tactical-plot`** | Tactical Plotting Plugin   | 8 vector markup primitives, hollow hit-testing, lock pass-through, SVG/PNG export                   | Zero-DOM via `canvasTools`         |
+| **`@kaiyangjs/collab-yjs`**           | CRDT Collaboration         | `InMemoryCollabHub`, `YjsCollabAdapter`, live presence & soft locks                                 | Remote edits bypass local undo     |
+| **`@kaiyangjs/export-svg`**           | Vector SVG Export          | 4 semantic `<g>` layers, shared `<defs>`, `escapeXml` XSS protection                                | Zero-DOM (Node server ready)       |
+| **`@kaiyangjs/export-png`**           | Streaming PNG Export       | Horizontal strip + tile single zlib stream, `pHYs` DPI, dimension clamping                          | Prevents OOM on giant graphs       |

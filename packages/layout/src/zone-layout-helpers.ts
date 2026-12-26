@@ -1,4 +1,4 @@
-// FF-02: @kaiyang/layout 对 @kaiyang/core 只允许 import type
+// FF-02: @kaiyangjs/layout 对 @kaiyangjs/core 只允许 import type
 import type {
   ElementId,
   GroupRecord,
@@ -8,7 +8,7 @@ import type {
   TopoDocument,
   Vec2,
   ZoneDimensionDefinition,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import type { BatchLayoutOptions } from './batch-algorithms';
 
 export interface ZoneBlockItem {

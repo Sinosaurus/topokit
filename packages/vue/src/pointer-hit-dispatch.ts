@@ -1,6 +1,6 @@
 import type { ShallowRef } from 'vue';
-import type { ElementId, HitTarget, Point, TopoDocument, TopoEngineInstance } from '@kaiyang/core';
-import type { LodThresholdConfig } from '@kaiyang/scene';
+import type { ElementId, HitTarget, Point, TopoDocument, TopoEngineInstance } from '@kaiyangjs/core';
+import type { LodThresholdConfig } from '@kaiyangjs/scene';
 import {
   hitTestMacroClusterBubble,
   hitTestMacroClusterLink,
@@ -8,7 +8,7 @@ import {
   isMacroConstellationL0Active,
   type PickSnapshotResult,
   type ViewProjectionState,
-} from '@kaiyang/canvas';
+} from '@kaiyangjs/canvas';
 import type { InteractionMutableState, MacroConstellationConfig } from './types';
 
 export interface MacroPointerDownArgs {

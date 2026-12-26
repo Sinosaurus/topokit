@@ -14,7 +14,7 @@ import {
   type ResolvedTheme,
   type StyleScalar,
   type TopoDocument,
-} from '@kaiyang/core';
+} from '@kaiyangjs/core';
 import {
   DEFAULT_FONT_SPECS,
   evaluateNodeTemplate,

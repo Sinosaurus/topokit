@@ -1,5 +1,5 @@
-import { VIEW_KEY_NONE, type TopoDocument } from '@kaiyang/core';
-import { createItNetDemoDocument } from '@kaiyang/preset-itnet';
+import { VIEW_KEY_NONE, type TopoDocument } from '@kaiyangjs/core';
+import { createItNetDemoDocument } from '@kaiyangjs/preset-itnet';
 
 /**
  * 构建 v1.0.0-beta.0 13 项新能力综合演示场景：

@@ -12,8 +12,8 @@ import {
   type Rect,
   type TopoDocument,
   type TopoEngineInstance,
-} from '@kaiyang/core';
-import { buildSceneFrameIR, DEFAULT_LOD_THRESHOLDS, resolveSemanticLodLevel, type SnapGuide } from '@kaiyang/scene';
+} from '@kaiyangjs/core';
+import { buildSceneFrameIR, DEFAULT_LOD_THRESHOLDS, resolveSemanticLodLevel, type SnapGuide } from '@kaiyangjs/scene';
 import {
   buildPickSnapshotForDoc,
   type SceneDragViewState,
@@ -31,7 +31,7 @@ import {
   type ViewMode,
   type WebGL2EdgeInstance,
   type WebGL2ShapeInstance,
-} from '@kaiyang/canvas';
+} from '@kaiyangjs/canvas';
 import {
   evaluateEasing,
   normalizeEdgeOrderLabel,

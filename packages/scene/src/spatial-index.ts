@@ -1,4 +1,4 @@
-import type { ElementId, Rect } from '@kaiyang/core';
+import type { ElementId, Rect } from '@kaiyangjs/core';
 
 export interface SpatialItem {
   id: ElementId;

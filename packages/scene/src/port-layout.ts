@@ -1,4 +1,4 @@
-import type { DeepReadonly, Point, PortRecord } from '@kaiyang/core';
+import type { DeepReadonly, Point, PortRecord } from '@kaiyangjs/core';
 
 export interface ResolvedPortPoint {
   id: string;

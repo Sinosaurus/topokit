@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createTopoEngine, type TopoEngineInstance, type TopoPluginDefinition } from '@kaiyang/core';
+import { createTopoEngine, type TopoEngineInstance, type TopoPluginDefinition } from '@kaiyangjs/core';
 
-describe('Enterprise Plugin Microkernel (@kaiyang/core)', () => {
+describe('Enterprise Plugin Microkernel (@kaiyangjs/core)', () => {
   it('binds engine into PluginSetupContext and supports icons, commands, renderLayers, contextMenu, layouts, validators', () => {
     let seenEngineId = '';
     const samplePlugin: TopoPluginDefinition<void, { tag: string }> = {

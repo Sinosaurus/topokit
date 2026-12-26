@@ -1,4 +1,4 @@
-import type { Disposable, ElementId, ThemeDefinition, TopoDocument, TopoEngineInstance } from '@kaiyang/core';
+import type { Disposable, ElementId, ThemeDefinition, TopoDocument, TopoEngineInstance } from '@kaiyangjs/core';
 
 export interface AdapterPropsSnapshot {
   document?: TopoDocument;
