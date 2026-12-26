@@ -1,0 +1,98 @@
+name: Publish @kaiyang/* Packages to npm
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run publish with --dry-run without uploading to npm'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Verify, Build & Publish to npm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # pnpm 版本取自 package.json#packageManager
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          registry-url: 'https://registry.npmjs.org'
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Verify Tag Matches Package Versions
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          node -e "
+            const fs = require('node:fs');
+            const tagVer = process.argv[1];
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            if (pkg.version !== tagVer) {
+              console.error('Tag version ' + tagVer + ' does not match root package.json version ' + pkg.version);
+              process.exit(1);
+            }
+            console.log('Verified tag v' + tagVer + ' matches package.json');
+          " "$TAG_VERSION"
+
+      - name: Architecture Fitness & Typecheck
+        run: |
+          pnpm run check:ff
+          pnpm run typecheck
+          pnpm run typecheck:dom
+
+      - name: Unit, Property & SLA Tests
+        run: pnpm run test
+
+      - name: Build Packages & Verify Publish Readiness
+        run: |
+          pnpm run build:packages
+          pnpm run check:publish
+          pnpm run check:treeshaking
+
+      - name: Publish 16 @kaiyang/* Packages to npm
+        env:
+          # 支持 npm Trusted Publishing (OIDC) 或仓库 Secret NPM_TOKEN（二者配置其一即可）
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [[ "$VERSION" == *-alpha* ]]; then
+            DIST_TAG="alpha"
+          elif [[ "$VERSION" == *-beta* ]]; then
+            DIST_TAG="beta"
+          elif [[ "$VERSION" == *-rc* ]]; then
+            DIST_TAG="rc"
+          else
+            DIST_TAG="latest"
+          fi
+          EXTRA_ARGS=""
+          if [[ "$DRY_RUN" == "true" ]]; then
+            EXTRA_ARGS="--dry-run"
+          fi
+          if [[ "$DRY_RUN" != "true" && -z "${NODE_AUTH_TOKEN}" ]]; then
+            echo "::error::Missing NPM_TOKEN secret. Add NPM_TOKEN in GitHub Repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          echo "Publishing @kaiyang/*@${VERSION} with dist-tag=${DIST_TAG} ${EXTRA_ARGS}"
+          pnpm -r --filter "./packages/**" --filter "!@kaiyang/testing" publish \
+            --access public \
+            --tag "$DIST_TAG" \
+            --provenance \
+            --no-git-checks \
+            $EXTRA_ARGS
