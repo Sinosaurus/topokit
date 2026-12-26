@@ -10,6 +10,10 @@ on:
         description: 'Run publish with --dry-run without uploading to npm'
         type: boolean
         default: true
+      promote_latest_version:
+        description: 'Promote an already-published version (e.g. 1.0.0-beta.1) to dist-tag latest instead of publishing'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -20,8 +24,49 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  promote-latest:
+    name: Promote Version to latest (OIDC)
+    if: github.event_name == 'workflow_dispatch' && inputs.promote_latest_version != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Ensure npm supports Trusted Publishing (OIDC)
+        run: npm install -g npm@latest
+
+      - name: Promote all 16 @kaiyangjs/* packages to latest
+        env:
+          TARGET_VERSION: ${{ inputs.promote_latest_version }}
+        run: |
+          PACKAGES=(
+            core
+            scene
+            layout
+            canvas
+            vue
+            adapter-kit
+            adapter-x6
+            collab-yjs
+            export-png
+            export-svg
+            plugin-ai-layout
+            plugin-legend-filter
+            plugin-minimap
+            plugin-pathfinder
+            plugin-tactical-plot
+            preset-itnet
+          )
+          for pkg in "${PACKAGES[@]}"; do
+            echo "Promoting @kaiyangjs/${pkg}@${TARGET_VERSION} -> latest"
+            npm dist-tag add "@kaiyangjs/${pkg}@${TARGET_VERSION}" latest
+          done
+
   publish:
     name: Verify, Build & Publish to npm
+    if: github.event_name != 'workflow_dispatch' || inputs.promote_latest_version == ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
