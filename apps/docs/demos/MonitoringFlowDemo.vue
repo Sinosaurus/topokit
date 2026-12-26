@@ -5,9 +5,9 @@ import { clonePlain, diffDocuments, type ElementId, type TopoDocument, type Topo
 import { TopoView, type FlowAnimationState } from '@kaiyang/vue';
 import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale, localizeDoc } = useDemoTheme();
 
-const doc = createItNetDemoDocument();
+const doc = localizeDoc(createItNetDemoDocument());
 const baselineSnapshot: TopoDocument = clonePlain(doc);
 
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
@@ -143,6 +143,7 @@ onBeforeUnmount(() => {
     <div class="stage">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         :highlighted-ids="highlightedIds"

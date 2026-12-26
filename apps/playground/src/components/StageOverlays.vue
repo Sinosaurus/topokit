@@ -59,6 +59,7 @@ defineProps<{
   inspectorFrameMsLabel: string;
   inspectorHitMsLabel: string;
   inspectorHelpLinkLabel: string;
+  t: (key: string, params?: Record<string, string | number>) => string;
 }>();
 
 const emit = defineEmits<{
@@ -94,69 +95,68 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
     :class="{ 'is-light': light }"
   >
     <span v-if="macroConstellation" class="mode-pill">
-      <UiIcon name="sparkle" :size="12" /> 宏观星图 · {{ activeLodTier }} · {{ groupCount }} 簇{{
-        macroAlertCount > 0 ? ` · ${macroAlertCount} 故障` : ''
-      }}
+      <UiIcon name="sparkle" :size="12" /> {{ t('stage.macroLabel', { tier: activeLodTier, groups: groupCount })
+      }}{{ macroAlertCount > 0 ? t('stage.macroAlerts', { n: macroAlertCount }) : '' }}
       <button
         type="button"
         class="mode-pill-x"
-        title="极限场景 1：仅 8 个内部节点但有 60+ 条跨簇外联边"
+        :title="t('stage.tinyClusterTitle')"
         @click="emit('drill-quick', 'tiny')"
       >
-        小簇(8点·高外联)
+        {{ t('stage.tinyCluster') }}
       </button>
       <button
         type="button"
         class="mode-pill-x"
-        title="极限场景 2：360 个内部节点含 4 个热点汇聚节点"
+        :title="t('stage.megaClusterTitle')"
         @click="emit('drill-quick', 'mega')"
       >
-        大簇(360点·热点)
+        {{ t('stage.megaCluster') }}
       </button>
       <button v-if="macroAlertCount > 0" type="button" class="mode-pill-x" @click="emit('focus-macro-alert')">
-        定位故障
+        {{ t('stage.focusAlert') }}
       </button>
-      <button type="button" class="mode-pill-x" @click="emit('reset-macro')">全景</button>
-      <button type="button" class="mode-pill-x" @click="emit('exit-macro')">退出</button>
+      <button type="button" class="mode-pill-x" @click="emit('reset-macro')">{{ t('stage.overview') }}</button>
+      <button type="button" class="mode-pill-x" @click="emit('exit-macro')">{{ t('stage.exit') }}</button>
     </span>
     <span v-if="drillDownGroupId" class="mode-pill drill">
-      <span>外联:</span>
+      <span>{{ t('stage.external') }}</span>
       <button
         type="button"
         class="mode-pill-x"
         :class="{ active: (drillDownOptions.externalMode ?? 'aggregate') === 'aggregate' }"
-        title="按外部目标分组聚合为胶囊，附带虚线主干边与双向计数，点击胶囊按需展开"
+        :title="t('stage.extAggregateTitle')"
         @click="emit('update-drill-options', { externalMode: 'aggregate' })"
       >
-        聚合
+        {{ t('stage.extAggregate') }}
       </button>
       <button
         type="button"
         class="mode-pill-x"
         :class="{ active: drillDownOptions.externalMode === 'hidden' }"
-        title="完全隐藏所有跨簇外联胶囊与连线，仅专注组内拓扑"
+        :title="t('stage.extHiddenTitle')"
         @click="emit('update-drill-options', { externalMode: 'hidden' })"
       >
-        隐藏
+        {{ t('stage.extHidden') }}
       </button>
       <button
         type="button"
         class="mode-pill-x"
         :class="{ active: drillDownOptions.externalMode === 'direct' }"
-        title="直接展示外部节点胶囊与原始直连边"
+        :title="t('stage.extDirectTitle')"
         @click="emit('update-drill-options', { externalMode: 'direct' })"
       >
-        直连
+        {{ t('stage.extDirect') }}
       </button>
       <span class="mode-pill-sep"></span>
-      <span>捆绑:</span>
+      <span>{{ t('stage.bundle') }}</span>
       <button
         type="button"
         class="mode-pill-x"
         :class="{ active: (drillDownOptions.intraEdgeBundleStrength ?? 0) === 0 }"
         @click="emit('update-drill-options', { intraEdgeBundleStrength: 0 })"
       >
-        关
+        {{ t('stage.off') }}
       </button>
       <button
         type="button"
@@ -164,7 +164,7 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
         :class="{ active: (drillDownOptions.intraEdgeBundleStrength ?? 0) === 0.45 }"
         @click="emit('update-drill-options', { intraEdgeBundleStrength: 0.45 })"
       >
-        中
+        {{ t('stage.mid') }}
       </button>
       <button
         type="button"
@@ -172,35 +172,41 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
         :class="{ active: (drillDownOptions.intraEdgeBundleStrength ?? 0) === 0.7 }"
         @click="emit('update-drill-options', { intraEdgeBundleStrength: 0.7 })"
       >
-        强
+        {{ t('stage.strong') }}
       </button>
       <span class="mode-pill-sep"></span>
       <button
         type="button"
         class="mode-pill-x"
         :class="{ active: (drillDownOptions.denseEdgeThreshold ?? 80) > 0 }"
-        title="超密边自动降噪（透明衰减 + 热点边收敛）"
+        :title="t('stage.denseDenoiseTitle')"
         @click="
           emit('update-drill-options', {
             denseEdgeThreshold: (drillDownOptions.denseEdgeThreshold ?? 80) > 0 ? 0 : 80,
           })
         "
       >
-        密边降噪:{{ (drillDownOptions.denseEdgeThreshold ?? 80) > 0 ? '开' : '关' }}
+        {{
+          t('stage.denseDenoise', {
+            state: (drillDownOptions.denseEdgeThreshold ?? 80) > 0 ? t('stage.on') : t('stage.off'),
+          })
+        }}
       </button>
     </span>
     <span v-if="liveTelemetryActive" class="mode-pill live">
-      <UiIcon name="zap" :size="12" /> 实时遥测 2Hz · v{{ liveTelemetryVersion }}
-      <button type="button" class="mode-pill-x" @click="emit('stop-live-telemetry')">停止</button>
+      <UiIcon name="zap" :size="12" /> {{ t('stage.liveTelemetry', { v: liveTelemetryVersion }) }}
+      <button type="button" class="mode-pill-x" @click="emit('stop-live-telemetry')">{{ t('stage.stop') }}</button>
     </span>
     <span v-if="diffActive" class="mode-pill diff">
-      <UiIcon name="diff" :size="12" /> Diff 对比 {{ diffSummaryText }}
-      <button type="button" class="mode-pill-x" @click="emit('clear-diff')">退出</button>
+      <UiIcon name="diff" :size="12" /> {{ t('stage.diffCompare', { text: diffSummaryText }) }}
+      <button type="button" class="mode-pill-x" @click="emit('clear-diff')">{{ t('stage.exit') }}</button>
     </span>
     <span v-if="hiddenElementsCount > 0" class="mode-pill">
-      <UiIcon name="eye-off" :size="12" /> 已隐藏 {{ hiddenElementsCount }} 项
-      <button type="button" class="mode-pill-x" @click="emit('open-visibility')">管理</button>
-      <button v-if="!isReadonly" type="button" class="mode-pill-x" @click="emit('show-all-hidden')">全部显示</button>
+      <UiIcon name="eye-off" :size="12" /> {{ t('stage.hiddenCount', { n: hiddenElementsCount }) }}
+      <button type="button" class="mode-pill-x" @click="emit('open-visibility')">{{ t('stage.manage') }}</button>
+      <button v-if="!isReadonly" type="button" class="mode-pill-x" @click="emit('show-all-hidden')">
+        {{ t('stage.showAll') }}
+      </button>
     </span>
   </div>
 
@@ -235,7 +241,7 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
       type="button"
       class="lod-pill"
       :data-tier="activeLodTier"
-      title="点击展开/收起 LOD 快捷档位"
+      :title="t('lod.toggleJumpers')"
       @click="emit('toggle-lod-jumpers')"
     >
       {{ activeLodTier }} ▾
@@ -256,7 +262,7 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
     <button
       type="button"
       class="lod-btn"
-      :title="showMinimap ? '收起缩略图' : '展开缩略图'"
+      :title="showMinimap ? t('lod.hideMinimap') : t('lod.showMinimap')"
       @click="emit('toggle-minimap')"
     >
       <UiIcon name="map" :size="13" />
@@ -266,7 +272,7 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
   <aside v-if="showInspector" class="inspector" :class="{ 'is-light': light }">
     <div v-if="selectedPrimaryDetail" class="panel-section">
       <h4>
-        <span>{{ selectedPrimaryDetail.kind }}：{{ selectedPrimaryDetail.title }}</span>
+        <span>{{ selectedPrimaryDetail.kind }}: {{ selectedPrimaryDetail.title }}</span>
         <button type="button" class="inspector-close" @click="emit('close-inspector')">✕</button>
       </h4>
       <div v-for="[k, v] in selectedPrimaryDetail.rows" :key="k" class="kv-row">
@@ -297,7 +303,8 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
         <code>{{ telemetrySnap.metrics.hitTestMs.p95.toFixed(2) }} ms</code>
       </div>
       <div class="kv-row">
-        <span>快捷键</span><a href="#" @click.prevent="emit('open-help')">{{ inspectorHelpLinkLabel }}</a>
+        <span>{{ t('inspector.shortcuts') }}</span
+        ><a href="#" @click.prevent="emit('open-help')">{{ inspectorHelpLinkLabel }}</a>
       </div>
     </div>
   </aside>
@@ -346,7 +353,7 @@ const LOD_TIERS: readonly LodTierId[] = ['L0', 'L1', 'L2', 'L3', 'L3+'];
         stroke-width="1.4"
       />
     </svg>
-    <span class="minimap-tag">缩略导航</span>
+    <span class="minimap-tag">{{ t('lod.minimapTag') }}</span>
   </div>
 </template>
 

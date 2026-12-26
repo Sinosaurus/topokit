@@ -6,7 +6,7 @@ import { TopoView } from '@kaiyang/vue';
 import { itNetPack } from '@kaiyang/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 const doc = createDemoDoc({
   id: 'demo-edge-tools',
@@ -107,6 +107,7 @@ function deleteActiveEdge() {
     <div class="stage">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         v-model:selection="selectedIds"

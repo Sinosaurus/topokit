@@ -1,31 +1,23 @@
 # 战术标绘与矢量态势标注
 
-**适用场景**：在攻防演练、网络应急指挥或运维复盘场景下，直接在拓扑画布之上叠加 **8 类矢量态势图元**（突击箭头、直线箭头、椭圆防区、防线矩形、飘扬战旗、点标、自由画笔、文字牌），且完全不污染底层业务拓扑节点。
+`@kaiyang/plugin-tactical-plot` 是基于内核 `PluginHost.canvasTools` 打造的独立、零 DOM 矢量标绘插件。它无需在拓扑画布外层叠放额外的 HTML/SVG 覆盖层，直接融入引擎的 Canvas2D、2.5D 视图与无头 SVG/PNG 导出管线。
 
-## 在线交互演示
+## 在线演示
 
-<demo vue="TacticalPlotDemo.vue" title="独立战术标绘插件（@kaiyang/plugin-tactical-plot）" description="选择上方标绘工具与阵营配色后在画布拖拽绘制；防区椭圆/矩形支持空心内部点击穿透，锁定后可保护图形不被误删。" />
+- 选择工具栏中的「突击箭头 / 直线箭头 / 防区椭圆 / 防线矩形 / 战旗 / 点标 / 自由画笔 / 文字牌」，在画布上拖拽或点击即可标绘。
+- 椭圆与矩形采用**空心边框与标签命中**，不会阻塞内部底层拓扑节点的点击与拖拽。
+- 选中任意标绘后点击**锁定**，即可防止误拖与误删，并支持底层拓扑的**点击穿透**；按 `Delete`/`Backspace` 可删除未锁定标绘，按 `Esc` 返回选择态。
 
-## 核心知识点
+<demo
+  vue="TacticalPlotDemo.vue"
+  title="红蓝战术标绘与矢量态势标注"
+  description="选择任意工具拖拽或点击标绘，支持 8 类图元、4 种阵营、空心区域命中、锁定穿透与按序撤销。"
+/>
 
-- **独立零 DOM 插件包**：标绘能力已拆分为 `@kaiyang/plugin-tactical-plot`，通过 `engineOptions.plugins: [createTacticalPlotPlugin(...)]` 挂载至内核 `PluginHost.canvasTools` 标准 SPI。
-- **空心命中与锁定穿透**：`ellipse` / `rect` 采用外框带与标签胶囊命中，内部节点与连线交互不受遮挡；设置 `locked: true` 时自动放行底层拓扑操作并拦截误删。
-- **按真实时间序交错撤销**：瞬态标绘图层与引擎事务共享单调操作序号，按 `Cmd/Ctrl + Z` 可准确穿插撤销图变更与标绘变更；也可开启 `persistToDoc: true` 持久化到 `TopoDocument.extensions`。
-- **双端矢量导出**：标绘层自动同步接入 `@kaiyang/export-svg` 与全图 PNG 条带导出。
+## 核心特性
 
-## 最小接入代码
+1. **8 类战术图元 + 4 阵营配色**：突击箭头（渐变曲柄）、直线箭头、防区椭圆、防线矩形、战旗、4 种点标（`target` / `shield` / `breach` / `hq`）、自由画笔与文字标注牌。
+2. **瞬态与持久化双模式**：默认 `persistToDoc: false` 仅作画布瞬态图层并支持与引擎交错撤销；开启 `persistToDoc: true` 后自动同步到 `TopoDocument.extensions['tactical-plots']`。
+3. **无头矢量导出**：调用 `@kaiyang/export` 的 `exportSvg` / `exportPngTiled` 时，标绘会自动随拓扑图一起导出。
 
-```ts
-import { createTopoEngine } from '@kaiyang/core';
-import { createTacticalPlotPlugin, TACTICAL_PLOT_PLUGIN_NAME } from '@kaiyang/plugin-tactical-plot';
-
-const tacticalPlugin = createTacticalPlotPlugin({
-  persistToDoc: false,
-  defaultFaction: 'red',
-});
-const engine = createTopoEngine({ plugins: [tacticalPlugin] });
-const plotApi = engine.plugins.getApi(TACTICAL_PLOT_PLUGIN_NAME);
-plotApi?.setActiveTool('attack-arrow');
-```
-
-完整签名详见 [API 参考：战术标绘插件](/api/layout-and-plugins#nova-cbb-topo-plugin-tactical-plot-战术标绘插件)。
+> 完整配置项与交互说明请阅读 [深入指南：红蓝战术标绘与态势标注](/guide/advanced/tactical-plot) 与 [扩展生态 API — `@kaiyang/plugin-tactical-plot`](/api/layout-and-plugins#kaiyang-plugin-tactical-plot-战术标绘插件)。

@@ -144,7 +144,7 @@ const emit = defineEmits<{
           type="checkbox"
           @change="emit('update:resizable', ($event.target as HTMLInputElement).checked)"
         />
-        <span>允许缩放节点/分组</span>
+        <span>{{ t('menu.resizable') }}</span>
       </label>
       <div class="menu-divider"></div>
       <div class="menu-section">{{ t('menu.lodSection') }}</div>

@@ -7,9 +7,9 @@ import { buildDynamicLegend, evaluateTopologyFilter, type DynamicLegendItem } fr
 import { TopoView } from '@kaiyang/vue';
 import { createItNetDemoDocument, getItNetLegendLabels, itNetPack } from '@kaiyang/preset-itnet';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale, localizeDoc } = useDemoTheme();
 
-const doc = createItNetDemoDocument();
+const doc = localizeDoc(createItNetDemoDocument());
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>([]);
 const disabledLegendKeys = ref<Set<string>>(new Set());
@@ -84,6 +84,7 @@ function clearAnalysis() {
       <div class="stage">
         <TopoView
           :theme="topoTheme"
+          :locale="topoLocale"
           :document="doc"
           :engine-options="{ domainPacks: [itNetPack] }"
           :highlighted-ids="pathHighlights"

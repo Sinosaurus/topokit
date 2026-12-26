@@ -6,7 +6,7 @@ import { TopoView } from '@kaiyang/vue';
 import { itNetPack } from '@kaiyang/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 const doc = createDemoDoc({
   id: 'demo-edge-labels',
@@ -189,6 +189,7 @@ function applyMultiLabelsDemo() {
     <div class="stage">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         v-model:selection="selectedIds"

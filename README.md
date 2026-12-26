@@ -1,4 +1,4 @@
-# Kaiyang (开阳) · `@kaiyang/*` v3.0
+# Kaiyang (开阳) · `@kaiyang/*` v1.0.0-beta.0
 
 English | [简体中文](./README.zh-CN.md)
 
@@ -34,21 +34,27 @@ pnpm add @kaiyang/preset-itnet @kaiyang/layout \
 ```vue
 <script setup lang="ts">
 import { shallowRef } from 'vue';
+import { VIEW_KEY_NONE, createTopoEngine, type TopoDocument } from '@kaiyang/core';
 import { TopoView } from '@kaiyang/vue';
-import type { TopoDocument } from '@kaiyang/core';
 
+const base = createTopoEngine().getDocument();
 const doc = shallowRef<TopoDocument>({
-  schemaVersion: '3.0.0',
-  activeView: 'default',
+  ...base,
+  id: 'demo-minimal',
   graph: {
+    ...base.graph,
     nodes: [
-      { id: 'gw', label: 'Core Gateway', kind: 'router', position: { x: 120, y: 160 } },
-      { id: 'sw', label: 'Dist Switch', kind: 'switch', position: { x: 400, y: 160 } },
+      { id: 'gw', type: 'default-node', label: 'Core Gateway', groupId: null, attrs: {} },
+      { id: 'sw', type: 'default-node', label: 'Dist Switch', groupId: null, attrs: {} },
     ],
-    edges: [{ id: 'e1', source: 'gw', target: 'sw', label: '10Gbps' }],
+    edges: [{ id: 'e1', type: 'default-edge', source: 'gw', target: 'sw', label: '10Gbps', directed: true, attrs: {} }],
   },
-  groups: [],
-  views: { default: { id: 'default', type: 'freeform' } },
+  views: {
+    [VIEW_KEY_NONE]: {
+      ...base.views[VIEW_KEY_NONE]!,
+      positions: { gw: [160, 180], sw: [440, 180] },
+    },
+  },
 });
 </script>
 

@@ -1,18 +1,18 @@
 ---
 name: topokit-skill
-description: 使用 Kaiyang（@kaiyang/* v3.0.0，Vue 3 + WebGL2/Canvas2D）构建、集成、迁移与排查企业级拓扑可视化。每当用户需要创建拓扑图、配置 <TopoView>、编写 TopoDocument JSON、调用 engine.execute 命令、自定义节点模板或呈现镜头（lenses）、配置节点/连线/流转动画与序号标签、SVG/图片图标与角标/聚合徽章、类地图缩放层级范围、2.5D 立体视图、宏观星图 LOD、分组/分区、战术标绘、Yjs 协同、SVG/PNG 导出，或通过 @kaiyang/adapter-x6 从 AntV X6 迁移时使用。
+description: 使用 Kaiyang（@kaiyang/* v1.0.0-beta.0，Vue 3 + WebGL2/Canvas2D）构建、集成、迁移与排查企业级拓扑可视化。每当用户需要创建拓扑图、配置 <TopoView>、编写 TopoDocument JSON、调用 engine.execute 命令、自定义节点模板或呈现镜头（lenses）、配置节点/连线/流转动画与序号标签、SVG/图片图标与角标/聚合徽章、类地图缩放层级范围、2.5D 立体视图、宏观星图 LOD、分组/分区、战术标绘、Yjs 协同、SVG/PNG 导出，或通过 @kaiyang/adapter-x6 从 AntV X6 迁移时使用。
 metadata:
   skill_version: '1.1.0'
-  topokit_version: '3.0.0'
+  topokit_version: '1.0.0-beta.0'
   protocol_version: '1.0.0'
   source_commit: '3ee322f'
   updated_at: '2026-12-23'
   language: 'zh-CN'
 ---
 
-# Kaiyang 开发技能（v3.0.0）
+# Kaiyang 开发技能（v1.0.0-beta.0）
 
-> 版本标识：`skill@1.1.0` | `Kaiyang@3.0.0`（`@kaiyang/*`）| `protocolVersion: 1.0.0` | `commit: 3ee322f` | `更新日期: 2026-12-23`
+> 版本标识：`skill@1.1.0` | `Kaiyang@1.0.0-beta.0`（`@kaiyang/*`）| `protocolVersion: 1.0.0` | `commit: 3ee322f` | `更新日期: 2026-12-23`
 > 机器可读版本清单见 `VERSION.json`。由于 Kaiyang 是完全自研的企业级拓扑引擎、不存在于大模型预训练知识中，编写代码前请务必先查阅下方对应的参考手册，切勿猜测命令名、Payload 字段或 Props 签名。
 
 Kaiyang 是一套基于 Vue 3 + TypeScript 的企业级拓扑引擎，包含零 DOM 微内核（`@kaiyang/core`）、WebGL2/Canvas2D 双后端渲染组件（`@kaiyang/vue`）、确定性布局引擎、插件生态、CRDT 实时协同、流式 SVG/PNG 导出以及 AntV X6 独立协议适配器。
@@ -39,7 +39,7 @@ Kaiyang 是一套基于 Vue 3 + TypeScript 的企业级拓扑引擎，包含零 
 - `references/06-x6-adapter-and-protocols.md` - `@kaiyang/adapter-x6`（`fromX6JSON`、`toX6JSON`、`createX6GraphAdapter`、`createX6ViewAdapter`、Cell/Node/Edge 轻量代理、双向字段映射表）与自定义 `TopoProtocolAdapter` 模板。
 - `references/07-collab-export-and-recipes.md` - `@kaiyang/collab-yjs`、`@kaiyang/export-svg`、`@kaiyang/export-png` 以及端到端 Vue 3 生产级综合示例。
 
-## 全量 15 包按需安装矩阵（均为 v3.0.0）
+## 全量 15 包按需安装矩阵（均为 v1.0.0-beta.0）
 
 - **基础核心 + Vue 3 视图**：`@kaiyang/core`、`@kaiyang/vue`（peer 依赖 `vue >= 3.4`）。
 - **IT 网络运维领域包**：`@kaiyang/preset-itnet`（导出 `itNetPack`、`createItNetDemoDocument`）。

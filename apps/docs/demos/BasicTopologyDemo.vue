@@ -4,7 +4,7 @@ import { ref, shallowRef } from 'vue';
 import { TOPO_PROTOCOL_VERSION, type ElementId, type TopoDocument, type TopoEngineInstance } from '@kaiyang/core';
 import { TopoView } from '@kaiyang/vue';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
@@ -23,19 +23,25 @@ const doc: TopoDocument = {
   graph: {
     attrsPolicy: 'collab',
     nodes: [
-      { id: 'cdn', type: 'default-node', label: '边缘 CDN', groupId: null, attrs: { status: 'up', qps: '42k/s' } },
-      { id: 'waf', type: 'default-node', label: '云 WAF', groupId: null, attrs: { status: 'up', qps: '38k/s' } },
+      {
+        id: 'cdn',
+        type: 'default-node',
+        label: 'AWS CloudFront',
+        groupId: null,
+        attrs: { status: 'up', qps: '42k/s' },
+      },
+      { id: 'waf', type: 'default-node', label: 'AWS WAF', groupId: null, attrs: { status: 'up', qps: '38k/s' } },
       {
         id: 'pay-api',
         type: 'default-node',
-        label: '支付网关',
+        label: 'AWS API Gateway',
         groupId: null,
         attrs: { status: 'degraded', qps: '12k/s' },
       },
       {
         id: 'ledger-db',
         type: 'default-node',
-        label: '账务主库',
+        label: 'AWS Aurora 主库',
         groupId: null,
         attrs: { status: 'up', qps: '4.5k/s' },
       },
@@ -155,6 +161,7 @@ function getNodeInfo(id: string) {
         :document="doc"
         :readonly="true"
         :theme="topoTheme"
+        :locale="topoLocale"
         v-model:selection="selectedIds"
         @ready="(engine) => (engineRef = engine)"
       >

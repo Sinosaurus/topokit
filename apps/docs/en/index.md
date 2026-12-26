@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: Kaiyang
-  text: Framework-Agnostic WebGL2 Topology Engine for 10k+ Nodes
-  tagline: Zero-DOM headless microkernel, WebGL2 / Canvas2D dual renderer, Macro Constellation LOD & 2.5D view, 16 modular ESM packages, and an official Vue 3 adapter—from lightweight dashboards to collaborative enterprise workbenches.
+  text: WebGL2 Topology Engine for 10k+ Nodes
+  tagline: Framework-agnostic, zero-DOM microkernel with WebGL2/Canvas2D rendering, Macro Constellation LOD, 2.5D view, and an official Vue 3 adapter.
   image:
     src: /logo-hero.svg
     alt: Kaiyang Logo
@@ -13,15 +13,15 @@ hero:
       text: Quick Start
       link: /en/guide/quick-start
     - theme: alt
-      text: Browse Examples
+      text: Examples
       link: /en/examples/
     - theme: alt
-      text: Live Playground
+      text: Playground
       link: /playground/?lang=en
       target: _blank
       rel: noreferrer
     - theme: alt
-      text: API Reference
+      text: API
       link: /en/api/
 
 features:
@@ -43,7 +43,7 @@ features:
 import { withBase } from 'vitepress';
 </script>
 
-## Kaiyang v3.0 in 90 Seconds
+## Kaiyang v1.0.0-beta.0 in 90 Seconds
 
 Take a quick tour of Kaiyang's zero-DOM microkernel, 10k-node WebGL2 / Canvas2D dual-engine performance, orthogonal zones and nested groups, real-time multiplayer collaboration, and private AI layout:
 

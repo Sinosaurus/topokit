@@ -8,21 +8,22 @@ Kaiyang 保持内核（`@kaiyang/core`）与视图层（`@kaiyang/vue`）的协�
 
 ## 协议接入架构
 
-```text
-  外部协议数据（X6 / G6 / Cytoscape / 业务私有 JSON）
-                    │
-        adapter.fromProtocol(data)       ← 仅在加载边界转换
-                    ▼
-          TopoDocument（原生协议）
-                    │
-   ┌────────────────┴────────────────┐
-   ▼                                 ▼
-TopoEngineInstance             <TopoView />
-(事务 / 撤销栈 / 分组 / 协同)    (WebGL2 / Canvas2D 渲染)
-   │
-   └─▶ adapter.toProtocol(doc)           ← 仅在保存/导出边界转换
-                    ▼
-          外部协议数据（回写后端）
+```mermaid
+flowchart TD
+    EXT_IN["外部协议数据（X6 / G6 / Cytoscape / 业务私有 JSON）"]
+    FROM["adapter.fromProtocol(data)"]
+    DOC["TopoDocument（原生协议）"]
+    ENGINE["TopoEngineInstance<br/>事务 / 撤销栈 / 分组 / 协同"]
+    VIEW["TopoView 组件<br/>WebGL2 / Canvas2D 渲染"]
+    TO["adapter.toProtocol(doc)"]
+    EXT_OUT["外部协议数据（回写后端）"]
+
+    EXT_IN -->|"仅在加载边界转换"| FROM
+    FROM --> DOC
+    DOC --> ENGINE
+    DOC --> VIEW
+    ENGINE -->|"仅在保存/导出边界转换"| TO
+    TO --> EXT_OUT
 ```
 
 ## 通用协议适配器契约（`TopoProtocolAdapter`）

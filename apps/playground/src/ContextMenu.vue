@@ -33,9 +33,9 @@ watch(
     if (next) ctxI18n.setLocale(next);
   }
 );
-function t(key: string): string {
+function t(key: string, params?: Record<string, string | number>): string {
   void props.locale;
-  return ctxI18n.t(key);
+  return ctxI18n.t(key, params);
 }
 
 const emit = defineEmits<{
@@ -162,9 +162,9 @@ onBeforeUnmount(() => {
       <!-- 1. 节点右键菜单（仅保留当前可用操作） -->
       <template v-if="state.kind === 'node'">
         <template v-if="!state.readonly">
-          <div class="ctx-section-label">快捷样式</div>
-          <div class="swatch-row" title="填充色">
-            <span class="swatch-tag">填充</span>
+          <div class="ctx-section-label">{{ t('ctx.quickStyle') }}</div>
+          <div class="swatch-row" :title="t('ctx.fillTitle')">
+            <span class="swatch-tag">{{ t('ctx.fill') }}</span>
             <button
               v-for="sw in NODE_FILL_SWATCHES"
               :key="sw.value"
@@ -175,8 +175,8 @@ onBeforeUnmount(() => {
               @click="trigger('node.fill', sw.value)"
             ></button>
           </div>
-          <div class="swatch-row" title="边框色">
-            <span class="swatch-tag">边框</span>
+          <div class="swatch-row" :title="t('ctx.strokeTitle')">
+            <span class="swatch-tag">{{ t('ctx.stroke') }}</span>
             <button
               v-for="sw in STROKE_SWATCHES"
               :key="sw.value"
@@ -188,10 +188,16 @@ onBeforeUnmount(() => {
             ></button>
           </div>
           <div class="pill-row">
-            <span class="swatch-tag">线宽</span>
-            <button type="button" class="mini-pill" @click="trigger('node.strokeWidth', 1.5)">细</button>
-            <button type="button" class="mini-pill" @click="trigger('node.strokeWidth', 2.6)">中</button>
-            <button type="button" class="mini-pill" @click="trigger('node.strokeWidth', 4)">粗</button>
+            <span class="swatch-tag">{{ t('ctx.width') }}</span>
+            <button type="button" class="mini-pill" @click="trigger('node.strokeWidth', 1.5)">
+              {{ t('ctx.thin') }}
+            </button>
+            <button type="button" class="mini-pill" @click="trigger('node.strokeWidth', 2.6)">
+              {{ t('ctx.medium') }}
+            </button>
+            <button type="button" class="mini-pill" @click="trigger('node.strokeWidth', 4)">
+              {{ t('ctx.thick') }}
+            </button>
           </div>
 
           <div class="ctx-divider"></div>
@@ -239,37 +245,55 @@ onBeforeUnmount(() => {
         <!-- 多选对齐与分布（仅编辑态且多选 ≥2 节点时显示） -->
         <template v-if="!state.readonly && state.selectedNodeCount >= 2">
           <div class="ctx-divider"></div>
-          <div class="ctx-section-label">对齐与分布 (PPT)</div>
+          <div class="ctx-section-label">{{ t('ctx.alignSection') }}</div>
           <div class="align-grid">
-            <button type="button" class="mini-pill" title="左对齐" @click="trigger('node.align', 'left')">⫷ 左</button>
-            <button type="button" class="mini-pill" title="水平居中" @click="trigger('node.align', 'center-x')">
-              ⫶ 居中
+            <button type="button" class="mini-pill" @click="trigger('node.align', 'left')">
+              {{ t('ctx.alignLeft') }}
             </button>
-            <button type="button" class="mini-pill" title="右对齐" @click="trigger('node.align', 'right')">⫸ 右</button>
-            <button type="button" class="mini-pill" title="顶对齐" @click="trigger('node.align', 'top')">⊤ 顶</button>
-            <button type="button" class="mini-pill" title="垂直居中" @click="trigger('node.align', 'center-y')">
-              ⋯ 居中
+            <button type="button" class="mini-pill" @click="trigger('node.align', 'center-x')">
+              {{ t('ctx.alignCenterH') }}
             </button>
-            <button type="button" class="mini-pill" title="底对齐" @click="trigger('node.align', 'bottom')">
-              ⊥ 底
+            <button type="button" class="mini-pill" @click="trigger('node.align', 'right')">
+              {{ t('ctx.alignRight') }}
+            </button>
+            <button type="button" class="mini-pill" @click="trigger('node.align', 'top')">
+              {{ t('ctx.alignTop') }}
+            </button>
+            <button type="button" class="mini-pill" @click="trigger('node.align', 'center-y')">
+              {{ t('ctx.alignCenterV') }}
+            </button>
+            <button type="button" class="mini-pill" @click="trigger('node.align', 'bottom')">
+              {{ t('ctx.alignBottom') }}
             </button>
           </div>
           <div v-if="state.selectedNodeCount >= 3" class="pill-row">
-            <button type="button" class="mini-pill flex-1" @click="trigger('node.distribute', 'h')">⇔ 水平等距</button>
-            <button type="button" class="mini-pill flex-1" @click="trigger('node.distribute', 'v')">⇕ 垂直等距</button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('node.distribute', 'h')">
+              {{ t('ctx.distH') }}
+            </button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('node.distribute', 'v')">
+              {{ t('ctx.distV') }}
+            </button>
           </div>
-          <div class="ctx-section-label">框选局部布局</div>
+          <div class="ctx-section-label">{{ t('ctx.subLayoutSection') }}</div>
           <div class="pill-row wrap">
-            <button type="button" class="mini-pill flex-1" @click="trigger('node.subLayout', 'dagre')">分层</button>
-            <button type="button" class="mini-pill flex-1" @click="trigger('node.subLayout', 'grid')">网格</button>
-            <button type="button" class="mini-pill flex-1" @click="trigger('node.subLayout', 'circular')">环形</button>
-            <button type="button" class="mini-pill flex-1" @click="trigger('node.incrementalLayout')">增量</button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('node.subLayout', 'dagre')">
+              {{ t('ctx.layoutDagre') }}
+            </button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('node.subLayout', 'grid')">
+              {{ t('ctx.layoutGrid') }}
+            </button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('node.subLayout', 'circular')">
+              {{ t('ctx.layoutCircular') }}
+            </button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('node.incrementalLayout')">
+              {{ t('ctx.layoutInc') }}
+            </button>
           </div>
         </template>
 
         <template v-if="!state.readonly">
           <div class="ctx-divider"></div>
-          <div class="ctx-section-label">分组管理</div>
+          <div class="ctx-section-label">{{ t('ctx.groupSection') }}</div>
           <button v-if="state.hasGroup" type="button" class="ctx-item" @click="trigger('node.detachGroup')">
             <span class="ctx-item-main"><UiIcon name="folder-minus" /><span>{{ t('ctx.detachGroup') }}</span></span>
           </button>
@@ -294,14 +318,20 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <div class="ctx-section-label">图层层级</div>
+          <div class="ctx-section-label">{{ t('ctx.zOrderSection') }}</div>
           <div class="pill-row wrap">
-            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'front')">置顶</button>
-            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'forward')">上一级</button>
-            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'backward')">
-              下一级
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'front')">
+              {{ t('ctx.zFront') }}
             </button>
-            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'back')">置底</button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'forward')">
+              {{ t('ctx.zForward') }}
+            </button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'backward')">
+              {{ t('ctx.zBackward') }}
+            </button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'back')">
+              {{ t('ctx.zBack') }}
+            </button>
           </div>
           <div class="ctx-divider"></div>
           <button type="button" class="ctx-item" @click="trigger('node.resetSize')">
@@ -313,7 +343,9 @@ onBeforeUnmount(() => {
           <button type="button" class="ctx-item" @click="trigger('node.hide')">
             <span class="ctx-item-main"
               ><UiIcon name="eye-off" /><span>{{
-                state.selectedNodeCount > 1 ? `隐藏选中节点 (${state.selectedNodeCount})` : '隐藏节点'
+                state.selectedNodeCount > 1
+                  ? t('ctx.hideSelectedNodes', { n: state.selectedNodeCount })
+                  : t('ctx.hideNode')
               }}</span></span
             >
           </button>
@@ -325,7 +357,7 @@ onBeforeUnmount(() => {
 
       <!-- 2. 连线右键菜单（仅编辑态显示连线编辑项） -->
       <template v-else-if="state.kind === 'edge' && !state.readonly">
-        <div class="ctx-section-label">路由线型</div>
+        <div class="ctx-section-label">{{ t('ctx.routeSection') }}</div>
         <div class="pill-row wrap">
           <button
             type="button"
@@ -333,7 +365,7 @@ onBeforeUnmount(() => {
             :class="{ active: state.edgeMode === 'auto-curve' }"
             @click="trigger('edge.mode', 'auto-curve')"
           >
-            曲线
+            {{ t('edge.curve') }}
           </button>
           <button
             type="button"
@@ -341,7 +373,7 @@ onBeforeUnmount(() => {
             :class="{ active: state.edgeMode === 'straight' }"
             @click="trigger('edge.mode', 'straight')"
           >
-            直线
+            {{ t('edge.straight') }}
           </button>
           <button
             type="button"
@@ -349,7 +381,7 @@ onBeforeUnmount(() => {
             :class="{ active: state.edgeMode === 'orthogonal' }"
             @click="trigger('edge.mode', 'orthogonal')"
           >
-            90°正交
+            {{ t('edge.orthogonal') }}
           </button>
           <button
             type="button"
@@ -357,13 +389,13 @@ onBeforeUnmount(() => {
             :class="{ active: state.edgeMode === 'sharp-polyline' }"
             @click="trigger('edge.mode', 'sharp-polyline')"
           >
-            硬折线
+            {{ t('edge.sharp') }}
           </button>
         </div>
 
-        <div class="ctx-section-label">颜色 / 粗细 / 虚线 / 箭头</div>
+        <div class="ctx-section-label">{{ t('ctx.edgeStyleSection') }}</div>
         <div class="swatch-row">
-          <span class="swatch-tag">颜色</span>
+          <span class="swatch-tag">{{ t('ctx.color') }}</span>
           <button
             v-for="sw in STROKE_SWATCHES"
             :key="sw.value"
@@ -375,34 +407,50 @@ onBeforeUnmount(() => {
           ></button>
         </div>
         <div class="pill-row wrap">
-          <span class="swatch-tag">粗细</span>
-          <button type="button" class="mini-pill" title="0.6px" @click="trigger('edge.width', 0.6)">极细</button>
-          <button type="button" class="mini-pill" title="1.0px" @click="trigger('edge.width', 1)">细</button>
-          <button type="button" class="mini-pill" title="1.5px" @click="trigger('edge.width', 1.5)">标准</button>
-          <button type="button" class="mini-pill" title="2.4px" @click="trigger('edge.width', 2.4)">中</button>
-          <button type="button" class="mini-pill" title="3.6px" @click="trigger('edge.width', 3.6)">粗</button>
+          <span class="swatch-tag">{{ t('ctx.thickness') }}</span>
+          <button type="button" class="mini-pill" title="0.6px" @click="trigger('edge.width', 0.6)">
+            {{ t('ctx.xthin') }}
+          </button>
+          <button type="button" class="mini-pill" title="1.0px" @click="trigger('edge.width', 1)">
+            {{ t('ctx.thin') }}
+          </button>
+          <button type="button" class="mini-pill" title="1.5px" @click="trigger('edge.width', 1.5)">
+            {{ t('ctx.standard') }}
+          </button>
+          <button type="button" class="mini-pill" title="2.4px" @click="trigger('edge.width', 2.4)">
+            {{ t('ctx.medium') }}
+          </button>
+          <button type="button" class="mini-pill" title="3.6px" @click="trigger('edge.width', 3.6)">
+            {{ t('ctx.thick') }}
+          </button>
         </div>
         <div class="pill-row">
-          <span class="swatch-tag">线样</span>
-          <button type="button" class="mini-pill" @click="trigger('edge.dash', '')">实线</button>
-          <button type="button" class="mini-pill" @click="trigger('edge.dash', '8 5')">虚线</button>
-          <button type="button" class="mini-pill" @click="trigger('edge.dash', '2 4')">点线</button>
+          <span class="swatch-tag">{{ t('ctx.dash') }}</span>
+          <button type="button" class="mini-pill" @click="trigger('edge.dash', '')">{{ t('ctx.solid') }}</button>
+          <button type="button" class="mini-pill" @click="trigger('edge.dash', '8 5')">{{ t('ctx.dashed') }}</button>
+          <button type="button" class="mini-pill" @click="trigger('edge.dash', '2 4')">{{ t('ctx.dotted') }}</button>
         </div>
         <div class="pill-row">
-          <span class="swatch-tag">箭头</span>
-          <button type="button" class="mini-pill" @click="trigger('edge.arrow', 'single')">单向 →</button>
-          <button type="button" class="mini-pill" @click="trigger('edge.arrow', 'both')">双向 ↔</button>
-          <button type="button" class="mini-pill" @click="trigger('edge.arrow', 'none')">无</button>
+          <span class="swatch-tag">{{ t('ctx.arrow') }}</span>
+          <button type="button" class="mini-pill" @click="trigger('edge.arrow', 'single')">
+            {{ t('ctx.arrowSingle') }}
+          </button>
+          <button type="button" class="mini-pill" @click="trigger('edge.arrow', 'both')">
+            {{ t('ctx.arrowBoth') }}
+          </button>
+          <button type="button" class="mini-pill" @click="trigger('edge.arrow', 'none')">
+            {{ t('ctx.arrowNone') }}
+          </button>
         </div>
         <div class="pill-row">
-          <span class="swatch-tag">端点</span>
+          <span class="swatch-tag">{{ t('ctx.anchor') }}</span>
           <button
             type="button"
             class="mini-pill flex-1"
             :class="{ active: state.edgeAnchorMode === 'edge' }"
             @click="trigger('edge.anchorMode', 'edge')"
           >
-            边缘出发
+            {{ t('ctx.anchorEdge') }}
           </button>
           <button
             type="button"
@@ -410,7 +458,7 @@ onBeforeUnmount(() => {
             :class="{ active: state.edgeAnchorMode === 'center' }"
             @click="trigger('edge.anchorMode', 'center')"
           >
-            中心出发
+            {{ t('ctx.anchorCenter') }}
           </button>
         </div>
 
@@ -418,28 +466,36 @@ onBeforeUnmount(() => {
         <button type="button" class="ctx-item" @click="trigger('edge.toggleFlowHighlight')">
           <span class="ctx-item-main"
             ><UiIcon name="sparkle" /><span>{{
-              state.isFlowHighlighted ? '取消特殊加粗流转线' : '设为特殊加粗流转线'
+              state.isFlowHighlighted ? t('ctx.edgeFlowOff') : t('ctx.edgeFlowOn')
             }}</span></span
           >
         </button>
         <button type="button" class="ctx-item" @click="trigger('edge.rename')">
-          <span class="ctx-item-main"><UiIcon name="edit" /><span>修改链路标签…</span></span>
+          <span class="ctx-item-main"><UiIcon name="edit" /><span>{{ t('ctx.renameEdge') }}</span></span>
         </button>
         <button type="button" class="ctx-item" @click="trigger('edge.addBend')">
-          <span class="ctx-item-main"><UiIcon name="plus" /><span>在此处添加拐点</span></span>
+          <span class="ctx-item-main"><UiIcon name="plus" /><span>{{ t('ctx.addBend') }}</span></span>
         </button>
         <button type="button" class="ctx-item" @click="trigger('edge.resetRoute')">
-          <span class="ctx-item-main"><UiIcon name="reset" /><span>重置连线路径与端点</span></span>
+          <span class="ctx-item-main"><UiIcon name="reset" /><span>{{ t('ctx.resetEdgeRoute') }}</span></span>
         </button>
         <button type="button" class="ctx-item" @click="trigger('style.reset')">
-          <span class="ctx-item-main"><UiIcon name="palette" /><span>重置连线样式</span></span>
+          <span class="ctx-item-main"><UiIcon name="palette" /><span>{{ t('ctx.resetEdgeStyle') }}</span></span>
         </button>
-        <div class="ctx-section-label">图层层级</div>
+        <div class="ctx-section-label">{{ t('ctx.zOrderSection') }}</div>
         <div class="pill-row wrap">
-          <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'front')">置顶</button>
-          <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'forward')">上一级</button>
-          <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'backward')">下一级</button>
-          <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'back')">置底</button>
+          <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'front')">
+            {{ t('ctx.zFront') }}
+          </button>
+          <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'forward')">
+            {{ t('ctx.zForward') }}
+          </button>
+          <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'backward')">
+            {{ t('ctx.zBackward') }}
+          </button>
+          <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'back')">
+            {{ t('ctx.zBack') }}
+          </button>
         </div>
         <div class="ctx-divider"></div>
         <button type="button" class="ctx-item danger" @click="trigger('edge.delete')">
@@ -450,9 +506,9 @@ onBeforeUnmount(() => {
       <!-- 3. 分组右键菜单 -->
       <template v-else-if="state.kind === 'group'">
         <template v-if="!state.readonly">
-          <div class="ctx-section-label">分组主题配色</div>
+          <div class="ctx-section-label">{{ t('ctx.groupThemeSection') }}</div>
           <div class="swatch-row">
-            <span class="swatch-tag">配色</span>
+            <span class="swatch-tag">{{ t('ctx.palette') }}</span>
             <button
               v-for="sw in GROUP_THEME_SWATCHES"
               :key="sw.stroke"
@@ -471,7 +527,7 @@ onBeforeUnmount(() => {
         </template>
 
         <button type="button" class="ctx-item" @click="trigger('group.drillDown')">
-          <span class="ctx-item-main"><UiIcon name="search" /><span>进入分组下钻视图</span></span>
+          <span class="ctx-item-main"><UiIcon name="search" /><span>{{ t('ctx.drillDown') }}</span></span>
         </button>
         <button type="button" class="ctx-item" @click="trigger('group.toggleCollapse')">
           <span class="ctx-item-main"
@@ -482,66 +538,63 @@ onBeforeUnmount(() => {
         </button>
 
         <template v-if="!state.readonly">
-          <div class="ctx-section-label">图层层级</div>
+          <div class="ctx-section-label">{{ t('ctx.zOrderSection') }}</div>
           <div class="pill-row wrap">
-            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'front')">置顶</button>
-            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'forward')">上一级</button>
-            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'backward')">
-              下一级
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'front')">
+              {{ t('ctx.zFront') }}
             </button>
-            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'back')">置底</button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'forward')">
+              {{ t('ctx.zForward') }}
+            </button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'backward')">
+              {{ t('ctx.zBackward') }}
+            </button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('element.zOrder', 'back')">
+              {{ t('ctx.zBack') }}
+            </button>
           </div>
           <template v-if="!state.isGroupCollapsed">
-            <div class="ctx-section-label">包围盒成员绑定</div>
+            <div class="ctx-section-label">{{ t('ctx.boundsSection') }}</div>
             <div class="pill-row wrap">
-              <button
-                type="button"
-                class="mini-pill flex-1"
-                title="将当前包围盒内的节点绑定到该分组"
-                @click="trigger('group.bindByBounds', 'bind')"
-              >
-                按包围盒绑定
+              <button type="button" class="mini-pill flex-1" @click="trigger('group.bindByBounds', 'bind')">
+                {{ t('ctx.bindBounds') }}
               </button>
-              <button
-                type="button"
-                class="mini-pill flex-1"
-                title="按包围盒同步成员（盒内绑定、盒外解绑）"
-                @click="trigger('group.bindByBounds', 'sync')"
-              >
-                同步包围盒
+              <button type="button" class="mini-pill flex-1" @click="trigger('group.bindByBounds', 'sync')">
+                {{ t('ctx.syncBounds') }}
               </button>
-              <button
-                type="button"
-                class="mini-pill flex-1"
-                title="解绑该分组内的全部成员"
-                @click="trigger('group.unbindAll')"
-              >
-                解绑全部
+              <button type="button" class="mini-pill flex-1" @click="trigger('group.unbindAll')">
+                {{ t('ctx.unbindAll') }}
               </button>
             </div>
           </template>
-          <div class="ctx-section-label">组内自动排版</div>
+          <div class="ctx-section-label">{{ t('ctx.groupLayoutSection') }}</div>
           <div class="pill-row">
-            <button type="button" class="mini-pill flex-1" @click="trigger('group.layout', 'dagre')">分层</button>
-            <button type="button" class="mini-pill flex-1" @click="trigger('group.layout', 'grid')">网格</button>
-            <button type="button" class="mini-pill flex-1" @click="trigger('group.layout', 'circular')">环形</button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('group.layout', 'dagre')">
+              {{ t('ctx.layoutDagre') }}
+            </button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('group.layout', 'grid')">
+              {{ t('ctx.layoutGrid') }}
+            </button>
+            <button type="button" class="mini-pill flex-1" @click="trigger('group.layout', 'circular')">
+              {{ t('ctx.layoutCircular') }}
+            </button>
           </div>
 
           <div class="ctx-divider"></div>
           <button v-if="state.hasParentGroup" type="button" class="ctx-item" @click="trigger('group.detachParent')">
-            <span class="ctx-item-main"><UiIcon name="folder-minus" /><span>移出父分组</span></span>
+            <span class="ctx-item-main"><UiIcon name="folder-minus" /><span>{{ t('ctx.detachParent') }}</span></span>
           </button>
           <button type="button" class="ctx-item" @click="trigger('group.resetSize')">
             <span class="ctx-item-main"><UiIcon name="fit" /><span>{{ t('ctx.resetSize') }}</span></span>
           </button>
           <button type="button" class="ctx-item" @click="trigger('style.reset')">
-            <span class="ctx-item-main"><UiIcon name="reset" /><span>重置分组样式</span></span>
+            <span class="ctx-item-main"><UiIcon name="reset" /><span>{{ t('ctx.resetGroupStyle') }}</span></span>
           </button>
           <button type="button" class="ctx-item" @click="trigger('group.hide')">
-            <span class="ctx-item-main"><UiIcon name="eye-off" /><span>隐藏分组</span></span>
+            <span class="ctx-item-main"><UiIcon name="eye-off" /><span>{{ t('ctx.hideGroup') }}</span></span>
           </button>
           <button type="button" class="ctx-item danger" @click="trigger('group.dissolve')">
-            <span class="ctx-item-main"><UiIcon name="ungroup" /><span>解散分组（保留成员）</span></span>
+            <span class="ctx-item-main"><UiIcon name="ungroup" /><span>{{ t('ctx.dissolveGroup') }}</span></span>
           </button>
         </template>
       </template>
@@ -561,11 +614,7 @@ onBeforeUnmount(() => {
         </template>
 
         <button type="button" class="ctx-item" @click="trigger('canvas.selectAll')">
-          <span class="ctx-item-main"
-            ><UiIcon name="check" /><span>{{
-              props.locale === 'en-US' ? 'Select All Visible Nodes' : '全选可见节点'
-            }}</span></span
-          >
+          <span class="ctx-item-main"><UiIcon name="check" /><span>{{ t('ctx.selectAll') }}</span></span>
         </button>
         <button type="button" class="ctx-item" @click="trigger('canvas.fitView')">
           <span class="ctx-item-main"><UiIcon name="fit" /><span>{{ t('ctx.fitView') }}</span></span>
@@ -577,7 +626,7 @@ onBeforeUnmount(() => {
           @click="trigger('canvas.showAllHidden')"
         >
           <span class="ctx-item-main"
-            ><UiIcon name="eye" /><span>显示全部隐藏元素 ({{ state.hiddenCount }})</span></span
+            ><UiIcon name="eye" /><span>{{ t('ctx.showAllHidden', { n: state.hiddenCount }) }}</span></span
           >
         </button>
 
@@ -598,7 +647,7 @@ onBeforeUnmount(() => {
           <button type="button" class="ctx-item" @click="trigger('canvas.toggleGridSnap')">
             <span class="ctx-item-main"
               ><UiIcon :name="state.snapToGrid ? 'check' : 'square'" /><span>{{
-                state.snapToGrid ? '网格吸附：已开启' : '网格吸附：已关闭'
+                state.snapToGrid ? t('ctx.gridSnapOn') : t('ctx.gridSnapOff')
               }}</span></span
             >
           </button>
@@ -608,7 +657,7 @@ onBeforeUnmount(() => {
       <!-- 微内核插件动态注入菜单项（仅显示当前可用项） -->
       <template v-if="enabledPluginItems.length > 0">
         <div v-if="hasNativeActions" class="ctx-divider"></div>
-        <div class="ctx-section-label">插件扩展</div>
+        <div class="ctx-section-label">{{ t('ctx.pluginSection') }}</div>
         <button
           v-for="pItem in enabledPluginItems"
           :key="pItem.id"

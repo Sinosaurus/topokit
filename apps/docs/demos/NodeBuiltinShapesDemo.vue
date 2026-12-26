@@ -216,7 +216,7 @@ const doc = createDemoDoc({
   },
 });
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 const selectedIds = shallowRef<readonly ElementId[]>([]);
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const theme = ref<'dark' | 'light'>(topoTheme.value);
@@ -235,6 +235,7 @@ watch(topoTheme, (next) => {
     </div>
     <div class="stage">
       <TopoView
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [shapesPack] }"
         :theme="theme"

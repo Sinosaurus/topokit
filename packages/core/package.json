@@ -1,6 +1,6 @@
 {
   "name": "@kaiyang/core",
-  "version": "3.0.0",
+  "version": "1.0.0-beta.0",
   "description": "Zero-DOM enterprise topology microkernel: document protocol, atomic transactions, undo/redo, theme/style engine, groups, zones, diff, and live metrics.",
   "keywords": [
     "core",

@@ -1,4 +1,4 @@
-# 01. 文档协议（TopoDocument）、数据模型、模板与角标（protocolVersion 1.0.0 / Kaiyang 3.0.0）
+# 01. 文档协议（TopoDocument）、数据模型、模板与角标（protocolVersion 1.0.0 / Kaiyang 1.0.0-beta.0）
 
 ## 最小合法 `TopoDocument` 骨架
 

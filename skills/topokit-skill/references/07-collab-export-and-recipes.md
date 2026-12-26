@@ -1,4 +1,4 @@
-# 07. 多人协同、SVG/PNG 导出与生产级综合示例（Kaiyang 3.0.0）
+# 07. 多人协同、SVG/PNG 导出与生产级综合示例（Kaiyang 1.0.0-beta.0）
 
 ## 1. CRDT 多人实时协同（`@kaiyang/collab-yjs`）
 

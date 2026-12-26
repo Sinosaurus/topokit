@@ -5,8 +5,8 @@ import { TopoView } from '@kaiyang/vue';
 import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 import { useDemoTheme } from './_theme-helper';
 
-const { topoTheme } = useDemoTheme();
-const doc = createItNetDemoDocument();
+const { topoTheme, topoLocale, localizeDoc } = useDemoTheme();
+const doc = localizeDoc(createItNetDemoDocument());
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>([]);
 const theme = ref<'dark' | 'light'>(topoTheme.value);
@@ -34,6 +34,7 @@ function handleReady(engine: TopoEngineInstance) {
 
     <div class="canvas-box">
       <TopoView
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         :theme="theme"

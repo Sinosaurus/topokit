@@ -13,7 +13,7 @@ import { itNetPack } from '@kaiyang/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 import { useDemoTheme } from './_theme-helper';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 const OUT_POOL: Array<{
   id: string;
@@ -327,6 +327,7 @@ function onBadgeClick(ev: BadgeClickPayload) {
     <div class="stage">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         v-model:selection="selectedIds"

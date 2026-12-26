@@ -8,6 +8,7 @@ const props = defineProps<{
   revisionTick: number;
   light: boolean;
   readonly: boolean;
+  t: (key: string, params?: Record<string, string | number>) => string;
 }>();
 
 const emit = defineEmits<{
@@ -99,8 +100,10 @@ function handleShowAll() {
     <div class="vis-head">
       <div class="vis-title">
         <UiIcon name="eye" :size="14" />
-        <strong>显隐管理</strong>
-        <span v-if="hiddenSummary.total > 0" class="vis-badge">{{ hiddenSummary.total }} 隐藏</span>
+        <strong>{{ t('vis.title') }}</strong>
+        <span v-if="hiddenSummary.total > 0" class="vis-badge">{{
+          t('vis.hiddenBadge', { n: hiddenSummary.total })
+        }}</span>
       </div>
       <div class="vis-head-actions">
         <button
@@ -110,41 +113,41 @@ function handleShowAll() {
           :disabled="readonly"
           @click="handleShowAll"
         >
-          全部显示
+          {{ t('vis.showAll') }}
         </button>
         <button type="button" class="vis-close" @click="emit('close')">✕</button>
       </div>
     </div>
 
     <div class="vis-controls">
-      <input v-model="keyword" type="text" class="vis-search" placeholder="搜索分组或节点名称 / ID..." />
+      <input v-model="keyword" type="text" class="vis-search" :placeholder="t('vis.searchPlaceholder')" />
       <div class="vis-tabs">
         <button type="button" :class="{ active: activeTab === 'groups' }" @click="activeTab = 'groups'">
-          分组 ({{ groupItems.length }})
+          {{ t('vis.tabGroups', { n: groupItems.length }) }}
         </button>
         <button type="button" :class="{ active: activeTab === 'nodes' }" @click="activeTab = 'nodes'">
-          节点 ({{ nodeItems.length }})
+          {{ t('vis.tabNodes', { n: nodeItems.length }) }}
         </button>
         <label class="vis-only-hidden">
           <input v-model="onlyHidden" type="checkbox" />
-          <span>仅隐藏</span>
+          <span>{{ t('vis.onlyHidden') }}</span>
         </label>
       </div>
     </div>
 
     <div class="vis-list">
       <template v-if="activeTab === 'groups'">
-        <div v-if="groupItems.length === 0" class="vis-empty">暂无匹配分组</div>
+        <div v-if="groupItems.length === 0" class="vis-empty">{{ t('vis.emptyGroups') }}</div>
         <div v-for="item in groupItems" :key="item.id" class="vis-row" :class="{ 'is-hidden': !item.effectiveVisible }">
           <div class="vis-row-info">
             <span class="vis-row-label" :title="item.label">{{ item.label }}</span>
-            <span v-if="item.ancestorHidden" class="vis-sub-tag">父分组隐藏</span>
+            <span v-if="item.ancestorHidden" class="vis-sub-tag">{{ t('vis.ancestorHidden') }}</span>
           </div>
           <button
             type="button"
             class="vis-eye-btn"
             :disabled="readonly"
-            :title="item.selfHidden ? '显示分组' : '隐藏分组'"
+            :title="item.selfHidden ? t('vis.showGroup') : t('vis.hideGroup')"
             @click="toggleVisible(item.id, item.selfHidden)"
           >
             <UiIcon :name="item.selfHidden ? 'eye-off' : 'eye'" :size="13" />
@@ -153,17 +156,17 @@ function handleShowAll() {
       </template>
 
       <template v-else>
-        <div v-if="nodeItems.length === 0" class="vis-empty">暂无匹配节点</div>
+        <div v-if="nodeItems.length === 0" class="vis-empty">{{ t('vis.emptyNodes') }}</div>
         <div v-for="item in nodeItems" :key="item.id" class="vis-row" :class="{ 'is-hidden': !item.effectiveVisible }">
           <div class="vis-row-info">
             <span class="vis-row-label" :title="`${item.label} (${item.id})`">{{ item.label }}</span>
-            <span v-if="item.ancestorHidden" class="vis-sub-tag">随分组隐藏</span>
+            <span v-if="item.ancestorHidden" class="vis-sub-tag">{{ t('vis.groupHidden') }}</span>
           </div>
           <button
             type="button"
             class="vis-eye-btn"
             :disabled="readonly"
-            :title="item.selfHidden ? '显示节点' : '隐藏节点'"
+            :title="item.selfHidden ? t('vis.showNode') : t('vis.hideNode')"
             @click="toggleVisible(item.id, item.selfHidden)"
           >
             <UiIcon :name="item.selfHidden ? 'eye-off' : 'eye'" :size="13" />

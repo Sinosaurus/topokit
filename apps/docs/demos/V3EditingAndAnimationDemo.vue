@@ -6,7 +6,7 @@ import { itNetPack } from '@kaiyang/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 import { useDemoTheme } from './_theme-helper';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 const doc = createDemoDoc({
   id: 'demo-v3-editing-and-animation',
@@ -248,6 +248,7 @@ function bindByBounds() {
         ref="topoRef"
         v-model:selection="selection"
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         :parallel-gap="parallelGap"

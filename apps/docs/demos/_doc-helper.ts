@@ -7,6 +7,25 @@ import {
   type TopoDocument,
   type ViewState,
 } from '@kaiyang/core';
+import { translateDemoText } from './_demo-i18n';
+
+function isEnDocs(): boolean {
+  if (typeof document !== 'undefined') {
+    const lang = (document.documentElement.lang || '').toLowerCase();
+    if (lang.startsWith('en')) return true;
+    if (lang.startsWith('zh')) return false;
+  }
+  if (typeof window !== 'undefined') {
+    const path = window.location.pathname || '';
+    if (path === '/en' || path.startsWith('/en/') || path.includes('/en/')) return true;
+  }
+  return false;
+}
+
+function mapText(value: string | undefined, en: boolean): string | undefined {
+  if (!en || !value) return value;
+  return translateDemoText(value);
+}
 
 export function createDemoDoc(opts: {
   id: string;
@@ -20,12 +39,45 @@ export function createDemoDoc(opts: {
   edgeRoutes?: ViewState['edgeRoutes'];
   styles?: Partial<StyleSheetData>;
 }): TopoDocument {
+  const en = isEnDocs();
   const now = '2026-12-15T00:00:00Z';
+  const nodes: NodeRecord[] = en
+    ? opts.nodes.map((n) => {
+        const nextAttrs = n.attrs ? { ...n.attrs } : undefined;
+        if (nextAttrs && typeof nextAttrs.badgeText === 'string') {
+          nextAttrs.badgeText = translateDemoText(nextAttrs.badgeText);
+        }
+        return {
+          ...n,
+          label: mapText(n.label, en),
+          attrs: nextAttrs ?? n.attrs,
+        };
+      })
+    : opts.nodes;
+  const edges: EdgeRecord[] = en
+    ? opts.edges.map((e) => ({
+        ...e,
+        label: mapText(e.label, en),
+        labels: e.labels
+          ? e.labels.map((lb) => ({
+              ...lb,
+              text: translateDemoText(lb.text),
+            }))
+          : e.labels,
+      }))
+    : opts.edges;
+  const groups: GroupRecord[] = en
+    ? (opts.groups ?? []).map((g) => ({
+        ...g,
+        label: translateDemoText(g.label),
+      }))
+    : (opts.groups ?? []);
+
   return {
     protocolVersion: TOPO_PROTOCOL_VERSION,
     id: opts.id,
     meta: {
-      title: opts.title,
+      title: en ? translateDemoText(opts.title) : opts.title,
       createdAt: now,
       updatedAt: now,
       domainPacks: opts.domainPacks ?? ['itnet'],
@@ -33,10 +85,10 @@ export function createDemoDoc(opts: {
     },
     graph: {
       attrsPolicy: 'collab',
-      nodes: opts.nodes,
-      edges: opts.edges,
+      nodes,
+      edges,
     },
-    groups: opts.groups ?? [],
+    groups,
     zoneDimensions: [],
     activeView: '__none__',
     views: {

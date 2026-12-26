@@ -132,12 +132,16 @@ const emit = defineEmits<{
         "
       >
         <span class="ic-label"
-          ><UiIcon :name="hiddenElementsCount > 0 ? 'eye-off' : 'eye'" /><span>节点 / 分组显隐管理</span></span
+          ><UiIcon :name="hiddenElementsCount > 0 ? 'eye-off' : 'eye'" /><span>{{
+            t('menu.visibilityManage')
+          }}</span></span
         >
-        <span class="menu-hint">{{ hiddenElementsCount > 0 ? `${hiddenElementsCount} 隐藏` : '面板' }}</span>
+        <span class="menu-hint">{{
+          hiddenElementsCount > 0 ? t('menu.visibilityHidden', { n: hiddenElementsCount }) : t('menu.visibilityPanel')
+        }}</span>
       </button>
       <div class="menu-divider"></div>
-      <div class="menu-section">剪贴板 · 对齐分布 · 旋转与端口</div>
+      <div class="menu-section">{{ t('menu.clipboardSection') }}</div>
       <div class="menu-pills">
         <button
           type="button"
@@ -147,7 +151,7 @@ const emit = defineEmits<{
             emit('close-menus');
           "
         >
-          复制 ⌘C
+          {{ t('menu.copy') }}
         </button>
         <button
           type="button"
@@ -157,7 +161,7 @@ const emit = defineEmits<{
             emit('close-menus');
           "
         >
-          剪切 ⌘X
+          {{ t('menu.cut') }}
         </button>
         <button
           type="button"
@@ -167,36 +171,36 @@ const emit = defineEmits<{
             emit('close-menus');
           "
         >
-          粘贴 ⌘V
+          {{ t('menu.paste') }}
         </button>
       </div>
       <div class="menu-pills">
         <button type="button" :disabled="selectedNodeIds.length < 2 || isReadonly" @click="emit('align-nodes', 'left')">
-          左对齐
+          {{ t('menu.alignLeft') }}
         </button>
         <button
           type="button"
           :disabled="selectedNodeIds.length < 2 || isReadonly"
           @click="emit('align-nodes', 'center-x')"
         >
-          水平居中
+          {{ t('menu.alignCenterX') }}
         </button>
         <button type="button" :disabled="selectedNodeIds.length < 2 || isReadonly" @click="emit('align-nodes', 'top')">
-          顶对齐
+          {{ t('menu.alignTop') }}
         </button>
         <button
           type="button"
           :disabled="selectedNodeIds.length < 3 || isReadonly"
           @click="emit('distribute-nodes', 'horizontal')"
         >
-          水平等距
+          {{ t('menu.distH') }}
         </button>
         <button
           type="button"
           :disabled="selectedNodeIds.length < 3 || isReadonly"
           @click="emit('distribute-nodes', 'vertical')"
         >
-          垂直等距
+          {{ t('menu.distV') }}
         </button>
       </div>
       <div class="menu-pills">
@@ -205,14 +209,14 @@ const emit = defineEmits<{
           :disabled="selectedNodeIds.length === 0 || isReadonly"
           @click="emit('rotate-nodes', 15, true)"
         >
-          旋转 +15°
+          {{ t('menu.rotatePlus15') }}
         </button>
         <button
           type="button"
           :disabled="selectedNodeIds.length === 0 || isReadonly"
           @click="emit('rotate-nodes', 0, false)"
         >
-          角度归零
+          {{ t('menu.rotateReset') }}
         </button>
         <button
           type="button"
@@ -222,7 +226,7 @@ const emit = defineEmits<{
             emit('close-menus');
           "
         >
-          切换 2/4 端口
+          {{ t('menu.togglePorts') }}
         </button>
       </div>
       <div class="menu-divider"></div>
@@ -276,7 +280,7 @@ const emit = defineEmits<{
         <span class="menu-hint">{{ edgeAnchorMode === 'edge' ? t('edge.anchorEdge') : t('edge.anchorCenter') }}</span>
       </button>
       <div class="menu-row" style="gap: 8px; padding-top: 4px">
-        <span class="menu-label" style="white-space: nowrap">全局线宽</span>
+        <span class="menu-label" style="white-space: nowrap">{{ t('menu.edgeWidthScale') }}</span>
         <input
           :value="edgeWidthScale"
           type="range"
@@ -284,20 +288,20 @@ const emit = defineEmits<{
           max="3.0"
           step="0.1"
           style="flex: 1; accent-color: #38bdf8; cursor: pointer"
-          title="按比例调节全图连线与箭头粗细"
+          :title="t('menu.edgeWidthScaleTitle')"
           @input="emit('update:edgeWidthScale', Number(($event.target as HTMLInputElement).value))"
         />
         <button
           type="button"
           style="min-width: 40px; padding: 2px 6px; font-size: 11px"
-          title="点击恢复默认 1.0x"
+          :title="t('menu.edgeWidthResetTitle')"
           @click="emit('update:edgeWidthScale', 1)"
         >
           {{ edgeWidthScale.toFixed(1) }}x
         </button>
       </div>
       <div class="menu-row" style="gap: 8px; padding-top: 4px">
-        <span class="menu-label" style="white-space: nowrap">平行线间距</span>
+        <span class="menu-label" style="white-space: nowrap">{{ t('menu.parallelGap') }}</span>
         <input
           :value="parallelGap"
           type="range"
@@ -305,13 +309,13 @@ const emit = defineEmits<{
           max="64"
           step="2"
           style="flex: 1; accent-color: #38bdf8; cursor: pointer"
-          title="调节同对节点多条平行连线的法向间距 (parallelGap)"
+          :title="t('menu.parallelGapTitle')"
           @input="emit('update:parallelGap', Number(($event.target as HTMLInputElement).value))"
         />
         <button
           type="button"
           style="min-width: 40px; padding: 2px 6px; font-size: 11px"
-          title="点击恢复默认 28px"
+          :title="t('menu.parallelGapResetTitle')"
           @click="emit('update:parallelGap', 28)"
         >
           {{ parallelGap }}px
@@ -365,7 +369,7 @@ const emit = defineEmits<{
       >
         <span class="ic-label"
           ><UiIcon :name="parallelReflowActive ? 'stop' : 'play'" /><span>{{
-            parallelReflowActive ? '停止多线回流动画' : '多线并行箭头回流'
+            parallelReflowActive ? t('menu.parallelReflowStop') : t('menu.parallelReflowStart')
           }}</span></span
         >
         <span class="menu-hint">ping-pong</span>
@@ -406,7 +410,7 @@ const emit = defineEmits<{
         <span class="ic-label"><UiIcon name="x" /><span>{{ t('menu.clearHighlight') }}</span></span>
       </button>
       <div class="menu-divider"></div>
-      <div class="menu-section">企业级微内核与实时监控</div>
+      <div class="menu-section">{{ t('menu.microkernelSection') }}</div>
       <button
         type="button"
         class="menu-item"
@@ -415,7 +419,7 @@ const emit = defineEmits<{
           emit('close-menus');
         "
       >
-        <span class="ic-label"><UiIcon name="sliders" /><span>命令面板 (插件总线)</span></span>
+        <span class="ic-label"><UiIcon name="sliders" /><span>{{ t('menu.cmdPalette') }}</span></span>
         <span class="menu-hint">⌘K</span>
       </button>
       <button
@@ -429,10 +433,12 @@ const emit = defineEmits<{
       >
         <span class="ic-label"
           ><UiIcon :name="liveTelemetryActive ? 'stop' : 'zap'" /><span>{{
-            liveTelemetryActive ? '停止实时遥测 (2Hz)' : '模拟高频实时遥测 (2Hz)'
+            liveTelemetryActive ? t('menu.liveTelemetryStop') : t('menu.liveTelemetryStart')
           }}</span></span
         >
-        <span class="menu-hint">{{ liveTelemetryActive ? `v${liveTelemetryVersion}` : '零历史' }}</span>
+        <span class="menu-hint">{{
+          liveTelemetryActive ? `v${liveTelemetryVersion}` : t('menu.liveTelemetryHint')
+        }}</span>
       </button>
       <button
         type="button"
@@ -442,8 +448,8 @@ const emit = defineEmits<{
           emit('close-menus');
         "
       >
-        <span class="ic-label"><UiIcon name="pin" /><span>记录拓扑基线快照</span></span>
-        <span class="menu-hint">{{ hasDiffBaseline ? '已记录' : 'Diff' }}</span>
+        <span class="ic-label"><UiIcon name="pin" /><span>{{ t('menu.diffBaseline') }}</span></span>
+        <span class="menu-hint">{{ hasDiffBaseline ? t('menu.diffRecorded') : 'Diff' }}</span>
       </button>
       <button
         type="button"
@@ -457,7 +463,7 @@ const emit = defineEmits<{
       >
         <span class="ic-label"
           ><UiIcon :name="diffActive ? 'x' : 'diff'" /><span>{{
-            diffActive ? '清除拓扑 Diff 叠层' : '对比拓扑 Diff 差异'
+            diffActive ? t('menu.diffCompareStop') : t('menu.diffCompareStart')
           }}</span></span
         >
         <span class="menu-hint">{{ diffSummaryText || '+/~/-' }}</span>

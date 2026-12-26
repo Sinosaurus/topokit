@@ -5,7 +5,7 @@ import type { DomainPackDefinition, ElementId, TopoEngineInstance } from '@kaiya
 import { TopoView } from '@kaiyang/vue';
 import { createDemoDoc } from './_doc-helper';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 const iconLabelBelowPack: DomainPackDefinition = {
   name: 'demo:icon-label-below-pack',
@@ -153,7 +153,7 @@ const doc = createDemoDoc({
     {
       id: 'n-fw',
       type: 'icon-label-below',
-      label: '边界防火墙',
+      label: 'AWS Network Firewall',
       groupId: null,
       attrs: {
         iconName: 'net-shield',
@@ -182,7 +182,7 @@ const doc = createDemoDoc({
     {
       id: 'n-cloud',
       type: 'icon-label-below',
-      label: '多云接入节点',
+      label: 'AWS Direct Connect',
       groupId: null,
       attrs: {
         iconName: 'net-cloud',
@@ -223,7 +223,7 @@ const doc = createDemoDoc({
     {
       id: 'n-db',
       type: 'icon-label-below',
-      label: '主账务数据库',
+      label: 'AWS Aurora 数据库',
       groupId: null,
       attrs: {
         iconName: 'net-db',
@@ -318,6 +318,7 @@ function patchNodeAttrs(patch: Record<string, unknown>, desc: string) {
     <div class="stage">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [iconLabelBelowPack] }"
         v-model:selection="selectedIds"

@@ -1,6 +1,6 @@
 {
   "name": "@kaiyang/layout",
-  "version": "3.0.0",
+  "version": "1.0.0-beta.0",
   "description": "Deterministic zero-DOM topology layout engine supporting 7 batch layouts, subgraph relayout, incremental anchoring, and layout rebase.",
   "keywords": [
     "dagre",

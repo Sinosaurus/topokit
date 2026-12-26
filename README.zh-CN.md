@@ -1,4 +1,4 @@
-# Kaiyang（开阳）· `@kaiyang/*` v3.0
+# Kaiyang（开阳）· `@kaiyang/*` v1.0.0-beta.0
 
 [English](./README.md) | 简体中文
 

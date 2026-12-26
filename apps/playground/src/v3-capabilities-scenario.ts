@@ -2,7 +2,7 @@ import { VIEW_KEY_NONE, type TopoDocument } from '@kaiyang/core';
 import { createItNetDemoDocument } from '@kaiyang/preset-itnet';
 
 /**
- * 构建 v3.0 13 项新能力综合演示场景：
+ * 构建 v1.0.0-beta.0 13 项新能力综合演示场景：
  * - 节点端口渲染与边 sourcePort / targetPort 绑定（支持 node.setPorts 动态增减）
  * - 节点旋转（含选中态旋转手柄与 Shift 15° 吸附）
  * - 分组四向标题（top / bottom / left / right）、vertical-lr 竖排与自动换行

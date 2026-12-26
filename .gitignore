@@ -1,6 +1,7 @@
 node_modules/
 dist/
 coverage/
+.vitest/
 **/.vitepress/cache/
 **/.vitepress/*.zip
 apps/docs/public/repl-libs/

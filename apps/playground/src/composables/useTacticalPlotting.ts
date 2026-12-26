@@ -1,13 +1,15 @@
 import { computed, onBeforeUnmount, ref, watch, type Ref, type ShallowRef } from 'vue';
-import type { Disposable, TopoEngineInstance } from '@kaiyang/core';
+import type { BuiltinLocaleId, Disposable, TopoEngineInstance } from '@kaiyang/core';
 import {
   createTacticalPlotId,
   createTacticalPlotPlugin,
+  getDefaultTacticalLabel,
   TACTICAL_PLOT_PLUGIN_NAME,
   type TacticalFaction,
   type TacticalMarkerIcon,
   type TacticalPlotDblClickPayload,
   type TacticalPlotItem,
+  type TacticalPlotKind,
   type TacticalPlotPluginApi,
   type TacticalPlotStyle,
   type TacticalPlotTool,
@@ -15,11 +17,41 @@ import {
 
 export interface UseTacticalPlottingArgs {
   engineInstance: ShallowRef<TopoEngineInstance | null>;
+  locale: Ref<BuiltinLocaleId>;
   flashToast: (msg: string) => void;
 }
 
+function getEnglishTacticalLabel(
+  kind: TacticalPlotKind,
+  faction: TacticalFaction,
+  markerIcon?: TacticalMarkerIcon
+): string {
+  const side = faction === 'blue' ? 'Blue' : faction === 'amber' ? 'Alert' : faction === 'neutral' ? 'Neutral' : 'Red';
+  switch (kind) {
+    case 'attack-arrow':
+      return faction === 'blue' ? 'Blue Counter-Route' : `${side} Attack Path`;
+    case 'arrow':
+      return faction === 'blue' ? 'Blue Dispatch' : `${side} Vector`;
+    case 'ellipse':
+      return faction === 'blue' ? 'Blue Defense Zone' : `${side} Breach Zone`;
+    case 'rect':
+      return faction === 'blue' ? 'Blue Isolation Perimeter' : `${side} Control Area`;
+    case 'flag':
+      return faction === 'blue' ? 'Blue Core Position' : `${side} Capture Point`;
+    case 'marker':
+      if (markerIcon === 'shield') return `${side} Defense Node`;
+      if (markerIcon === 'breach') return `${side} Breach Point`;
+      if (markerIcon === 'hq') return `${side} Command HQ`;
+      return `${side} Target`;
+    case 'text':
+      return `${side} Annotation`;
+    case 'freehand':
+      return '';
+  }
+}
+
 export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
-  const { engineInstance, flashToast } = args;
+  const { engineInstance, locale, flashToast } = args;
 
   const showTacticalDock = ref(false);
   const tacticalPlots = ref<TacticalPlotItem[]>([]);
@@ -57,6 +89,10 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
       animated: defaultAnimated.value,
       markerIcon: defaultMarkerIcon.value,
     },
+    resolveDefaultLabel: (kind, faction, markerIcon) =>
+      locale.value === 'en-US'
+        ? getEnglishTacticalLabel(kind, faction, markerIcon)
+        : getDefaultTacticalLabel(kind, faction, markerIcon),
     onPlotDblClick,
   });
 
@@ -106,7 +142,11 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
       tacticalTool.value = null;
       getPluginApi()?.setActiveTool(null);
     } else {
-      flashToast('已开启红蓝对抗标绘工具栏：选择工具后在画布拖拽或点击即可标绘');
+      flashToast(
+        locale.value === 'en-US'
+          ? 'Tactical Plotting toolbar opened: pick a tool and drag or click on the canvas'
+          : '已开启红蓝对抗标绘工具栏：选择工具后在画布拖拽或点击即可标绘'
+      );
     }
   };
 
@@ -115,9 +155,13 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
     persistTacticalPlots.value = next;
     getPluginApi()?.setPersistEnabled(next);
     flashToast(
-      next
-        ? '已开启「写入文档」：标绘将持久化到 TopoDocument.extensions["tactical-plots"] 并融入引擎 Undo/Redo'
-        : '已关闭「写入文档」：标绘改为仅画布瞬态图层，不再写入 TopoDocument（独立支持按序撤销/重做）'
+      locale.value === 'en-US'
+        ? next
+          ? 'Save to Doc enabled: plots persist to TopoDocument.extensions["tactical-plots"] and share engine Undo/Redo'
+          : 'Save to Doc disabled: plots stay as transient canvas overlays with independent Undo/Redo'
+        : next
+          ? '已开启「写入文档」：标绘将持久化到 TopoDocument.extensions["tactical-plots"] 并融入引擎 Undo/Redo'
+          : '已关闭「写入文档」：标绘改为仅画布瞬态图层，不再写入 TopoDocument（独立支持按序撤销/重做）'
     );
   };
 
@@ -149,14 +193,16 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
     if (!id) return;
     const api = getPluginApi();
     if (api && !api.deletePlot(id)) {
-      flashToast('当前标绘已锁定，请先解锁后再删除');
+      flashToast(
+        locale.value === 'en-US' ? 'Plot is locked. Unlock it before deleting.' : '当前标绘已锁定，请先解锁后再删除'
+      );
     }
   };
 
   const clearAllPlots = () => {
     if (tacticalPlots.value.length === 0) return;
     getPluginApi()?.clearPlots();
-    flashToast('已清空画布上的全部战术标绘');
+    flashToast(locale.value === 'en-US' ? 'Cleared all tactical plots' : '已清空画布上的全部战术标绘');
   };
 
   const undoPlot = () => {
@@ -198,6 +244,7 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
     const lx = minX;
     const ty = minY;
 
+    const isEn = locale.value === 'en-US';
     const demoItems: TacticalPlotItem[] = [
       {
         id: createTacticalPlotId('preset'),
@@ -207,7 +254,7 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
           { x: lx + w * 0.02, y: ty + h * 0.08 },
           { x: lx + w * 0.36, y: ty + h * 0.56 },
         ],
-        label: '红方突破口 / 边界失陷区',
+        label: isEn ? 'Red Breach / Compromised Zone' : '红方突破口 / 边界失陷区',
         style: { dashed: true, animated: true, fillOpacity: 0.14 },
       },
       {
@@ -218,7 +265,7 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
           { x: lx + w * 0.58, y: ty + h * 0.12 },
           { x: lx + w * 0.98, y: ty + h * 0.86 },
         ],
-        label: '蓝方核心纵深防区',
+        label: isEn ? 'Blue Core Defense Perimeter' : '蓝方核心纵深防区',
         style: { dashed: true, animated: false, fillOpacity: 0.12 },
       },
       {
@@ -229,7 +276,7 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
           { x: lx + w * 0.12, y: ty + h * 0.24 },
           { x: lx + w * 0.66, y: ty + h * 0.42 },
         ],
-        label: '红方横向渗透主攻',
+        label: isEn ? 'Red Lateral Attack Axis' : '红方横向渗透主攻',
         style: { animated: true, fillOpacity: 0.56 },
       },
       {
@@ -240,7 +287,7 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
           { x: lx + w * 0.84, y: ty + h * 0.72 },
           { x: lx + w * 0.52, y: ty + h * 0.46 },
         ],
-        label: '蓝方溯源反制',
+        label: isEn ? 'Blue Counter-Trace' : '蓝方溯源反制',
         style: { dashed: true, animated: true, strokeWidth: 3.2 },
       },
       {
@@ -248,7 +295,7 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
         kind: 'flag',
         faction: 'red',
         points: [{ x: lx + w * 0.19, y: ty + h * 0.36 }],
-        label: '红方夺旗点 #1',
+        label: isEn ? 'Red Capture Point #1' : '红方夺旗点 #1',
         style: { animated: true, scale: 1.05 },
       },
       {
@@ -256,7 +303,7 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
         kind: 'flag',
         faction: 'blue',
         points: [{ x: lx + w * 0.82, y: ty + h * 0.32 }],
-        label: '蓝方核心阵地',
+        label: isEn ? 'Blue Core Position' : '蓝方核心阵地',
         style: { animated: true, scale: 1.05 },
       },
       {
@@ -264,7 +311,7 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
         kind: 'marker',
         faction: 'amber',
         points: [{ x: lx + w * 0.48, y: ty + h * 0.35 }],
-        label: '高危突破告警',
+        label: isEn ? 'Critical Breach Alert' : '高危突破告警',
         style: { markerIcon: 'breach', animated: true },
       },
       {
@@ -272,7 +319,7 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
         kind: 'marker',
         faction: 'blue',
         points: [{ x: lx + w * 0.63, y: ty + h * 0.58 }],
-        label: 'WAF/EDR 拦截盾',
+        label: isEn ? 'WAF / EDR Shield' : 'WAF/EDR 拦截盾',
         style: { markerIcon: 'shield', animated: false },
       },
     ];
@@ -282,7 +329,11 @@ export function useTacticalPlotting(args: UseTacticalPlottingArgs) {
     api?.setSelectedPlotId(null);
     api?.setActiveTool(null);
     showTacticalDock.value = true;
-    flashToast('已加载红蓝对抗示例标绘（点击任意标绘可拖动、改端点、改文案，Delete 删除）');
+    flashToast(
+      isEn
+        ? 'Loaded Red/Blue tactical drill preset (click any plot to drag, resize, edit label, or press Delete)'
+        : '已加载红蓝对抗示例标绘（点击任意标绘可拖动、改端点、改文案，Delete 删除）'
+    );
   };
 
   return {

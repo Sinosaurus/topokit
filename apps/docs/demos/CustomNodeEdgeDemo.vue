@@ -10,7 +10,7 @@ import {
 } from '@kaiyang/core';
 import { TopoView } from '@kaiyang/vue';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 const microServicePack: DomainPackDefinition = {
   name: 'demo:microservice-pack',
@@ -258,6 +258,7 @@ function switchAllEdgeMode(mode: 'auto-curve' | 'straight' | 'orthogonal') {
     <div class="demo-canvas">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [microServicePack] }"
         :edge-anchor-mode="anchorMode"

@@ -6,13 +6,13 @@ import { InMemoryCollabHub, YjsCollabAdapter, attachCollabToEngine } from '@kaiy
 import { TopoView } from '@kaiyang/vue';
 import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale, localizeDoc } = useDemoTheme();
 
 const leftTopoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const leftEngine = shallowRef<TopoEngineInstance | null>(null);
 
-const docA = createItNetDemoDocument();
-const docB = createItNetDemoDocument();
+const docA = localizeDoc(createItNetDemoDocument());
+const docB = localizeDoc(createItNetDemoDocument());
 
 const hub = new InMemoryCollabHub();
 let collabA: YjsCollabAdapter | null = null;
@@ -102,6 +102,7 @@ onBeforeUnmount(() => {
         <div class="pane-canvas">
           <TopoView
             :theme="topoTheme"
+            :locale="topoLocale"
             ref="leftTopoRef"
             :document="docA"
             :engine-options="{ domainPacks: [itNetPack] }"
@@ -114,6 +115,7 @@ onBeforeUnmount(() => {
         <div class="pane-canvas">
           <TopoView
             :theme="topoTheme"
+            :locale="topoLocale"
             :document="docB"
             :engine-options="{ domainPacks: [itNetPack] }"
             @ready="onRightReady"

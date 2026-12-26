@@ -15,17 +15,17 @@ import {
 import { DEFAULT_LOD_THRESHOLDS, TopoView, type DrillDownExternalMode, type DrillDownOptions } from '@kaiyang/vue';
 import { itNetPack } from '@kaiyang/preset-itnet';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 function buildConstellationDoc(): { doc: TopoDocument; alertIds: string[] } {
   // 分组节点数量跨度极大（8 节点极小高外联簇 ~ 220 节点超大高内联簇），并内置热点高连线节点
   const clusters = [
-    { id: 'mc-g0', label: 'API 聚合入口', cx: 0, cy: 0, count: 8, color: '#0D9488', hotspots: 0 },
-    { id: 'mc-g1', label: '核心路由群', cx: 2650, cy: -160, count: 96, color: '#0284C7', hotspots: 2 },
-    { id: 'mc-g2', label: '支付核心区', cx: 5600, cy: 60, count: 220, color: '#059669', hotspots: 3 },
-    { id: 'mc-g3', label: '华东 BGP 出口', cx: 360, cy: 2300, count: 22, color: '#6366F1', hotspots: 0 },
-    { id: 'mc-g4', label: '分布式主库群', cx: 2800, cy: 2350, count: 140, color: '#7C3AED', hotspots: 2 },
-    { id: 'mc-g5', label: '异地灾备区', cx: 5650, cy: 2400, count: 38, color: '#2563EB', hotspots: 0 },
+    { id: 'mc-g0', label: 'AWS API Gateway', cx: 0, cy: 0, count: 8, color: '#0D9488', hotspots: 0 },
+    { id: 'mc-g1', label: 'AWS us-east-1 VPC', cx: 2650, cy: -160, count: 96, color: '#0284C7', hotspots: 2 },
+    { id: 'mc-g2', label: 'AWS EKS 支付集群', cx: 5600, cy: 60, count: 220, color: '#059669', hotspots: 3 },
+    { id: 'mc-g3', label: 'AWS us-west-2 Transit GW', cx: 360, cy: 2300, count: 22, color: '#6366F1', hotspots: 0 },
+    { id: 'mc-g4', label: 'AWS Aurora 主库群', cx: 2800, cy: 2350, count: 140, color: '#7C3AED', hotspots: 2 },
+    { id: 'mc-g5', label: 'AWS ap-southeast-1 灾备', cx: 5650, cy: 2400, count: 38, color: '#2563EB', hotspots: 0 },
   ];
   const groups: GroupRecord[] = [];
   const nodes: NodeRecord[] = [];
@@ -52,7 +52,20 @@ function buildConstellationDoc(): { doc: TopoDocument; alertIds: string[] } {
     overrides[c.id] = { stroke: { literal: c.color } };
 
     const memberCount = Math.max(1, c.count - 1);
-    const cols = Math.min(12, Math.max(4, Math.ceil(Math.sqrt(memberCount * 0.65) * 1.15)));
+    const cellW = 195;
+    const cellH = 105;
+    const idealCols = Math.sqrt(memberCount * (cellH / cellW));
+    const loCols = Math.max(1, Math.min(memberCount, Math.floor(idealCols)));
+    const hiCols = Math.max(1, Math.min(memberCount, Math.ceil(idealCols)));
+    const loRatio = Math.max(
+      (loCols * cellW) / (Math.ceil(memberCount / loCols) * cellH),
+      (Math.ceil(memberCount / loCols) * cellH) / (loCols * cellW)
+    );
+    const hiRatio = Math.max(
+      (hiCols * cellW) / (Math.ceil(memberCount / hiCols) * cellH),
+      (Math.ceil(memberCount / hiCols) * cellH) / (hiCols * cellW)
+    );
+    const cols = hiRatio <= loRatio + 1e-6 ? hiCols : loCols;
     const ids: string[] = [];
     for (let i = 0; i < c.count; i++) {
       const id = `mc-n-${cIdx}-${i}`;
@@ -341,6 +354,7 @@ function toggleDenseFade() {
       <TopoView
         ref="topoRef"
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         :min-zoom="0.04"

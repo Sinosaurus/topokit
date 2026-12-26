@@ -6,13 +6,13 @@ import { runDocumentIncrementalLayout, runDocumentLayout, runSubgraphLayout } fr
 import { TopoView } from '@kaiyang/vue';
 import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale, localizeDoc } = useDemoTheme();
 
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>([]);
 const activeAlgorithm = ref<string>('grid');
-const doc = createItNetDemoDocument();
+const doc = localizeDoc(createItNetDemoDocument());
 let seq = 1;
 
 const algorithms = [
@@ -129,6 +129,7 @@ function addNodeIncrementally() {
     <div class="stage">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         ref="topoRef"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"

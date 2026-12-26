@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import {
   TACTICAL_FACTION_PALETTE,
   type TacticalFaction,
@@ -19,6 +19,7 @@ const props = defineProps<{
   selectedPlot: TacticalPlotItem | null;
   plotCount: number;
   focusLabelTick: number;
+  t: (key: string, params?: Record<string, string | number>) => string;
 }>();
 
 const emit = defineEmits<{
@@ -48,39 +49,43 @@ watch(
   }
 );
 
-const FACTIONS: readonly { id: TacticalFaction; label: string; color: string }[] = [
-  { id: 'red', label: '红方', color: TACTICAL_FACTION_PALETTE.red.primary },
-  { id: 'blue', label: '蓝方', color: TACTICAL_FACTION_PALETTE.blue.primary },
-  { id: 'amber', label: '警戒', color: TACTICAL_FACTION_PALETTE.amber.primary },
-  { id: 'neutral', label: '中立', color: TACTICAL_FACTION_PALETTE.neutral.primary },
-];
+const FACTIONS = computed<readonly { id: TacticalFaction; label: string; color: string }[]>(() => [
+  { id: 'red', label: props.t('tactical.faction.red'), color: TACTICAL_FACTION_PALETTE.red.primary },
+  { id: 'blue', label: props.t('tactical.faction.blue'), color: TACTICAL_FACTION_PALETTE.blue.primary },
+  { id: 'amber', label: props.t('tactical.faction.amber'), color: TACTICAL_FACTION_PALETTE.amber.primary },
+  { id: 'neutral', label: props.t('tactical.faction.neutral'), color: TACTICAL_FACTION_PALETTE.neutral.primary },
+]);
 
-const TOOLS: readonly { id: TacticalPlotTool; label: string; title: string }[] = [
-  { id: null, label: '选择', title: '选择/拖动/调整已有标绘 (Esc)' },
-  { id: 'attack-arrow', label: '突击箭头', title: '拖拽绘制红蓝对抗弯曲渐变突击箭头' },
-  { id: 'arrow', label: '直箭头', title: '拖拽绘制直线战术方向箭头' },
-  { id: 'ellipse', label: '椭圆区', title: '拖拽绘制战术椭圆圈选区域' },
-  { id: 'rect', label: '防线框', title: '拖拽绘制战术矩形防区框' },
-  { id: 'flag', label: '插旗', title: '点击在图上插上红/蓝战旗' },
-  { id: 'marker', label: '点标', title: '点击放置战术点标（靶心/盾牌/突破/指挥）' },
-  { id: 'freehand', label: '画笔', title: '拖拽自由手绘态势路径' },
-  { id: 'text', label: '文字', title: '点击放置战术标注牌' },
-];
+const TOOLS = computed<readonly { id: TacticalPlotTool; label: string; title: string }[]>(() => [
+  { id: null, label: props.t('tactical.tool.select'), title: props.t('tactical.tool.selectTitle') },
+  {
+    id: 'attack-arrow',
+    label: props.t('tactical.tool.attack-arrow'),
+    title: props.t('tactical.tool.attack-arrowTitle'),
+  },
+  { id: 'arrow', label: props.t('tactical.tool.arrow'), title: props.t('tactical.tool.arrowTitle') },
+  { id: 'ellipse', label: props.t('tactical.tool.ellipse'), title: props.t('tactical.tool.ellipseTitle') },
+  { id: 'rect', label: props.t('tactical.tool.rect'), title: props.t('tactical.tool.rectTitle') },
+  { id: 'flag', label: props.t('tactical.tool.flag'), title: props.t('tactical.tool.flagTitle') },
+  { id: 'marker', label: props.t('tactical.tool.marker'), title: props.t('tactical.tool.markerTitle') },
+  { id: 'freehand', label: props.t('tactical.tool.freehand'), title: props.t('tactical.tool.freehandTitle') },
+  { id: 'text', label: props.t('tactical.tool.text'), title: props.t('tactical.tool.textTitle') },
+]);
 
-const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
-  { id: 'target', label: '靶心' },
-  { id: 'shield', label: '盾牌' },
-  { id: 'breach', label: '突破' },
-  { id: 'hq', label: '指挥' },
-];
+const MARKER_ICONS = computed<readonly { id: TacticalMarkerIcon; label: string }[]>(() => [
+  { id: 'target', label: props.t('tactical.marker.target') },
+  { id: 'shield', label: props.t('tactical.marker.shield') },
+  { id: 'breach', label: props.t('tactical.marker.breach') },
+  { id: 'hq', label: props.t('tactical.marker.hq') },
+]);
 </script>
 
 <template>
-  <div class="tactical-dock" :class="{ 'is-light': light }" role="toolbar" aria-label="红蓝对抗战术标绘工具栏">
+  <div class="tactical-dock" :class="{ 'is-light': light }" role="toolbar" :aria-label="t('tactical.toolbarAria')">
     <div class="dock-row">
-      <span class="dock-title">红蓝标绘</span>
+      <span class="dock-title">{{ t('tactical.title') }}</span>
 
-      <div class="faction-group" role="group" aria-label="阵营选择">
+      <div class="faction-group" role="group" :aria-label="t('tactical.factionAria')">
         <button
           v-for="f in FACTIONS"
           :key="f.id"
@@ -97,7 +102,7 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
 
       <span class="dock-sep"></span>
 
-      <div class="tool-group" role="group" aria-label="标绘工具">
+      <div class="tool-group" role="group" :aria-label="t('tactical.toolAria')">
         <button
           v-for="tool in TOOLS"
           :key="tool.id ?? 'select'"
@@ -212,25 +217,25 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
           type="button"
           class="mini-btn"
           :class="{ active: dashed }"
-          title="新建标绘默认使用虚线"
+          :title="t('tactical.dashedTitle')"
           @click="emit('update:dashed', !dashed)"
         >
-          虚线
+          {{ t('tactical.dashed') }}
         </button>
         <button
           type="button"
           class="mini-btn"
           :class="{ active: animated }"
-          title="新建标绘默认启用流光/雷达波纹动效"
+          :title="t('tactical.animatedTitle')"
           @click="emit('update:animated', !animated)"
         >
-          动效
+          {{ t('tactical.animated') }}
         </button>
         <template v-if="activeTool === 'marker'">
           <select
             class="mini-select"
             :value="markerIcon"
-            title="选择点标图标类型"
+            :title="t('tactical.markerSelectTitle')"
             @change="emit('update:markerIcon', ($event.target as HTMLSelectElement).value as TacticalMarkerIcon)"
           >
             <option v-for="m in MARKER_ICONS" :key="m.id" :value="m.id">{{ m.label }}</option>
@@ -245,41 +250,37 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
           type="button"
           class="mini-btn"
           :class="{ active: persistToDoc }"
-          :title="
-            persistToDoc
-              ? '已开启写入 TopoDocument.extensions（参与文档保存与引擎 Undo/Redo），点击关闭'
-              : '默认仅画布瞬态标绘，点击开启写入 TopoDocument.extensions'
-          "
+          :title="persistToDoc ? t('tactical.persistOnTitle') : t('tactical.persistOffTitle')"
           @click="emit('toggle-persist')"
         >
-          {{ persistToDoc ? '✓ 写入文档' : '写入文档' }}
+          {{ persistToDoc ? t('tactical.persistOn') : t('tactical.persist') }}
         </button>
-        <button type="button" class="mini-btn" title="撤销标绘 (⌘Z / Ctrl+Z)" @click="emit('undo-plot')">↶</button>
-        <button type="button" class="mini-btn" title="重做标绘 (⇧⌘Z / Ctrl+Y)" @click="emit('redo-plot')">↷</button>
-        <button type="button" class="mini-btn accent" title="一键生成红蓝对抗演练示例标绘" @click="emit('load-preset')">
-          红蓝示例
+        <button type="button" class="mini-btn" :title="t('tactical.undoTitle')" @click="emit('undo-plot')">↶</button>
+        <button type="button" class="mini-btn" :title="t('tactical.redoTitle')" @click="emit('redo-plot')">↷</button>
+        <button type="button" class="mini-btn accent" :title="t('tactical.presetTitle')" @click="emit('load-preset')">
+          {{ t('tactical.preset') }}
         </button>
         <button
           type="button"
           class="mini-btn warn"
           :disabled="plotCount === 0"
-          title="清空全部标绘"
+          :title="t('tactical.clearTitle')"
           @click="emit('clear-all')"
         >
-          清空 ({{ plotCount }})
+          {{ t('tactical.clear', { n: plotCount }) }}
         </button>
-        <button type="button" class="mini-btn" title="收起标绘工具栏" @click="emit('close')">✕</button>
+        <button type="button" class="mini-btn" :title="t('tactical.closeTitle')" @click="emit('close')">✕</button>
       </div>
     </div>
 
     <div v-if="selectedPlot" class="dock-row dock-edit-row">
-      <span class="edit-tag">已选标绘</span>
+      <span class="edit-tag">{{ t('tactical.selectedTag') }}</span>
       <input
         ref="labelInputRef"
         type="text"
         class="label-input"
         :value="selectedPlot.label ?? ''"
-        placeholder="输入战术标注文案..."
+        :placeholder="t('tactical.labelPlaceholder')"
         @input="emit('update-selected', (prev) => ({ ...prev, label: ($event.target as HTMLInputElement).value }))"
       />
       <div class="faction-group">
@@ -289,7 +290,7 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
           type="button"
           class="faction-dot-btn"
           :class="{ active: selectedPlot.faction === f.id }"
-          :title="`切换为${f.label}`"
+          :title="t('tactical.switchFactionTitle', { label: f.label })"
           @click="emit('update-selected', (prev) => ({ ...prev, faction: f.id }))"
         >
           <span class="faction-dot" :style="{ background: f.color }"></span>
@@ -311,12 +312,12 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
       <div
         v-if="selectedPlot.kind === 'flag' || selectedPlot.kind === 'marker' || selectedPlot.kind === 'text'"
         class="scale-control"
-        title="调节图标/标注大小（也可直接拖拽画布四角手柄缩放）"
+        :title="t('tactical.scaleTitle')"
       >
         <button
           type="button"
           class="mini-btn scale-step"
-          title="缩小"
+          :title="t('lod.zoomOut')"
           @click="
             emit('update-selected', (prev) => ({
               ...prev,
@@ -349,7 +350,7 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
         <button
           type="button"
           class="mini-btn scale-step"
-          title="放大"
+          :title="t('lod.zoomIn')"
           @click="
             emit('update-selected', (prev) => ({
               ...prev,
@@ -365,7 +366,7 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
         <button
           type="button"
           class="mini-btn scale-readout"
-          title="点击重置为 1.0x 默认大小"
+          :title="t('tactical.scaleResetTitle')"
           @click="emit('update-selected', (prev) => ({ ...prev, style: { ...prev.style, scale: 1 } }))"
         >
           {{ (selectedPlot.style?.scale ?? 1).toFixed(1) }}x
@@ -377,7 +378,7 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
         :class="{ active: Boolean(selectedPlot.style?.dashed) }"
         @click="emit('update-selected', (prev) => ({ ...prev, style: { ...prev.style, dashed: !prev.style?.dashed } }))"
       >
-        虚线
+        {{ t('tactical.dashed') }}
       </button>
       <button
         type="button"
@@ -387,19 +388,19 @@ const MARKER_ICONS: readonly { id: TacticalMarkerIcon; label: string }[] = [
           emit('update-selected', (prev) => ({ ...prev, style: { ...prev.style, animated: !prev.style?.animated } }))
         "
       >
-        动效
+        {{ t('tactical.animated') }}
       </button>
       <button
         type="button"
         class="mini-btn"
         :class="{ active: Boolean(selectedPlot.locked) }"
-        :title="selectedPlot.locked ? '解锁标绘' : '锁定位置防止误拖'"
+        :title="selectedPlot.locked ? t('tactical.unlockTitle') : t('tactical.lockTitle')"
         @click="emit('update-selected', (prev) => ({ ...prev, locked: !prev.locked }))"
       >
-        {{ selectedPlot.locked ? '已锁' : '锁定' }}
+        {{ selectedPlot.locked ? t('tactical.locked') : t('tactical.lock') }}
       </button>
-      <button type="button" class="mini-btn warn" title="删除当前标绘 (Delete)" @click="emit('delete-selected')">
-        删除
+      <button type="button" class="mini-btn warn" :title="t('tactical.deleteTitle')" @click="emit('delete-selected')">
+        {{ t('tactical.delete') }}
       </button>
     </div>
   </div>

@@ -111,6 +111,7 @@ export function useWorkbenchPanels(opts: WorkbenchPanelsOptions) {
     void liveTelemetryVersion.value;
     const eng = engineInstance.value;
     if (!eng || selectedIds.value.length !== 1) return null;
+    const isEn = locale.value === 'en-US';
     const id = selectedIds.value[0]!;
     const node = eng.state.getNode(id);
     if (node) {
@@ -119,55 +120,77 @@ export function useWorkbenchPanels(opts: WorkbenchPanelsOptions) {
         : (node.attrs as Record<string, unknown>);
       const rows: Array<[string, string]> = [
         ['ID', node.id],
-        ['类型', String(merged.deviceType ?? node.type)],
+        [isEn ? 'Type' : '类型', String(merged.deviceType ?? node.type)],
       ];
-      if (merged.mgmtIp) rows.push(['管理 IP', String(merged.mgmtIp)]);
-      if (merged.status) rows.push(['状态', getItNetStatusLabel(String(merged.status), locale.value)]);
-      if (merged.cpu !== undefined) rows.push(['实时 CPU', `${merged.cpu}%`]);
+      if (merged.mgmtIp) rows.push([isEn ? 'Mgmt IP' : '管理 IP', String(merged.mgmtIp)]);
+      if (merged.status)
+        rows.push([isEn ? 'Status' : '状态', getItNetStatusLabel(String(merged.status), locale.value)]);
+      if (merged.cpu !== undefined) rows.push([isEn ? 'Live CPU' : '实时 CPU', `${merged.cpu}%`]);
       else if (typeof (merged.metrics as Record<string, unknown> | undefined)?.cpu === 'number') {
         rows.push(['CPU', `${(merged.metrics as Record<string, unknown>).cpu}%`]);
       }
-      if (merged.fixedLod || merged.fixedSize) rows.push(['LOD 模式', '固定大小']);
-      return { kind: '节点', title: node.label || node.id, rows };
+      if (merged.fixedLod || merged.fixedSize)
+        rows.push([isEn ? 'LOD Mode' : 'LOD 模式', isEn ? 'Fixed Size' : '固定大小']);
+      return { kind: isEn ? 'Node' : '节点', title: node.label || node.id, rows };
     }
     const edge = eng.state.getEdge(id);
     if (edge) {
       const rows: Array<[string, string]> = [
         ['ID', edge.id],
-        ['类型', getItNetEdgeTypeLabel(edge.type, locale.value)],
-        ['端点', `${edge.source} → ${edge.target}`],
+        [isEn ? 'Type' : '类型', getItNetEdgeTypeLabel(edge.type, locale.value)],
+        [isEn ? 'Endpoints' : '端点', `${edge.source} → ${edge.target}`],
       ];
-      if (edge.attrs?.bandwidth) rows.push(['带宽', String(edge.attrs.bandwidth)]);
-      return { kind: '连线', title: edge.label || edge.id, rows };
+      if (edge.attrs?.bandwidth) rows.push([isEn ? 'Bandwidth' : '带宽', String(edge.attrs.bandwidth)]);
+      return { kind: isEn ? 'Edge' : '连线', title: edge.label || edge.id, rows };
     }
     return null;
   });
 
   const commandPaletteItems = computed<CommandPaletteItem[]>(() => {
     const eng = engineInstance.value;
+    const isEn = locale.value === 'en-US';
     const out: CommandPaletteItem[] = [
       {
         id: 'app.toggleLiveTelemetry',
-        label: liveTelemetryActive.value ? '停止 2Hz 实时遥测模拟' : '开启 2Hz 实时遥测模拟 (零历史)',
+        label: liveTelemetryActive.value
+          ? isEn
+            ? 'Stop 2Hz Live Telemetry Simulation'
+            : '停止 2Hz 实时遥测模拟'
+          : isEn
+            ? 'Start 2Hz Live Telemetry Simulation (Zero-History)'
+            : '开启 2Hz 实时遥测模拟 (零历史)',
         source: 'workbench',
         hint: liveTelemetryActive.value ? `v${liveTelemetryVersion.value}` : 'LiveMetrics',
       },
       {
         id: 'app.captureDiffBaseline',
-        label: '记录当前拓扑基线快照 (Diff)',
+        label: isEn ? 'Capture Current Topology Baseline (Diff)' : '记录当前拓扑基线快照 (Diff)',
         source: 'workbench',
-        hint: diffBaseline.value ? '已记录' : '未记录',
+        hint: diffBaseline.value ? (isEn ? 'Saved' : '已记录') : isEn ? 'None' : '未记录',
       },
       {
         id: 'app.toggleDiffCompare',
-        label: diffActive.value ? '清除拓扑 Diff 差异叠层' : '对比当前拓扑与基线差异 (Diff)',
+        label: diffActive.value
+          ? isEn
+            ? 'Clear Topology Diff Overlay'
+            : '清除拓扑 Diff 差异叠层'
+          : isEn
+            ? 'Compare Topology Against Baseline (Diff)'
+            : '对比当前拓扑与基线差异 (Diff)',
         source: 'workbench',
         hint: diffSummaryText.value || 'Diff',
       },
-      { id: 'app.fitView', label: '画布自适应居中 (Fit View)', source: 'workbench' },
+      { id: 'app.fitView', label: isEn ? 'Fit Graph to View' : '画布自适应居中 (Fit View)', source: 'workbench' },
       {
         id: 'app.toggleTheme',
-        label: themeId.value === 'dark' ? '切换为浅色主题 (Light)' : '切换为深色运维主题 (Dark)',
+        label:
+          themeId.value === 'dark'
+            ? isEn
+              ? 'Switch to Light Theme'
+              : '切换为浅色主题 (Light)'
+            : isEn
+              ? 'Switch to Dark Theme'
+              : '切换为深色运维主题 (Dark)',
         source: 'workbench',
       },
     ];

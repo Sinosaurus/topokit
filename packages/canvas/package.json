@@ -1,6 +1,6 @@
 {
   "name": "@kaiyang/canvas",
-  "version": "3.0.0",
+  "version": "1.0.0-beta.0",
   "description": "Framework-agnostic Canvas2D/WebGL2 rendering engine, icon/sprite caches, 2.5D projection, macro constellation, drag geometry, and raster export for Kaiyang.",
   "keywords": [
     "canvas2d",

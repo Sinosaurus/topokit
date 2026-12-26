@@ -5,7 +5,7 @@ import { TOPO_PROTOCOL_VERSION, type ElementId, type TopoDocument, type TopoEngi
 import { TopoView } from '@kaiyang/vue';
 import { itNetPack } from '@kaiyang/preset-itnet';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 function createNodeStyleDoc(): TopoDocument {
   const now = new Date().toISOString();
@@ -286,6 +286,7 @@ function resetSelectedNode() {
     <div class="stage">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         v-model:selection="selectedIds"

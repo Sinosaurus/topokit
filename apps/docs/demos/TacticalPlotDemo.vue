@@ -1,19 +1,20 @@
 <script setup lang="ts">
-import { useDemoTheme } from './_theme-helper';
-import { onBeforeUnmount, ref, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
 import type { TopoEngineInstance } from '@kaiyang/core';
 import { TopoView } from '@kaiyang/vue';
 import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 import {
   createTacticalPlotPlugin,
+  getDefaultTacticalLabel,
   TACTICAL_PLOT_PLUGIN_NAME,
   type TacticalFaction,
   type TacticalPlotPluginApi,
   type TacticalPlotTool,
 } from '@kaiyang/plugin-tactical-plot';
+import { useDemoTheme } from './_theme-helper';
 
-const { topoTheme } = useDemoTheme();
-const doc = shallowRef(createItNetDemoDocument());
+const { topoTheme, topoLocale, isEn, L, localizeDoc } = useDemoTheme();
+const doc = shallowRef(localizeDoc(createItNetDemoDocument()));
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const plotApiRef = shallowRef<TacticalPlotPluginApi | null>(null);
@@ -26,17 +27,17 @@ const selectedLocked = ref(false);
 const canUndo = ref(false);
 const canRedo = ref(false);
 
-const TOOLS: Array<{ id: TacticalPlotTool; label: string }> = [
-  { id: 'select', label: '选择' },
-  { id: 'attack-arrow', label: '突击箭头' },
-  { id: 'arrow', label: '直线箭头' },
-  { id: 'ellipse', label: '防区椭圆' },
-  { id: 'rect', label: '防线矩形' },
-  { id: 'flag', label: '战旗' },
-  { id: 'marker', label: '点标' },
-  { id: 'freehand', label: '自由画笔' },
-  { id: 'text', label: '文字牌' },
-];
+const TOOLS = computed<Array<{ id: TacticalPlotTool; label: string }>>(() => [
+  { id: 'select', label: L('选择', 'Select') },
+  { id: 'attack-arrow', label: L('突击箭头', 'Attack') },
+  { id: 'arrow', label: L('直线箭头', 'Arrow') },
+  { id: 'ellipse', label: L('防区椭圆', 'Ellipse') },
+  { id: 'rect', label: L('防线矩形', 'Rect') },
+  { id: 'flag', label: L('战旗', 'Flag') },
+  { id: 'marker', label: L('点标', 'Marker') },
+  { id: 'freehand', label: L('自由画笔', 'Brush') },
+  { id: 'text', label: L('文字牌', 'Text') },
+]);
 
 let unsub: (() => void) | null = null;
 
@@ -54,12 +55,16 @@ function syncState(st: ReturnType<TacticalPlotPluginApi['getState']>) {
 const tacticalPlugin = createTacticalPlotPlugin({
   persistToDoc: false,
   defaultFaction: 'red',
+  resolveDefaultLabel: (kind, fac, markerIcon) =>
+    isEn.value
+      ? `${fac === 'blue' ? 'Blue' : fac === 'amber' ? 'Alert' : 'Red'} ${kind}`
+      : getDefaultTacticalLabel(kind, fac, markerIcon),
   initialPlots: [
     {
       id: 'demo-zone-red',
       kind: 'ellipse',
       faction: 'red',
-      label: '重点防护区',
+      label: L('重点防护区', 'Priority Defense Zone'),
       points: [
         { x: 180, y: 120 },
         { x: 520, y: 310 },
@@ -70,7 +75,7 @@ const tacticalPlugin = createTacticalPlotPlugin({
       id: 'demo-arrow-1',
       kind: 'attack-arrow',
       faction: 'red',
-      label: '主攻链路',
+      label: L('主攻链路', 'Primary Attack Path'),
       points: [
         { x: 90, y: 240 },
         { x: 260, y: 170 },
@@ -81,7 +86,7 @@ const tacticalPlugin = createTacticalPlotPlugin({
       id: 'demo-flag-1',
       kind: 'flag',
       faction: 'blue',
-      label: '指挥锚点',
+      label: L('指挥锚点', 'Command Anchor'),
       points: [{ x: 560, y: 150 }],
     },
   ],
@@ -135,7 +140,7 @@ onBeforeUnmount(() => {
     <div class="bar">
       <button
         v-for="item in TOOLS"
-        :key="item.id"
+        :key="item.id ?? 'select'"
         class="demo-btn"
         :class="{ active: activeTool === item.id }"
         @click="setTool(item.id)"
@@ -150,22 +155,25 @@ onBeforeUnmount(() => {
         :class="{ active: faction === f }"
         @click="setFaction(f)"
       >
-        {{ f === 'red' ? '红方' : f === 'blue' ? '蓝方' : '中立' }}
+        {{ f === 'red' ? L('红方', 'Red') : f === 'blue' ? L('蓝方', 'Blue') : L('警戒', 'Alert') }}
       </button>
       <span class="sep">|</span>
-      <button class="demo-btn" :disabled="!canUndo" @click="plotApiRef?.undo()">撤销</button>
-      <button class="demo-btn" :disabled="!canRedo" @click="plotApiRef?.redo()">重做</button>
+      <button class="demo-btn" :disabled="!canUndo" @click="plotApiRef?.undo()">{{ L('撤销', 'Undo') }}</button>
+      <button class="demo-btn" :disabled="!canRedo" @click="plotApiRef?.redo()">{{ L('重做', 'Redo') }}</button>
       <button v-if="selectedPlotId" class="demo-btn" @click="toggleLockSelected">
-        {{ selectedLocked ? '解锁' : '锁定' }}
+        {{ selectedLocked ? L('解锁', 'Unlock') : L('锁定', 'Lock') }}
       </button>
-      <button v-if="selectedPlotId && !selectedLocked" class="demo-btn danger" @click="deleteSelected">删除</button>
-      <button class="demo-btn" @click="clearAll">清空</button>
-      <span class="meta">标绘数: <strong>{{ plotCount }}</strong></span>
+      <button v-if="selectedPlotId && !selectedLocked" class="demo-btn danger" @click="deleteSelected">
+        {{ L('删除', 'Delete') }}
+      </button>
+      <button class="demo-btn" @click="clearAll">{{ L('清空', 'Clear') }}</button>
+      <span class="meta">{{ L('标绘数:', 'Plots:') }} <strong>{{ plotCount }}</strong></span>
     </div>
     <div class="stage">
       <TopoView
         ref="topoRef"
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack], plugins: [tacticalPlugin] }"
         @ready="onReady"

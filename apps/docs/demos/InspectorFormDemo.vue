@@ -5,9 +5,9 @@ import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
 import { TopoView } from '@kaiyang/vue';
 import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale, localizeDoc } = useDemoTheme();
 
-const doc = createItNetDemoDocument();
+const doc = localizeDoc(createItNetDemoDocument());
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>(['fw-dmz-01']);
 const docTick = ref(0);
@@ -201,6 +201,7 @@ const serializedPreview = computed(() => {
       <div class="stage">
         <TopoView
           :theme="topoTheme"
+          :locale="topoLocale"
           :document="doc"
           :engine-options="{ domainPacks: [itNetPack] }"
           v-model:selection="selectedIds"

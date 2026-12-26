@@ -5,8 +5,8 @@ import type { ElementId, TopoEngineInstance } from '@kaiyang/core';
 import { TopoView } from '@kaiyang/vue';
 import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
-const { topoTheme } = useDemoTheme();
-const doc = shallowRef(createItNetDemoDocument());
+const { topoTheme, topoLocale, localizeDoc } = useDemoTheme();
+const doc = shallowRef(localizeDoc(createItNetDemoDocument()));
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>([]);
@@ -93,6 +93,7 @@ function showAll() {
         <TopoView
           ref="topoRef"
           :theme="topoTheme"
+          :locale="topoLocale"
           :document="doc"
           :engine-options="{ domainPacks: [itNetPack] }"
           v-model:selection="selectedIds"

@@ -13,7 +13,7 @@ import {
 import { itNetPack } from '@kaiyang/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 const doc = createDemoDoc({
   id: 'demo-animation-basics',
@@ -251,6 +251,7 @@ onBeforeUnmount(() => window.clearInterval(timer));
       <TopoView
         ref="topoRef"
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         :flow-animation="flowAnim"

@@ -1,4 +1,4 @@
-# 03. `@kaiyang/vue` 组件、插槽、Composables 与核心交互特性（Kaiyang 3.0.0）
+# 03. `@kaiyang/vue` 组件、插槽、Composables 与核心交互特性（Kaiyang 1.0.0-beta.0）
 
 ## `<TopoView>` 全部 32 个 Props
 

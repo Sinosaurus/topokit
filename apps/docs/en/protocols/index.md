@@ -8,21 +8,22 @@ Kaiyang keeps its core (`@kaiyang/core`) and view layer (`@kaiyang/vue`) protoco
 
 ## Architecture
 
-```text
-  External Protocol Data (X6 / G6 / Cytoscape / Custom JSON)
-                    │
-        adapter.fromProtocol(data)       ← converts once at load boundary
-                    ▼
-          TopoDocument (Native Protocol)
-                    │
-   ┌────────────────┴────────────────┐
-   ▼                                 ▼
-TopoEngineInstance             <TopoView />
-(Transactions / Undo / Collab)  (WebGL2 / Canvas2D Renderer)
-   │
-   └─▶ adapter.toProtocol(doc)           ← converts once at save/export boundary
-                    ▼
-          External Protocol Data (Write back to backend)
+```mermaid
+flowchart TD
+    EXT_IN["External Protocol Data (X6 / G6 / Cytoscape / Custom JSON)"]
+    FROM["adapter.fromProtocol(data)"]
+    DOC["TopoDocument (Native Protocol)"]
+    ENGINE["TopoEngineInstance<br/>Transactions / Undo / Groups / Collab"]
+    VIEW["TopoView Component<br/>WebGL2 / Canvas2D Renderer"]
+    TO["adapter.toProtocol(doc)"]
+    EXT_OUT["External Protocol Data (Write Back to Backend)"]
+
+    EXT_IN -->|"Converts once at load boundary"| FROM
+    FROM --> DOC
+    DOC --> ENGINE
+    DOC --> VIEW
+    ENGINE -->|"Converts once at save/export boundary"| TO
+    TO --> EXT_OUT
 ```
 
 ## Universal Protocol Contract (`TopoProtocolAdapter`)

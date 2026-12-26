@@ -6,9 +6,9 @@ import { computeMinimapProjection, minimapPointToCamera } from '@kaiyang/plugin-
 import { TopoView } from '@kaiyang/vue';
 import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
-const { isDark, topoTheme } = useDemoTheme();
+const { isDark, topoTheme, topoLocale, localizeDoc } = useDemoTheme();
 
-const doc = createItNetDemoDocument();
+const doc = localizeDoc(createItNetDemoDocument());
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>([]);
@@ -220,6 +220,7 @@ function runAction(action: MenuAction) {
   <div ref="demoRootRef" class="overlay-demo" @click="contextMenu = null">
     <TopoView
       :theme="topoTheme"
+      :locale="topoLocale"
       ref="topoRef"
       :document="doc"
       :engine-options="{ domainPacks: [itNetPack] }"

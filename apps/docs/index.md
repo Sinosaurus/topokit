@@ -4,7 +4,7 @@ layout: home
 hero:
   name: Kaiyang（开阳）
   text: 面向万级节点的框架无关拓扑引擎
-  tagline: 零 DOM 业务无关内核、WebGL2 / Canvas2D 双引擎渲染、宏观星图 LOD 与 2.5D 立体视角，提供官方 Vue 3 适配，从轻量只读大屏到企业级协同工作台一站覆盖。
+  tagline: 零 DOM 微内核、WebGL2 / Canvas2D 双渲染、宏观星图 LOD 与 2.5D 视角，内置官方 Vue 3 适配，一站覆盖大屏展示与多人协同。
   image:
     src: /logo-hero.svg
     alt: Kaiyang Logo
@@ -43,7 +43,7 @@ features:
 import { withBase } from 'vitepress';
 </script>
 
-## 90 秒了解 Kaiyang（开阳）v3.0
+## 90 秒了解 Kaiyang（开阳）v1.0.0-beta.0
 
 快速浏览 Kaiyang 的零 DOM 微内核架构、万级节点 WebGL2 / Canvas2D 双引擎性能、业务分区与分组正交交互，以及多人协同与内网私有 AI 布局能力：
 

@@ -7,6 +7,8 @@ const { lang } = useData();
 const isEn = computed(() => lang.value.toLowerCase().startsWith('en'));
 import themeHelperRaw from '../../../demos/_theme-helper.ts?raw';
 import docHelperRaw from '../../../demos/_doc-helper.ts?raw';
+import demoI18nRaw from '../../../demos/_demo-i18n.ts?raw';
+import { translateDemoText } from '../../../demos/_demo-i18n';
 
 defineOptions({ inheritAttrs: false });
 
@@ -32,6 +34,11 @@ const SHARED_HELPERS: Array<{ name: string; specifierRe: RegExp; code: string }>
     name: '_doc-helper.ts',
     specifierRe: /['"]\.\/_doc-helper(?:\.ts)?['"]/,
     code: docHelperRaw,
+  },
+  {
+    name: '_demo-i18n.ts',
+    specifierRe: /['"]\.\/_demo-i18n(?:\.ts)?['"]/,
+    code: demoI18nRaw,
   },
 ];
 
@@ -108,13 +115,14 @@ function prepareDemoFiles(records: Record<string, DemoSourceRecord> | undefined)
   if (!initialNames.length) return null;
   if (!entry || !raw[entry]) entry = initialNames.find((name) => name.endsWith('.vue')) ?? initialNames[0]!;
 
-  // 自动按需注入被示例引用的本地共享辅助模块（_theme-helper.ts / _doc-helper.ts）
+  // 自动按需注入被示例引用的本地共享辅助模块（_theme-helper.ts / _doc-helper.ts / _demo-i18n.ts）
   const entryDir = dirname(entry);
-  const allCode = Object.values(raw).join('\n');
+  let allCode = Object.values(raw).join('\n');
   for (const helper of SHARED_HELPERS) {
     const helperPath = entryDir ? `${entryDir}/${helper.name}` : helper.name;
     if (!raw[helperPath] && helper.specifierRe.test(allCode)) {
       raw[helperPath] = helper.code;
+      allCode += `\n${helper.code}`;
     }
   }
 
@@ -182,12 +190,65 @@ function openEditor() {
   editorOpen.value = true;
 }
 
+let i18nObserver: MutationObserver | null = null;
+
+function isCodeElement(node: Node | null): boolean {
+  let cur: HTMLElement | null = node instanceof HTMLElement ? node : (node?.parentElement ?? null);
+  while (cur && cur !== shell.value) {
+    const tag = cur.tagName;
+    if (tag === 'PRE' || tag === 'CODE' || tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CANVAS') return true;
+    if (cur.classList.contains('vitepress-demo-plugin__code') || cur.classList.contains('vp-code')) return true;
+    cur = cur.parentElement;
+  }
+  return false;
+}
+
+function translatePreviewSubtree(root: HTMLElement) {
+  if (!isEn.value) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node) {
+    const val = node.nodeValue;
+    if (val && /[\u4e00-\u9fff]/.test(val) && !isCodeElement(node)) {
+      const next = translateDemoText(val);
+      if (next !== val) node.nodeValue = next;
+    }
+    node = walker.nextNode();
+  }
+  const attrs = ['title', 'placeholder', 'aria-label'] as const;
+  for (const el of root.querySelectorAll<HTMLElement>('[title], [placeholder], [aria-label]')) {
+    if (isCodeElement(el)) continue;
+    for (const attr of attrs) {
+      const val = el.getAttribute(attr);
+      if (val && /[\u4e00-\u9fff]/.test(val)) {
+        const next = translateDemoText(val);
+        if (next !== val) el.setAttribute(attr, next);
+      }
+    }
+  }
+}
+
 onMounted(() => {
   canFullscreen.value = typeof shell.value?.requestFullscreen === 'function';
   document.addEventListener('fullscreenchange', onFullscreenChange);
+  if (shell.value && isEn.value) {
+    translatePreviewSubtree(shell.value);
+    if (typeof MutationObserver !== 'undefined') {
+      i18nObserver = new MutationObserver(() => {
+        if (shell.value && isEn.value) translatePreviewSubtree(shell.value);
+      });
+      i18nObserver.observe(shell.value, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    }
+  }
 });
 
 onBeforeUnmount(() => {
+  i18nObserver?.disconnect();
+  i18nObserver = null;
   document.removeEventListener('fullscreenchange', onFullscreenChange);
   if (fullscreenElement() === shell.value) void document.exitFullscreen?.().catch(() => {});
 });

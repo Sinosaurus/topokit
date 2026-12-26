@@ -12,7 +12,7 @@ import {
 } from '@kaiyang/core';
 import { TopoView } from '@kaiyang/vue';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>([]);
@@ -321,6 +321,7 @@ function triggerPluginMenu(item: PluginContextMenuContribution) {
     <div class="stage">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ plugins: [slaAuditPlugin] }"
         :highlighted-ids="highlightedIds"

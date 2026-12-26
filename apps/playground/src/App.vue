@@ -131,7 +131,7 @@ const {
   undoPlot,
   redoPlot,
   loadRedBlueDemoPreset,
-} = useTacticalPlotting({ engineInstance, flashToast });
+} = useTacticalPlotting({ engineInstance, locale, flashToast });
 
 const {
   searchQuery,
@@ -438,13 +438,13 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
         <strong>Kaiyang</strong>
         <select
           class="menu-select"
-          style="max-width: 170px; height: 26px; font-size: 12px"
+          style="max-width: 185px; height: 26px; font-size: 12px"
           :value="activeScenario"
-          title="切换演示拓扑场景"
+          :title="t('scenario.switchTitle')"
           @change="switchDemoScenario(($event.target as HTMLSelectElement).value as DemoScenarioId)"
         >
-          <option v-for="sc in DEMO_SCENARIOS" :key="sc.id" :value="sc.id" :title="sc.description">
-            {{ sc.label }}
+          <option v-for="sc in DEMO_SCENARIOS" :key="sc.id" :value="sc.id" :title="t(`scenario.${sc.id}.desc`)">
+            {{ t(`scenario.${sc.id}.label`) }}
           </option>
         </select>
         <div class="search-box">
@@ -501,46 +501,60 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           <button
             type="button"
             :class="{ accent: focusMode }"
-            title="焦点隔离模式：悬停或选中节点/连线时自动压暗无关元素"
+            :title="t('toolbar.focusModeTitle')"
             @click="
               focusMode = !focusMode;
-              flashToast(focusMode ? '已开启焦点隔离模式：悬停/选中元素可仅聚焦 1 跳链路' : '已关闭焦点隔离模式');
+              flashToast(
+                locale === 'en-US'
+                  ? focusMode
+                    ? 'Focus Isolation enabled: hover or select to spotlight 1-hop neighborhood'
+                    : 'Focus Isolation disabled'
+                  : focusMode
+                    ? '已开启焦点隔离模式：悬停/选中元素可仅聚焦 1 跳链路'
+                    : '已关闭焦点隔离模式'
+              );
             "
           >
-            <UiIcon name="target" :size="13" /><span>焦点隔离</span>
+            <UiIcon name="target" :size="13" /><span>{{ t('toolbar.focusMode') }}</span>
           </button>
           <button
             type="button"
             :class="{ accent: macroConstellation }"
-            title="宏观星图模式：L0 聚簇星云气泡 + 跨簇边捆绑 + 密度自适应衰减 + 视觉逃逸（滚轮缩放可平滑过渡至 L1~L3）"
+            :title="t('toolbar.macroTitle')"
             @click="
               macroConstellation = !macroConstellation;
               flashToast(
-                macroConstellation
-                  ? '已开启宏观星图模式：L0 聚簇星云 + 跨簇边捆绑 + 视觉逃逸'
-                  : '已切换为标准全量渲染模式'
+                locale === 'en-US'
+                  ? macroConstellation
+                    ? 'Macro Constellation enabled: L0 cluster bubbles + cross-cluster bundling + visual escape'
+                    : 'Switched back to standard full rendering mode'
+                  : macroConstellation
+                    ? '已开启宏观星图模式：L0 聚簇星云 + 跨簇边捆绑 + 视觉逃逸'
+                    : '已切换为标准全量渲染模式'
               );
             "
           >
-            <UiIcon name="sparkle" :size="13" /><span>宏观星图</span>
+            <UiIcon name="sparkle" :size="13" /><span>{{ t('toolbar.macro') }}</span>
           </button>
           <button
             type="button"
             :class="{ accent: showTacticalDock || tacticalPlots.length > 0 }"
-            title="红蓝对抗战术标绘：在拓扑图上绘制突击箭头、椭圆区域、防线框、插旗与战术点标"
+            :title="t('toolbar.tacticalTitle')"
             @click="toggleTacticalDock"
           >
             <UiIcon name="pin" :size="13" /><span
-              >红蓝标绘{{ tacticalPlots.length ? ` (${tacticalPlots.length})` : '' }}</span
+              >{{ t('toolbar.tactical') }}{{ tacticalPlots.length ? ` (${tacticalPlots.length})` : '' }}</span
             >
           </button>
           <button
             type="button"
             :class="{ accent: viewMode === '2.5d' }"
-            title="切换 2D / 2.5D 立体视角（等轴测地台、浮空立牌节点与 3D 飞线）"
+            :title="t('toolbar.view25dTitle')"
             @click="toggleViewMode25D"
           >
-            <UiIcon name="layout" :size="13" /><span>{{ viewMode === '2.5d' ? '2.5D 立体' : '2.5D 视角' }}</span>
+            <UiIcon name="layout" :size="13" /><span>{{
+              viewMode === '2.5d' ? t('toolbar.view25dActive') : t('toolbar.view25d')
+            }}</span>
           </button>
         </div>
 
@@ -668,7 +682,7 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
         <button
           type="button"
           class="cmd-trigger-btn"
-          title="命令面板 (⌘K / Ctrl+K)"
+          :title="t('toolbar.cmdPaletteTitle')"
           @click="
             showCommandPalette = true;
             closeMenus();
@@ -680,10 +694,12 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
           type="button"
           class="cmd-trigger-btn"
           :class="{ active: showInspector }"
-          :title="showInspector ? '收起详情面板' : '展开详情与运行状态'"
+          :title="showInspector ? t('toolbar.inspectorCloseTitle') : t('toolbar.inspectorOpenTitle')"
           @click="showInspector = !showInspector"
         >
-          <UiIcon name="info" :size="13" /><span>{{ selectedPrimaryDetail ? '属性' : '详情' }}</span>
+          <UiIcon name="info" :size="13" /><span>{{
+            selectedPrimaryDetail ? t('toolbar.properties') : t('toolbar.inspector')
+          }}</span>
         </button>
       </div>
     </header>
@@ -753,6 +769,7 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
         :selected-plot="selectedPlot"
         :plot-count="tacticalPlots.length"
         :focus-label-tick="labelInputFocusTick"
+        :t="t"
         @select-tool="selectPlotTool"
         @set-faction="setFaction"
         @update:dashed="defaultDashed = $event"
@@ -774,6 +791,7 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
         :revision-tick="revisionTick"
         :light="themeId === 'light'"
         :readonly="isReadonly"
+        :t="t"
         @changed="revisionTick++"
         @close="showVisibilityPanel = false"
       />
@@ -783,6 +801,7 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
         :config="view3dConfig"
         :light="themeId === 'light'"
         :offset-left="showVisibilityPanel ? 292 : 12"
+        :t="t"
         @update:config="view3dConfig = $event"
         @exit-25d="toggleViewMode25D"
         @close="showView3dControls = false"
@@ -794,6 +813,7 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
 
       <StageOverlays
         :light="themeId === 'light'"
+        :t="t"
         :macro-constellation="macroConstellation"
         :drill-down-group-id="drillDownGroupId"
         :drill-down-options="drillDownOptions"
@@ -876,6 +896,8 @@ const { hiddenElementsCount, handleShowAllHidden, macroAlertIds, focusNextMacroA
         :visible="showCommandPalette"
         :light="themeId === 'light'"
         :items="commandPaletteItems"
+        :placeholder="t('cmd.placeholder')"
+        :empty-text="t('cmd.empty')"
         @execute="executeCommandPaletteItem"
         @close="showCommandPalette = false"
       />

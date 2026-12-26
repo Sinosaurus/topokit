@@ -5,7 +5,7 @@ import { TopoView } from '@kaiyang/vue';
 import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 import { useDemoTheme } from './_theme-helper';
 
-const doc = createItNetDemoDocument();
+const doc = localizeDoc(createItNetDemoDocument());
 // 预置两个声明式样式类，展示 L4 样式类分配能力
 doc.styles.classes.push(
   {
@@ -51,7 +51,7 @@ const cyberOceanTheme: ThemeDefinition = {
   },
 };
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale, localizeDoc } = useDemoTheme();
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>([]);
 const currentTheme = ref<'dark' | 'light' | 'cyber-ocean'>(topoTheme.value);
@@ -183,6 +183,7 @@ function resetAllStyleOverrides() {
     <div class="tip-bar">{{ tip }}</div>
     <div class="stage">
       <TopoView
+        :locale="topoLocale"
         :document="doc"
         :theme="currentTheme"
         :engine-options="{ domainPacks: [itNetPack] }"

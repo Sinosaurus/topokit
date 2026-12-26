@@ -1,6 +1,6 @@
 {
   "name": "@kaiyang/plugin-tactical-plot",
-  "version": "3.0.0",
+  "version": "1.0.0-beta.0",
   "description": "Zero-DOM tactical plotting and interactive vector annotation plugin for Kaiyang: attack arrows, defense zones, flags, markers, freehand paths, chronological undo/redo, and SVG export.",
   "keywords": [
     "annotation",

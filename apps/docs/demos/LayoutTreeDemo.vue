@@ -7,7 +7,7 @@ import { TopoView } from '@kaiyang/vue';
 import { itNetPack } from '@kaiyang/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 const doc = createDemoDoc({
   id: 'demo-layout-tree',
@@ -127,6 +127,7 @@ function applyTreeLayout(mode: 'TB' | 'LR' | 'radial') {
     <div class="stage">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         ref="topoRef"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"

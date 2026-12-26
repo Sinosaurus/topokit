@@ -13,7 +13,7 @@ import {
 import { TopoView } from '@kaiyang/vue';
 import { itNetPack } from '@kaiyang/preset-itnet';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 const NODE_W = 164;
 const NODE_H = 64;
@@ -353,6 +353,7 @@ function onEdgeCreate(payload: { sourceNodeId: ElementId; targetNodeId: ElementI
     <div class="stage">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :connectable="true"
         :interaction-mode="connectMode ? 'connect' : 'select'"

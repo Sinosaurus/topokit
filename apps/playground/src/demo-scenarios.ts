@@ -106,7 +106,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
       type: 'logical-link',
       source: 'hub-fanout-core',
       target: 'ext-cloud',
-      label: '云专线备份',
+      label: 'AWS Direct Connect 备份',
       directed: true,
       zIndex: 31,
       attrs: {},
@@ -261,7 +261,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
       {
         id: 'grp-dc',
         parentId: null,
-        label: '数据中心核心区（双击下钻）',
+        label: 'AWS us-east-1 VPC 核心区（双击下钻）',
         type: 'default-group',
         attrs: {},
         expandPolicy: { mode: 'manual', expandPx: 480, collapsePx: 320, manualStickiness: 'ancestor-collapse' },
@@ -272,7 +272,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
       {
         id: 'grp-compute',
         parentId: 'grp-dc',
-        label: '计算子集群（可拖动子分组）',
+        label: 'AWS EKS 计算子网（可拖动子分组）',
         type: 'default-group',
         attrs: {},
         expandPolicy: { mode: 'manual', expandPx: 480, collapsePx: 320, manualStickiness: 'ancestor-collapse' },
@@ -283,7 +283,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
       {
         id: 'grp-storage',
         parentId: 'grp-dc',
-        label: '存储子集群（可拖动子分组）',
+        label: 'AWS Aurora / EBS 存储子网（可拖动子分组）',
         type: 'default-group',
         attrs: {},
         expandPolicy: { mode: 'manual', expandPx: 480, collapsePx: 320, manualStickiness: 'ancestor-collapse' },
@@ -294,7 +294,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
       {
         id: 'grp-dr',
         parentId: null,
-        label: '灾备边缘区',
+        label: 'AWS us-west-2 灾备区',
         type: 'default-group',
         attrs: {},
         expandPolicy: { mode: 'manual', expandPx: 480, collapsePx: 320, manualStickiness: 'ancestor-collapse' },
@@ -310,7 +310,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
         {
           id: 'ext-wan',
           type: 'device-card',
-          label: '公网边界网关',
+          label: 'AWS Internet Gateway',
           groupId: null,
           zIndex: 10,
           attrs: {
@@ -328,7 +328,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
         {
           id: 'ext-cloud',
           type: 'device-card',
-          label: '云上容灾中心',
+          label: 'AWS eu-central-1 容灾中心',
           groupId: null,
           zIndex: 11,
           attrs: {
@@ -345,7 +345,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
         {
           id: 'hub-core-gw',
           type: 'device-card',
-          label: 'Core-GW 核心网关',
+          label: 'AWS Transit Gateway',
           groupId: 'grp-dc',
           zIndex: 20,
           attrs: {
@@ -413,7 +413,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
         {
           id: 'sto-db-1',
           type: 'device-card',
-          label: '分布式主库',
+          label: 'AWS Aurora 主库',
           groupId: 'grp-storage',
           zIndex: 24,
           attrs: { deviceType: 'server', mgmtIp: '10.20.1.10', secZone: 'app', status: 'up', metrics: { cpu: 61 } },
@@ -421,7 +421,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
         {
           id: 'agg-storage-pool',
           type: 'device-card',
-          label: 'NVMe 存储节点池',
+          label: 'AWS EBS NVMe 存储池',
           groupId: 'grp-storage',
           zIndex: 25,
           attrs: {
@@ -437,7 +437,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
         {
           id: 'free-candidate',
           type: 'device-card',
-          label: '待纳管节点 (拖我入组)',
+          label: '待纳管 EC2 实例 (拖我入组)',
           groupId: null,
           zIndex: 30,
           attrs: {
@@ -448,11 +448,11 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
             metrics: { cpu: 79 },
           },
         },
-        // 灾备边缘区（初始折叠，展示折叠聚合卡片与 ×3 徽章）
+        // AWS us-west-2 灾备区（初始折叠，展示折叠聚合卡片与 ×3 徽章）
         {
           id: 'dr-gw',
           type: 'device-card',
-          label: '灾备网关',
+          label: 'AWS us-west-2 TGW',
           groupId: 'grp-dr',
           zIndex: 12,
           attrs: { deviceType: 'router', mgmtIp: '10.30.0.1', secZone: 'dmz', status: 'up', metrics: { cpu: 22 } },
@@ -460,7 +460,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
         {
           id: 'dr-node-1',
           type: 'device-card',
-          label: '异地备库-A',
+          label: 'AWS Aurora 只读副本-A',
           groupId: 'grp-dr',
           zIndex: 13,
           attrs: { deviceType: 'server', mgmtIp: '10.30.0.11', secZone: 'dmz', status: 'up', metrics: { cpu: 19 } },
@@ -468,7 +468,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
         {
           id: 'dr-node-2',
           type: 'device-card',
-          label: '异地备库-B',
+          label: 'AWS Aurora 只读副本-B',
           groupId: 'grp-dr',
           zIndex: 14,
           attrs: { deviceType: 'server', mgmtIp: '10.30.0.12', secZone: 'dmz', status: 'up', metrics: { cpu: 21 } },
@@ -502,7 +502,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
           type: 'logical-link',
           source: 'hub-core-gw',
           target: 'dr-gw',
-          label: '异地同步',
+          label: '跨区域复制',
           directed: true,
           zIndex: 3,
           attrs: {},
@@ -512,7 +512,7 @@ export function createAdvancedFeaturesDemoDocument(): TopoDocument {
           type: 'logical-link',
           source: 'ext-cloud',
           target: 'dr-gw',
-          label: '云备链路',
+          label: 'AWS 跨区专线',
           directed: true,
           zIndex: 4,
           attrs: {},

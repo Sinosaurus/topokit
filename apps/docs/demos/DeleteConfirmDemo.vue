@@ -6,7 +6,7 @@ import { itNetPack } from '@kaiyang/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 import { useDemoTheme } from './_theme-helper';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 function buildInitialDoc() {
   return createDemoDoc({
@@ -164,6 +164,7 @@ function onDeleteCancel(payload: DeleteConfirmPayload) {
       <TopoView
         ref="topoRef"
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         :confirm-delete="confirmDeleteProp"

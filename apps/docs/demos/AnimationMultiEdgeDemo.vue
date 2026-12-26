@@ -12,7 +12,7 @@ import { itNetPack } from '@kaiyang/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 import { useDemoTheme } from './_theme-helper';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 const doc = createDemoDoc({
   id: 'demo-animation-multi-edge',
@@ -21,7 +21,7 @@ const doc = createDemoDoc({
     {
       id: 'gw',
       type: 'device-card',
-      label: '核心接入网关',
+      label: 'AWS API Gateway',
       groupId: null,
       attrs: { deviceType: 'router', ip: '10.80.0.1', status: 'up', cpu: 34 },
     },
@@ -49,14 +49,14 @@ const doc = createDemoDoc({
     {
       id: 'db-primary',
       type: 'device-card',
-      label: '主数据集群',
+      label: 'AWS Aurora 主库',
       groupId: null,
       attrs: { deviceType: 'database', ip: '10.80.2.21', status: 'up', cpu: 58 },
     },
     {
       id: 'db-replica',
       type: 'device-card',
-      label: '异地灾备集群',
+      label: 'AWS us-west-2 灾备',
       groupId: null,
       attrs: { deviceType: 'database', ip: '10.80.2.22', status: 'up', cpu: 29 },
     },
@@ -159,7 +159,7 @@ const STEPS: readonly FlowAnimationStep[] = [
   {
     nodeIds: ['order', 'db-replica'],
     edgeIds: ['e-order-rep'],
-    label: '阶段 3：异地灾备同步',
+    label: '阶段 3：AWS 跨区灾备同步',
   },
 ];
 
@@ -356,6 +356,7 @@ const statusText = computed(() => {
         ref="topoRef"
         v-model:selection="selectedIds"
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         :parallel-gap="34"

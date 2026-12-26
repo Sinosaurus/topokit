@@ -6,6 +6,7 @@ import {
   type NodeRecord,
   type TopoDocument,
 } from '@kaiyang/core';
+import { computeBalancedGridColumns } from '@kaiyang/layout';
 import { createItNetDemoDocument } from '@kaiyang/preset-itnet';
 
 export const iconLabelBelowPack: DomainPackDefinition = {
@@ -118,7 +119,7 @@ const CARD_CELL_H = 104;
 const ICON_CELL_W = 160;
 const ICON_CELL_H = 128;
 const MACRO_PITCH_X = 3650;
-const MACRO_PITCH_Y = 2750;
+const MACRO_PITCH_Y = 3150;
 
 function resolveCircleIconStyle(
   devType: string,
@@ -171,10 +172,10 @@ function resolveCircleIconStyle(
 }
 
 /**
- * 构建 2,000+ 节点 / 4,600+ 连线的「宏观星图」极限对比演示场景：
+ * 构建 2,000+ 节点 / 4,600+ 连线的「宏观星图」极限对比演示场景（以 AWS 多区域架构为背景）：
  * - 18 个星云聚簇节点规模跨度极大（8 节点极小网关簇 ~ 360 节点超大核心簇），直观验证大小分组下钻表现；
- * - 极小分组 `mc-grp-0-3`（API 聚合入口，仅 8 节点）对外扇出 60+ 条跨簇链路至 11 个外部分组，用于验证「小分组被外部毛线团淹没」的极限场景；
- * - 超大分组 `mc-grp-1-2`（核心交换群-B，360 节点）与 `mc-grp-1-4`（支付核心区，280 节点）内置多个热点高连接度节点（单点 45~60+ 连线），用于验证组内高密边降噪、边捆绑与点击聚焦。
+ * - 极小分组 `mc-grp-0-3`（AWS API Gateway 入口，仅 8 节点）对外扇出 60+ 条跨簇链路至 11 个外部分组，用于验证「小分组被外部毛线团淹没」的极限场景；
+ * - 超大分组 `mc-grp-1-2`（AWS us-east-1b 核心交换，360 节点）与 `mc-grp-1-4`（AWS EKS 支付集群，280 节点）内置多个热点高连接度节点（单点 45~60+ 连线），用于验证组内高密边降噪、边捆绑与点击聚焦。
  */
 function buildMacroConstellationDocument(nodeStyle: 'card' | 'icon-circle'): TopoDocument {
   const base = createItNetDemoDocument();
@@ -191,24 +192,24 @@ function buildMacroConstellationDocument(nodeStyle: 'card' | 'icon-circle'): Top
     deviceMix: readonly string[];
     hotspotCount?: number;
   }> = [
-    // Row 0 (4 clusters): 差异化规模（8 ~ 160），其中 API 聚合入口为 8 节点高外联极限小簇
+    // Row 0 (4 clusters): 差异化规模（8 ~ 160），其中 AWS API Gateway 入口为 8 节点高外联极限小簇
     {
       zone: 'border',
-      label: '华东 BGP 出口',
+      label: 'AWS us-east-1 Transit GW',
       count: 28,
       color: '#818CF8',
       deviceMix: ['firewall', 'router', 'switch'],
     },
     {
       zone: 'border',
-      label: '华北专线网关',
+      label: 'AWS us-west-2 Direct Connect',
       count: 14,
       color: '#818CF8',
       deviceMix: ['firewall', 'router', 'switch'],
     },
     {
       zone: 'border',
-      label: '安全清洗集群',
+      label: 'AWS Shield 清洗集群',
       count: 160,
       color: '#818CF8',
       deviceMix: ['firewall', 'switch', 'server'],
@@ -216,16 +217,22 @@ function buildMacroConstellationDocument(nodeStyle: 'card' | 'icon-circle'): Top
     },
     {
       zone: 'dmz',
-      label: 'API 聚合入口',
+      label: 'AWS API Gateway 入口',
       count: 8,
       color: '#2DD4BF',
       deviceMix: ['switch', 'firewall', 'server'],
     },
-    // Row 1 (5 clusters): 包含 360 节点超大核心交换群与 280 节点支付核心区
-    { zone: 'dmz', label: 'CDN 边缘 POP-1', count: 42, color: '#2DD4BF', deviceMix: ['switch', 'firewall', 'server'] },
+    // Row 1 (5 clusters): 包含 360 节点超大核心交换群与 280 节点 AWS EKS 支付集群
+    {
+      zone: 'dmz',
+      label: 'AWS CloudFront Edge',
+      count: 42,
+      color: '#2DD4BF',
+      deviceMix: ['switch', 'firewall', 'server'],
+    },
     {
       zone: 'core',
-      label: '核心路由群-A',
+      label: 'AWS us-east-1a VPC 路由',
       count: 96,
       color: '#38BDF8',
       deviceMix: ['router', 'switch', 'firewall'],
@@ -233,53 +240,95 @@ function buildMacroConstellationDocument(nodeStyle: 'card' | 'icon-circle'): Top
     },
     {
       zone: 'core',
-      label: '核心交换群-B',
+      label: 'AWS us-east-1b 核心交换',
       count: 360,
       color: '#38BDF8',
       deviceMix: ['switch', 'router', 'firewall'],
       hotspotCount: 4,
     },
-    { zone: 'core', label: '骨干汇聚群-C', count: 18, color: '#38BDF8', deviceMix: ['router', 'switch', 'firewall'] },
+    {
+      zone: 'core',
+      label: 'AWS eu-central-1 骨干汇聚',
+      count: 18,
+      color: '#38BDF8',
+      deviceMix: ['router', 'switch', 'firewall'],
+    },
     {
       zone: 'app',
-      label: '支付核心区',
+      label: 'AWS EKS 支付集群',
       count: 280,
       color: '#34D399',
       deviceMix: ['server', 'switch', 'server'],
       hotspotCount: 3,
     },
     // Row 2 (5 clusters): 中小到大梯度分布
-    { zone: 'dmz', label: 'IoT 接入网关', count: 64, color: '#2DD4BF', deviceMix: ['switch', 'firewall', 'server'] },
+    {
+      zone: 'dmz',
+      label: 'AWS IoT Core 网关',
+      count: 64,
+      color: '#2DD4BF',
+      deviceMix: ['switch', 'firewall', 'server'],
+    },
     {
       zone: 'app',
-      label: '撮合计算区',
+      label: 'AWS EC2 撮合计算区',
       count: 220,
       color: '#34D399',
       deviceMix: ['server', 'switch', 'server'],
       hotspotCount: 2,
     },
-    { zone: 'app', label: '实时风控区', count: 110, color: '#34D399', deviceMix: ['server', 'switch', 'server'] },
+    {
+      zone: 'app',
+      label: 'AWS Lambda 风控区',
+      count: 110,
+      color: '#34D399',
+      deviceMix: ['server', 'switch', 'server'],
+    },
     {
       zone: 'data',
-      label: '分布式主库群',
+      label: 'AWS Aurora 主库群',
       count: 240,
       color: '#A78BFA',
       deviceMix: ['server', 'server', 'switch'],
       hotspotCount: 3,
     },
-    { zone: 'data', label: '向量检索群', count: 36, color: '#A78BFA', deviceMix: ['server', 'server', 'switch'] },
+    {
+      zone: 'data',
+      label: 'AWS OpenSearch 向量群',
+      count: 36,
+      color: '#A78BFA',
+      deviceMix: ['server', 'server', 'switch'],
+    },
     // Row 3 (4 clusters): 灾备与沙箱梯度分布
     {
       zone: 'data',
-      label: '冷备对象存储',
+      label: 'AWS S3 Glacier 冷备',
       count: 190,
       color: '#A78BFA',
       deviceMix: ['server', 'server', 'switch'],
       hotspotCount: 2,
     },
-    { zone: 'dr', label: '同城双活区', count: 140, color: '#60A5FA', deviceMix: ['server', 'router', 'switch'] },
-    { zone: 'dr', label: '异地冷备区', count: 22, color: '#60A5FA', deviceMix: ['server', 'router', 'switch'] },
-    { zone: 'dr', label: '演练沙箱区', count: 10, color: '#60A5FA', deviceMix: ['server', 'router', 'switch'] },
+    {
+      zone: 'dr',
+      label: 'AWS Multi-AZ 双活区',
+      count: 140,
+      color: '#60A5FA',
+      deviceMix: ['server', 'router', 'switch'],
+    },
+    {
+      zone: 'dr',
+      label: 'AWS ap-southeast-1 灾备',
+      count: 22,
+      color: '#60A5FA',
+      deviceMix: ['server', 'router', 'switch'],
+    },
+    {
+      zone: 'dr',
+      label: 'AWS Sandbox 演练区',
+      count: 10,
+      color: '#60A5FA',
+      deviceMix: ['server', 'router', 'switch'],
+    },
   ];
 
   // 4-5-5-4 交错星图排布，预留充裕簇间走廊确保 360 节点大簇零重叠
@@ -335,7 +384,7 @@ function buildMacroConstellationDocument(nodeStyle: 'card' | 'icon-circle'): Top
 
     const ids: string[] = [];
     const memberCount = Math.max(0, c.count - 1);
-    const cols = Math.min(15, Math.max(4, Math.ceil(Math.sqrt(memberCount * (cellH / cellW)) * 1.18)));
+    const cols = computeBalancedGridColumns(Math.max(1, memberCount), cellW, cellH);
     const memberRows = Math.max(1, Math.ceil(memberCount / cols));
     const totalGridH = (memberRows + 1) * cellH;
     const topY = c.cy - totalGridH * 0.5 + cellH * 0.5;

@@ -13,7 +13,7 @@ import {
 import { TopoView, type ActiveRenderBackend, type RendererPreference } from '@kaiyang/vue';
 import { itNetPack } from '@kaiyang/preset-itnet';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 function generateScaleDoc(nodeCount: number): TopoDocument {
   const cols = Math.ceil(Math.sqrt(nodeCount * 1.4));
@@ -174,6 +174,7 @@ function onViewportChange(vp: ViewportState) {
     <div class="stage">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         ref="topoRef"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"

@@ -13,6 +13,8 @@ const props = defineProps<{
   visible: boolean;
   light: boolean;
   items: readonly CommandPaletteItem[];
+  placeholder?: string;
+  emptyText?: string;
 }>();
 
 const emit = defineEmits<{
@@ -89,7 +91,7 @@ function run(id: string) {
           v-model="query"
           type="text"
           class="cmd-input"
-          placeholder="搜索插件命令或工作台操作… (↑↓ 选择 / Enter 执行 / Esc 关闭)"
+          :placeholder="placeholder || 'Search commands… (↑↓ / Enter / Esc)'"
         />
       </div>
       <div class="cmd-list">
@@ -109,7 +111,7 @@ function run(id: string) {
           </div>
           <span v-if="item.shortcut || item.hint" class="cmd-meta">{{ item.shortcut ?? item.hint }}</span>
         </button>
-        <div v-if="filtered.length === 0" class="cmd-empty">未匹配到任何命令</div>
+        <div v-if="filtered.length === 0" class="cmd-empty">{{ emptyText || 'No matching commands' }}</div>
       </div>
     </div>
   </div>

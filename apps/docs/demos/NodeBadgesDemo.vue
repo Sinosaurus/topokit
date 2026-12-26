@@ -11,7 +11,7 @@ import {
 import { TopoView, type BadgeClickPayload, type NodeClickPayload } from '@kaiyang/vue';
 import { itNetPack } from '@kaiyang/preset-itnet';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 const IMG_SHIELD =
   "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%230284c7'/><path d='M16 6l8 3.5v6.2c0 5-3.4 9.3-8 10.8-4.6-1.5-8-5.8-8-10.8V9.5L16 6z' fill='%23fff'/></svg>";
@@ -437,6 +437,7 @@ function cycleUnderlayShape() {
     <div class="stage">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         v-model:selection="selectedIds"

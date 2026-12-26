@@ -5,6 +5,7 @@ const props = defineProps<{
   config: View3DConfig;
   light?: boolean;
   offsetLeft?: number;
+  t: (key: string, params?: Record<string, string | number>) => string;
 }>();
 
 const emit = defineEmits<{
@@ -33,22 +34,24 @@ function resetDefaults() {
     :style="offsetLeft !== undefined ? { left: `${offsetLeft}px` } : undefined"
   >
     <div class="v3d-head">
-      <strong>2.5D 立体视角</strong>
+      <strong>{{ t('v3d.title') }}</strong>
       <div class="v3d-head-actions">
-        <button type="button" class="v3d-mini-btn" title="切换回 2D 平面模式" @click="emit('exit-25d')">切回 2D</button>
-        <button type="button" class="v3d-close" title="收起面板" @click="emit('close')">✕</button>
+        <button type="button" class="v3d-mini-btn" :title="t('v3d.exit2dTitle')" @click="emit('exit-25d')">
+          {{ t('v3d.exit2d') }}
+        </button>
+        <button type="button" class="v3d-close" :title="t('v3d.closeTitle')" @click="emit('close')">✕</button>
       </div>
     </div>
 
     <div class="v3d-presets">
-      <button type="button" @click="applyPreset(46, -22)">等轴测</button>
-      <button type="button" @click="applyPreset(34, 0)">大屏俯视</button>
-      <button type="button" @click="applyPreset(48, 24)">右倾视角</button>
-      <button type="button" @click="resetDefaults">复位</button>
+      <button type="button" @click="applyPreset(46, -22)">{{ t('v3d.presetIso') }}</button>
+      <button type="button" @click="applyPreset(34, 0)">{{ t('v3d.presetTop') }}</button>
+      <button type="button" @click="applyPreset(48, 24)">{{ t('v3d.presetRight') }}</button>
+      <button type="button" @click="resetDefaults">{{ t('v3d.presetReset') }}</button>
     </div>
 
     <label class="v3d-row">
-      <span>俯仰倾角</span>
+      <span>{{ t('v3d.pitch') }}</span>
       <input
         type="range"
         min="10"
@@ -61,7 +64,7 @@ function resetDefaults() {
     </label>
 
     <label class="v3d-row">
-      <span>偏航旋转</span>
+      <span>{{ t('v3d.yaw') }}</span>
       <input
         type="range"
         min="-55"
@@ -74,7 +77,7 @@ function resetDefaults() {
     </label>
 
     <label class="v3d-row">
-      <span>节点浮空</span>
+      <span>{{ t('v3d.elevation') }}</span>
       <input
         type="range"
         min="0"
@@ -87,7 +90,7 @@ function resetDefaults() {
     </label>
 
     <label class="v3d-row">
-      <span>飞线弧高</span>
+      <span>{{ t('v3d.arcLift') }}</span>
       <input
         type="range"
         min="0"
@@ -105,7 +108,7 @@ function resetDefaults() {
         :checked="config.billboardNodes"
         @change="patch({ billboardNodes: ($event.target as HTMLInputElement).checked })"
       />
-      <span>立牌模式（节点正对屏幕，文字锐利）</span>
+      <span>{{ t('v3d.billboard') }}</span>
     </label>
   </div>
 </template>

@@ -6,7 +6,7 @@ import { TopoView } from '@kaiyang/vue';
 import { itNetPack } from '@kaiyang/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 type ArrowKind = 'none' | 'triangle' | 'vee' | 'circle';
 
@@ -168,6 +168,7 @@ function setArrows(source: ArrowKind, target: ArrowKind) {
     <div class="stage">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         v-model:selection="selectedIds"

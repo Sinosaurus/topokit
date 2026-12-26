@@ -1,6 +1,6 @@
 {
   "name": "@kaiyang/plugin-legend-filter",
-  "version": "3.0.0",
+  "version": "1.0.0-beta.0",
   "description": "Dynamic legend generator and ReDoS-safe topology filter plugin for Kaiyang.",
   "keywords": [
     "filter",

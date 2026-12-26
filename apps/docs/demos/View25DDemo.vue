@@ -4,8 +4,8 @@ import { ref, shallowRef } from 'vue';
 import { DEFAULT_VIEW_3D_CONFIG, TopoView, type View3DConfig, type ViewMode } from '@kaiyang/vue';
 import { createItNetDemoDocument, itNetPack } from '@kaiyang/preset-itnet';
 
-const { topoTheme } = useDemoTheme();
-const doc = shallowRef(createItNetDemoDocument());
+const { topoTheme, topoLocale, localizeDoc } = useDemoTheme();
+const doc = shallowRef(localizeDoc(createItNetDemoDocument()));
 const topoRef = ref<InstanceType<typeof TopoView> | null>(null);
 const viewMode = ref<ViewMode>('2.5d');
 const cfg = ref<View3DConfig>({
@@ -66,6 +66,7 @@ function resetAngles() {
         ref="topoRef"
         v-model:view-mode="viewMode"
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         :view3d-config="cfg"

@@ -6,7 +6,7 @@ import { itNetPack } from '@kaiyang/preset-itnet';
 import { createDemoDoc } from './_doc-helper';
 import { useDemoTheme } from './_theme-helper';
 
-const { topoTheme } = useDemoTheme();
+const { topoTheme, topoLocale } = useDemoTheme();
 
 // 1. 内联 SVG（使用 currentColor）
 const SVG_ROUTER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="6" rx="2"/><path d="M6 17h.01M10 17h.01M16 17h2"/><path d="M12 14V4"/><path d="M8 8a5.6 5.6 0 0 1 8 0"/><path d="M5.5 5.5a9.2 9.2 0 0 1 13 0"/></svg>`;
@@ -157,6 +157,7 @@ function onPickerInput(e: Event) {
     <div class="stage">
       <TopoView
         :theme="topoTheme"
+        :locale="topoLocale"
         :document="doc"
         :engine-options="{ domainPacks: [itNetPack] }"
         v-model:selection="selectedIds"
