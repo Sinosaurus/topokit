@@ -43,7 +43,7 @@ features:
 import { withBase } from 'vitepress';
 </script>
 
-## 90 秒了解 Kaiyang（开阳）v1.0.0-beta.0
+## 90 秒了解 Kaiyang（开阳）
 
 快速浏览 Kaiyang 的零 DOM 微内核架构、万级节点 WebGL2 / Canvas2D 双引擎性能、业务分区与分组正交交互，以及多人协同与内网私有 AI 布局能力：
 

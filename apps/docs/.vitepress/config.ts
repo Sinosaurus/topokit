@@ -16,7 +16,7 @@ const normalizeBase = (raw: string): string => {
 
 const DOCS_BASE = normalizeBase(process.env.DOCS_BASE || '/');
 // 内网/子路径部署自动同源指向 ${DOCS_BASE}playground/；如演练场独立部署可通过 PLAYGROUND_URL 覆盖
-const PLAYGROUND_URL = (process.env.PLAYGROUND_URL || '').trim() || `${DOCS_BASE}playground/`;
+const PLAYGROUND_URL = (process.env.PLAYGROUND_URL || '').trim() || '/playground/';
 const SITE_ORIGIN = (process.env.SITE_ORIGIN || '').trim().replace(/\/+$/, '');
 const OG_IMAGE = `${SITE_ORIGIN}${DOCS_BASE}videos/Kaiyang_v3_Intro_poster.jpg`;
 const novaVite = themeViteConfig();
@@ -107,6 +107,7 @@ export default defineConfig<ThemeConfig>({
           { text: 'API', link: '/api/', activeMatch: '^/api/' },
           { text: '协议接入', link: '/protocols/', activeMatch: '^/protocols/' },
           { text: '演练场', link: PLAYGROUND_URL, target: '_blank', rel: 'noreferrer' },
+          { text: '更新日志', link: '/changelog', activeMatch: '^/changelog' },
           {
             text: '生态包',
             items: [
@@ -302,6 +303,7 @@ export default defineConfig<ThemeConfig>({
             target: '_blank',
             rel: 'noreferrer',
           },
+          { text: 'Changelog', link: '/en/changelog', activeMatch: '^/en/changelog' },
           {
             text: 'Packages',
             items: [

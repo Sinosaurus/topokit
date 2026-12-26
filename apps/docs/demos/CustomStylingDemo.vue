@@ -5,6 +5,7 @@ import { TopoView } from '@kaiyangjs/vue';
 import { createItNetDemoDocument, itNetPack } from '@kaiyangjs/preset-itnet';
 import { useDemoTheme } from './_theme-helper';
 
+const { topoTheme, topoLocale, localizeDoc } = useDemoTheme();
 const doc = localizeDoc(createItNetDemoDocument());
 // 预置两个声明式样式类，展示 L4 样式类分配能力
 doc.styles.classes.push(
@@ -51,7 +52,6 @@ const cyberOceanTheme: ThemeDefinition = {
   },
 };
 
-const { topoTheme, topoLocale, localizeDoc } = useDemoTheme();
 const engineRef = shallowRef<TopoEngineInstance | null>(null);
 const selectedIds = shallowRef<readonly ElementId[]>([]);
 const currentTheme = ref<'dark' | 'light' | 'cyber-ocean'>(topoTheme.value);

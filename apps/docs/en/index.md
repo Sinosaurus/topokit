@@ -43,7 +43,7 @@ features:
 import { withBase } from 'vitepress';
 </script>
 
-## Kaiyang v1.0.0-beta.0 in 90 Seconds
+## Kaiyang in 90 Seconds
 
 Take a quick tour of Kaiyang's zero-DOM microkernel, 10k-node WebGL2 / Canvas2D dual-engine performance, orthogonal zones and nested groups, real-time multiplayer collaboration, and private AI layout:
 
