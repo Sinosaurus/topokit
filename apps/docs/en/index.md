@@ -52,11 +52,11 @@ Take a quick tour of Kaiyang's zero-DOM microkernel, 10k-node WebGL2 / Canvas2D 
     controls
     playsinline
     preload="metadata"
-    :poster="withBase('/videos/Kaiyang_v3_Intro_poster.jpg')"
+    :poster="withBase('/videos/Kaiyang_v3_Intro_en_poster.jpg')"
     style="display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;"
   >
-    <source :src="withBase('/videos/Kaiyang_v3_Intro.mp4')" type="video/mp4" />
-    Your browser does not support HTML5 video playback. You can <a :href="withBase('/videos/Kaiyang_v3_Intro.mp4')" download>download the intro video here</a>.
+    <source :src="withBase('/videos/Kaiyang_v3_Intro_en.mp4')" type="video/mp4" />
+    Your browser does not support HTML5 video playback. You can <a :href="withBase('/videos/Kaiyang_v3_Intro_en.mp4')" download>download the intro video here</a>.
   </video>
 </div>
 
