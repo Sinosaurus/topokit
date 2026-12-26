@@ -1,4 +1,4 @@
-# v3 编辑增强、端口、分组排版与多线箭头回流
+# 编辑增强、端口、分组排版与多线箭头回流
 
 集中演示 Kaiyang v1.0.0-beta.0 新增的 13 项编辑与渲染能力：
 
@@ -7,4 +7,4 @@
 - **分组与语义角标**：分组标题四向方位/竖排（`vertical-lr`）/自动换行、分组角标与 `childrenCount` / `markCount` / `statusIcons` / `statusColors` 状态图标集、包围盒自动绑定悬浮工具条（`group.bindByBounds`）。
 - **多线并发箭头回流**：多条连线同时运行 `'arrow-flow'` 动效，并支持 `'ping-pong'` / `'round-trip'` 往返回流。
 
-<demo vue="V3EditingAndAnimationDemo.vue" title="v3 编辑增强、端口、分组排版与多线箭头回流" description="点击顶部按钮体验对齐、等距分布、旋转、端口切换、跨会话复制粘贴、平行边间距与多线并发箭头回流" />
+<demo vue="V3EditingAndAnimationDemo.vue" title="编辑增强、端口、分组排版与多线箭头回流" description="点击顶部按钮体验对齐、等距分布、旋转、端口切换、跨会话复制粘贴、平行边间距与多线并发箭头回流" />

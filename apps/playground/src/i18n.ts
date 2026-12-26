@@ -8,7 +8,7 @@ export const PLAYGROUND_ZH_MESSAGES: Record<string, string> = {
   'scenario.switchTitle': '切换演示拓扑场景',
   'scenario.itnet-default.label': 'IT 网络拓扑 (默认)',
   'scenario.itnet-default.desc': '标准 IT 网络分层与安全域示例',
-  'scenario.v3-capabilities.label': 'v3 新能力综合演示',
+  'scenario.v3-capabilities.label': '高级编辑与动画综合演示',
   'scenario.v3-capabilities.desc':
     '端口绑定 · 节点旋转 · 对齐分布 · 竖排四向分组 · 语义状态角标 · 同边双标签 · 多线回流动画',
   'scenario.advanced-features.label': '高级交互与聚合演示',
@@ -430,7 +430,7 @@ export const PLAYGROUND_EN_MESSAGES: Record<string, string> = {
   'scenario.switchTitle': 'Switch demo topology scenario',
   'scenario.itnet-default.label': 'IT Network Topology (Default)',
   'scenario.itnet-default.desc': 'Standard tiered IT network & security zone example',
-  'scenario.v3-capabilities.label': 'v3 Capabilities Showcase',
+  'scenario.v3-capabilities.label': 'Editing & Animation Showcase',
   'scenario.v3-capabilities.desc':
     'Ports · Rotation · Align/Distribute · Vertical Groups · Badges · Dual Labels · Parallel Reflow',
   'scenario.advanced-features.label': 'Advanced Interaction & Aggregation',

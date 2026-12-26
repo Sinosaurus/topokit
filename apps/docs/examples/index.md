@@ -67,13 +67,13 @@
 
 ## 企业级高级能力（Kaiyang 特色）
 
-| 能力模块      | Kaiyang 示例                                                                    | 覆盖能力                                                                                                                  |
-| :------------ | :------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------ |
-| 图分析与筛选  | [N 跳邻域、K 最短路与动态图例过滤](/examples/pathfinder-and-legend)             | `computeNHopNeighborhood`、`findKShortestPaths`、`buildDynamicLegend` + `evaluateTopologyFilter`                          |
-| 元素显隐管理  | [节点与分组显隐控制](/examples/node-visibility)                                 | `engine.visibility` 全链路显隐（渲染/命中/Zone/分析/布局联动）、分组级联与选区自动剔除                                    |
-| 战术标绘插件  | [战术标绘与矢量态势标注](/examples/tactical-plot)                               | `@kaiyang/plugin-tactical-plot` 8 类图元、空心命中/锁定穿透、交错撤销与矢量导出                                           |
-| 微内核插件    | [微内核插件注入开发](/examples/plugin-development)                              | `TopoPluginDefinition` 6 大扩展点（图标、模板、自定义绘制层、命令、校验器、右键菜单）                                     |
-| 交互与 HUD    | [上下文右键菜单、悬浮工具栏与鹰眼](/examples/context-menu-and-overlay)          | `@contextmenu` 上下文敏感菜单、`#overlay` 自定义 HUD 工具栏、`@kaiyang/plugin-minimap`                                    |
-| 删除安全确认  | [删除节点与连线前二次确认弹框](/examples/delete-confirm)                        | `confirmDelete` 内置弹框/自定义动态文案/外部异步确认回调、`requestDelete()`、`@before-delete` 与 `@delete-cancel`         |
-| v3 编辑与回流 | [v3 编辑增强、端口、分组排版与多线箭头回流](/examples/v3-editing-and-animation) | 跨会话剪贴板、对齐分布、节点旋转、端口绑定与 `node.setPorts`、竖排分组标题、分组角标、`parallelGap`、双标签与多线箭头回流 |
-| 协同与导出    | [高清分块 PNG / SVG 导出与双屏协同](/examples/export-and-collab)                | `exportDocumentToSvg`、`exportFullGraphPng`、`YjsCollabAdapter` 双屏实时协同                                              |
+| 能力模块       | Kaiyang 示例                                                                 | 覆盖能力                                                                                                                  |
+| :------------- | :--------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
+| 图分析与筛选   | [N 跳邻域、K 最短路与动态图例过滤](/examples/pathfinder-and-legend)          | `computeNHopNeighborhood`、`findKShortestPaths`、`buildDynamicLegend` + `evaluateTopologyFilter`                          |
+| 元素显隐管理   | [节点与分组显隐控制](/examples/node-visibility)                              | `engine.visibility` 全链路显隐（渲染/命中/Zone/分析/布局联动）、分组级联与选区自动剔除                                    |
+| 战术标绘插件   | [战术标绘与矢量态势标注](/examples/tactical-plot)                            | `@kaiyang/plugin-tactical-plot` 8 类图元、空心命中/锁定穿透、交错撤销与矢量导出                                           |
+| 微内核插件     | [微内核插件注入开发](/examples/plugin-development)                           | `TopoPluginDefinition` 6 大扩展点（图标、模板、自定义绘制层、命令、校验器、右键菜单）                                     |
+| 交互与 HUD     | [上下文右键菜单、悬浮工具栏与鹰眼](/examples/context-menu-and-overlay)       | `@contextmenu` 上下文敏感菜单、`#overlay` 自定义 HUD 工具栏、`@kaiyang/plugin-minimap`                                    |
+| 删除安全确认   | [删除节点与连线前二次确认弹框](/examples/delete-confirm)                     | `confirmDelete` 内置弹框/自定义动态文案/外部异步确认回调、`requestDelete()`、`@before-delete` 与 `@delete-cancel`         |
+| 编辑增强与回流 | [编辑增强、端口、分组排版与多线箭头回流](/examples/v3-editing-and-animation) | 跨会话剪贴板、对齐分布、节点旋转、端口绑定与 `node.setPorts`、竖排分组标题、分组角标、`parallelGap`、双标签与多线箭头回流 |
+| 协同与导出     | [高清分块 PNG / SVG 导出与双屏协同](/examples/export-and-collab)             | `exportDocumentToSvg`、`exportFullGraphPng`、`YjsCollabAdapter` 双屏实时协同                                              |

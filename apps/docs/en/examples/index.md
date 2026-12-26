@@ -66,13 +66,13 @@ Benchmarking against AntV X6's **5 categories and 16 subcategories** plus Kaiyan
 
 ## Enterprise Capabilities
 
-| Module                  | Kaiyang Example                                                           | Capabilities Covered                                                                                            |
-| :---------------------- | :------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------- |
-| Graph Analysis & Filter | [N-Hop, K-Shortest & Legend Filter](/en/examples/pathfinder-and-legend)   | `computeNHopNeighborhood`, `findKShortestPaths`, `buildDynamicLegend` + `evaluateTopologyFilter`                |
-| Visibility Control      | [Node & Group Visibility Control](/en/examples/node-visibility)           | Full-pipeline `engine.visibility` (render/hit/zone/analysis/layout), cascading group hide                       |
-| Tactical Plotting       | [Tactical Plotting & Vector Markup](/en/examples/tactical-plot)           | `@kaiyang/plugin-tactical-plot` 8 vector primitives, hollow hit, lock pass-through & export                     |
-| Plugin Microkernel      | [Microkernel Plugin Development](/en/examples/plugin-development)         | `TopoPluginDefinition` extension points (icons, templates, render layers, commands, validators, menus)          |
-| Context Menu & HUD      | [Context Menu, HUD & Minimap](/en/examples/context-menu-and-overlay)      | Context-sensitive `@contextmenu`, `#overlay` HUD toolbar, `@kaiyang/plugin-minimap`                             |
-| Delete Confirmation     | [Delete Confirmation Dialog](/en/examples/delete-confirm)                 | Built-in/custom/async `confirmDelete`, `requestDelete()`, `@before-delete`, `@delete-cancel`                    |
-| v3 Editing & Reflow     | [v3 Editing, Ports & Arrow Reflow](/en/examples/v3-editing-and-animation) | Cross-session clipboard, align/distribute, rotation, ports, vertical group titles, `parallelGap` & arrow reflow |
-| Export & Collaboration  | [High-Res PNG/SVG Export & Collab](/en/examples/export-and-collab)        | `exportDocumentToSvg`, `exportFullGraphPng`, `YjsCollabAdapter` dual-screen live sync                           |
+| Module                  | Kaiyang Example                                                         | Capabilities Covered                                                                                            |
+| :---------------------- | :---------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| Graph Analysis & Filter | [N-Hop, K-Shortest & Legend Filter](/en/examples/pathfinder-and-legend) | `computeNHopNeighborhood`, `findKShortestPaths`, `buildDynamicLegend` + `evaluateTopologyFilter`                |
+| Visibility Control      | [Node & Group Visibility Control](/en/examples/node-visibility)         | Full-pipeline `engine.visibility` (render/hit/zone/analysis/layout), cascading group hide                       |
+| Tactical Plotting       | [Tactical Plotting & Vector Markup](/en/examples/tactical-plot)         | `@kaiyang/plugin-tactical-plot` 8 vector primitives, hollow hit, lock pass-through & export                     |
+| Plugin Microkernel      | [Microkernel Plugin Development](/en/examples/plugin-development)       | `TopoPluginDefinition` extension points (icons, templates, render layers, commands, validators, menus)          |
+| Context Menu & HUD      | [Context Menu, HUD & Minimap](/en/examples/context-menu-and-overlay)    | Context-sensitive `@contextmenu`, `#overlay` HUD toolbar, `@kaiyang/plugin-minimap`                             |
+| Delete Confirmation     | [Delete Confirmation Dialog](/en/examples/delete-confirm)               | Built-in/custom/async `confirmDelete`, `requestDelete()`, `@before-delete`, `@delete-cancel`                    |
+| Editing & Reflow        | [Editing, Ports & Arrow Reflow](/en/examples/v3-editing-and-animation)  | Cross-session clipboard, align/distribute, rotation, ports, vertical group titles, `parallelGap` & arrow reflow |
+| Export & Collaboration  | [High-Res PNG/SVG Export & Collab](/en/examples/export-and-collab)      | `exportDocumentToSvg`, `exportFullGraphPng`, `YjsCollabAdapter` dual-screen live sync                           |

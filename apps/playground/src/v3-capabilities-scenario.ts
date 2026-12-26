@@ -20,7 +20,7 @@ export function createV3CapabilitiesDemoDocument(): TopoDocument {
     id: 'demo-v3-capabilities',
     meta: {
       ...base.meta,
-      title: 'v3 新能力综合演示（端口/旋转/竖排分组/状态角标/双标签/回流动画）',
+      title: '高级编辑与动画综合演示（端口/旋转/竖排分组/状态角标/双标签/回流动画）',
     },
     activeView: VIEW_KEY_NONE,
     groups: [

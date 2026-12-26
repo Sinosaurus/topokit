@@ -142,7 +142,7 @@ const doc = createDemoDoc({
           },
           {
             id: 'g-sh-ver',
-            text: 'v3',
+            text: 'v1',
             anchor: 'bottom-center',
             placement: 'outside',
             margin: 2,

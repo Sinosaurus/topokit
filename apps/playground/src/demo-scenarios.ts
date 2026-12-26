@@ -27,7 +27,7 @@ export const DEMO_SCENARIOS: DemoScenarioMeta[] = [
   },
   {
     id: 'v3-capabilities',
-    label: 'v3 新能力综合演示',
+    label: '高级编辑与动画综合演示',
     description: '端口绑定 · 节点旋转 · 对齐分布 · 竖排四向分组 · 语义状态角标 · 同边双标签 · 多线回流动画',
   },
   {

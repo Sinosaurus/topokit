@@ -115,7 +115,7 @@ Kaiyang 支持三层连线动画配置（优先级从高到低）：
 2. **文档声明式属性**：`edge.attrs.animation`（支持对象 `EdgeAnimationConfig`、特效名简写如 `'comet'` 或 `true`）
 3. **全局流转 / 呈现镜头**：`<TopoView :flow-animation="state" />` 或 `VisualLensEdgeRule.flowAnimation`
 
-内置 7 种连线动效：`'arrow-flow'`（方向箭头流，天然支持往返回流）、`'grow'`（逐步延伸流向目标节点）、`'dash-dot'`（虚线+光点）、`'dash'`（蚂蚁虚线）、`'dot'`（多粒子）、`'comet'`（彗星拖尾）、`'pulse'`（链路呼吸脉冲），均支持 `'forward' | 'reverse' | 'bidirectional' | 'ping-pong' | 'round-trip'` 方向（`ping-pong` / `round-trip` 或 `reflow: true` 会在抵达终点后自动反转箭头朝向并回流）、多条连线并发流转（`edgeAnimations` / `flowAnimation.mode: 'parallel'` / `activeSteps`）以及 `speed` / `packetCount` 调节（参见 [动画使用示例](/examples/animation-basics) 与 [v3 编辑与并发回流示例](/examples/v3-editing-and-animation)）：
+内置 7 种连线动效：`'arrow-flow'`（方向箭头流，天然支持往返回流）、`'grow'`（逐步延伸流向目标节点）、`'dash-dot'`（虚线+光点）、`'dash'`（蚂蚁虚线）、`'dot'`（多粒子）、`'comet'`（彗星拖尾）、`'pulse'`（链路呼吸脉冲），均支持 `'forward' | 'reverse' | 'bidirectional' | 'ping-pong' | 'round-trip'` 方向（`ping-pong` / `round-trip` 或 `reflow: true` 会在抵达终点后自动反转箭头朝向并回流）、多条连线并发流转（`edgeAnimations` / `flowAnimation.mode: 'parallel'` / `activeSteps`）以及 `speed` / `packetCount` 调节（参见 [动画使用示例](/examples/animation-basics) 与 [编辑增强与并发回流示例](/examples/v3-editing-and-animation)）：
 
 ```ts
 export interface EdgeAnimationOrderLabelConfig {

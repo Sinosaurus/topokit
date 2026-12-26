@@ -10,7 +10,7 @@ const { topoTheme, topoLocale } = useDemoTheme();
 
 const doc = createDemoDoc({
   id: 'demo-v3-editing-and-animation',
-  title: 'v3 编辑增强、端口、分组排版与多线箭头回流',
+  title: '编辑增强、端口、分组排版与多线箭头回流',
   groups: [
     {
       id: 'grp-edge',
